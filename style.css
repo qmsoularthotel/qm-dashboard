@@ -1145,6 +1145,13 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .inv5-tab tbody tr:last-child td{border-bottom:none;}
 .inv5-tab .r{text-align:right;white-space:nowrap;}
 .inv5-tab td small{display:block;font-size:11px;color:var(--blue);font-weight:600;}
+/* Bilanciamento Camere, Totale settimana e mese per persona (29/11/2026): la .inv5-tab nella colonna stretta. */
+.hk5-tab{font-size:13px;margin-bottom:12px;font-variant-numeric:tabular-nums;}
+.hk5-tab th,.hk5-tab td{padding:6px 0 6px 10px;}
+.hk5-tab th:first-child,.hk5-tab td:first-child{padding-left:0;}
+.hk5-tab td:first-child{font-weight:600;}
+.hk5-tab .hk5-gg{display:block;font-size:11px;font-weight:400;color:var(--text-dim);}
+.hk5-tab td.hk5-idx{font-weight:700;color:var(--accent);}
 .inv5-stock{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--text);background:none;border:none;padding:0;cursor:pointer;}
 .inv5-stock:hover{color:var(--accent);text-decoration:underline dotted;}
 .inv5-gr{color:var(--text-muted)!important;}
@@ -1160,7 +1167,9 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
   .inv5-passi{grid-template-columns:1fr;}
   .inv5-tab th,.inv5-tab th.r{white-space:normal;}
   .inv5-tab th,.inv5-tab td{padding:8px 10px;}
-  .inv5-tab:not(.inv7-tab):not(.inv8-tab):not(.rev5-tab) th:nth-child(4),.inv5-tab:not(.inv7-tab):not(.inv8-tab):not(.rev5-tab) td:nth-child(4){display:none;}
+  .hk5-tab th,.hk5-tab td{padding:6px 0 6px 10px;}
+  .hk5-tab th:first-child,.hk5-tab td:first-child{padding-left:0;}
+  .inv5-tab:not(.inv7-tab):not(.inv8-tab):not(.rev5-tab):not(.hk5-tab) th:nth-child(4),.inv5-tab:not(.inv7-tab):not(.inv8-tab):not(.rev5-tab):not(.hk5-tab) td:nth-child(4){display:none;}
   .inv5-t{font-size:19px;}
 }
 /* Inventari › Movimenti a settimane (25/11/2026): una scheda per settimana con Usciti / Entrati /

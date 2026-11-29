@@ -4197,13 +4197,11 @@ function _hkIdxCella(x){return x.gg>=HK_IDX_MIN_GG?_hkIdxFmt(x.idx):'—';}
 function _hkNumPers(x){return Number.isInteger(x)?String(x):x.toLocaleString('it-IT',{maximumFractionDigits:1});}
 function _hkPersoneTabella(lista,spiega){
   if(!lista||!lista.length)return`<div style="font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">Nessuna sigla ancora nell'Operativa HKP.</div>`;
-  const th='font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;font-weight:400;padding:0 0 4px 10px;text-align:right;white-space:nowrap;';
-  const td='font-size:20px;font-weight:300;line-height:1;color:var(--accent);padding:5px 0 5px 10px;text-align:right;white-space:nowrap;vertical-align:top;';
-  return`<table style="border-collapse:collapse;width:100%;margin-bottom:8px;">
-    <tr><th style="${th}text-align:left;padding-left:0;"></th><th style="${th}">Partenze</th><th style="${th}">Fermate</th><th style="${th}" title="${spiega}">Indice di carico</th></tr>
-    ${lista.map(x=>`<tr style="border-top:1px solid var(--border-light);"><td style="padding:5px 0;vertical-align:top;"><div style="font-size:12.5px;font-weight:600;color:var(--text);">${_esc(x.nome)}</div><div style="font-size:11px;color:var(--text-dim);">${x.gg} ${x.gg===1?'giorno':'giorni'}</div></td>
-      <td style="${td}">${_hkNumPers(x.part)}</td><td style="${td}">${_hkNumPers(x.ferm)}</td><td style="${td}font-weight:500;" title="${x.gg>=HK_IDX_MIN_GG?spiega:'Meno di '+HK_IDX_MIN_GG+' giorni lavorati: l\'indice non si confronta con le medie delle altre.'}">${_hkIdxCella(x)}</td></tr>`).join('')}
-  </table>`;
+  // Stile Compass (QM, 29/11/2026: «bruttissimi sti numeri così grandi»): la tabella .inv5-tab, compatta (.hk5-tab).
+  return`<table class="inv5-tab hk5-tab"><thead><tr><th></th><th class="r">Partenze</th><th class="r">Fermate</th><th class="r" title="${spiega}">Indice</th></tr></thead><tbody>
+    ${lista.map(x=>`<tr><td>${_esc(x.nome)}<span class="hk5-gg">${x.gg} ${x.gg===1?'giorno':'giorni'}</span></td>
+      <td class="r">${_hkNumPers(x.part)}</td><td class="r">${_hkNumPers(x.ferm)}</td><td class="r hk5-idx" title="${x.gg>=HK_IDX_MIN_GG?spiega:'Meno di '+HK_IDX_MIN_GG+' giorni lavorati: l\'indice non si confronta con le medie delle altre.'}">${_hkIdxCella(x)}</td></tr>`).join('')}
+  </tbody></table>`;
 }
 const _HK_IDX_SPIEGA='Carico medio dei giorni in cui ha lavorato, dalle sigle dell\'Operativa HKP (camere Art e San Liborio): partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). ND, RP, NE e LIB non contano.';
 function _hkIdxFmt(x){return(Math.round(x*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});}
