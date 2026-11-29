@@ -5242,47 +5242,51 @@ sez('Bilanciamento Camere: bilanciare la settimana non rovina il carico di un gi
 })();
 
 // ---------------------------------------------------------------------------
-sez('Bilanciamento Camere: indice di carico (29/11/2026)');
-// QM: «dammi solo l'indice di carico» — carico medio di un giorno, Matarese e Altre (gruppi di camere)
-// e per persona dalle sigle. ND, RP, NE e LIB dell'Operativa HKP non contano. Camere e sigle inventate.
+sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
+// QM: «mi interessano le persone, non i gruppi di camere» e «il carico fino a quel giorno, non in
+// previsione». Carico medio dei giorni lavorati, dalle sigle dell'Operativa HKP; ND, RP, NE e LIB non
+// contano. Camere e sigle inventate (le sigle sono quelle delle schede: AM, LC, RO).
 (function () {
   var prima = null; try { prima = localStorage.getItem(HK_MESE_KEY); } catch (e) {}
-  var _piano = pianoData, _sto = HK_MESE_STORICO, _cur = hkpNCurMon, _dati = _hkpNdata['sa_2031-05'];
+  var _sto = HK_MESE_STORICO, _cur = hkpNCurMon;
   try {
     HK_MESE_STORICO = {};
-    // Righe dell'Operativa: Art 5 → riga 4, Art 14 → riga 14, San Liborio → riga 32.
     ok('righe dell\'Operativa', _hkRigaHkp('Art 5') + ' ' + _hkRigaHkp('Art 14') + ' ' + _hkRigaHkp('Liborio') + ' ' + _hkRigaHkp('Art 22'), '4 14 32 10');
-    var dati = { 'camere:4_1': 'AM', 'camere:14_1': 'ND', 'camere:32_1': 'LIB', 'camere:3_1': 'RP', 'camere:15_1': 'LC/RO', 'camere:16_1': 'NE' };
-    // Giorno 1: partenze Art 5 (M, 2) e Art 14 (A, 2, ma ND); fermate Art 4 (M, 1, ma RP), Art 15 (A, 1),
-    // Art 16 (A, 1, ma NE), San Liborio (A, 1,5, ma LIB).
-    var c = _hkCaricoGiorno(['Art 5', 'Art 14'], ['Art 4', 'Art 15', 'Art 16', 'Liborio'], dati, 1);
-    ok('ND, RP, NE e LIB non contano nel carico del giorno', c.m + '·' + c.a, '2·1');
-    c = _hkCaricoGiorno(['Art 5', 'Art 14'], ['Art 4', 'Art 15', 'Art 16', 'Liborio'], null, 1);
-    ok('senza Operativa conta tutto il Piano', c.m + '·' + c.a, '3·5.5');
-    // Mese: registro con le camere; indice = carico / giorni.
+    // Registro: G1 partenze Art 5, Art 14; fermate Art 4, Art 15, San Liborio. G2 partenza Art 1 (2,5), fermata Art 20.
+    // G3 c'è solo il vecchio conteggio, senza le camere.
     localStorage.setItem(HK_MESE_KEY, JSON.stringify({
-      '2031-05-01': { m: 1, a: 1, P: ['Art 5', 'Art 14'], F: ['Art 4', 'Art 15', 'Art 16', 'Liborio'] },
+      '2031-05-01': { m: 1, a: 1, P: ['Art 5', 'Art 14'], F: ['Art 4', 'Art 15', 'Liborio'] },
       '2031-05-02': { m: 1, a: 0, P: ['Art 1'], F: ['Art 20'] },
-      '2031-05-03': { m: 2, a: 2 } }));       // un giorno vecchio, senza le camere: non entra nell'indice
-    var t = _hkMeseTotali(new Date(2031, 4, 3, 12), { giorni: [] }, dati);
-    // G1 2 · 1, G2 Art 1 (2,5) · Art 20 (1) → Matarese 4,5/2, Altre 2/2.
-    ok('indice del mese: carico diviso per i giorni con le camere', _hkIdxFmt(t.idxM) + ' · ' + _hkIdxFmt(t.idxA) + ' · ' + t.nIdx, '2,3 · 1,0 · 2');
-    ok('le partenze del mese contano ancora tutti i giorni', t.Mp + '·' + t.Ap, '4·3');
-    // Settimana: i giorni passati escludono, i futuri no.
-    var P = { giorni: [
-      { data: '01/05/2031', soulart: { partenze: ['Art 5', 'Art 14'], fermate: ['Art 4', 'Art 15', 'Art 16'], cambi: [] }, liborio: { partenze: [], fermate: ['Liborio'], cambi: [] } },
-      { data: '02/05/2031', soulart: { partenze: ['Art 5', 'Art 14'], fermate: ['Art 4', 'Art 15', 'Art 16'], cambi: [] }, liborio: { partenze: [], fermate: ['Liborio'], cambi: [] } } ] };
-    var datiG2 = { 'camere:4_2': 'ND', 'camere:14_2': 'ND' };
-    var w = _hkIndiceSettimana(P, new Date(2031, 4, 1, 12), function () { return Object.assign({}, dati, datiG2); });
-    // G1 (oggi) 2 · 1; G2 (domani) le ND non si sanno ancora: 3 · 5,5 → 2,5 · 3,25.
-    ok('settimana: escluse solo le caselle dei giorni arrivati', w.m + '·' + w.a, '2.5·3.25');
-    // Per persona: AM fa Art 5 (partenza 2) il giorno 1 e Art 1 (partenza 2,5) il 2; LC e RO dividono Art 15.
-    _hkpNdata['sa_2031-05'] = { 'camere:4_1': 'AM', 'camere:15_1': 'LC/RO', 'camere:14_1': 'ND', 'camere:0_2': 'AM', 'camere:3_2': 'RP' };
-    hkpNCurMon = function () { return '2031-05'; };
+      '2031-05-03': { m: 2, a: 2 },
+      '2031-05-04': { m: 0, a: 1, P: ['Art 15'], F: [] } }));
+    // Operativa: AM fa Art 5 e Art 14 (della altre: si spostano) il G1 e Art 1 il G2; LC e RO dividono
+    // Art 15 il G1; Art 4 è RP, San Liborio LIB, Art 20 ND. Il G3 AM sigla Art 5 (giorno senza camere
+    // nel registro); il G4 LC sigla Art 15, ma il G4 è dopo «oggi».
+    var dati = { 'camere:4_1': 'AM', 'camere:14_1': 'AM', 'camere:15_1': 'LC/RO', 'camere:3_1': 'RP', 'camere:32_1': 'LIB',
+                 'camere:0_2': 'AM', 'camere:20_2': 'ND', 'camere:4_3': 'AM', 'camere:15_4': 'LC' };
+    var L = _hkIndicePersone(new Date(2031, 4, 1, 12), new Date(2031, 4, 3, 12), function () { return dati; });
+    var di = function (sg) { var x = L.filter(function (y) { return y.sigla === sg; })[0]; return x ? _hkIdxFmt(x.idx) + ' su ' + x.gg : '—'; };
+    // AM: G1 2 + 2, G2 2,5 → 6,5 / 2 giorni (il G3 non si sa quanto pesa: non entra).
+    ok('per persona: anche le camere dell\'altra, diviso per i suoi giorni', di('AM'), '3,3 su 2');
+    ok('due sigle sulla stessa camera: il peso si divide', di('LC') + ' · ' + di('RO'), '0,5 su 1 · 0,5 su 1');
+    ok('ND, RP, NE e LIB non sono persone', L.map(function (x) { return x.sigla; }).sort().join(), 'AM,LC,RO');
+    ok('solo fino a oggi: il giorno dopo non entra', di('LC'), '0,5 su 1');
+    ok('il nome dalla sigla', L[0].nome, 'Matarese');
+    // Il Riepilogo Housekeepers usa lo stesso calcolo, sulle caselle della sua griglia (un mese passato).
+    var reg = JSON.parse(localStorage.getItem(HK_MESE_KEY)), reg25 = {};
+    Object.keys(reg).forEach(function (k) { reg25[k.replace('2031-05', '2025-05')] = reg[k]; });
+    localStorage.setItem(HK_MESE_KEY, JSON.stringify(reg25));
+    _hkpNdata['sa_2025-05'] = dati;
+    hkpNCurMon = function () { return '2025-05'; };
     var h = hkpMonthlyCameriereHtml('sa', null, 'al SoulArt', null);
     var idx = function (nome) { var m = h.match(new RegExp(nome + '<[\\s\\S]*?indice di carico ([0-9,]+)')); return m ? m[1] : '—'; };
-    ok('per persona: carico delle sue camere diviso per i suoi giorni', idx('Matarese'), '2,3');
-    ok('due sigle sulla stessa camera: il peso si divide', idx('Cavaliere') + ' ' + idx('Roberta'), '0,5 0,5');
+    // Mese passato e intero: anche il G4 entra (LC 0,5 + 2 = 2,5 su 2 giorni).
+    ok('Riepilogo: stessi numeri del calcolo per persona', idx('Matarese') + ' · ' + idx('Cavaliere') + ' · ' + idx('Roberta'), '3,3 · 1,3 · 0,5');
+    ok('Riepilogo Boutique: niente indice', /indice di carico/.test(hkpMonthlyCameriereHtml('sa', null, 'al Boutique', null, null, 'bou')), false);
+    // Totale settimana e mese: niente gruppi di camere, solo persone.
+    var src = String(renderHkWeekViewContainer);
+    ok('Totale settimana: da lunedì a oggi', /_hkIndicePersone\(lun,o\)/.test(src), true);
+    ok('Totale mese: dal 1° a oggi', /_hkIndicePersone\(p1,o\)/.test(src), true);
     // Novembre 2026 ricostruito dai backup: vale più del registro, che non lo sovrascrive.
     HK_MESE_STORICO = _sto;
     localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-11-08': { m: 8, a: 8 } }));
@@ -5291,8 +5295,8 @@ sez('Bilanciamento Camere: indice di carico (29/11/2026)');
     // Il registro si aggiorna anche caricando il Piano, non solo aprendo il Bilanciamento (8, 11, 25 e 27/11).
     ok('il caricamento del Piano registra il giorno', /_hkMeseRegistra/.test(String(pianoSetLoaded)), true);
   } finally {
-    HK_MESE_STORICO = _sto; hkpNCurMon = _cur; pianoData = _piano;
-    if (_dati === undefined) delete _hkpNdata['sa_2031-05']; else _hkpNdata['sa_2031-05'] = _dati;
+    HK_MESE_STORICO = _sto; hkpNCurMon = _cur;
+    delete _hkpNdata['sa_2025-05'];
     try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {}
   }
 })();

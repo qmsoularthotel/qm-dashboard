@@ -671,27 +671,24 @@ partenze non si sbilanciano. Controllo provato rompendo la regola sul Piano vero
 dal PDF con `parsePianoItems`): zero proposte prima, «Art 22 → Art 19» dopo (Art 21 è la gemella,
 stesse date e stesso effetto, e il doppione si toglie).
 
-### Indice di carico (29/11/2026)
+### Indice di carico per persona (29/11/2026)
 
-Richiesta del QM: *«dammi solo l'indice di carico»*. È il **carico medio di un giorno**: partenza 2,
-fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio, `hkRoomWeight`). Tre posti:
+Richieste del QM, in ordine: *«dammi solo l'indice di carico»*, *«mi interessano le persone, non i
+gruppi di camere: parlo con loro, non con gli specchi dei bagni»*, *«il carico fino a quel giorno, non
+in previsione»*. Una prima versione per **gruppi di camere** (Matarese / Altre) e con i giorni futuri
+del Piano è stata pubblicata e tolta lo stesso giorno: non riproporla.
 
-- **Totale settimana** (`_hkIndiceSettimana`): carico dei giorni del Piano ÷ giorni del Piano, per
-  i due **gruppi di camere** (Matarese / Altre con San Liborio).
-- **Totale mese** (`_hkMeseTotali` → `idxM/idxA/nIdx`): stessi gruppi, giorni del mese fino a oggi
-  di cui si sanno le camere (registro con `P`/`F`).
-- **Riepilogo Housekeepers SoulArt** (`hkpMonthlyCameriereHtml`): **per persona**, dalle sigle
-  dell'Operativa HKP — le camere Art e San Liborio che ognuna ha siglato, pesate come partenza o
-  fermata secondo il registro, ÷ i giorni in cui ha siglato almeno una di quelle camere. Due sigle
-  sulla stessa casella dividono il peso. Non nelle 200.
+L'indice è il **carico medio dei giorni in cui la persona ha lavorato** (`_hkIndicePersone(dal, al)`):
+le camere Art e San Liborio che ha siglato nell'Operativa HKP — anche quelle dell'altra: si spostano,
+nei riposi si coprono, e ci sono le extra Roberta (RO) e Anushka (ANU) — pesate come partenza (2) o
+fermata (1) secondo il registro del mese (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio), diviso per
+i giorni con almeno una sua sigla. Due sigle sulla stessa casella dividono il peso. ND, RP, NE e LIB
+non sono sigle e **non contano**. I giorni del registro senza le camere (prima di novembre) non entrano.
 
-Perché due misure (QM): Matarese e le Altre si spostano nelle camere l'una dell'altra, nei riposi
-le copre l'altra o le extra (Roberta RO, Anushka ANU). Il gruppo dice se il **Piano** divide giusto;
-la persona dice chi ha **lavorato** di più.
-
-**Non contano** le caselle ND, RP, NE e LIB dell'Operativa (`HK_IDX_ESCLUSE`, QM: *«non devono
-rientrare nei calcoli»*), anche se il Piano dava la camera occupata. Nella settimana valgono solo
-per i giorni arrivati; per quelli futuri decide il Piano.
+Dove: **Totale settimana** (da lunedì a oggi), **Totale mese** (dal 1° a oggi), schede del
+**Riepilogo Housekeepers SoulArt** (stesso calcolo sulle caselle della griglia; non nelle 200).
+Numeri al 28/11: mese Matarese 12,7 (24 giorni), Cavaliere 11,3 (22), Roberta 7,5 (2); settimana
+23–28/11 Matarese 14,8, Cavaliere 13,4.
 
 **Registro del mese**: ora salva anche *quali* camere (`P` partenze con i cambi, `F` fermate, San
 Liborio come `Liborio`) e si scrive anche al caricamento del Piano (`pianoSetLoaded`), non solo
@@ -699,4 +696,3 @@ aprendo il Bilanciamento: l'8, l'11, il 25 e il 27/11 i cambi dell'ultimo moment
 **Novembre 2026** (1–28) è ricostruito dai backup giornalieri su Drive — per ogni giorno l'ultimo
 Piano caricato — in `HK_MESE_STORICO`, che vale più del registro (partenze 111 · 121 al 29/11
 invece di 104 · 111). I giorni ricostruiti non hanno `l`: il confronto di novembre resta sui totali.
-Numeri al 28/11: mese 10,6 · 10,9; Matarese 12,7, Cavaliere 11,3, Roberta 7,5.
