@@ -589,6 +589,7 @@ In `renderHkWeekViewContainer` il blocco del mese ha il titolo **«Totale mese �
 come «Totale settimana»), poi «Partenze» con i due numeri e i nomi sotto, poi il verdetto in parole
 (**«Altre: 7 partenze in più»** / «Matarese: 2 partenze in più» / «In pari», più «(camere Art)» quando il
 mese ha San Liborio a parte), poi righe con l'etichetta sopra e i numeri **con i nomi** sotto: «Già fatte ·
-dal 1 nov al 29 nov — Matarese 104 · Altre 111», «Ancora da fare · 30 nov, dal Piano — Matarese 2 · Altre 2»,
-«San Liborio · camera delle Altre — ci sono andate 5 giorni su 29» con la nota delle 12 camere contro 11.
+dal 1 nov al 29 nov — Matarese 104 · Altre 111», «San Liborio · camera delle Altre — ci sono andate 5 giorni su 29» con la nota delle 12 camere contro 11.
 Prima: «passati: 1/11–29/11 104 · 111», da interpretare.
+
+Riga «Ancora da fare» (giorni del mese ancora nel Piano) **tolta** lo stesso giorno (QM: «info non utile»): il totale del mese li comprende comunque.

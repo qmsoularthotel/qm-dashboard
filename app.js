@@ -4933,7 +4933,8 @@ function renderHkWeekViewContainer(){
         <div style="width:0;min-width:100%;">
           <div style="font-size:15px;font-weight:700;color:${scCol};margin:0 0 6px;line-height:1.3;">${scTxt}</div>
           ${t.n?det(t.n===1?'Già fatte · '+gm(t.dal):'Già fatte · dal '+gm(t.dal)+' al '+gm(t.alPass),coppia(t.Mp,t.Ap)):''}
-          ${t.prev?det('Ancora da fare · '+(t.dalPrev===t.al?gm(t.al):'dal '+gm(t.dalPrev)+' al '+gm(t.al))+', dal Piano',coppia(t.M-t.Mp,t.A-t.Ap)):''}
+          ${''/* «Ancora da fare» (giorni del mese ancora nel Piano) tolto il 29/11/2026, QM: «info non utile».
+               Il totale qui sopra li comprende ancora. */}
           ${libHtml}
         </div>
       </div>`;
