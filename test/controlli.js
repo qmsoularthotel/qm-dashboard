@@ -5167,3 +5167,37 @@ sez('Bilanciamento Camere: San Liborio pesa come le Junior Suite (29/11/2026)');
 ok('partenza 2,5 e fermata 1,5 come le JS', hkRoomWeight('Liborio', true) + '|' + hkRoomWeight('Liborio', false), hkRoomWeight('Art 1', true) + '|' + hkRoomWeight('Art 1', false));
 ok('nelle partenze pesate vale 1,25', _hkPesoPart('Liborio'), 1.25);
 ok('una camera normale resta 2 e 1', hkRoomWeight('Art 5', true) + '|' + hkRoomWeight('Art 5', false), '2|1');
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: con le partenze dispari si bilancia il carico della settimana (29/11/2026)');
+// QM: «quando le camere in partenza sono dispari c'è per forza uno sbilanciamento: approfittane per
+// proporre comunque dei cambi che bilancino meglio il carico settimanale». Camere inventate.
+(function () {
+  var _piano = pianoData, _oggi = pianoGetGiornoIdx;
+  var base = new Date(); base.setHours(12, 0, 0, 0);
+  var G = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+    var d = new Date(base); d.setDate(base.getDate() + i);
+    return { label: 'G' + i, data: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(),
+             soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: { partenze: [], fermate: [], cambi: [], arrivi: [] },
+             liborio: { partenze: [], fermate: [], cambi: [], arrivi: [] } };
+  });
+  // G3: Matarese 1 (Art 5) contro Altre 2 (Art 14, 15): dispari, in pari. Art 4 di Matarese libera.
+  ['Art 5', 'Art 14', 'Art 15'].forEach(function (r) { G[2].soulart.arrivi.push(r); G[3].soulart.partenze.push(r); });
+  // Carico in più alle Altre: Art 16 in casa da G1 a G5 (fermate).
+  G[1].soulart.arrivi.push('Art 16'); [2, 3, 4].forEach(function (i) { G[i].soulart.fermate.push('Art 16'); }); G[5].soulart.partenze.push('Art 16');
+  var tipi = {}; ['Art 4', 'Art 5', 'Art 14', 'Art 15', 'Art 16'].forEach(function (r) { tipi[r] = 'AS SUP'; });
+  pianoData = { stampato: G[0].data, giorni: G, incArr: [], incPar: [], tipi: tipi };
+  pianoGetGiornoIdx = function () { return 0; };
+  try {
+    var n = hkSuggestMoves(3);
+    ok('le partenze sono in pari ovunque: nessuna mossa normale', n.sbilanciati.length + '|' + n.mosse.length, '0|0');
+    var c = hkSuggestMoves(3, null, 'carico');
+    ok('il carico della settimana pende verso le Altre', c.caricoSett.gap < -1, true);
+    ok('propone una mossa per il carico', c.mosse.length > 0, true);
+    var m = c.mosse[0] || { giorni: {}, settimana: { da: 0, a: 0 } };
+    ok('che porta la partenza in più a Matarese (Art 4)', m.to === 'Art 4' && !MATARESE.has(m.from), true);
+    ok('nessun giorno diventa sbilanciato', Object.keys(m.giorni).every(function (d) { var g = m.giorni[d]; return !_hkSbil(g.aQ[0], g.aQ[1]); }), true);
+    ok('e il carico della settimana si avvicina', Math.abs(m.settimana.a) < Math.abs(m.settimana.da), true);
+    ok('in parole', _hkChiCarico(-6.5) + '|' + _hkChiCarico(2) + '|' + _hkChiCarico(0.1), 'Altre +6,5|Matarese +2|in pari');
+  } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
+})();

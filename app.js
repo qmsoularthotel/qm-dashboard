@@ -4175,7 +4175,13 @@ function _hkMeseTotali(oggi,piano){
   // solo dal 18 e non separabile.
   return{M,A,L,Mp,Ap,Lp,n,prev,dal,al,alPass,dalPrev,completo:n>0&&nL===n,ym:pref,nome:_HK_MESI[ref.getMonth()]};
 }
-function hkSuggestMoves(maxN,focusIdx){
+// modo 'carico' (29/11/2026, QM: «quando le camere in partenza sono dispari c'è per forza uno
+// sbilanciamento: approfittane per proporre comunque cambi che bilancino meglio il carico
+// settimanale»): mosse che NON peggiorano le partenze di nessun giorno e non ne rendono nessuno
+// sbilanciato (un 5 · 6 può diventare 6 · 5), ma avvicinano il CARICO della settimana. Si chiama
+// senza giorno in focus: hkSuggestMoves(n,null,'carico').
+function hkSuggestMoves(maxN,focusIdx,modo){
+  const _carico=modo==='carico';
   const out={ok:false,motivo:'',giorni:[],sbilanciati:[],mosse:[],ostacoli:[],focus:null};
   if(!pianoData||!pianoData.giorni||!pianoData.giorni.length){out.motivo='piano';return out;}
   if(!pianoData.tipi||!Object.keys(pianoData.tipi).length){out.motivo='tipi';return out;}
@@ -4224,9 +4230,17 @@ function hkSuggestMoves(maxN,focusIdx){
       sbilanciato:_hkSbil(f.qM,f.qA)};
   }
   const scoreCur=days.reduce((t,d,i)=>t+(i<primoIdx?0:_hkDayScore(d)),0);
-  if(scoreCur<0.01)return out;
-  if(hasFocus&&(out.focus.passato||!out.focus.sbilanciato))return out;
-  if(!out.sbilanciati.length)return out;                 // partenze in pari ovunque: niente da proporre
+  // Carico della settimana: da oggi alla fine del Piano, come il grafico (oggi non si cambia,
+  // ma conta nel totale). Positivo = Matarese ha più carico.
+  let G0=0;for(let d=todayIdx;d<N;d++)G0+=days[d].cM-days[d].cA;
+  out.caricoSett={gap:G0};
+  if(_carico){
+    if(Math.abs(G0)<1)return out;                        // settimana già pari: niente da proporre
+  }else{
+    if(scoreCur<0.01)return out;
+    if(hasFocus&&(out.focus.passato||!out.focus.sbilanciato))return out;
+    if(!out.sbilanciati.length)return out;               // partenze in pari ovunque: niente da proporre
+  }
   // Spostabile = soggiorno che arriva DOPO oggi, riprotezioni comprese (si possono
   // riassegnare a un'altra camera come una prenotazione). Restano fuori sia gli ospiti
   // già in casa SIA gli arrivi previsti proprio oggi (start===todayIdx) anche se non
@@ -4253,6 +4267,25 @@ function hkSuggestMoves(maxN,focusIdx){
   const valuta=(cand,changes)=>{
     if(_hkGiroAVuoto(changes))return;
     const{guadagno,effetti,peggiori,giorni}=_hkEffetto(days,stato,changes,todayIdx,N);
+    if(_carico){
+      // Partenze: nessun giorno peggiora oltre la soglia, e in totale non peggiorano.
+      let dq=0,ko=false;
+      Object.keys(giorni).forEach(d=>{if(+d<primoIdx)return;const g=giorni[d];
+        const b=Math.abs(g.daQ[0]-g.daQ[1]),a=Math.abs(g.aQ[0]-g.aQ[1]);dq+=a-b;
+        if(a>b+1e-9&&_hkSbil(g.aQ[0],g.aQ[1]))ko=true;});
+      if(ko||dq>1e-9)return;
+      // Carico della settimana: deve avvicinarsi di almeno mezza fermata.
+      let dG=0;Object.keys(giorni).forEach(d=>{const g=giorni[d];dG+=(g.aC[0]-g.daC[0])-(g.aC[1]-g.daC[1]);});
+      const G1=G0+dG,imp=Math.abs(G0)-Math.abs(G1);
+      if(imp<0.5-1e-9)return;
+      let dM=0;Object.keys(giorni).forEach(d=>{dM+=giorni[d].aP[0]-giorni[d].daP[0];});
+      // «Cosa cambia»: i giorni in cui partenze o carico si muovono davvero (gli effetti del motore
+      // normale sono solo i giorni che migliorano, e qui un giorno può restare uguale o peggiorare
+      // di poco mentre la settimana migliora).
+      const camb=Object.keys(giorni).map(d=>giorni[d]).filter(g=>g.daP[0]!==g.aP[0]||g.daP[1]!==g.aP[1]||Math.abs(g.daC[0]-g.aC[0])>1e-9||Math.abs(g.daC[1]-g.aC[1])>1e-9);
+      mosse.push(Object.assign({guadagno:imp,gFocus:0,dM,effetti:camb,peggiori:[],giorni,_ch:changes,settimana:{da:G0,a:G1}},cand));
+      return;
+    }
     if(guadagno<=0.01)return;                              // mai peggiorare la settimana
     // Deve migliorare le PARTENZE (sulla settimana, e del giorno scelto se c'è): una
     // mossa che sposta solo il carico non si propone.
@@ -4440,7 +4473,7 @@ function hkSuggestMoves(maxN,focusIdx){
   // Con un giorno selezionato si spiega QUEL giorno; altrimenti il peggiore della settimana.
   const gDiag=hasFocus?{i:focusIdx,pM:days[focusIdx].pM,pA:days[focusIdx].pA,dp:days[focusIdx].pM-days[focusIdx].pA}
                       :out.sbilanciati[0];
-  if(!out.mosse.length&&gDiag){
+  if(!out.mosse.length&&gDiag&&!_carico){
     const g=gDiag;
     out.diag=g;
     // Chi ha più partenze; a pari partenze si guarda chi ha più carico.
@@ -4493,6 +4526,11 @@ function _hkNum(n){return n.toLocaleString('it-IT',{minimumFractionDigits:n%1?1:
 // invece di rigenerare da capo: le alternative in più esistevano già, erano solo tagliate.
 let _hkSuggMoreN=0;
 function hkSuggMore(){_hkSuggMoreN+=5;try{renderRoomDivision(pianoNavIdx);}catch(e){}}
+// «Altre +6,5» / «Matarese +2» / «in pari»: il carico della settimana detto in parole.
+function _hkChiCarico(v){
+  const n=x=>(Math.round(x*10)/10).toLocaleString('it-IT',{maximumFractionDigits:1});
+  return Math.abs(v)<0.25?'in pari':(v>0?'Matarese +'+n(v):'Altre +'+n(-v));
+}
 function renderHkSuggestions(focusIdx){
   // Oggi e i giorni passati non si propongono: con il giorno di oggi selezionato (è
   // quello di partenza della vista) i suggerimenti aprono direttamente domani.
@@ -4632,30 +4670,6 @@ function renderHkSuggestions(focusIdx){
         </div>`
       :`<div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border-light);font-size:12.5px;color:var(--green);font-weight:600;">✓ Nessun giorno con partenze sbilanciate ${_primo>0?'da domani':'da oggi'} in avanti.</div>`;
   }
-  if(!_sett&&!s.mosse.length){
-    // Giorno passato o già in pari: la testa ha già detto tutto, non serve un secondo box.
-    if(s.focus&&(s.focus.passato||!s.focus.sbilanciato))return box(testa);
-    if(!s.focus&&!s.sbilanciati.length)return box(testa+`<div style="background:var(--green-bg);color:var(--green);border-radius:8px;padding:10px 14px;font-size:12.5px;font-weight:600;">✓ Nessuno scambio necessario.</div>`);
-    if(!s.diag)return box(testa);
-    // Nessuna mossa possibile: invece di un generico "non si può", spiega camera per
-    // camera cosa blocca il giorno peggiore. Serve a capire se il vincolo è strutturale
-    // (una tipologia che sta tutta da un lato) o solo di disponibilità in quelle notti.
-    const g=s.diag;
-    // Tutte partenze di ospiti già in casa (il caso di domani): una frase sola, non un
-    // elenco di camere che dice la stessa cosa riga per riga.
-    if(s.ostacoli.length&&s.ostacoli.every(o=>/^ospite già in casa/.test(o.perche)))
-      return box(testa+`<div style="background:var(--surface2);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--text);line-height:1.55;">Nessuno spostamento possibile: le partenze di <strong>${lbl(g.i)}</strong> sono tutte di ospiti già in casa (${s.ostacoli.map(o=>o.camera).join(', ')}), e chi è già in casa non si sposta. ${lbl(g.i)} resta ${g.pM}-${g.pA}.</div>`);
-    const righe=s.ostacoli.map(o=>`<div style="display:flex;gap:10px;padding:7px 0;font-size:12.5px;">
-        <span style="font-weight:700;color:var(--text);min-width:52px;">${o.camera}</span>
-        <span style="color:var(--text-muted);min-width:62px;">${o.tipo}</span>
-        <span style="color:var(--text);flex:1;">${o.perche}</span>
-      </div>`).join('');
-    return box(testa+`<div style="background:var(--surface2);border-radius:8px;padding:12px 14px;">
-      <div style="font-size:13px;color:var(--text);line-height:1.55;margin-bottom:${righe?'8px':'0'};">Nessuno scambio possibile con le regole attuali. Perché <strong style="color:var(--text);">${lbl(g.i)}</strong> resta ${g.dp!==0?`${g.pM}-${g.pA}`:`con il carico a ${_hkNum(s.giorni[g.i].cM)}-${_hkNum(s.giorni[g.i].cA)}`}${righe?':':' non ci sono camere riassegnabili in quel giorno.'}</div>
-      ${righe}
-      ${s.ostacoli.some(o=>/^nessuna camera/.test(o.perche))?`<div style="font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.5;">Se il blocco è la tipologia, l'unico modo per sbloccarlo è consentire scambi tra tipologie diverse (es. a parità di capienza).</div>`:''}
-    </div>`);
-  }
   const frecciaG=`<span style="color:var(--text-dim);font-weight:400;">→</span>`;
   const frecciaB=`<span style="color:var(--accent);font-weight:400;">⇄</span>`;
   // Una riprotezione si può spostare come una prenotazione, ma va detto: chi legge deve
@@ -4767,6 +4781,7 @@ function renderHkSuggestions(focusIdx){
     if(migliorano.length)esito=`pareggia le partenze di ${lbl(migliorano[0].i)}${_piuGiorni(migliorano.length)}`;
     else if(cambiano.length)esito=`sposta una partenza di ${lbl(cambiano[0].i)}`;
     else esito='non cambia le partenze, alleggerisce solo il carico';
+    if(m.settimana)esito='carico della settimana: '+_hkChiCarico(m.settimana.da)+' → '+_hkChiCarico(m.settimana.a);
     const colEsito=pegg.length?'var(--amber)':'var(--green)';
     return`<div style="padding:14px 0;${i>0?'border-top:1px solid var(--border-light);':''}">
       <div style="display:flex;align-items:baseline;gap:9px;margin-bottom:7px;flex-wrap:wrap;">
@@ -4794,6 +4809,46 @@ function renderHkSuggestions(focusIdx){
     </div>`;
   };
   if(_sett)return box(_hkPianoHtml(rigaMossa,lbl));
+  // Bilanciare il CARICO della settimana (29/11/2026, QM): mosse che non sbilanciano le partenze di
+  // nessun giorno ma avvicinano il carico — dove le partenze sono dispari la partenza in più passa
+  // dalla parte con meno carico. Si mostrano sotto, anche quando il giorno scelto è già in pari.
+  let caricoSez='';
+  try{
+    const c=hkSuggestMoves(3,null,'carico');
+    if(c.ok&&c.mosse.length){
+      caricoSez=`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-light);">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Bilanciare il carico della settimana</div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 2px;line-height:1.5;">Carico della settimana: <strong style="color:var(--text);">${_hkChiCarico(c.caricoSett.gap)}</strong>. Queste mosse non sbilanciano le partenze di nessun giorno: dove le partenze sono dispari, la partenza in più passa dalla parte con meno carico.</div>
+        ${c.mosse.map((m,i)=>rigaMossa(m,i,null,true)).join('')}
+      </div>`;
+    }
+  }catch(e){}
+  const fin=x=>box(x+caricoSez);
+  if(!_sett&&!s.mosse.length){
+    // Giorno passato o già in pari: la testa ha già detto tutto, non serve un secondo box.
+    if(s.focus&&(s.focus.passato||!s.focus.sbilanciato))return fin(testa);
+    if(!s.focus&&!s.sbilanciati.length)return fin(testa+`<div style="background:var(--green-bg);color:var(--green);border-radius:8px;padding:10px 14px;font-size:12.5px;font-weight:600;">✓ Nessuno scambio necessario.</div>`);
+    if(!s.diag)return fin(testa);
+    // Nessuna mossa possibile: invece di un generico "non si può", spiega camera per
+    // camera cosa blocca il giorno peggiore. Serve a capire se il vincolo è strutturale
+    // (una tipologia che sta tutta da un lato) o solo di disponibilità in quelle notti.
+    const g=s.diag;
+    // Tutte partenze di ospiti già in casa (il caso di domani): una frase sola, non un
+    // elenco di camere che dice la stessa cosa riga per riga.
+    if(s.ostacoli.length&&s.ostacoli.every(o=>/^ospite già in casa/.test(o.perche)))
+      return fin(testa+`<div style="background:var(--surface2);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--text);line-height:1.55;">Nessuno spostamento possibile: le partenze di <strong>${lbl(g.i)}</strong> sono tutte di ospiti già in casa (${s.ostacoli.map(o=>o.camera).join(', ')}), e chi è già in casa non si sposta. ${lbl(g.i)} resta ${g.pM}-${g.pA}.</div>`);
+    const righe=s.ostacoli.map(o=>`<div style="display:flex;gap:10px;padding:7px 0;font-size:12.5px;">
+        <span style="font-weight:700;color:var(--text);min-width:52px;">${o.camera}</span>
+        <span style="color:var(--text-muted);min-width:62px;">${o.tipo}</span>
+        <span style="color:var(--text);flex:1;">${o.perche}</span>
+      </div>`).join('');
+    return fin(testa+`<div style="background:var(--surface2);border-radius:8px;padding:12px 14px;">
+      <div style="font-size:13px;color:var(--text);line-height:1.55;margin-bottom:${righe?'8px':'0'};">Nessuno scambio possibile con le regole attuali. Perché <strong style="color:var(--text);">${lbl(g.i)}</strong> resta ${g.dp!==0?`${g.pM}-${g.pA}`:`con il carico a ${_hkNum(s.giorni[g.i].cM)}-${_hkNum(s.giorni[g.i].cA)}`}${righe?':':' non ci sono camere riassegnabili in quel giorno.'}</div>
+      ${righe}
+      ${s.ostacoli.some(o=>/^nessuna camera/.test(o.perche))?`<div style="font-size:12px;color:var(--text-muted);margin-top:8px;line-height:1.5;">Se il blocco è la tipologia, l'unico modo per sbloccarlo è consentire scambi tra tipologie diverse (es. a parità di capienza).</div>`:''}
+    </div>`);
+  }
+
   const righe=s.mosse.map((m,i)=>rigaMossa(m,i,s.focus,true)).join('');
   // La legenda sta PRIMA delle righe e in una riga sola: e' quella che toglie il dubbio
   // ricorrente su cosa siano i due numeri, e va letta prima, non dopo.
@@ -4806,7 +4861,7 @@ function renderHkSuggestions(focusIdx){
   const altreBtn=altreN>0
     ?`<button onclick="hkSuggMore()" style="margin-top:10px;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 14px;border-radius:7px;font-size:11.5px;font-weight:600;cursor:pointer;">Ci sono altre possibilità? <span style="color:var(--text-dim);font-weight:400;">(+${Math.min(altreN,5)})</span></button>`
     :'';
-  return box(testa+legenda+righe+altreBtn+nota);
+  return fin(testa+legenda+righe+altreBtn+nota);
 }
 // Le mosse segnate come fatte e non ancora ritrovate in un Piano caricato.
 function _hkFatteHtml(){

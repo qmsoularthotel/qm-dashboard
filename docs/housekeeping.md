@@ -613,3 +613,23 @@ fermata **1,5** nel carico, **1,25** nelle partenze pesate (`_hkPesoPart`). Lo u
 Stesso elenco nell'app delle cameriere (`HK_GRANDI` in housekeeper.html): `esegui.sh` si ferma se i due
 elenchi divergono. I due controlli del 18/11 («pesa sul loro carico (partenza 2)», «anche la fermata
 (1)») sono passati a 2,5 e 1,5. Il **totale del mese** resta un conteggio di partenze vere (non pesate).
+
+### Con le partenze dispari si bilancia il carico della settimana (29/11/2026, QM)
+
+Il QM: *«quando le camere in partenza sono dispari c'è per forza uno sbilanciamento: approfittane per
+proporre comunque dei cambi che possono bilanciare meglio il carico settimanale»*. Prima il motore
+proponeva una mossa solo se migliorava le partenze: un 5 · 6 (in pari) non generava mai niente, anche
+con la settimana a «Altre +6,5» di carico.
+- `hkSuggestMoves(n,null,'carico')`: stesse mosse e vincoli di sempre (stessa tipologia, mai JS/SUI,
+  solo soggiorni che arrivano dopo oggi, niente giri a vuoto), ma accetta una mossa se **nessun giorno**
+  peggiora le partenze pesate fino a diventare sbilanciato (un 5 · 6 può diventare 6 · 5, non 4 · 7), il
+  **totale** degli scarti di partenze non peggiora, e il **carico della settimana** (da oggi a fine Piano,
+  come il grafico: `out.caricoSett.gap` = Σ cM−cA) si avvicina di almeno **0,5**. Ordinate per quanto
+  avvicinano; `m.settimana={da,a}`; «Cosa cambia» = i giorni in cui partenze o carico si muovono.
+- In «Giorno per giorno», sotto i suggerimenti di sempre, il riquadro **«Bilanciare il carico della
+  settimana»** (`caricoSez` in `renderHkSuggestions`), anche quando il giorno scelto è in pari: carico
+  della settimana in parole (`_hkChiCarico`: «Altre +6,5»), le mosse con «Fatto nel PMS», esito «carico
+  della settimana: Altre +7 → Altre +3». Non compare se non ci sono mosse o se la settimana è già entro 1.
+  Per farlo comparire anche col giorno in pari, il blocco delle uscite anticipate («in pari», «nessuno
+  scambio», ostacoli) è stato spostato dopo la definizione di `rigaMossa` e usa `fin()`.
+Controlli: «con le partenze dispari si bilancia il carico della settimana» (sabotando la soglia, 3 falliscono).
