@@ -4984,16 +4984,42 @@ function renderRoomDivision(idx){
   }
   try{_hkFattePulisci(eff.esiti);}catch(e){}
   try{_hkMeseRegistra(eff.piano);}catch(e){}
+  try{_hkNavBadge(vero,eff.piano);}catch(e){}
+}
+// Numero nel menu accanto a «Bilanciamento Camere» (QM, 29/11/2026: «avviso nel menu accanto a
+// bilanciamento camere», non nell'Overview): quanti dei prossimi tre giorni hanno le partenze
+// sbilanciate e una mossa per sistemarle, come l'avviso dentro la vista. Si conta sul Piano
+// EFFETTIVO (con le mosse segnate «Fatto nel PMS»): un giorno appena sistemato non resta nel
+// numero. Il conto costa (hkSuggestMoves per giorno): si rifà solo se cambiano Piano, mosse fatte
+// o giorno, non a ogni giro del polling.
+let _hkNavFirma='';
+function _hkNavBadge(vero,pianoEff){
+  const b=document.getElementById('rdNavBadge');if(!b)return;
+  let fatte='';try{fatte=JSON.stringify(_hkFatte());}catch(e){}
+  const firma=[(vero&&vero._ts)||'',(vero&&vero.giorni&&vero.giorni.length)||0,fatte.length,fatte.slice(-60),new Date().toDateString()].join('|');
+  if(firma===_hkNavFirma)return;
+  let giorni=[];
+  const prima=pianoData;
+  try{pianoData=pianoEff||vero;giorni=_hkGiorniDaSistemare();}catch(e){giorni=[];}finally{pianoData=prima;}
+  _hkNavFirma=firma;
+  b.textContent=giorni.length;
+  b.style.display=giorni.length?'':'none';
+  b.title=giorni.length?'Da bilanciare nei prossimi tre giorni: '+giorni.map(g=>((pianoEff||vero).giorni[g.i]||{}).label||'').filter(Boolean).join(', '):'';
 }
 // Avviso in cima: nei prossimi tre giorni c'è uno squilibrio che si può ancora sistemare.
 // Solo se c'è davvero qualcosa da fare: un giorno storto senza mosse possibili è già
 // spiegato più giù, qui sarebbe rumore.
-function _hkAvvisoHtml(){
-  const s=hkSuggestMoves(1);if(!s.ok||!s.sbilanciati.length)return'';
+// I giorni dei prossimi tre con le partenze sbilanciate E almeno una mossa possibile: li usano
+// l'avviso in cima alla vista e il numero nel menu (_hkNavBadge), così dicono la stessa cosa.
+function _hkGiorniDaSistemare(){
+  const s=hkSuggestMoves(1);if(!s.ok||!s.sbilanciati.length)return[];
   const primo=_hkPrimoGiorno();
-  const giorni=s.sbilanciati.filter(g=>g.i<=primo+2).sort((a,b)=>a.i-b.i)
+  return s.sbilanciati.filter(g=>g.i<=primo+2).sort((a,b)=>a.i-b.i)
     .map(g=>{let n=0;try{n=hkSuggestMoves(1,g.i).totMosse||0;}catch(e){}return Object.assign({n},g);})
     .filter(g=>g.n>0);
+}
+function _hkAvvisoHtml(){
+  const giorni=_hkGiorniDaSistemare();
   if(!giorni.length)return'';
   const lbl=i=>(pianoData.giorni[i]&&pianoData.giorni[i].label)||'—';
   const testo=giorni.map(g=>`<strong>${lbl(g.i)}</strong> partenze ${g.pM} · ${g.pA} <span style="color:var(--text-dim);">(${g.n===1?'1 mossa':g.n+' mosse'})</span>`).join(', ');

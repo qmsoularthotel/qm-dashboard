@@ -521,3 +521,24 @@ Perché ci stiano, le colonne dei giorni di `hkpNRenderGrid` non sono più fisse
 `max(42, larghezza+6)` — es. AM/LC 51 px, AM/ANT 63 px; senza doppie resta 42. Una doppia più lunga
 scritta adesso allarga la colonna al prossimo ridisegno della griglia. Guida di stile aggiornata
 (esempio AM/LC a 13 px). Controlli in `test/controlli.js`.
+
+### Numero nel menu accanto a «Bilanciamento Camere» (29/11/2026, QM)
+
+Richiesta del QM: l'avviso «c'è da bilanciare» **nel menu**, accanto alla voce, non nell'Overview.
+`_hkNavBadge(vero,pianoEff)` scrive in `#rdNavBadge` (ambra, come il DVR) **quanti dei prossimi tre
+giorni** hanno le partenze sbilanciate (scarto ≥2) **e** almeno una mossa possibile:
+`_hkGiorniDaSistemare()`, la stessa funzione dell'avviso ambra dentro la vista (`_hkAvvisoHtml`), così
+menu e vista dicono la stessa cosa. Nel suggerimento al passaggio del mouse, quali giorni. Si conta sul
+**Piano effettivo** (con le mosse segnate «Fatto nel PMS»): un giorno appena sistemato esce dal numero.
+Lo chiama `renderRoomDivision` a ogni giro (anche a vista chiusa), ma il conto (`hkSuggestMoves` per
+giorno) si rifà solo se cambia la firma: `_ts` e giorni del Piano, mosse fatte, data di oggi. Sparisce
+quando non c'è niente da fare. Controlli: «Bilanciamento Camere: numero nel menu», provati sabotando la
+firma (1 fallisce) e il conto (2 falliscono).
+
+Proposte discusse e **scartate dal QM** lo stesso giorno (da non riproporre): codice della prenotazione
+nei suggerimenti (poche camere, la prenotazione si trova a occhio); «Fatto nel PMS» automatico (lo
+segna sempre); tener conto di chi lavora dalla Turnazione (il bilanciamento vale indipendentemente da
+chi lavora); suggerire la camera per le nuove prenotazioni (le assegna il PMS, poi si interviene); avviso
+nell'Overview (meglio nel menu). Da ricordare: alle cameriere interessa che **il numero di camere** sia
+uguale fra l'una e l'altra, non il carico pesato — il motore bilancia già le partenze, il carico è solo
+spareggio.

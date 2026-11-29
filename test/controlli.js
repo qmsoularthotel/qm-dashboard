@@ -5013,3 +5013,45 @@ sez('Registration card divise per struttura (28/11/2026)');
   ok('struttura mancante: «Altre camere»', gr[3].nome, 'Altre camere');
   ok('elenco vuoto: nessun gruppo', _rcGruppi([]).length, 0);
 })();
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: numero nel menu (29/11/2026)');
+// Il numero accanto a «Bilanciamento Camere» conta i giorni dei prossimi tre con le partenze
+// sbilanciate e una mossa possibile — gli stessi dell'avviso dentro la vista. Camere inventate.
+(function () {
+  var _piano = pianoData, _oggi = pianoGetGiornoIdx, _get = document.getElementById, _firma = _hkNavFirma;
+  var base = new Date(); base.setHours(12, 0, 0, 0);
+  var G = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+    var d = new Date(base); d.setDate(base.getDate() + i);
+    return { label: 'G' + i, data: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(),
+             soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: { partenze: [], fermate: [], cambi: [], arrivi: [] },
+             liborio: { partenze: [], fermate: [], cambi: [], arrivi: [] } };
+  });
+  // Altre: Art 14, 15, 17 arrivano G1 e partono G2 (0 contro 3, domani l'altro). Matarese: Art 5 vuota.
+  ['Art 14', 'Art 15', 'Art 17'].forEach(function (r) { G[1].soulart.arrivi.push(r); G[2].soulart.partenze.push(r); });
+  var P = { _ts: 1, stampato: G[0].data, giorni: G, incArr: [], incPar: [],
+            tipi: { 'Art 5': 'AS DLX DP', 'Art 14': 'AS DLX DP', 'Art 15': 'AS DLX DP', 'Art 17': 'AS DLX DP' } };
+  var b = { textContent: '', style: { display: 'none' }, title: '' };
+  document.getElementById = function (id) { return id === 'rdNavBadge' ? b : _get.call(document, id); };
+  pianoGetGiornoIdx = function () { return 0; };
+  try {
+    _hkNavFirma = '';
+    _hkNavBadge(P, P);
+    ok('un giorno da sistemare: il numero c\'e\'', b.textContent + '|' + b.style.display, '1|');
+    ok('il suggerimento dice quale', /G2/.test(b.title), true);
+    ok('e il Piano di prima torna al suo posto', pianoData === _piano, true);
+    // Stesso Piano, nessun cambiamento: il conto non si rifa' (costa), il numero resta.
+    var chiamate = 0, _g = _hkGiorniDaSistemare;
+    _hkGiorniDaSistemare = function () { chiamate++; return _g(); };
+    _hkNavBadge(P, P);
+    ok('senza cambiamenti non ricalcola', chiamate, 0);
+    // Piano nuovo, bilanciato (nessuna partenza): il numero sparisce.
+    var G2 = G.map(function (g) { return { label: g.label, data: g.data, soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: g.boutique, liborio: g.liborio }; });
+    var P2 = { _ts: 2, stampato: P.stampato, giorni: G2, incArr: [], incPar: [], tipi: P.tipi };
+    _hkNavBadge(P2, P2);
+    ok('Piano bilanciato: il numero sparisce', b.style.display, 'none');
+    _hkGiorniDaSistemare = _g;
+  } finally {
+    document.getElementById = _get; pianoGetGiornoIdx = _oggi; pianoData = _piano; _hkNavFirma = _firma;
+  }
+})();
