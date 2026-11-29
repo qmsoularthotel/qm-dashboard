@@ -5246,6 +5246,13 @@ sez('Bilanciamento Camere: bilanciare la settimana non rovina il carico di un gi
 })();
 
 // ---------------------------------------------------------------------------
+sez('Operativa HKP: le date anche in fondo alla griglia (29/11/2026)');
+// QM: «metti la linea della data anche in fondo alla tabella per poter inserire i dati del giorno anche a
+// tabella scrollata verso il basso». Una riga in più in TUTTE e due le tabelle (camere e giorni), se no
+// le righe non sono più alla stessa altezza.
+ok('riga delle date in fondo, nella tabella delle camere e in quella dei giorni', (String(hkpNRenderGrid).match(/hkx-piede/g) || []).length, 2);
+
+// ---------------------------------------------------------------------------
 sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
 // QM: «mi interessano le persone, non i gruppi di camere» e «il carico fino a quel giorno, non in
 // previsione». Carico medio dei giorni lavorati, dalle sigle dell'Operativa HKP; ND, RP, NE e LIB non
