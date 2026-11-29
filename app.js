@@ -1806,7 +1806,14 @@ function hkpMonthlyCameriereHtml(p,roomFilter,presenceLabel,capacity,evidenzia,a
   conf.forEach(grp=>grp.list.forEach((name,idx)=>rows.push({name,grp:grp.g,isFirst:idx===0,grpSize:grp.list.length})));
   const hwCounts={},hwDays={};
   let lastDayWithData=0,libCount=0,occCount=0;
+  // Indice di carico per persona (QM, 29/11/2026): le camere Art e San Liborio che ognuna ha siglato,
+  // pesate come partenza o fermata secondo il registro del mese, diviso per i giorni in cui ha siglato
+  // almeno una di quelle camere. Con due sigle il peso si divide. ND, RP, NE e LIB non sono sigle.
+  const meseReg=p==='sa'?_hkMese():{},ymPref=yr+'-'+String(mo).padStart(2,'0');
+  const idxCar={},idxGg={};
   rows.forEach((row,ri)=>{
+    const mArt=String(row.name).match(/^ART\s*0?(\d+)$/i);
+    const camera=p!=='sa'?null:(mArt?'Art '+mArt[1]:(/^LIBORIO$/i.test(row.name)?'Liborio':null));
     days.forEach(d=>{
       if(roomFilter&&!roomFilter(row,d))return;
       const v=hkpNGetCell(p,tab,ri,d);
@@ -1819,6 +1826,15 @@ function hkpMonthlyCameriereHtml(p,roomFilter,presenceLabel,capacity,evidenzia,a
       tokens.forEach(t=>{
         if(!HKP_SYM[t]){hwCounts[t]=(hwCounts[t]||0)+1;(hwDays[t]=hwDays[t]||new Set()).add(d);}
       });
+      const reg=camera?meseReg[ymPref+'-'+String(d).padStart(2,'0')]:null;
+      if(reg&&Array.isArray(reg.P)){
+        const chi=tokens.filter(t=>!HKP_SYM[t]&&!HKP_SYM[t.toUpperCase()]);
+        const tipo=reg.P.includes(camera)?true:(reg.F||[]).includes(camera)?false:null;
+        chi.forEach(t=>{
+          (idxGg[t]=idxGg[t]||new Set()).add(d);
+          if(tipo!==null)idxCar[t]=(idxCar[t]||0)+hkRoomWeight(camera,tipo)/chi.length;
+        });
+      }
     });
   });
   const sortedHw=Object.entries(hwCounts).sort((a,b)=>b[1]-a[1]);
@@ -1842,7 +1858,7 @@ function hkpMonthlyCameriereHtml(p,roomFilter,presenceLabel,capacity,evidenzia,a
     const clic=area?' class="hkp-card-clic" data-hkpev="'+p+'|'+area+'|'+_esc(init.toUpperCase())+'" onclick="hkpNEvidenzia(\''+p+'\',\''+area+'\',this.dataset.hkpev.split(\'|\')[2])" title="Mostra le sue camere nella griglia"':'';
     h+='<div'+clic+' style="background:#fff;border-radius:8px;padding:10px 14px;border:'+(ev?'2px solid var(--amber)':'1px solid var(--border-light,#dde2ea)')+';display:flex;align-items:center;gap:10px;">';
     h+='<span style="display:inline-flex;width:34px;height:34px;border-radius:50%;background:'+(ev?'var(--amber-bg)':'var(--accent-bg,#e8f0f8)')+';color:'+(ev?'var(--amber)':'var(--accent,#1c3a5e)')+';font-size:11px;font-weight:500;align-items:center;justify-content:center;">'+init.substring(0,3)+'</span>';
-    h+='<div><div style="font-size:21px;font-weight:400;line-height:1.1;color:var(--text,#0c1f33);">'+cnt+'</div><div style="font-size:11.5px;color:var(--text-dim,#888880);margin-top:1px;">'+fullName+(ev?' <span style="font-size:10px;font-weight:700;color:var(--amber);background:var(--amber-bg);border-radius:4px;padding:1px 5px;">interna</span>':'')+'</div><div style="font-size:10.5px;color:var(--green,#2e7d32);font-weight:500;margin-top:1px;">'+gg+' '+(gg===1?'giorno':'giorni')+' '+presenceLabel+'</div><div style="font-size:10.5px;color:var(--accent,#1c3a5e);font-weight:500;margin-top:1px;">'+media+' camere/giorno</div></div></div>';
+    h+='<div><div style="font-size:21px;font-weight:400;line-height:1.1;color:var(--text,#0c1f33);">'+cnt+'</div><div style="font-size:11.5px;color:var(--text-dim,#888880);margin-top:1px;">'+fullName+(ev?' <span style="font-size:10px;font-weight:700;color:var(--amber);background:var(--amber-bg);border-radius:4px;padding:1px 5px;">interna</span>':'')+'</div><div style="font-size:10.5px;color:var(--green,#2e7d32);font-weight:500;margin-top:1px;">'+gg+' '+(gg===1?'giorno':'giorni')+' '+presenceLabel+'</div><div style="font-size:10.5px;color:var(--accent,#1c3a5e);font-weight:500;margin-top:1px;">'+media+' camere/giorno</div>'+(idxGg[init]&&idxGg[init].size&&area!=='bou'?'<div style="font-size:10.5px;color:var(--text,#0c1f33);font-weight:600;margin-top:1px;" title="Carico medio dei giorni in cui ha siglato camere Art o San Liborio ('+idxGg[init].size+'): partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). ND, RP, NE e LIB non contano.">indice di carico '+_hkIdxFmt((idxCar[init]||0)/idxGg[init].size)+'</div>':'')+'</div></div>';
     if(ev){hEv+=h;}else{hNorm+=h;}h='';
   });
   h=hBase;
@@ -4091,12 +4107,84 @@ function hkPianoSettimana(maxPassi){
 // Partenze del mese, Matarese e Altre. Compass tiene solo il Piano della settimana: il mese
 // si costruisce giorno per giorno, registrando ogni giorno fino a oggi (le partenze di oggi
 // non cambiano più: si spostano solo prenotazioni che arrivano da domani).
-function _hkMese(){try{const v=JSON.parse(localStorage.getItem(HK_MESE_KEY)||'{}');return(v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return{};}}
+// Novembre 2026 ricostruito dai backup giornalieri (QM, 29/11/2026): per ogni giorno l'ultimo Piano
+// caricato. Il registro aveva perso i cambi dell'ultimo momento di alcuni giorni (8, 11, 25, 27/11:
+// si registrava solo aprendo il Bilanciamento) e non sapeva QUALI camere erano in partenza e in
+// fermata, che servono all'indice di carico. P = partenze (cambi compresi), F = fermate; i numeri
+// sono le camere Art, L = San Liborio. Questi giorni valgono più del registro.
+const HK_MESE_STORICO={
+  '2026-11-01':{m:2,a:2,P:'11 12 14 16',F:'6 7 10 15 17 18'},
+  '2026-11-02':{m:2,a:3,P:'6 7 15 17 18',F:'10 11 14 16 21'},
+  '2026-11-03':{m:1,a:1,P:'11 18',F:'1 2 10 14 16 21'},
+  '2026-11-04':{m:3,a:4,P:'1 2 4 15 17 18 20',F:'10 14 16 19 21'},
+  '2026-11-05':{m:3,a:5,P:'10 11 12 14 15 16 18 21',F:'13 17 19 20'},
+  '2026-11-06':{m:4,a:4,P:'6 7 11 12 13 14 16 20',F:'10 15 17 19 21 22'},
+  '2026-11-07':{m:5,a:6,P:'2 5 6 10 15 16 17 18 19 20 22',F:'1 7 11 12 13 21'},
+  '2026-11-08':{m:10,a:11,P:'1 2 3 4 5 7 8 9 10 11 12 13 14 15 16 17 19 20 21 22 L',F:'6 18'},
+  '2026-11-09':{m:1,a:1,P:'6 21',F:'18 22'},
+  '2026-11-10':{m:0,a:1,P:'19',F:'16 18 20 21'},
+  '2026-11-11':{m:1,a:5,P:'13 16 18 19 21 22',F:'4 5 6 8 9 20'},
+  '2026-11-12':{m:2,a:4,P:'4 8 9 20 22 L',F:'5 6 16 19 21'},
+  '2026-11-13':{m:4,a:4,P:'6 11 12 15 17 18 19 22',F:'4 5 7 10 14 16 20 21'},
+  '2026-11-14':{m:3,a:3,P:'4 5 10 13 14 21',F:'1 2 7 8 11 16 17 20'},
+  '2026-11-15':{m:6,a:6,P:'4 7 9 10 11 12 14 15 16 18 21 22',F:'1 2 5 6 8 17 20'},
+  '2026-11-16':{m:3,a:2,P:'1 2 6 17 20',F:'3 5 8'},
+  '2026-11-17':{m:1,a:1,P:'3 8',F:'5 17'},
+  '2026-11-18':{m:1,a:1,P:'5 16',F:'17 18'},
+  '2026-11-19':{m:4,a:4,P:'2 7 8 10 14 18 20 22',F:'4 5 6 11 12 16 17 19'},
+  '2026-11-20':{m:5,a:5,P:'3 4 5 6 10 15 16 17 18 20',F:'1 2 8 9 11 12 13 14 19'},
+  '2026-11-21':{m:4,a:2,P:'2 4 11 12 14 19',F:'1 3 6 7 8 9 10 13 15 17 18 20'},
+  '2026-11-22':{m:6,a:10,P:'4 5 6 7 8 9 10 13 16 17 18 19 20 21 22 L',F:'1 2 3 11 12 14 15'},
+  '2026-11-23':{m:2,a:1,P:'1 3 15',F:'2 11 12 14 17'},
+  '2026-11-24':{m:5,a:5,P:'1 3 7 8 9 10 11 14 15 17',F:'2 4 6 12 13 16 L'},
+  '2026-11-25':{m:4,a:2,P:'2 4 6 7 15 17',F:'3 8 9 11 12 13 14 19 L'},
+  '2026-11-26':{m:5,a:5,P:'6 7 8 9 10 11 16 19 21 22',F:'1 2 3 12 13 14 18 20 L'},
+  '2026-11-27':{m:9,a:8,P:'1 2 3 4 5 6 7 8 9 12 13 14 18 19 20 21 22',F:'10 11 15 16 17 L'},
+  '2026-11-28':{m:6,a:5,P:'4 5 10 11 12 15 16 17 18 21 22',F:'1 3 6 7 8 9 13 14 L'}
+};
+function _hkStoricoGiorno(v){
+  const l=x=>String(x||'').split(' ').filter(Boolean).map(n=>n==='L'?'Liborio':'Art '+n);
+  return{m:v.m,a:v.a,P:l(v.P),F:l(v.F)};
+}
+function _hkMeseGrezzo(){
+  let v={};try{v=JSON.parse(localStorage.getItem(HK_MESE_KEY)||'{}');}catch(e){v={};}
+  return(v&&typeof v==='object'&&!Array.isArray(v))?v:{};
+}
+function _hkMese(){
+  const o=Object.assign({},_hkMeseGrezzo());
+  Object.keys(HK_MESE_STORICO).forEach(k=>{o[k]=_hkStoricoGiorno(HK_MESE_STORICO[k]);});
+  return o;
+}
+// ── Indice di carico (QM, 29/11/2026) ──────────────────────────────────────────────────
+// Il carico medio di un giorno: partenza 2, fermata 1 (2,5 e 1,5 per le camere più impegnative,
+// hkRoomWeight). Non contano le camere che nell'Operativa HKP quel giorno sono ND, RP, NE o LIB
+// (QM: «sono camere che non devono rientrare nei calcoli»), anche se il Piano le dava occupate.
+const HK_IDX_ESCLUSE=new Set(['RP','ND','NE','LIB']);
+let _hkRigheHkp=null;
+function _hkRigaHkp(room){
+  if(!_hkRigheHkp){_hkRigheHkp={};let i=0;HKP_ROOMS.sa.camere.forEach(gr=>gr.list.forEach(n=>{
+    const m=String(n).match(/^ART\s*0?(\d+)$/i);if(m)_hkRigheHkp['Art '+m[1]]=i;else if(/^LIBORIO$/i.test(n))_hkRigheHkp.Liborio=i;i++;}));}
+  return _hkRigheHkp[room]!==undefined?_hkRigheHkp[room]:-1;
+}
+function _hkCellaEsclusa(dati,room,d){
+  const ri=_hkRigaHkp(room);if(ri<0||!dati)return false;
+  const t=String(dati['camere:'+ri+'_'+d]||'').split('/').map(x=>x.trim().toUpperCase()).filter(Boolean);
+  return t.length>0&&t.every(x=>HK_IDX_ESCLUSE.has(x));
+}
+// Carico di un giorno per gruppo di camere: P/F = camere in partenza/fermata, dati = Operativa HKP
+// del mese (o null), d = giorno del mese.
+function _hkCaricoGiorno(P,F,dati,d){
+  let m=0,a=0;
+  const add=(r,part)=>{if(_hkCellaEsclusa(dati,r,d))return;const w=hkRoomWeight(r,part);if(MATARESE.has(r))m+=w;else a+=w;};
+  (P||[]).forEach(r=>add(r,true));(F||[]).forEach(r=>add(r,false));
+  return{m,a};
+}
+function _hkIdxFmt(x){return(Math.round(x*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});}
 function _hkIso(d){const p=_hkNormData(d).split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:'';}
 function _hkMeseRegistra(piano,oggi){
   if(!piano||!piano.giorni)return false;
   const ref=oggi?new Date(oggi):new Date();ref.setHours(12,0,0,0);
-  const mese=_hkMese();let cambiato=false;
+  const mese=_hkMeseGrezzo();let cambiato=false;
   piano.giorni.forEach(g=>{
     const iso=_hkIso(g.data);if(!iso)return;
     const d=new Date(iso+'T12:00:00');if(isNaN(d)||d>ref)return;
@@ -4104,8 +4192,12 @@ function _hkMeseRegistra(piano,oggi){
     // l = partenze di San Liborio, GIÀ comprese in a (29/11/2026): salvate a parte da qui in poi,
     // così da dicembre il confronto si fa sulle sole Art (11 camere contro 11).
     const lib=g.liborio||{};
-    const v={m:(m.partenze||[]).length+(m.cambi||[]).length,a:(a.partenze||[]).length+(a.cambi||[]).length,l:(lib.partenze||[]).length+(lib.cambi||[]).length};
-    const o=mese[iso];if(o&&o.m===v.m&&o.a===v.a&&o.l===v.l)return;
+    const so=g.soulart||{};
+    const v={m:(m.partenze||[]).length+(m.cambi||[]).length,a:(a.partenze||[]).length+(a.cambi||[]).length,l:(lib.partenze||[]).length+(lib.cambi||[]).length,
+      // Quali camere (29/11/2026): servono all'indice di carico, anche per persona.
+      P:[...(so.partenze||[]),...(so.cambi||[]),...(lib.partenze||[]),...(lib.cambi||[])],F:[...(so.fermate||[]),...(lib.fermate||[])]};
+    if(HK_MESE_STORICO[iso])return;                     // ricostruito dai backup: vale quello
+    const o=mese[iso];if(o&&JSON.stringify(o)===JSON.stringify(v))return;
     mese[iso]=v;cambiato=true;
   });
   if(!cambiato)return false;
@@ -4152,14 +4244,18 @@ const _HK_MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio'
 // Il mese intero: i giorni già passati (registrati) più quelli ancora in programma nel Piano
 // fino a fine mese. Solo i passati davano un numero che nessuno riconosceva: il 28/9 diceva
 // "Matarese 5 a settembre" mentre il Piano ne mostrava 17 da lì al 30.
-function _hkMeseTotali(oggi,piano){
+function _hkMeseTotali(oggi,piano,datiHkp){
   const ref=oggi?new Date(oggi):new Date();ref.setHours(12,0,0,0);
   const pref=ref.getFullYear()+'-'+String(ref.getMonth()+1).padStart(2,'0');
   const mese=_hkMese();let M=0,A=0,L=0,nL=0,dal=null,al=null,n=0,prev=0;
+  // Indice di carico del mese: solo i giorni di cui si sa quali camere erano in partenza e in fermata.
+  let cM=0,cA=0,nC=0;
+  let datiH=datiHkp;if(datiH===undefined){try{datiH=_hkLiborioDati(pref);}catch(e){datiH=null;}}
   Object.keys(mese).filter(k=>k.startsWith(pref)).sort().forEach(k=>{
     if(k<HK_MESE_DAL||new Date(k+'T12:00:00')>ref)return;   // prima dell'inizio del conto, o futuro
     M+=+mese[k].m||0;A+=+mese[k].a||0;n++;if(!dal)dal=k;al=k;
-    if(mese[k].l!==undefined){L+=+mese[k].l||0;nL++;}});
+    if(mese[k].l!==undefined){L+=+mese[k].l||0;nL++;}
+    if(Array.isArray(mese[k].P)){const c=_hkCaricoGiorno(mese[k].P,mese[k].F,datiH,+k.slice(8));cM+=c.m;cA+=c.a;nC++;}});
   const Mp=M,Ap=A,Lp=L,alPass=al;let dalPrev=null;
   const P=piano||pianoData;
   ((P&&P.giorni)||[]).forEach(g=>{
@@ -4173,7 +4269,8 @@ function _hkMeseTotali(oggi,piano){
   // completo: ogni giorno passato del mese ha San Liborio salvato a parte (da dicembre 2026). Solo
   // allora il confronto si può fare sulle sole Art; a novembre San Liborio è dentro le Altre
   // solo dal 18 e non separabile.
-  return{M,A,L,Mp,Ap,Lp,n,prev,dal,al,alPass,dalPrev,completo:n>0&&nL===n,ym:pref,nome:_HK_MESI[ref.getMonth()]};
+  return{M,A,L,Mp,Ap,Lp,n,prev,dal,al,alPass,dalPrev,completo:n>0&&nL===n,ym:pref,nome:_HK_MESI[ref.getMonth()],
+    idxM:nC?cM/nC:null,idxA:nC?cA/nC:null,nIdx:nC};
 }
 // modo 'carico' (29/11/2026, QM: «quando le camere in partenza sono dispari c'è per forza uno
 // sbilanciamento: approfittane per proporre comunque cambi che bilancino meglio il carico
@@ -4958,6 +5055,23 @@ function _hkSplitConLiborio(g){
   ['partenze','fermate','cambi'].forEach(k=>{a[k]=[...(a[k]||[]),...(l[k]||[])];});
   return{m,a};
 }
+// Indice di carico della settimana (QM, 29/11/2026): carico dei giorni del Piano diviso per i giorni.
+// Nei giorni già arrivati (fino a oggi) le caselle ND/RP/NE/LIB dell'Operativa HKP non contano; nei
+// giorni futuri non si sa ancora, e vale il Piano. `datiDi(ym)` dà l'Operativa di un mese (per i controlli).
+function _hkIndiceSettimana(piano,oggi,datiDi){
+  const P=piano||pianoData;if(!P||!P.giorni||!P.giorni.length)return null;
+  const ref=oggi?new Date(oggi):new Date();ref.setHours(12,0,0,0);
+  const leggi=datiDi||(ym=>{try{return _hkLiborioDati(ym);}catch(e){return null;}});
+  let m=0,a=0;
+  P.giorni.forEach(g=>{
+    const iso=_hkIso(g.data),so=g.soulart||{},lib=g.liborio||{};
+    const dati=(iso&&new Date(iso+'T12:00:00')<=ref)?leggi(iso.slice(0,7)):null;
+    const c=_hkCaricoGiorno([...(so.partenze||[]),...(so.cambi||[]),...(lib.partenze||[]),...(lib.cambi||[])],
+      [...(so.fermate||[]),...(lib.fermate||[])],dati,iso?+iso.slice(8):0);
+    m+=c.m;a+=c.a;
+  });
+  return{m:m/P.giorni.length,a:a/P.giorni.length,n:P.giorni.length};
+}
 function renderHkWeekViewContainer(){
   let totPartM=0,totFermM=0,totPartA=0,totFermA=0;
   pianoData.giorni.forEach(g=>{
@@ -5022,6 +5136,7 @@ function renderHkWeekViewContainer(){
           <div style="font-size:15px;font-weight:700;color:${scCol};margin:0 0 6px;line-height:1.3;">${scTxt}</div>
           ${''/* «Ancora da fare» (giorni del mese ancora nel Piano) tolto il 29/11/2026, QM: «info non utile».
                Il totale qui sopra li comprende ancora. */}
+          ${t.nIdx?`<div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:4px;" title="Carico medio di un giorno nel mese, fino a oggi (${t.nIdx} giorni): partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). Non contano le camere ND, RP, NE e LIB dell'Operativa HKP.">${row('Indice di carico',_hkIdxFmt(t.idxM),_hkIdxFmt(t.idxA))}</div>`:''}
           ${libHtml}
         </div>
       </div>`;
@@ -5038,6 +5153,7 @@ function renderHkWeekViewContainer(){
       ${row('Partenze',totPartM,totPartA)}
       ${row('Fermate',totFermM,totFermA)}
       <div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:8px;">${row('Totali',totM,totA)}</div>
+      ${(()=>{try{const ix=_hkIndiceSettimana();return ix?`<div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:8px;" title="Carico medio di un giorno: partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). Non contano le camere ND, RP, NE e LIB dell'Operativa HKP.">${row('Indice di carico',_hkIdxFmt(ix.m),_hkIdxFmt(ix.a))}</div>`:'';}catch(e){return'';}})()}
       <div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:10px;"><div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;">Bilanciamento</div><div style="font-size:16px;font-weight:700;color:${diffColor};margin-top:6px;">${diffTxt}</div></div>
       ${meseHtml}
       <button onclick="setView('hkpsheet')" style="font-size:var(--fs-xs);padding:9px 16px;border:1px solid var(--accent);border-radius:7px;background:var(--accent-bg);color:var(--accent);cursor:pointer;font-weight:600;white-space:nowrap;">Operativa HKP SoulArt</button>
@@ -5152,12 +5268,13 @@ function renderRoomDivision(idx){
   // settimana e i conteggi delle mosse costano. Si ridisegna aprendo la vista (setView).
   const vista=document.getElementById('view-room-division');
   const nascosta=!!(vista&&vista.classList&&typeof vista.classList.contains==='function'&&!vista.classList.contains('active'));
+  // Prima si registra il giorno, così il totale del mese lo comprende già (29/11/2026).
+  try{_hkMeseRegistra(eff.piano);}catch(e){}
   if(!nascosta){
     _hkPianoVero=vero;pianoData=eff.piano;
     try{_renderRoomDivision(idx);}finally{pianoData=vero;_hkPianoVero=null;}
   }
   try{_hkFattePulisci(eff.esiti);}catch(e){}
-  try{_hkMeseRegistra(eff.piano);}catch(e){}
   try{_hkNavBadge(vero,eff.piano);}catch(e){}
 }
 // Numero nel menu accanto a «Bilanciamento Camere» (QM, 29/11/2026: «avviso nel menu accanto a
@@ -9704,6 +9821,9 @@ function pianoSetLoaded(silent){
   const li=document.getElementById('pianoLoadedInfo');if(li)li.classList.add('visible');
   // Conteggi pulizie/HKP derivati dal Piano (sostituiscono 3 upload PDF)
   try{hkpDeriveFromPiano();}catch(e){}
+  // Registro del mese (29/11/2026): anche al caricamento del Piano, non solo aprendo il Bilanciamento —
+  // i cambi dell'ultimo momento di un giorno restavano fuori se nessuno riapriva la pagina.
+  try{_hkMeseRegistra(_hkPianoEffettivo(pianoData,_hkFatte()).piano);}catch(e){}
   // Registration card: il Piano di oggi è uno dei due file che le sbloccano.
   try{rcApplicaScadenza();}catch(e){}
   // Se si sta già guardando un giorno specifico (pianoNavIdx già impostato), resta lì

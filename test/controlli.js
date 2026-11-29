@@ -3255,12 +3255,14 @@ sez('Bilanciamento: mosse fatte nel PMS, piano della settimana, mese');
   ok('dopo i passi nessun giorno resta storto', ps.fine.sbilanciati.length, 0);
   ok('il piano non cambia il Piano caricato', part(pianoData, 4), '3-0');
   // Partenze del mese: si registrano i giorni fino a oggi, non quelli dopo.
+  var _sto2 = HK_MESE_STORICO; HK_MESE_STORICO = {};   // il caso cade (anche) in novembre 2026
   _hkMeseRegistra(pianoData);
-  var reg = Object.keys(_hkMese());
+  var reg = Object.keys(_hkMeseGrezzo());   // il registro, senza i giorni ricostruiti dai backup
   ok('mese: registrati i giorni fino a oggi', reg.length, 3);
   ok('mese: e salvati sul cloud', salvate.indexOf(HK_MESE_KEY) >= 0, true);
   var n = salvate.length; _hkMeseRegistra(pianoData);
   ok('mese: niente scrittura se non cambia nulla', salvate.length, n);
+  HK_MESE_STORICO = _sto2;
   localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2031-05-01': { m: 5, a: 2 }, '2031-05-02': { m: 3, a: 3 }, '2031-04-30': { m: 9, a: 0 } }));
   var t = _hkMeseTotali(new Date(2031, 4, 15, 12), { giorni: [] });
   ok('mese: somma solo il mese in corso', t.M + '-' + t.A + ' dal ' + t.dal, '8-5 dal 2031-05-01');
@@ -5145,6 +5147,7 @@ sez('Bilanciamento Camere: il totale del mese conta solo fino a oggi (29/11/2026
   var dmy = function (d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
   var dom = new Date(o); dom.setDate(o.getDate() + 1);
   try {
+    var _sto = HK_MESE_STORICO; HK_MESE_STORICO = {};   // i giorni ricostruiti di novembre 2026 qui no
     var m = {}; m[iso(o)] = { m: 7, a: 9, l: 0 }; localStorage.setItem(HK_MESE_KEY, JSON.stringify(m));
     var vuoto = { partenze: [], fermate: [], cambi: [], arrivi: [] };
     // Domani, se è nello stesso mese, ha partenze nel Piano: non devono entrare nel totale.
@@ -5155,7 +5158,7 @@ sez('Bilanciamento Camere: il totale del mese conta solo fino a oggi (29/11/2026
     ok('il totale del mese ha i numeri di oggi (7 · 9)', />7<[\s\S]*>9</.test(blocco), true);
     ok('e non quelli di domani dal Piano (10)', />10</.test(blocco), false);
     ok('niente «Ancora da fare»', /Ancora da fare/.test(h), false);
-  } finally {
+  } finally { HK_MESE_STORICO = _sto;
     pianoData = _piano;
     try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {}
   }
@@ -5236,6 +5239,62 @@ sez('Bilanciamento Camere: bilanciare la settimana non rovina il carico di un gi
     ok('non propone di portare la partenza di G3 a Matarese (G3 diventerebbe 6 · 2)',
        c.mosse.some(function (x) { var g = x.giorni[3]; return g && Math.abs(g.aC[0] - g.aC[1]) > 2; }), false);
   } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
+})();
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: indice di carico (29/11/2026)');
+// QM: «dammi solo l'indice di carico» — carico medio di un giorno, Matarese e Altre (gruppi di camere)
+// e per persona dalle sigle. ND, RP, NE e LIB dell'Operativa HKP non contano. Camere e sigle inventate.
+(function () {
+  var prima = null; try { prima = localStorage.getItem(HK_MESE_KEY); } catch (e) {}
+  var _piano = pianoData, _sto = HK_MESE_STORICO, _cur = hkpNCurMon, _dati = _hkpNdata['sa_2031-05'];
+  try {
+    HK_MESE_STORICO = {};
+    // Righe dell'Operativa: Art 5 → riga 4, Art 14 → riga 14, San Liborio → riga 32.
+    ok('righe dell\'Operativa', _hkRigaHkp('Art 5') + ' ' + _hkRigaHkp('Art 14') + ' ' + _hkRigaHkp('Liborio') + ' ' + _hkRigaHkp('Art 22'), '4 14 32 10');
+    var dati = { 'camere:4_1': 'AM', 'camere:14_1': 'ND', 'camere:32_1': 'LIB', 'camere:3_1': 'RP', 'camere:15_1': 'LC/RO', 'camere:16_1': 'NE' };
+    // Giorno 1: partenze Art 5 (M, 2) e Art 14 (A, 2, ma ND); fermate Art 4 (M, 1, ma RP), Art 15 (A, 1),
+    // Art 16 (A, 1, ma NE), San Liborio (A, 1,5, ma LIB).
+    var c = _hkCaricoGiorno(['Art 5', 'Art 14'], ['Art 4', 'Art 15', 'Art 16', 'Liborio'], dati, 1);
+    ok('ND, RP, NE e LIB non contano nel carico del giorno', c.m + '·' + c.a, '2·1');
+    c = _hkCaricoGiorno(['Art 5', 'Art 14'], ['Art 4', 'Art 15', 'Art 16', 'Liborio'], null, 1);
+    ok('senza Operativa conta tutto il Piano', c.m + '·' + c.a, '3·5.5');
+    // Mese: registro con le camere; indice = carico / giorni.
+    localStorage.setItem(HK_MESE_KEY, JSON.stringify({
+      '2031-05-01': { m: 1, a: 1, P: ['Art 5', 'Art 14'], F: ['Art 4', 'Art 15', 'Art 16', 'Liborio'] },
+      '2031-05-02': { m: 1, a: 0, P: ['Art 1'], F: ['Art 20'] },
+      '2031-05-03': { m: 2, a: 2 } }));       // un giorno vecchio, senza le camere: non entra nell'indice
+    var t = _hkMeseTotali(new Date(2031, 4, 3, 12), { giorni: [] }, dati);
+    // G1 2 · 1, G2 Art 1 (2,5) · Art 20 (1) → Matarese 4,5/2, Altre 2/2.
+    ok('indice del mese: carico diviso per i giorni con le camere', _hkIdxFmt(t.idxM) + ' · ' + _hkIdxFmt(t.idxA) + ' · ' + t.nIdx, '2,3 · 1,0 · 2');
+    ok('le partenze del mese contano ancora tutti i giorni', t.Mp + '·' + t.Ap, '4·3');
+    // Settimana: i giorni passati escludono, i futuri no.
+    var P = { giorni: [
+      { data: '01/05/2031', soulart: { partenze: ['Art 5', 'Art 14'], fermate: ['Art 4', 'Art 15', 'Art 16'], cambi: [] }, liborio: { partenze: [], fermate: ['Liborio'], cambi: [] } },
+      { data: '02/05/2031', soulart: { partenze: ['Art 5', 'Art 14'], fermate: ['Art 4', 'Art 15', 'Art 16'], cambi: [] }, liborio: { partenze: [], fermate: ['Liborio'], cambi: [] } } ] };
+    var datiG2 = { 'camere:4_2': 'ND', 'camere:14_2': 'ND' };
+    var w = _hkIndiceSettimana(P, new Date(2031, 4, 1, 12), function () { return Object.assign({}, dati, datiG2); });
+    // G1 (oggi) 2 · 1; G2 (domani) le ND non si sanno ancora: 3 · 5,5 → 2,5 · 3,25.
+    ok('settimana: escluse solo le caselle dei giorni arrivati', w.m + '·' + w.a, '2.5·3.25');
+    // Per persona: AM fa Art 5 (partenza 2) il giorno 1 e Art 1 (partenza 2,5) il 2; LC e RO dividono Art 15.
+    _hkpNdata['sa_2031-05'] = { 'camere:4_1': 'AM', 'camere:15_1': 'LC/RO', 'camere:14_1': 'ND', 'camere:0_2': 'AM', 'camere:3_2': 'RP' };
+    hkpNCurMon = function () { return '2031-05'; };
+    var h = hkpMonthlyCameriereHtml('sa', null, 'al SoulArt', null);
+    var idx = function (nome) { var m = h.match(new RegExp(nome + '<[\\s\\S]*?indice di carico ([0-9,]+)')); return m ? m[1] : '—'; };
+    ok('per persona: carico delle sue camere diviso per i suoi giorni', idx('Matarese'), '2,3');
+    ok('due sigle sulla stessa camera: il peso si divide', idx('Cavaliere') + ' ' + idx('Roberta'), '0,5 0,5');
+    // Novembre 2026 ricostruito dai backup: vale più del registro, che non lo sovrascrive.
+    HK_MESE_STORICO = _sto;
+    localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-11-08': { m: 8, a: 8 } }));
+    ok('i giorni ricostruiti dai backup valgono più del registro', _hkMese()['2026-11-08'].m + '·' + _hkMese()['2026-11-08'].a, '10·11');
+    ok('e hanno le camere (San Liborio compreso)', _hkMese()['2026-11-08'].P.indexOf('Liborio') >= 0 && _hkMese()['2026-11-08'].F.length > 0, true);
+    // Il registro si aggiorna anche caricando il Piano, non solo aprendo il Bilanciamento (8, 11, 25 e 27/11).
+    ok('il caricamento del Piano registra il giorno', /_hkMeseRegistra/.test(String(pianoSetLoaded)), true);
+  } finally {
+    HK_MESE_STORICO = _sto; hkpNCurMon = _cur; pianoData = _piano;
+    if (_dati === undefined) delete _hkpNdata['sa_2031-05']; else _hkpNdata['sa_2031-05'] = _dati;
+    try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {}
+  }
 })();
 
 // ---------------------------------------------------------------------------
