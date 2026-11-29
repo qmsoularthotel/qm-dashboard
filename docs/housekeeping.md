@@ -714,3 +714,8 @@ decidere gli spostamenti. Il registro del mese (`_hkMeseTotali`) resta: lo usa l
 l'indice non si mostra («—» in tabella, nessuna riga nella scheda del Riepilogo), partenze e fermate
 sì (`HK_IDX_MIN_GG`). Caso: Roberta 21,5 con un giorno solo — la domenica 29/11, la più pesante della
 settimana — accanto alle medie di 6 giorni di Matarese (15,2) e Cavaliere (14,8).
+
+### Proposta scartata: date anche in fondo all'Operativa HKP (29/11/2026)
+
+Su richiesta del QM era stata aggiunta sotto «Fatte» una seconda riga con le date (`tr.hkx-piede`);
+vista pubblicata, il QM: *«non mi piace, toglila»*. Tolta lo stesso giorno: non riproporla così.
