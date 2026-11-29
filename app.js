@@ -4234,8 +4234,13 @@ function hkSuggestMoves(maxN,focusIdx,modo){
   // ma conta nel totale). Positivo = Matarese ha più carico.
   let G0=0;for(let d=todayIdx;d<N;d++)G0+=days[d].cM-days[d].cA;
   out.caricoSett={gap:G0};
+  // Squilibrio dei singoli giorni (da domani: oggi non si cambia): somma delle differenze di carico.
+  let D0=0;for(let d=primoIdx;d<N;d++)D0+=Math.abs(days[d].cM-days[d].cA);
+  out.caricoSett.giorni=D0;
   if(_carico){
-    if(Math.abs(G0)<1)return out;                        // settimana già pari: niente da proporre
+    // Niente da proporre se la settimana è pari e nessun giorno è oltre il peso di una partenza.
+    let storti=false;for(let d=primoIdx;d<N;d++)if(Math.abs(days[d].cM-days[d].cA)>HK_WEIGHT_PARTENZA+1e-9)storti=true;
+    if(Math.abs(G0)<1&&!storti)return out;
   }else{
     if(scoreCur<0.01)return out;
     if(hasFocus&&(out.focus.passato||!out.focus.sbilanciato))return out;
@@ -4279,16 +4284,22 @@ function hkSuggestMoves(maxN,focusIdx,modo){
         const bc=Math.abs(g.daC[0]-g.daC[1]),ac=Math.abs(g.aC[0]-g.aC[1]);
         if(ac>Math.max(bc,HK_WEIGHT_PARTENZA)+1e-9)ko=true;});
       if(ko||dq>1e-9)return;
-      // Carico della settimana: deve avvicinarsi di almeno mezza fermata.
-      let dG=0;Object.keys(giorni).forEach(d=>{const g=giorni[d];dG+=(g.aC[0]-g.daC[0])-(g.aC[1]-g.daC[1]);});
-      const G1=G0+dG,imp=Math.abs(G0)-Math.abs(G1);
-      if(imp<0.5-1e-9)return;
+      // Giorni E settimana (QM, 29/11/2026: «tutti e due»). Si propone se rende i giorni più pari
+      // senza peggiorare la settimana oltre 2 (il peso di una partenza), oppure se avvicina la settimana
+      // senza peggiorare i giorni. Prima contava solo la settimana: martedì 5,5 · 6 → 7,5 · 4.
+      let dG=0,dD=0;Object.keys(giorni).forEach(d=>{const g=giorni[d];dG+=(g.aC[0]-g.daC[0])-(g.aC[1]-g.daC[1]);
+        if(+d>=primoIdx)dD+=Math.abs(g.aC[0]-g.aC[1])-Math.abs(g.daC[0]-g.daC[1]);});
+      const G1=G0+dG,impW=Math.abs(G0)-Math.abs(G1),impD=-dD;
+      const okGiorni=impD>=0.5-1e-9&&impW>=-HK_WEIGHT_PARTENZA-1e-9;
+      const okSett=impW>=0.5-1e-9&&impD>=-1e-9;
+      if(!okGiorni&&!okSett)return;
+      const imp=impW+impD;
       let dM=0;Object.keys(giorni).forEach(d=>{dM+=giorni[d].aP[0]-giorni[d].daP[0];});
       // «Cosa cambia»: i giorni in cui partenze o carico si muovono davvero (gli effetti del motore
       // normale sono solo i giorni che migliorano, e qui un giorno può restare uguale o peggiorare
       // di poco mentre la settimana migliora).
       const camb=Object.keys(giorni).map(d=>giorni[d]).filter(g=>g.daP[0]!==g.aP[0]||g.daP[1]!==g.aP[1]||Math.abs(g.daC[0]-g.aC[0])>1e-9||Math.abs(g.daC[1]-g.aC[1])>1e-9);
-      mosse.push(Object.assign({guadagno:imp,gFocus:0,dM,effetti:camb,peggiori:[],giorni,_ch:changes,settimana:{da:G0,a:G1}},cand));
+      mosse.push(Object.assign({guadagno:imp,gFocus:0,dM,effetti:camb,peggiori:[],giorni,_ch:changes,settimana:{da:G0,a:G1},giorniMeglio:impD},cand));
       return;
     }
     if(guadagno<=0.01)return;                              // mai peggiorare la settimana
@@ -4786,7 +4797,7 @@ function renderHkSuggestions(focusIdx){
     if(migliorano.length)esito=`pareggia le partenze di ${lbl(migliorano[0].i)}${_piuGiorni(migliorano.length)}`;
     else if(cambiano.length)esito=`sposta una partenza di ${lbl(cambiano[0].i)}`;
     else esito='non cambia le partenze, alleggerisce solo il carico';
-    if(m.settimana)esito='carico della settimana: '+_hkChiCarico(m.settimana.da)+' → '+_hkChiCarico(m.settimana.a);
+    if(m.settimana)esito=(m.giorniMeglio>=0.5?'giorni più in pari · ':'')+'settimana: '+_hkChiCarico(m.settimana.da)+' → '+_hkChiCarico(m.settimana.a);
     const colEsito=pegg.length?'var(--amber)':'var(--green)';
     return`<div style="padding:14px 0;${i>0?'border-top:1px solid var(--border-light);':''}">
       <div style="display:flex;align-items:baseline;gap:9px;margin-bottom:7px;flex-wrap:wrap;">
@@ -4822,8 +4833,8 @@ function renderHkSuggestions(focusIdx){
     const c=hkSuggestMoves(3,null,'carico');
     if(c.ok&&c.mosse.length){
       caricoSez=`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-light);">
-        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Bilanciare il carico della settimana</div>
-        <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 2px;line-height:1.5;">Carico della settimana: <strong style="color:var(--text);">${_hkChiCarico(c.caricoSett.gap)}</strong>. Queste mosse non sbilanciano le partenze di nessun giorno: dove le partenze sono dispari, la partenza in più passa dalla parte con meno carico.</div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Bilanciare il carico · giorni e settimana</div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 2px;line-height:1.5;">Carico della settimana: <strong style="color:var(--text);">${_hkChiCarico(c.caricoSett.gap)}</strong>. Queste mosse non sbilanciano le partenze di nessun giorno, rendono i giorni più pari senza peggiorare la settimana oltre il peso di una partenza, oppure avvicinano la settimana senza peggiorare i giorni.</div>
         ${c.mosse.map((m,i)=>rigaMossa(m,i,null,true)).join('')}
       </div>`;
     }

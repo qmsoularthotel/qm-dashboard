@@ -642,3 +642,16 @@ un giorno finisce con `|cM−cA|` più grande di **max(com'era, 2)** (2 = il pes
 può arrivare al massimo a 2 di differenza, un 10 · 12 può diventare 12 · 10. Controlli: «bilanciare la
 settimana non rovina il carico di un giorno pari» (caso ricostruito: G3 a 1 · 2 partenze e 4 · 4 di carico;
 sabotando la regola, fallisce).
+
+### Carico: giorni e settimana insieme (29/11/2026)
+
+Con le partenze in pari, Compass propone anche mosse che migliorano il **carico** (modo
+`'carico'` di `hkSuggestMoves`). Il QM ha scelto «tutti e due»: una mossa si propone se
+
+- rende i giorni più in pari (almeno mezzo punto in meno di differenza, sommata sui giorni da
+  oggi in poi) **senza peggiorare la settimana di più di 2** (`HK_WEIGHT_PARTENZA`), oppure
+- avvicina la settimana (almeno mezzo punto) **senza peggiorare i giorni**.
+
+Resta la regola di prima: nessun giorno può finire con una differenza di carico più grande di
+quella che aveva (o di 2, se era sotto). L'esito della proposta dice «giorni più in pari ·
+settimana: … → …». Controlli: «giorni e settimana insieme» in `test/controlli.js`.

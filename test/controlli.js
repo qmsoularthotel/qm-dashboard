@@ -5237,3 +5237,52 @@ sez('Bilanciamento Camere: bilanciare la settimana non rovina il carico di un gi
        c.mosse.some(function (x) { var g = x.giorni[3]; return g && Math.abs(g.aC[0] - g.aC[1]) > 2; }), false);
   } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: giorni e settimana insieme (29/11/2026)');
+// QM («tutti e due»): si propone una mossa se rende i giorni più pari senza peggiorare la settimana
+// oltre 2 (il peso di una partenza), oppure se avvicina la settimana senza peggiorare i giorni.
+// G3 come il martedì del QM: partenze pari (2 · 1), carico storto (Matarese 5 · Altre 2). Riportare
+// la partenza di Art 5 alle Altre (Art 16 libera) lo raddrizza; la settimana peggiora di 4 per
+// costruzione o di 2, a seconda del carico che le Altre hanno già negli altri giorni. Camere inventate.
+(function () {
+  var _piano = pianoData, _oggi = pianoGetGiornoIdx;
+  var fai = function (altreExtra) {
+    var base = new Date(); base.setHours(12, 0, 0, 0);
+    var G = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+      var d = new Date(base); d.setDate(base.getDate() + i);
+      return { label: 'G' + i, data: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(),
+               soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: { partenze: [], fermate: [], cambi: [], arrivi: [] },
+               liborio: { partenze: [], fermate: [], cambi: [], arrivi: [] } };
+    });
+    ['Art 5', 'Art 6', 'Art 14'].forEach(function (r) { G[2].soulart.arrivi.push(r); G[3].soulart.partenze.push(r); });
+    G[2].soulart.arrivi.push('Art 7'); G[3].soulart.fermate.push('Art 7'); G[4].soulart.partenze.push('Art 7');
+    G[3].soulart.arrivi.push('Art 15'); G[4].soulart.partenze.push('Art 15');
+    // Carico già delle Altre negli altri giorni: fermate in G5 (Art 17, 18, …), partenza in G6.
+    altreExtra.forEach(function (r) { G[4].soulart.arrivi.push(r); G[5].soulart.fermate.push(r); G[6].soulart.partenze.push(r); });
+    var tipi = {}; ['Art 5', 'Art 6', 'Art 7', 'Art 14', 'Art 15', 'Art 16'].concat(altreExtra).forEach(function (r) { tipi[r] = 'AS SUP'; });
+    return { stampato: G[0].data, giorni: G, incArr: [], incPar: [], tipi: tipi };
+  };
+  pianoGetGiornoIdx = function () { return 0; };
+  var daArt5 = function (c) { return c.mosse.some(function (x) { return x.from === 'Art 5'; }); };
+  try {
+    pianoData = fai([]);
+    var c = hkSuggestMoves(10, null, 'carico');
+    ok('il caso di prova: G3 partenze 2 · 1, carico 5 · 2', c.giorni[3].pM + '·' + c.giorni[3].pA + ' ' + c.giorni[3].cM + '·' + c.giorni[3].cA, '2·1 5·2');
+    ok('settimana Matarese +3: raddrizzare G3 la porta ad Altre +1 → proposto', daArt5(c), true);
+    // Altre con 2 camere in più (G5 −2, G6 −4): settimana −3; raddrizzare G3 la porta a −7: peggiora di 4.
+    pianoData = fai(['Art 17', 'Art 18']);
+    c = hkSuggestMoves(10, null, 'carico');
+    // Lo spostamento semplice Art 5 → Art 16 raddrizza G3 ma porta la settimana da −3 a −7: no.
+    // (Compass trova invece lo scambio in blocco Art 5 ⇄ Art 17, che migliora giorni E settimana.)
+    ok('se raddrizzare il giorno peggiora la settimana di 4 → non proposto',
+       c.mosse.some(function (x) { return x.tipo === 'sposta' && x.from === 'Art 5' && x.to === 'Art 16'; }), false);
+    ok('ogni mossa proposta rispetta le due regole', c.mosse.every(function (x) {
+      var w = Math.abs(x.settimana.da) - Math.abs(x.settimana.a), d = x.giorniMeglio;
+      return (d >= 0.5 - 1e-9 && w >= -2 - 1e-9) || (w >= 0.5 - 1e-9 && d >= -1e-9); }), true);
+    // Altre con 1 camera in più: settimana 0; raddrizzare G3 la porta a −4... oltre 2 → no; con −2 sì:
+    pianoData = fai(['Art 17']);
+    c = hkSuggestMoves(10, null, 'carico');
+    ok('se la peggiora di 2 al massimo → proposto, e l\'esito lo dice', daArt5(c) && c.mosse.filter(function (x) { return x.from === 'Art 5'; })[0].giorniMeglio > 0, true);
+  } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
+})();
