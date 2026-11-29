@@ -4903,9 +4903,16 @@ function renderHkWeekViewContainer(){
       // Liborio si mostra a parte; prima (novembre) resta sui totali, detto chiaramente.
       const soloArt=t.completo;
       const sc=soloArt?t.M-(t.A-t.L):t.M-t.A;
-      const scTxt=(sc===0?'In pari nel mese':(sc>0?`Matarese +${sc} nel mese`:`Altre +${-sc} nel mese`))+(soloArt?' sulle camere Art':'');
+      // Detto in modo che si afferri subito (QM, 29/11/2026): «Altre: 7 partenze in più», non «Altre +7 nel mese».
+      const scTxt=(sc===0?'In pari':(sc>0?`Matarese: ${sc} ${sc===1?'partenza':'partenze'} in più`:`Altre: ${-sc} ${-sc===1?'partenza':'partenze'} in più`))+(soloArt?' (camere Art)':'');
       const scCol=Math.abs(sc)<=2?'var(--green)':'var(--amber)';
       // Giorni in cui qualcuno è andato a San Liborio, dall'Operativa HKP (sigla o scopino).
+      // Righe del dettaglio: etichetta sopra, numeri sotto CON i nomi (niente «104 · 111» da interpretare).
+      const det=(etich,val,tit)=>`<div style="padding:6px 0;border-top:1px dashed var(--border-light);"${tit?` title="${tit}"`:''}><div style="font-size:11px;font-weight:700;color:var(--text-muted);">${etich}</div><div style="font-size:12.5px;color:var(--text);margin-top:1px;">${val}</div></div>`;
+      const coppia=(m,a)=>`Matarese <strong>${m}</strong> · Altre <strong>${a}</strong>`;
+      const MESI3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+      const gm=iso=>{const p=iso.split('-');return(+p[2])+' '+MESI3[+p[1]-1];};
+      // San Liborio: giorni in cui qualcuno ci è andato, dall'Operativa HKP (sigla o scopino).
       let libHtml='';
       try{
         const oggiD=new Date();const fino=t.ym===oggiD.getFullYear()+'-'+String(oggiD.getMonth()+1).padStart(2,'0')?oggiD.getDate():null;
@@ -4913,17 +4920,20 @@ function renderHkWeekViewContainer(){
         if(dati){
           const gg=_hkLiborioAndata(dati,t.ym,fino);
           const ultimo=fino||new Date(+t.ym.slice(0,4),+t.ym.slice(5,7),0).getDate();
-          libHtml=`<div style="font-size:11px;color:var(--text-muted);line-height:1.5;margin-top:4px;" title="${gg.length?'Giorni con sigla o scopino su San Liborio: '+gg.join(', '):'Nessun giorno con sigla o scopino su San Liborio'} (Operativa HKP). LIB e ND: non ci è andato nessuno.">San Liborio a ${t.nome} (1–${ultimo}): <strong style="color:var(--text);">andata ${gg.length} ${gg.length===1?'giorno':'giorni'}</strong>${soloArt?` · ${t.L} partenz${t.L===1?'a':'e'}, contate a parte`:' · con San Liborio le Altre hanno 12 camere, Matarese 11'}</div>`;
+          libHtml=det('San Liborio · camera delle Altre',
+            `ci sono andate <strong>${gg.length} ${gg.length===1?'giorno':'giorni'}</strong> su ${ultimo}`+(soloArt?` · ${t.L} partenz${t.L===1?'a':'e'} contate a parte`:'')
+            +`<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${soloArt?'Il confronto qui sopra è sulle 11 camere Art per parte.':'Con San Liborio le Altre hanno 12 camere, Matarese 11.'}</div>`,
+            (gg.length?'Giorni con sigla o scopino su San Liborio: '+gg.join(', '):'Nessun giorno con sigla o scopino su San Liborio')+' (Operativa HKP). LIB e ND: non ci è andato nessuno.');
         }
       }catch(e){}
       const dm=iso=>{const p=iso.split('-');return(+p[2])+'/'+(+p[1]);};
-      const riga=(etich,m,a)=>`<div style="display:flex;gap:8px;font-size:11px;color:var(--text-dim);line-height:1.5;"><span style="flex:1;">${etich}</span><span style="font-variant-numeric:tabular-nums;color:var(--text-muted);">${m} · ${a}</span></div>`;
-      meseHtml=`<div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:10px;">
-        ${row('Partenze di '+t.nome,t.M,t.A)}
+      meseHtml=`<div style="border-top:1px solid var(--border-light);padding-top:10px;margin-bottom:10px;">
+        <div class="kpi-label" style="margin-bottom:8px;">Totale mese · ${t.nome}</div>
+        ${row('Partenze',t.M,t.A)}
         <div style="width:0;min-width:100%;">
-          <div style="font-size:14px;font-weight:700;color:${scCol};margin:-2px 0 4px;">${scTxt}</div>
-          ${t.n?riga(t.n===1?'passato: '+dm(t.dal):'passati: '+dm(t.dal)+'–'+dm(t.alPass),t.Mp,t.Ap):''}
-          ${t.prev?riga('previsti nel Piano: '+dm(t.dalPrev)+'–'+dm(t.al),t.M-t.Mp,t.A-t.Ap):''}
+          <div style="font-size:15px;font-weight:700;color:${scCol};margin:0 0 6px;line-height:1.3;">${scTxt}</div>
+          ${t.n?det(t.n===1?'Già fatte · '+gm(t.dal):'Già fatte · dal '+gm(t.dal)+' al '+gm(t.alPass),coppia(t.Mp,t.Ap)):''}
+          ${t.prev?det('Ancora da fare · '+(t.dalPrev===t.al?gm(t.al):'dal '+gm(t.dalPrev)+' al '+gm(t.al))+', dal Piano',coppia(t.M-t.Mp,t.A-t.Ap)):''}
           ${libHtml}
         </div>
       </div>`;
