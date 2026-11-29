@@ -3524,7 +3524,8 @@ sez('Bilanciamento: San Liborio nei totali della settimana');
   var x = _hkSplitConLiborio({ soulart: { partenze: ['Art 5', 'Art 14'], fermate: [], cambi: [] }, liborio: { partenze: ['Liborio'], fermate: [], cambi: [] } });
   ok('San Liborio va con le Altre', x.a.partenze.join() + ' / ' + x.m.partenze.join(), 'Art 14,Liborio / Art 5');
 })();
-ok('totale settimana e grafico lo usano', /_hkSplitConLiborio\(g\)/.test(String(renderHkWeekViewContainer)) && /_hkSplitConLiborio\(g\)/.test(String(renderHkWeekChart)), true);
+// Dal 29/11/2026 il Totale settimana è per persona (dalle sigle): resta il grafico, sul Piano.
+ok('il grafico lo usa', /_hkSplitConLiborio\(g\)/.test(String(renderHkWeekChart)), true);
 
 // ─────────────────────────────────────────────────────────────────────────────
 sez('Bilanciamento: giorno per giorno solo mosse che aiutano quel giorno');
@@ -5155,7 +5156,10 @@ sez('Bilanciamento Camere: il totale del mese conta solo fino a oggi (29/11/2026
                            { label: 'Domani', data: dmy(dom), soulart: { partenze: ['Art 4', 'Art 5', 'Art 6'], fermate: [], cambi: [], arrivi: [] }, boutique: vuoto, liborio: vuoto }] };
     var h = renderHkWeekViewContainer();
     var blocco = h.slice(h.indexOf('Totale mese'));
-    ok('il totale del mese ha i numeri di oggi (7 · 9)', />7<[\s\S]*>9</.test(blocco), true);
+    // Dal 29/11/2026 (QM: «mi interessano le persone, non i gruppi di camere») niente Matarese / Altre.
+    var aside = h.slice(h.indexOf('side-split-aside'));
+    ok('Totale settimana e mese: niente gruppi di camere', /Altre|Bilanciamento</.test(aside), false);
+    ok('il totale del mese c\'è ancora', /Totale mese/.test(aside), true);
     ok('e non quelli di domani dal Piano (10)', />10</.test(blocco), false);
     ok('niente «Ancora da fare»', /Ancora da fare/.test(h), false);
   } finally { HK_MESE_STORICO = _sto;
@@ -5272,6 +5276,11 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     ok('ND, RP, NE e LIB non sono persone', L.map(function (x) { return x.sigla; }).sort().join(), 'AM,LC,RO');
     ok('solo fino a oggi: il giorno dopo non entra', di('LC'), '0,5 su 1');
     ok('il nome dalla sigla', L[0].nome, 'Matarese');
+    var pf = function (sg) { var x = L.filter(function (y) { return y.sigla === sg; })[0]; return x.part + '/' + x.ferm; };
+    // AM: partenze Art 5, Art 14, Art 1 = 3, nessuna fermata; LC: mezza fermata (Art 15 con RO).
+    ok('partenze e fermate fatte da ciascuna', pf('AM') + ' · ' + pf('LC'), '3/0 · 0/0.5');
+    var tab = _hkPersoneTabella(L, '');
+    ok('nella tabella: mezza camera con la virgola', /0,5/.test(tab) && />Matarese</.test(tab), true);
     // Il Riepilogo Housekeepers usa lo stesso calcolo, sulle caselle della sua griglia (un mese passato).
     var reg = JSON.parse(localStorage.getItem(HK_MESE_KEY)), reg25 = {};
     Object.keys(reg).forEach(function (k) { reg25[k.replace('2031-05', '2025-05')] = reg[k]; });
@@ -5285,8 +5294,8 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     ok('Riepilogo Boutique: niente indice', /indice di carico/.test(hkpMonthlyCameriereHtml('sa', null, 'al Boutique', null, null, 'bou')), false);
     // Totale settimana e mese: niente gruppi di camere, solo persone.
     var src = String(renderHkWeekViewContainer);
-    ok('Totale settimana: da lunedì a oggi', /_hkIndicePersone\(lun,o\)/.test(src), true);
-    ok('Totale mese: dal 1° a oggi', /_hkIndicePersone\(p1,o\)/.test(src), true);
+    ok('Totale settimana: da lunedì a oggi', /_hkIndicePersone\(lun,oggi\)/.test(src), true);
+    ok('Totale mese: dal 1° a oggi', /_hkIndicePersone\(p1,oggi\)/.test(src), true);
     // Novembre 2026 ricostruito dai backup: vale più del registro, che non lo sovrascrive.
     HK_MESE_STORICO = _sto;
     localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-11-08': { m: 8, a: 8 } }));

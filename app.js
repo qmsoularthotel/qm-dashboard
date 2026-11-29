@@ -4166,7 +4166,7 @@ function _hkRigaHkp(room){
 // persone dalla più presente: {sigla, nome, car, gg, idx}.
 function _hkIndicePersone(dal,al,datiDi){
   const leggi=datiDi||(ym=>{try{return _hkLiborioDati(ym);}catch(e){return null;}});
-  const mese=_hkMese(),car={},gg={},cache={};
+  const mese=_hkMese(),car={},gg={},cache={},np={},nf={};
   const camere=Object.keys((_hkRigaHkp('Art 1'),_hkRigheHkp));
   const d0=new Date(dal);d0.setHours(12,0,0,0);const d1=new Date(al);d1.setHours(12,0,0,0);
   for(const d=new Date(d0);d<=d1;d.setDate(d.getDate()+1)){
@@ -4180,19 +4180,26 @@ function _hkIndicePersone(dal,al,datiDi){
         .filter(t=>!HKP_SYM[t]&&!HKP_SYM[t.toUpperCase()]).map(t=>t.toUpperCase());
       if(!chi.length)return;
       const tipo=reg.P.includes(cam)?true:(reg.F||[]).includes(cam)?false:null;
-      chi.forEach(t=>{(gg[t]=gg[t]||new Set()).add(ym+gn);if(tipo!==null)car[t]=(car[t]||0)+hkRoomWeight(cam,tipo)/chi.length;});
+      chi.forEach(t=>{(gg[t]=gg[t]||new Set()).add(ym+gn);if(tipo!==null){car[t]=(car[t]||0)+hkRoomWeight(cam,tipo)/chi.length;
+        const n=tipo?np:nf;n[t]=(n[t]||0)+1/chi.length;}});
     });
   }
-  return Object.keys(gg).map(t=>({sigla:t,nome:HKP_HW_NAMES[t]||t,car:car[t]||0,gg:gg[t].size,idx:(car[t]||0)/gg[t].size}))
+  return Object.keys(gg).map(t=>({sigla:t,nome:HKP_HW_NAMES[t]||t,car:car[t]||0,gg:gg[t].size,idx:(car[t]||0)/gg[t].size,part:np[t]||0,ferm:nf[t]||0}))
     .sort((x,y)=>y.gg-x.gg||y.car-x.car);
 }
-// Riga «Indice di carico» con una persona accanto all'altra (stessi numeri leggeri del riquadro).
-function _hkIndicePersoneHtml(lista,titolo,spiega){
-  if(!lista||!lista.length)return'';
-  return`<div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:8px;" title="${spiega}">
-    <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px;">${titolo}</div>
-    <div style="display:flex;gap:6px 20px;align-items:baseline;flex-wrap:wrap;">${lista.map(x=>`<div><span style="font-size:22px;font-weight:300;line-height:1;color:var(--accent);">${_hkIdxFmt(x.idx)}</span><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">${_esc(x.nome)} · ${x.gg} ${x.gg===1?'giorno':'giorni'}</div></div>`).join('')}</div>
-  </div>`;
+// Riquadro per persona (QM, 29/11/2026: «non mi interessano i gruppi di camere, solo le persone»):
+// una riga per persona con partenze, fermate e indice di carico, tutto dalle sue sigle fino a oggi.
+// Mezza partenza = camera fatta in due (due sigle sulla stessa casella).
+function _hkNumPers(x){return Number.isInteger(x)?String(x):x.toLocaleString('it-IT',{maximumFractionDigits:1});}
+function _hkPersoneTabella(lista,spiega){
+  if(!lista||!lista.length)return`<div style="font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">Nessuna sigla ancora nell'Operativa HKP.</div>`;
+  const th='font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;font-weight:400;padding:0 0 4px 10px;text-align:right;white-space:nowrap;';
+  const td='font-size:20px;font-weight:300;line-height:1;color:var(--accent);padding:5px 0 5px 10px;text-align:right;white-space:nowrap;vertical-align:top;';
+  return`<table style="border-collapse:collapse;width:100%;margin-bottom:8px;">
+    <tr><th style="${th}text-align:left;padding-left:0;"></th><th style="${th}">Partenze</th><th style="${th}">Fermate</th><th style="${th}" title="${spiega}">Indice di carico</th></tr>
+    ${lista.map(x=>`<tr style="border-top:1px solid var(--border-light);"><td style="padding:5px 0;vertical-align:top;"><div style="font-size:12.5px;font-weight:600;color:var(--text);">${_esc(x.nome)}</div><div style="font-size:11px;color:var(--text-dim);">${x.gg} ${x.gg===1?'giorno':'giorni'}</div></td>
+      <td style="${td}">${_hkNumPers(x.part)}</td><td style="${td}">${_hkNumPers(x.ferm)}</td><td style="${td}font-weight:500;" title="${spiega}">${_hkIdxFmt(x.idx)}</td></tr>`).join('')}
+  </table>`;
 }
 const _HK_IDX_SPIEGA='Carico medio dei giorni in cui ha lavorato, dalle sigle dell\'Operativa HKP (camere Art e San Liborio): partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). ND, RP, NE e LIB non contano.';
 function _hkIdxFmt(x){return(Math.round(x*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});}
@@ -5067,47 +5074,22 @@ function _hkSplitConLiborio(g){
   return{m,a};
 }
 function renderHkWeekViewContainer(){
-  let totPartM=0,totFermM=0,totPartA=0,totFermA=0;
-  pianoData.giorni.forEach(g=>{
-    const{m,a}=_hkSplitConLiborio(g);
-    totPartM+=(m.partenze?.length||0)+(m.cambi?.length||0);
-    totFermM+=(m.fermate?.length||0);
-    totPartA+=(a.partenze?.length||0)+(a.cambi?.length||0);
-    totFermA+=(a.fermate?.length||0);
-  });
-  const totM=totPartM+totFermM,totA=totPartA+totFermA;
-  const diff=totM-totA;
-  const diffTxt=diff===0?'Bilanciato':(diff>0?`Matarese +${diff} rispetto ad Altre`:`Altre +${-diff} rispetto a Matarese`);
-  const diffColor=Math.abs(diff)<=2?'var(--green)':'var(--amber)';
-  const row=(lbl,vM,vA)=>`<div style="margin-bottom:10px;">
-      <div style="font-size:9px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px;">${lbl}</div>
-      <div style="display:flex;gap:20px;align-items:baseline;">
-        <div><span style="font-size:22px;font-weight:300;line-height:1;color:var(--accent);">${vM}</span><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Matarese</div></div>
-        <div><span style="font-size:22px;font-weight:300;line-height:1;color:#5b7ca3;">${vA}</span><div style="font-size:11px;color:var(--text-dim);margin-top:2px;">Altre</div></div>
-      </div>
-    </div>`;
-  // Partenze del mese: giorni passati registrati + giorni ancora in programma nel Piano.
-  // Il testo sta in un contenitore largo 0 e minimo 100%: va a capo dentro la colonna invece
-  // di allargarla (la prima versione, con una riga lunga, schiacciava il grafico).
+  // Totale settimana e Totale mese: solo PERSONE e solo fino a oggi (QM, 29/11/2026: «mi interessano le
+  // persone, non i gruppi di camere» e «il carico fino a quel giorno, non in previsione»). Prima: partenze,
+  // fermate e totali di Matarese / Altre come gruppi di camere, sulla settimana del Piano. Il grafico qui
+  // accanto resta sul Piano: serve a decidere gli spostamenti.
+  const oggi=new Date();oggi.setHours(12,0,0,0);
+  const lun=new Date(oggi);lun.setDate(oggi.getDate()-((oggi.getDay()+6)%7));
+  const MESI3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+  let settHtml='';
+  try{settHtml=_hkPersoneTabella(_hkIndicePersone(lun,oggi),_HK_IDX_SPIEGA);}catch(e){}
+  // Il testo di San Liborio sta in un contenitore largo 0 e minimo 100%: va a capo dentro la colonna
+  // invece di allargarla (la prima versione, con una riga lunga, schiacciava il grafico).
   let meseHtml='';
   try{
     const t=_hkMeseTotali();
     if(t.n){
-      // San Liborio (QM, 29/11/2026): le Altre hanno 12 camere, Matarese 11. Quando ogni giorno del mese
-      // ha San Liborio salvato a parte (t.completo, da dicembre) il confronto si fa sulle sole Art e San
-      // Liborio si mostra a parte; prima (novembre) resta sui totali, detto chiaramente.
-      const soloArt=t.completo;
-      // Solo fino a oggi compreso (QM, 29/11/2026: «conta sempre fino al giorno corrente, non fare
-      // previsioni sui giorni successivi»): Mp/Ap/Lp, mai i giorni ancora nel Piano.
-      const sc=soloArt?t.Mp-(t.Ap-t.Lp):t.Mp-t.Ap;
-      // Detto in modo che si afferri subito (QM, 29/11/2026): «Altre: 7 partenze in più», non «Altre +7 nel mese».
-      const scTxt=(sc===0?'In pari':(sc>0?`Matarese: ${sc} ${sc===1?'partenza':'partenze'} in più`:`Altre: ${-sc} ${-sc===1?'partenza':'partenze'} in più`))+(soloArt?' (camere Art)':'');
-      const scCol=Math.abs(sc)<=2?'var(--green)':'var(--amber)';
-      // Giorni in cui qualcuno è andato a San Liborio, dall'Operativa HKP (sigla o scopino).
-      // Righe del dettaglio: etichetta sopra, numeri sotto CON i nomi (niente «104 · 111» da interpretare).
       const det=(etich,val,tit)=>`<div style="padding:6px 0;border-top:1px dashed var(--border-light);"${tit?` title="${tit}"`:''}><div style="font-size:11px;font-weight:700;color:var(--text-muted);">${etich}</div><div style="font-size:12.5px;color:var(--text);margin-top:1px;">${val}</div></div>`;
-      const coppia=(m,a)=>`Matarese <strong>${m}</strong> · Altre <strong>${a}</strong>`;
-      const MESI3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
       const gm=iso=>{const p=iso.split('-');return(+p[2])+' '+MESI3[+p[1]-1];};
       // San Liborio: giorni in cui qualcuno ci è andato, dall'Operativa HKP (sigla o scopino).
       let libHtml='';
@@ -5122,16 +5104,10 @@ function renderHkWeekViewContainer(){
             (gg.length?'Giorni con sigla o scopino su San Liborio: '+gg.join(', '):'Nessun giorno con sigla o scopino su San Liborio')+' (Operativa HKP, fino a oggi). LIB e ND: non visitato.');
         }
       }catch(e){}
-      const dm=iso=>{const p=iso.split('-');return(+p[2])+'/'+(+p[1]);};
       meseHtml=`<div style="border-top:1px solid var(--border-light);padding-top:10px;margin-bottom:10px;">
         <div class="kpi-label" style="margin-bottom:8px;">Totale mese · ${t.nome}${t.alPass?' · fino al '+gm(t.alPass):''}</div>
-        ${row('Partenze',t.Mp,t.Ap)}
+        ${(()=>{try{const p1=new Date(oggi.getFullYear(),oggi.getMonth(),1,12);return _hkPersoneTabella(_hkIndicePersone(p1,oggi),_HK_IDX_SPIEGA);}catch(e){return'';}})()}
         <div style="width:0;min-width:100%;">
-          <div style="font-size:15px;font-weight:700;color:${scCol};margin:0 0 6px;line-height:1.3;">${scTxt}</div>
-          ${''/* «Ancora da fare» (giorni del mese ancora nel Piano) tolto il 29/11/2026, QM: «info non utile».
-               Il totale qui sopra li comprende ancora. */}
-          ${(()=>{try{const o=new Date();o.setHours(12,0,0,0);const p1=new Date(o.getFullYear(),o.getMonth(),1,12);
-            return _hkIndicePersoneHtml(_hkIndicePersone(p1,o),'Indice di carico · dal 1° a oggi',_HK_IDX_SPIEGA);}catch(e){return'';}})()}
           ${libHtml}
         </div>
       </div>`;
@@ -5144,14 +5120,8 @@ function renderHkWeekViewContainer(){
       <div id="hk-week-chart" style="width:100%;box-sizing:border-box;height:300px;display:flex;flex-direction:column;"></div>
     </div>
     <div class="side-split-aside">
-      <div class="kpi-label" style="margin-bottom:8px;">Totale settimana</div>
-      ${row('Partenze',totPartM,totPartA)}
-      ${row('Fermate',totFermM,totFermA)}
-      <div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:8px;">${row('Totali',totM,totA)}</div>
-      ${(()=>{try{const o=new Date();o.setHours(12,0,0,0);const lun=new Date(o);lun.setDate(o.getDate()-((o.getDay()+6)%7));
-        // Da lunedì a oggi (QM, 29/11/2026: «il carico fino a quel giorno, non in previsione»).
-        return _hkIndicePersoneHtml(_hkIndicePersone(lun,o),'Indice di carico · da lunedì a oggi',_HK_IDX_SPIEGA);}catch(e){return'';}})()}
-      <div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:10px;"><div style="font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;">Bilanciamento</div><div style="font-size:16px;font-weight:700;color:${diffColor};margin-top:6px;">${diffTxt}</div></div>
+      <div class="kpi-label" style="margin-bottom:8px;">Totale settimana · da lun ${lun.getDate()} ${MESI3[lun.getMonth()]} a oggi</div>
+      ${settHtml}
       ${meseHtml}
       <button onclick="setView('hkpsheet')" style="font-size:var(--fs-xs);padding:9px 16px;border:1px solid var(--accent);border-radius:7px;background:var(--accent-bg);color:var(--accent);cursor:pointer;font-weight:600;white-space:nowrap;">Operativa HKP SoulArt</button>
     </div>

@@ -696,3 +696,16 @@ aprendo il Bilanciamento: l'8, l'11, il 25 e il 27/11 i cambi dell'ultimo moment
 **Novembre 2026** (1–28) è ricostruito dai backup giornalieri su Drive — per ogni giorno l'ultimo
 Piano caricato — in `HK_MESE_STORICO`, che vale più del registro (partenze 111 · 121 al 29/11
 invece di 104 · 111). I giorni ricostruiti non hanno `l`: il confronto di novembre resta sui totali.
+
+### Totale settimana e Totale mese: solo persone (29/11/2026, sera)
+
+QM: *«ti ho detto che non mi interessano i gruppi di camere ma solo le persone»* — dopo aver visto
+«Altre: 10 partenze in più» accanto a un indice più basso per Cavaliere (le «Altre» erano le camere,
+fatte anche da Matarese e Roberta nei riposi; Matarese ha fatto 101,5 partenze, Cavaliere 87,5).
+Nel riquadro a destra del grafico **non ci sono più** partenze, fermate, totali, «Bilanciamento» e
+la frase sulle partenze del mese per Matarese / Altre come gruppi di camere: c'è una tabella per
+persona (`_hkPersoneTabella`) con **partenze, fermate e indice di carico** fatti da ciascuna, dalle
+sue sigle — Totale settimana da lunedì a oggi, Totale mese dal 1° a oggi — più San Liborio
+(giorni visitati). Mezza partenza = camera siglata in due. Non rimettere i gruppi in questo riquadro.
+Il grafico «Vista settimanale» e i suggerimenti restano sul Piano (gruppi di camere): servono a
+decidere gli spostamenti. Il registro del mese (`_hkMeseTotali`) resta: lo usa lo spareggio delle mosse.
