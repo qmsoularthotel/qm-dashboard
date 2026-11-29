@@ -714,10 +714,3 @@ decidere gli spostamenti. Il registro del mese (`_hkMeseTotali`) resta: lo usa l
 l'indice non si mostra («—» in tabella, nessuna riga nella scheda del Riepilogo), partenze e fermate
 sì (`HK_IDX_MIN_GG`). Caso: Roberta 21,5 con un giorno solo — la domenica 29/11, la più pesante della
 settimana — accanto alle medie di 6 giorni di Matarese (15,2) e Cavaliere (14,8).
-
-### Operativa HKP: le date anche in fondo (29/11/2026)
-
-QM: *«metti la linea della data anche in fondo alla tabella per poter inserire i dati del giorno anche
-a tabella scrollata verso il basso»*. Sotto la riga «Fatte/Fatti» c'è una seconda riga con giorno e
-lettera (`tr.hkx-piede`), oggi in oro col filo in alto. Va messa in **tutte e due** le tabelle (camere
-a sinistra, giorni a destra), se no le righe non sono più alla stessa altezza (controllo in `test/controlli.js`).

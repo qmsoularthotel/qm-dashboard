@@ -1923,9 +1923,6 @@ function hkpNRenderGrid(p,tab){
     L+='<tr><td class="hkx-cam">'+row.name+'</td></tr>';
   });
   L+='<tr class="hkx-tot"><td class="hkx-cam">'+(tab==='camere'?'Fatte':'Fatti')+'</td></tr>';
-  // Le date anche in fondo (QM, 29/11/2026: «per inserire i dati del giorno anche a tabella scrollata
-  // verso il basso»): stessa riga dell'intestazione, oggi in oro.
-  L+='<tr class="hkx-piede"><td class="hkx-th-cam">Camera</td></tr>';
   L+='</tbody></table>';
 
   // === TABELLA DESTRA: i giorni ===
@@ -1955,8 +1952,6 @@ function hkpNRenderGrid(p,tab){
   });
   R+='<tr class="hkx-tot">';
   days.forEach(d=>{const g=gInfo(d);R+='<td class="'+(g.we?'hkx-we':'')+(g.oggi?' hkx-oggi':'')+'">'+(dayTotals[d]||'')+'</td>';});
-  R+='</tr><tr class="hkx-piede">';
-  days.forEach(d=>{const g=gInfo(d);R+='<td class="hkx-g'+(g.we?' hkx-we':'')+(g.oggi?' hkx-oggi':'')+'"><b>'+d+'</b><span>'+g.let+'</span></td>';});
   R+='</tr></tbody></table>';
 
   // Tavolozza dei simboli: le stesse pastiglie delle caselle.
