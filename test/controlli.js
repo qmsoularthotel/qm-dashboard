@@ -5273,16 +5273,45 @@ sez('Bilanciamento Camere: giorni e settimana insieme (29/11/2026)');
     // Altre con 2 camere in più (G5 −2, G6 −4): settimana −3; raddrizzare G3 la porta a −7: peggiora di 4.
     pianoData = fai(['Art 17', 'Art 18']);
     c = hkSuggestMoves(10, null, 'carico');
-    // Lo spostamento semplice Art 5 → Art 16 raddrizza G3 ma porta la settimana da −3 a −7: no.
-    // (Compass trova invece lo scambio in blocco Art 5 ⇄ Art 17, che migliora giorni E settimana.)
-    ok('se raddrizzare il giorno peggiora la settimana di 4 → non proposto',
-       c.mosse.some(function (x) { return x.tipo === 'sposta' && x.from === 'Art 5' && x.to === 'Art 16'; }), false);
-    ok('ogni mossa proposta rispetta le due regole', c.mosse.every(function (x) {
+    // Raddrizzare un giorno storto viene prima della settimana (QM, 29/11/2026: martedì 1/12 a
+    // 7,5 · 4, «se sposti 22 in 21 risolvi»; Compass lo scartava perché la settimana passava da
+    // −0,5 a −4,5). Qui G3 è a 3 di differenza: Art 5 → Art 16 lo porta in pari anche se la
+    // settimana va da −3 a −7.
+    ok('giorno storto oltre 2: si raddrizza anche se la settimana si sposta di 4',
+       c.mosse.some(function (x) { return x.from === 'Art 5' && (x.raddrizza || []).indexOf(3) >= 0 && Math.abs(x.settimana.a) - Math.abs(x.settimana.da) > 2; }), true);
+    ok('ogni mossa proposta rispetta una delle tre regole', c.mosse.every(function (x) {
       var w = Math.abs(x.settimana.da) - Math.abs(x.settimana.a), d = x.giorniMeglio;
-      return (d >= 0.5 - 1e-9 && w >= -2 - 1e-9) || (w >= 0.5 - 1e-9 && d >= -1e-9); }), true);
+      return (x.raddrizza || []).length > 0 || (d >= 0.5 - 1e-9 && w >= -2 - 1e-9) || (w >= 0.5 - 1e-9 && d >= -1e-9); }), true);
+    ok('nessun giorno finisce più storto di prima (oltre 2)', c.mosse.every(function (x) {
+      return Object.keys(x.giorni).every(function (k) { var g = x.giorni[k];
+        return Math.abs(g.aC[0] - g.aC[1]) <= Math.max(Math.abs(g.daC[0] - g.daC[1]), 2) + 1e-9; }); }), true);
     // Altre con 1 camera in più: settimana 0; raddrizzare G3 la porta a −4... oltre 2 → no; con −2 sì:
     pianoData = fai(['Art 17']);
     c = hkSuggestMoves(10, null, 'carico');
     ok('se la peggiora di 2 al massimo → proposto, e l\'esito lo dice', daArt5(c) && c.mosse.filter(function (x) { return x.from === 'Art 5'; })[0].giorniMeglio > 0, true);
+    // Raddrizzare un giorno non deve rovinarne un altro. G3: Matarese 3 partenze (Art 5, 6, 7),
+    // Altre solo la fermata di Art 15 → 6 · 1. G2: Matarese le fermate di Art 5 e 7 (2), Altre la
+    // partenza di Art 18 e la fermata di Art 15 (3). Spostare Art 5 (o 7) raddrizza G3 ma porta G2 da
+    // 1 a 3 di differenza: no. Spostare Art 6 (arriva G2) raddrizza G3 senza toccare G2: sì.
+    var G = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+      var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+      return { label: 'G' + i, data: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(),
+               soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: { partenze: [], fermate: [], cambi: [], arrivi: [] },
+               liborio: { partenze: [], fermate: [], cambi: [], arrivi: [] } };
+    });
+    ['Art 5', 'Art 7'].forEach(function (r) { G[1].soulart.arrivi.push(r); G[2].soulart.fermate.push(r); G[3].soulart.partenze.push(r); });
+    G[2].soulart.arrivi.push('Art 6'); G[3].soulart.partenze.push('Art 6');
+    G[1].soulart.arrivi.push('Art 18'); G[2].soulart.partenze.push('Art 18');
+    G[1].soulart.arrivi.push('Art 15'); G[2].soulart.fermate.push('Art 15'); G[3].soulart.fermate.push('Art 15'); G[4].soulart.partenze.push('Art 15');
+    var tipi2 = {}; ['Art 5', 'Art 6', 'Art 7', 'Art 15', 'Art 16', 'Art 18'].forEach(function (r) { tipi2[r] = 'AS SUP'; });
+    pianoData = { stampato: G[0].data, giorni: G, incArr: [], incPar: [], tipi: tipi2 };
+    c = hkSuggestMoves(10, null, 'carico');
+    ok('il secondo caso: G3 carico 6 · 1, G2 2 · 3', c.giorni[3].cM + '·' + c.giorni[3].cA + ' ' + c.giorni[2].cM + '·' + c.giorni[2].cA, '6·1 2·3');
+    ok('raddrizzare G3 spostando Art 6 (non tocca G2) → proposto', c.mosse.some(function (x) { return x.from === 'Art 6'; }), true);
+    // (Scambiare Art 5 o 7 con Art 18, che parte G2, invece va bene: G2 resta a 1 di differenza.)
+    ok('raddrizzare G3 rovinando G2 (Art 5 → Art 16) → non proposto', c.mosse.some(function (x) { return x.tipo === 'sposta' && (x.from === 'Art 5' || x.from === 'Art 7'); }), false);
+    ok('nessuna proposta rovina un altro giorno', c.mosse.every(function (x) {
+      return Object.keys(x.giorni).every(function (k) { var g = x.giorni[k];
+        return Math.abs(g.aC[0] - g.aC[1]) <= Math.max(Math.abs(g.daC[0] - g.daC[1]), 2) + 1e-9; }); }), true);
   } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
 })();

@@ -4290,16 +4290,28 @@ function hkSuggestMoves(maxN,focusIdx,modo){
       let dG=0,dD=0;Object.keys(giorni).forEach(d=>{const g=giorni[d];dG+=(g.aC[0]-g.daC[0])-(g.aC[1]-g.daC[1]);
         if(+d>=primoIdx)dD+=Math.abs(g.aC[0]-g.aC[1])-Math.abs(g.daC[0]-g.daC[1]);});
       const G1=G0+dG,impW=Math.abs(G0)-Math.abs(G1),impD=-dD;
+      // Raddrizzare un giorno storto (oltre 2) viene PRIMA della settimana (QM, 29/11/2026: martedì
+      // 1/12 a 7,5 · 4, «se sposti 22 in 21 risolvi»). Spostare carico da una parte all'altra in un
+      // giorno cambia la settimana almeno di altrettanto: col tetto di 2 sulla settimana un giorno
+      // davvero storto non si poteva più sistemare. Qui il tetto non vale; resta che nessun giorno
+      // peggiori (controllo sopra) e che le partenze non si sbilancino.
+      const _ecc=v=>Math.max(0,v-HK_WEIGHT_PARTENZA);
+      let dE=0;const raddrizza=[];
+      Object.keys(giorni).forEach(d=>{if(+d<primoIdx)return;const g=giorni[d];
+        const b=Math.abs(g.daC[0]-g.daC[1]),a=Math.abs(g.aC[0]-g.aC[1]);dE+=_ecc(b)-_ecc(a);
+        if(b>HK_WEIGHT_PARTENZA+1e-9&&a<b-0.5+1e-9)raddrizza.push(+d);});
+      const okRaddrizza=dE>=0.5-1e-9;
       const okGiorni=impD>=0.5-1e-9&&impW>=-HK_WEIGHT_PARTENZA-1e-9;
       const okSett=impW>=0.5-1e-9&&impD>=-1e-9;
-      if(!okGiorni&&!okSett)return;
-      const imp=impW+impD;
+      if(!okRaddrizza&&!okGiorni&&!okSett)return;
+      // Prima chi raddrizza i giorni storti (di più), poi il resto.
+      const imp=100*dE+impW+impD;
       let dM=0;Object.keys(giorni).forEach(d=>{dM+=giorni[d].aP[0]-giorni[d].daP[0];});
       // «Cosa cambia»: i giorni in cui partenze o carico si muovono davvero (gli effetti del motore
       // normale sono solo i giorni che migliorano, e qui un giorno può restare uguale o peggiorare
       // di poco mentre la settimana migliora).
       const camb=Object.keys(giorni).map(d=>giorni[d]).filter(g=>g.daP[0]!==g.aP[0]||g.daP[1]!==g.aP[1]||Math.abs(g.daC[0]-g.aC[0])>1e-9||Math.abs(g.daC[1]-g.aC[1])>1e-9);
-      mosse.push(Object.assign({guadagno:imp,gFocus:0,dM,effetti:camb,peggiori:[],giorni,_ch:changes,settimana:{da:G0,a:G1},giorniMeglio:impD},cand));
+      mosse.push(Object.assign({guadagno:imp,gFocus:0,dM,effetti:camb,peggiori:[],giorni,_ch:changes,settimana:{da:G0,a:G1},giorniMeglio:impD,raddrizza},cand));
       return;
     }
     if(guadagno<=0.01)return;                              // mai peggiorare la settimana
@@ -4797,7 +4809,7 @@ function renderHkSuggestions(focusIdx){
     if(migliorano.length)esito=`pareggia le partenze di ${lbl(migliorano[0].i)}${_piuGiorni(migliorano.length)}`;
     else if(cambiano.length)esito=`sposta una partenza di ${lbl(cambiano[0].i)}`;
     else esito='non cambia le partenze, alleggerisce solo il carico';
-    if(m.settimana)esito=(m.giorniMeglio>=0.5?'giorni più in pari · ':'')+'settimana: '+_hkChiCarico(m.settimana.da)+' → '+_hkChiCarico(m.settimana.a);
+    if(m.settimana)esito=((m.raddrizza||[]).length?'raddrizza il carico di '+m.raddrizza.map(lbl).join(', ')+' · ':m.giorniMeglio>=0.5?'giorni più in pari · ':'')+'settimana: '+_hkChiCarico(m.settimana.da)+' → '+_hkChiCarico(m.settimana.a);
     const colEsito=pegg.length?'var(--amber)':'var(--green)';
     return`<div style="padding:14px 0;${i>0?'border-top:1px solid var(--border-light);':''}">
       <div style="display:flex;align-items:baseline;gap:9px;margin-bottom:7px;flex-wrap:wrap;">
@@ -4834,7 +4846,7 @@ function renderHkSuggestions(focusIdx){
     if(c.ok&&c.mosse.length){
       caricoSez=`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-light);">
         <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Bilanciare il carico · giorni e settimana</div>
-        <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 2px;line-height:1.5;">Carico della settimana: <strong style="color:var(--text);">${_hkChiCarico(c.caricoSett.gap)}</strong>. Queste mosse non sbilanciano le partenze di nessun giorno, rendono i giorni più pari senza peggiorare la settimana oltre il peso di una partenza, oppure avvicinano la settimana senza peggiorare i giorni.</div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 2px;line-height:1.5;">Carico della settimana: <strong style="color:var(--text);">${_hkChiCarico(c.caricoSett.gap)}</strong>. Queste mosse non sbilanciano le partenze di nessun giorno. Prima raddrizzano i giorni con il carico storto (oltre 2 di differenza), anche se la settimana si sposta; poi rendono i giorni più pari senza peggiorare la settimana oltre il peso di una partenza, o avvicinano la settimana senza peggiorare i giorni.</div>
         ${c.mosse.map((m,i)=>rigaMossa(m,i,null,true)).join('')}
       </div>`;
     }

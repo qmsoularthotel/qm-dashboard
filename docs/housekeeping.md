@@ -655,3 +655,18 @@ Con le partenze in pari, Compass propone anche mosse che migliorano il **carico*
 Resta la regola di prima: nessun giorno può finire con una differenza di carico più grande di
 quella che aveva (o di 2, se era sotto). L'esito della proposta dice «giorni più in pari ·
 settimana: … → …». Controlli: «giorni e settimana insieme» in `test/controlli.js`.
+
+### Prima si raddrizzano i giorni storti (29/11/2026, sera)
+
+Caso vero: martedì 1/12 a carico **7,5 · 4**. Il QM: *«se sposti 22 in 21 risolvi, ma non dovrei
+dirtelo io»*. Compass non lo proponeva per la regola qui sopra: spostare il soggiorno di una notte
+(Art 22 → Art 21/19) porta martedì a 5,5 · 6, ma la settimana passa da −0,5 a −4,5 (peggiora di 4).
+Per costruzione, raddrizzare un giorno sposta la settimana almeno di altrettanto: col tetto di 2
+sulla settimana un giorno davvero storto non si poteva **mai** sistemare.
+
+Ora una mossa si propone anche se **raddrizza un giorno storto** (oltre 2 di differenza), comunque
+cambi la settimana, e queste mosse vengono per prime (`raddrizza`, esito «raddrizza il carico di
+Mar 1/12 · settimana: …»). Restano sempre: nessun giorno finisce più storto di com'era (oltre 2) e le
+partenze non si sbilanciano. Controllo provato rompendo la regola sul Piano vero del 29/11 (letto
+dal PDF con `parsePianoItems`): zero proposte prima, «Art 22 → Art 19» dopo (Art 21 è la gemella,
+stesse date e stesso effetto, e il doppione si toglie).
