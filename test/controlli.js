@@ -5109,3 +5109,26 @@ sez('Bilanciamento Camere: partenze pesate per tipologia (29/11/2026)');
     ok('una suite vale 1,25 partenze', _hkPesoPart('Art 1') + '|' + _hkPesoPart('Art 4'), '1.25|1');
   } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: San Liborio nel riepilogo del mese (29/11/2026)');
+// Il QM: le Altre con San Liborio hanno 12 camere, Matarese 11; San Liborio è spesso vuota.
+// «Andata» = sigla o scopino nella riga LIBORIO dell'Operativa HKP; LIB, ND, NE e vuota no.
+(function () {
+  var d = { 'camere:32_1': 'AM', 'camere:32_2': 'LIB', 'camere:32_3': 'nd', 'camere:32_4': 'RP',
+            'camere:32_5': 'NE', 'camere:32_6': 'RI/TI', 'camere:31_7': 'AM', 'camere:32_9': 'AM' };
+  ok('andata: sigle e scopino, non LIB/ND/NE', _hkLiborioAndata(d, '2026-11', 8).join(), '1,4,6');
+  ok('si ferma al giorno indicato', _hkLiborioAndata(d, '2026-11', 3).join(), '1');
+  ok('senza limite: tutto il mese', _hkLiborioAndata(d, '2026-11').join(), '1,4,6,9');
+  ok('la riga di San Liborio è la 32', HKP_ROOMS.sa.camere.reduce(function (t, g) { return t.concat(g.list); }, []).indexOf('LIBORIO'), HKP_RIGA_LIBORIO);
+  // Riepilogo: con San Liborio salvato a parte in OGNI giorno il confronto va sulle sole Art.
+  var prima = null; try { prima = localStorage.getItem(HK_MESE_KEY); } catch (e) {}
+  var oggi = new Date(2026, 11, 3, 12);
+  try {
+    localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-12-01': { m: 3, a: 5, l: 1 }, '2026-12-02': { m: 4, a: 4, l: 0 } }));
+    var t = _hkMeseTotali(oggi, { giorni: [] });
+    ok('dicembre: San Liborio salvato ogni giorno → completo', t.completo + '|' + t.L + '|' + t.A, 'true|1|9');
+    localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-12-01': { m: 3, a: 5 }, '2026-12-02': { m: 4, a: 4, l: 0 } }));
+    ok('un giorno senza San Liborio a parte → resta sui totali', _hkMeseTotali(oggi, { giorni: [] }).completo, false);
+  } finally { try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
+})();

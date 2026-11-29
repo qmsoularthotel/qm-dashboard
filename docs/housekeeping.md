@@ -563,3 +563,22 @@ occupata poco). Il motore lo tiene già presente: dal 18/11 le partenze di San L
 quelle delle Altre (`pA`/`qA`, carico fisso, la camera non si sposta), quindi nei giorni in cui parte il
 pareggio chiede a Matarese una partenza in più. Nessun peso in più per la distanza: il QM ha chiesto di
 usare i pesi già calcolati.
+
+### San Liborio nel riepilogo del mese: «andata N giorni» dall'Operativa HKP (29/11/2026, QM)
+
+Il QM: con San Liborio le Altre hanno 12 camere, Matarese 11, e San Liborio è spesso vuota: va tenuto
+presente nel riquadro «Partenze di novembre». Limite dei dati: `qm_hk_mese` salvava solo `{m,a}`; per
+le Altre San Liborio non c'è fino al 17/11 e dal 18/11 è dentro `a`, non separabile. Soluzione scelta
+dal QM (esatta, senza stime):
+- `_hkMeseRegistra` salva ora anche **`l`** = partenze di San Liborio (già comprese in `a`).
+- `_hkMeseTotali` restituisce `L` e **`completo`** = ogni giorno passato del mese ha `l`. Solo allora (da
+  dicembre 2026) il verdetto si fa **sulle sole Art** (`M` contro `A−L`, «… sulle camere Art») e San
+  Liborio si dice a parte («N partenze, contate a parte»). A novembre resta sui totali, con la riga
+  «con San Liborio le Altre hanno 12 camere, Matarese 11».
+- Riga **«San Liborio a <mese> (1–oggi): andata N giorni»**: dalla griglia Camere dell'Operativa HKP,
+  riga LIBORIO (`HKP_RIGA_LIBORIO` = 32: le caselle sono salvate per posizione in `HKP_ROOMS.sa.camere`).
+  Andata = **sigla o scopino (RP)**; **LIB, ND, NE** e la casella vuota no (QM: «se lib e nd non è andata,
+  solo scopino e sigle dicono che è andata»). `_hkLiborioAndata(dati,ym,finoA)`; i dati da
+  `_hkLiborioDati`: memoria dell'Operativa HKP se aperta su quel mese, poi il cloud (riletto al massimo
+  ogni 5 minuti, ridisegna se cambia), poi il browser. Al passaggio del mouse, i giorni.
+Controlli: «Bilanciamento Camere: San Liborio nel riepilogo del mese».

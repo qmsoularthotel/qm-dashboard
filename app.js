@@ -4098,14 +4098,50 @@ function _hkMeseRegistra(piano,oggi){
     const iso=_hkIso(g.data);if(!iso)return;
     const d=new Date(iso+'T12:00:00');if(isNaN(d)||d>ref)return;
     const{m,a}=_hkSplitConLiborio(g);
-    const v={m:(m.partenze||[]).length+(m.cambi||[]).length,a:(a.partenze||[]).length+(a.cambi||[]).length};
-    const o=mese[iso];if(o&&o.m===v.m&&o.a===v.a)return;
+    // l = partenze di San Liborio, GIÀ comprese in a (29/11/2026): salvate a parte da qui in poi,
+    // così da dicembre il confronto si fa sulle sole Art (11 camere contro 11).
+    const lib=g.liborio||{};
+    const v={m:(m.partenze||[]).length+(m.cambi||[]).length,a:(a.partenze||[]).length+(a.cambi||[]).length,l:(lib.partenze||[]).length+(lib.cambi||[]).length};
+    const o=mese[iso];if(o&&o.m===v.m&&o.a===v.a&&o.l===v.l)return;
     mese[iso]=v;cambiato=true;
   });
   if(!cambiato)return false;
   try{localStorage.setItem(HK_MESE_KEY,JSON.stringify(mese));}catch(e){}
   _qmElencoSalva(HK_MESE_KEY,{},null);
   return true;
+}
+// San Liborio dall'Operativa HKP (QM, 29/11/2026): quanti giorni del mese qualcuno ci è ANDATO.
+// Riga LIBORIO della griglia Camere SoulArt (riga 32 di HKP_ROOMS.sa.camere: le caselle sono salvate
+// per posizione). Andata = una sigla o lo scopino (RP, ripasso); LIB (libera), ND e NE no, la
+// casella vuota nemmeno (QM: «se lib e nd non è andata, solo scopino e sigle dicono che è andata»).
+const HKP_RIGA_LIBORIO=32;
+const HKP_LIB_NON_ANDATA=new Set(['LIB','ND','NE']);
+function _hkLiborioAndata(dati,ym,finoA){
+  const ult=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();
+  const out=[];
+  for(let d=1;d<=Math.min(ult,finoA||ult);d++){
+    const v=String((dati||{})['camere:'+HKP_RIGA_LIBORIO+'_'+d]||'').trim().toUpperCase();
+    if(v&&!HKP_LIB_NON_ANDATA.has(v))out.push(d);
+  }
+  return out;
+}
+// I dati del mese: quelli già in memoria (Operativa HKP aperta) o del browser, e una volta ogni
+// 5 minuti si rileggono dal cloud (altra postazione); se cambiano, si ridisegna il Bilanciamento.
+let _hkLibCloud={},_hkLibLetto={};
+function _hkLiborioDati(ym){
+  const k='qm_hkpN_sa_'+ym;
+  let d=_hkpNdata['sa_'+ym]||_hkLibCloud[ym]||null;
+  if(!d){try{d=JSON.parse(localStorage.getItem(k)||'null');}catch(e){d=null;}}
+  if(!_hkLibLetto[ym]||Date.now()-_hkLibLetto[ym]>5*60000){
+    _hkLibLetto[ym]=Date.now();
+    kvGet(k).then(v=>{
+      if(!v)return;
+      let c;try{c=JSON.parse(v);}catch(e){return;}
+      const prima=JSON.stringify(_hkLibCloud[ym]||null);_hkLibCloud[ym]=c;
+      if(prima!==JSON.stringify(c)&&!_hkpNdata['sa_'+ym]){try{if(pianoNavIdx!==null&&pianoNavIdx!==undefined)renderRoomDivision(pianoNavIdx);}catch(e){}}
+    }).catch(()=>{});
+  }
+  return d;
 }
 // Il conto parte dal 28/09/2026 (scelta del QM): il 27, giorno in cui è nato, non si conta.
 const HK_MESE_DAL='2026-09-28';
@@ -4116,20 +4152,25 @@ const _HK_MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio'
 function _hkMeseTotali(oggi,piano){
   const ref=oggi?new Date(oggi):new Date();ref.setHours(12,0,0,0);
   const pref=ref.getFullYear()+'-'+String(ref.getMonth()+1).padStart(2,'0');
-  const mese=_hkMese();let M=0,A=0,dal=null,al=null,n=0,prev=0;
+  const mese=_hkMese();let M=0,A=0,L=0,nL=0,dal=null,al=null,n=0,prev=0;
   Object.keys(mese).filter(k=>k.startsWith(pref)).sort().forEach(k=>{
     if(k<HK_MESE_DAL||new Date(k+'T12:00:00')>ref)return;   // prima dell'inizio del conto, o futuro
-    M+=+mese[k].m||0;A+=+mese[k].a||0;n++;if(!dal)dal=k;al=k;});
+    M+=+mese[k].m||0;A+=+mese[k].a||0;n++;if(!dal)dal=k;al=k;
+    if(mese[k].l!==undefined){L+=+mese[k].l||0;nL++;}});
   const Mp=M,Ap=A,alPass=al;let dalPrev=null;
   const P=piano||pianoData;
   ((P&&P.giorni)||[]).forEach(g=>{
     const iso=_hkIso(g.data);if(!iso||!iso.startsWith(pref)||iso<HK_MESE_DAL)return;
     if(new Date(iso+'T12:00:00')<=ref)return;           // già contato fra i passati
-    const{m,a}=_hkSplitConLiborio(g);
+    const{m,a}=_hkSplitConLiborio(g);const lib=g.liborio||{};
     M+=(m.partenze||[]).length+(m.cambi||[]).length;A+=(a.partenze||[]).length+(a.cambi||[]).length;
+    L+=(lib.partenze||[]).length+(lib.cambi||[]).length;
     prev++;if(!dal||iso<dal)dal=iso;if(!al||iso>al)al=iso;if(!dalPrev||iso<dalPrev)dalPrev=iso;
   });
-  return{M,A,Mp,Ap,n,prev,dal,al,alPass,dalPrev,nome:_HK_MESI[ref.getMonth()]};
+  // completo: ogni giorno passato del mese ha San Liborio salvato a parte (da dicembre 2026). Solo
+  // allora il confronto si può fare sulle sole Art; a novembre San Liborio è dentro le Altre
+  // solo dal 18 e non separabile.
+  return{M,A,L,Mp,Ap,n,prev,dal,al,alPass,dalPrev,completo:n>0&&nL===n,ym:pref,nome:_HK_MESI[ref.getMonth()]};
 }
 function hkSuggestMoves(maxN,focusIdx){
   const out={ok:false,motivo:'',giorni:[],sbilanciati:[],mosse:[],ostacoli:[],focus:null};
@@ -4857,9 +4898,24 @@ function renderHkWeekViewContainer(){
   try{
     const t=_hkMeseTotali();
     if(t.n||t.prev){
-      const sc=t.M-t.A;
-      const scTxt=sc===0?'In pari nel mese':(sc>0?`Matarese +${sc} nel mese`:`Altre +${-sc} nel mese`);
+      // San Liborio (QM, 29/11/2026): le Altre hanno 12 camere, Matarese 11. Quando ogni giorno del mese
+      // ha San Liborio salvato a parte (t.completo, da dicembre) il confronto si fa sulle sole Art e San
+      // Liborio si mostra a parte; prima (novembre) resta sui totali, detto chiaramente.
+      const soloArt=t.completo;
+      const sc=soloArt?t.M-(t.A-t.L):t.M-t.A;
+      const scTxt=(sc===0?'In pari nel mese':(sc>0?`Matarese +${sc} nel mese`:`Altre +${-sc} nel mese`))+(soloArt?' sulle camere Art':'');
       const scCol=Math.abs(sc)<=2?'var(--green)':'var(--amber)';
+      // Giorni in cui qualcuno è andato a San Liborio, dall'Operativa HKP (sigla o scopino).
+      let libHtml='';
+      try{
+        const oggiD=new Date();const fino=t.ym===oggiD.getFullYear()+'-'+String(oggiD.getMonth()+1).padStart(2,'0')?oggiD.getDate():null;
+        const dati=_hkLiborioDati(t.ym);
+        if(dati){
+          const gg=_hkLiborioAndata(dati,t.ym,fino);
+          const ultimo=fino||new Date(+t.ym.slice(0,4),+t.ym.slice(5,7),0).getDate();
+          libHtml=`<div style="font-size:11px;color:var(--text-muted);line-height:1.5;margin-top:4px;" title="${gg.length?'Giorni con sigla o scopino su San Liborio: '+gg.join(', '):'Nessun giorno con sigla o scopino su San Liborio'} (Operativa HKP). LIB e ND: non ci è andato nessuno.">San Liborio a ${t.nome} (1–${ultimo}): <strong style="color:var(--text);">andata ${gg.length} ${gg.length===1?'giorno':'giorni'}</strong>${soloArt?` · ${t.L} partenz${t.L===1?'a':'e'}, contate a parte`:' · con San Liborio le Altre hanno 12 camere, Matarese 11'}</div>`;
+        }
+      }catch(e){}
       const dm=iso=>{const p=iso.split('-');return(+p[2])+'/'+(+p[1]);};
       const riga=(etich,m,a)=>`<div style="display:flex;gap:8px;font-size:11px;color:var(--text-dim);line-height:1.5;"><span style="flex:1;">${etich}</span><span style="font-variant-numeric:tabular-nums;color:var(--text-muted);">${m} · ${a}</span></div>`;
       meseHtml=`<div style="border-top:1px solid var(--border-light);padding-top:8px;margin-bottom:10px;">
@@ -4868,6 +4924,7 @@ function renderHkWeekViewContainer(){
           <div style="font-size:14px;font-weight:700;color:${scCol};margin:-2px 0 4px;">${scTxt}</div>
           ${t.n?riga(t.n===1?'passato: '+dm(t.dal):'passati: '+dm(t.dal)+'–'+dm(t.alPass),t.Mp,t.Ap):''}
           ${t.prev?riga('previsti nel Piano: '+dm(t.dalPrev)+'–'+dm(t.al),t.M-t.Mp,t.A-t.Ap):''}
+          ${libHtml}
         </div>
       </div>`;
     }
