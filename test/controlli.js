@@ -4475,8 +4475,10 @@ sez('Bilanciamento camere: San Liborio conta fra le Altre (18/11/2026)');
   pianoData = piano(true);  var con = hkSuggestMoves(30, null).giorni;
   ok('la partenza di San Liborio va alle Altre',    con[4].pA - senza[4].pA, 1);
   ok('non alla Matarese',                           con[4].pM - senza[4].pM, 0);
-  ok('e pesa sul loro carico (partenza 2)',         con[4].cA - senza[4].cA, 2);
-  ok('anche la fermata (1)',                        con[3].cA - senza[3].cA, 1);
+  // Dal 29/11/2026 San Liborio pesa come le Junior Suite (QM): partenza 2,5, fermata 1,5 (prima 2 e 1).
+  ok('e pesa sul loro carico (partenza 2,5, come le JS)', con[4].cA - senza[4].cA, 2.5);
+  ok('anche la fermata (1,5, come le JS)',          con[3].cA - senza[3].cA, 1.5);
+  ok('nelle partenze pesate vale 1,25',             con[4].qA - senza[4].qA, 1.25);
   ok('le schede del giorno la mettono fra le Altre', _hkSplitConLiborio(pianoData.giorni[4]).a.partenze.indexOf('San Liborio') >= 0, true);
   pianoData = _piano; pianoNavIdx = _nav;
 })();
@@ -5158,3 +5160,10 @@ sez('Bilanciamento Camere: il totale del mese conta solo fino a oggi (29/11/2026
     try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {}
   }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: San Liborio pesa come le Junior Suite (29/11/2026)');
+// QM: la cameriera esce dall'albergo, cambia edificio, porta la biancheria pulita e riporta la sporca.
+ok('partenza 2,5 e fermata 1,5 come le JS', hkRoomWeight('Liborio', true) + '|' + hkRoomWeight('Liborio', false), hkRoomWeight('Art 1', true) + '|' + hkRoomWeight('Art 1', false));
+ok('nelle partenze pesate vale 1,25', _hkPesoPart('Liborio'), 1.25);
+ok('una camera normale resta 2 e 1', hkRoomWeight('Art 5', true) + '|' + hkRoomWeight('Art 5', false), '2|1');

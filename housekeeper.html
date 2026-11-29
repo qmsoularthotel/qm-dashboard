@@ -495,7 +495,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-11-24.1';
+const QM_APP_BUILD='2026-11-29.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -647,8 +647,9 @@ function hkContaPiano(...sez){
 function roomSort(arr){return[...arr].sort((a,b)=>{const na=parseInt(a.replace(/\D/g,''))||0,nb=parseInt(b.replace(/\D/g,''))||0;return na-nb;});}
 // ── Schede per cameriera (06/10/2026) ────────────────────────────────────
 // Icone a linea come in Compass, al posto delle emoji. Il "carico" è quello di Compass:
-// partenza 2, fermata 1; le camere grandi (Art 1, 2, 3, 8, 9, 13) 2,5 e 1,5.
-const HK_GRANDI=new Set(['Art 1','Art 2','Art 3','Art 8','Art 9','Art 13']);
+// partenza 2, fermata 1; le camere grandi (Art 1, 2, 3, 8, 9, 13 e San Liborio) 2,5 e 1,5.
+// San Liborio pesa come le Junior Suite (29/11/2026, QM): stesso elenco di HK_HEAVY_ROOMS in Compass.
+const HK_GRANDI=new Set(['Art 1','Art 2','Art 3','Art 8','Art 9','Art 13','Liborio']);
 const _HK_I={
   partenza:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/>',
   cambio:'<path d="M7 7h11l-3-3"/><path d="M17 17H6l3 3"/>',

@@ -240,6 +240,18 @@ fi
 # codice si aspetta (WORKER_VERSIONE_ATTESA in app.js). Se quella costante resta indietro
 # rispetto a worker.js, la scheda dice "da ripubblicare" anche dopo una pubblicazione fatta
 # — cioe' un allarme che suona sempre, che e' il modo piu' rapido per farlo ignorare.
+# Le camere «pesanti» del carico (Art 1,2,3,8,9,13 e, dal 29/11/2026, San Liborio) devono essere
+# le stesse in Compass (HK_HEAVY_ROOMS) e nell'app delle cameriere (HK_GRANDI): altrimenti l'app
+# mostra un carico diverso da quello con cui Compass bilancia.
+_PES_C=$(sed -n "s/^const HK_HEAVY_ROOMS=new Set(\(\[[^]]*\]\)).*/\1/p" app.js)
+_PES_A=$(sed -n "s/^const HK_GRANDI=new Set(\(\[[^]]*\]\)).*/\1/p" housekeeper.html)
+if [ -z "$_PES_C" ] || [ "$_PES_C" != "$_PES_A" ]; then
+  echo ""
+  echo "  ERRORE      camere pesanti diverse fra Compass (HK_HEAVY_ROOMS) e app Housekeeping (HK_GRANDI)."
+  echo "              Compass: $_PES_C"
+  echo "              App:     $_PES_A"
+  BKF_KO=1
+fi
 ATTESA=$(sed -n "s/^const WORKER_VERSIONE_ATTESA='\([^']*\)'.*/\1/p" app.js)
 LOCALE=$(sed -n "s/^const WORKER_VERSIONE = '\([^']*\)'.*/\1/p" worker.js)
 if [ -n "$ATTESA" ] && [ -n "$LOCALE" ] && [ "$ATTESA" != "$LOCALE" ]; then

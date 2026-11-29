@@ -3689,10 +3689,13 @@ function splitSoulart(rooms){
 // Carico pesato: una partenza (pulizia completa) pesa il doppio di una fermata
 // (rifacimento/ripasso) — stima approssimativa per confrontare il carico reale,
 // non solo il numero di camere. Alcune camere (più grandi/complesse) hanno un peso
-// leggermente maggiore: Art 1,2,3,8,9,13 = "pesanti", tutte le altre = standard.
+// leggermente maggiore: Art 1,2,3,8,9,13 e San Liborio (dal 29/11/2026) = "pesanti", tutte le altre = standard.
 const HK_WEIGHT_PARTENZA=2,HK_WEIGHT_FERMATA=1;
 const HK_WEIGHT_PARTENZA_HEAVY=2.5,HK_WEIGHT_FERMATA_HEAVY=1.5;
-const HK_HEAVY_ROOMS=new Set(['Art 1','Art 2','Art 3','Art 8','Art 9','Art 13']);
+// San Liborio pesa come le Junior Suite (QM, 29/11/2026: «la cameriera deve uscire dall'albergo,
+// cambiare edificio portando con sé la biancheria e riportando indietro la sporca»): partenza 2,5,
+// fermata 1,5, e 1,25 nelle partenze pesate. Stesso elenco in housekeeper.html (HK_GRANDI).
+const HK_HEAVY_ROOMS=new Set(['Art 1','Art 2','Art 3','Art 8','Art 9','Art 13','Liborio']);
 function hkRoomWeight(room,isPartenza){
   const heavy=HK_HEAVY_ROOMS.has(room);
   if(isPartenza)return heavy?HK_WEIGHT_PARTENZA_HEAVY:HK_WEIGHT_PARTENZA;
@@ -4192,7 +4195,8 @@ function hkSuggestMoves(maxN,focusIdx){
   days.forEach((d,i)=>{
     const l=(giorni[i]&&giorni[i].liborio)||{};
     const p=(l.partenze||[]).length+(l.cambi||[]).length,f=(l.fermate||[]).length;
-    d.pA+=p;d.qA+=p;d.cA+=p*HK_WEIGHT_PARTENZA+f*HK_WEIGHT_FERMATA;
+    // Pesi di San Liborio = quelli delle JS (29/11/2026): hkRoomWeight('Liborio',…).
+    d.pA+=p;d.qA+=p*_hkPesoPart('Liborio');d.cA+=p*hkRoomWeight('Liborio',true)+f*hkRoomWeight('Liborio',false);
   });
   out.ok=true;
   out.giorni=days;
@@ -4943,7 +4947,7 @@ function renderHkWeekViewContainer(){
   return`<div class="side-split" style="margin-top:14px;border-top:1px solid var(--border-light);padding-top:14px;">
     <div class="side-split-main">
       <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">Vista settimanale (carico pesato)</div>
-      <div style="font-size:13px;font-weight:500;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">Il numero sopra ogni colonna non è il totale camere: una partenza pesa 2 e una fermata 1 (2,5 e 1,5 per le camere Art 1,2,3,8,9,13, più impegnative) — es. 6 partenze + 3 fermate = 15.</div>
+      <div style="font-size:13px;font-weight:500;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">Il numero sopra ogni colonna non è il totale camere: una partenza pesa 2 e una fermata 1 (2,5 e 1,5 per le camere Art 1,2,3,8,9,13 e San Liborio, più impegnative) — es. 6 partenze + 3 fermate = 15.</div>
       <div id="hk-week-chart" style="width:100%;box-sizing:border-box;height:300px;display:flex;flex-direction:column;"></div>
     </div>
     <div class="side-split-aside">
@@ -5138,7 +5142,7 @@ function _renderRoomDivision(idx){
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
         ${nPart?`<span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);color:var(--text);">🛫 ${nPart} partenz${nPart===1?'a':'e'}</span>`:''}
         ${fermate.length?`<span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;background:var(--green-bg);border:1px solid var(--green);color:var(--green);">🛏 ${fermate.length} fermat${fermate.length===1?'a':'e'}</span>`:''}
-        <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;background:var(--surface);border:1px solid var(--border);color:var(--text-dim);" title="Carico pesato: partenza=${HK_WEIGHT_PARTENZA} (${HK_WEIGHT_PARTENZA_HEAVY} per Art 1,2,3,8,9,13), fermata=${HK_WEIGHT_FERMATA} (${HK_WEIGHT_FERMATA_HEAVY} per Art 1,2,3,8,9,13)"><span style="font-size:24px;line-height:1;color:var(--text);position:relative;top:1px;">⚖</span><span>Carico pesato: <strong style="color:var(--text);">${caricoTxt}</strong></span></span>
+        <span style="display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:7px;background:var(--surface);border:1px solid var(--border);color:var(--text-dim);" title="Carico pesato: partenza=${HK_WEIGHT_PARTENZA} (${HK_WEIGHT_PARTENZA_HEAVY} per Art 1,2,3,8,9,13 e San Liborio), fermata=${HK_WEIGHT_FERMATA} (${HK_WEIGHT_FERMATA_HEAVY} per Art 1,2,3,8,9,13 e San Liborio)"><span style="font-size:24px;line-height:1;color:var(--text);position:relative;top:1px;">⚖</span><span>Carico pesato: <strong style="color:var(--text);">${caricoTxt}</strong></span></span>
       </div>`;
     if(nPart){
       h+=`<div style="font-size:9px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px;">🛫 Partenze</div>`;

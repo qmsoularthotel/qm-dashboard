@@ -601,3 +601,15 @@ giorni ancora nel Piano: titolo «Totale mese · novembre · fino al 29 nov», �
 «Già fatte» (ora uguale al totale). San Liborio: solo «San Liborio — visitato N giorni» (i giorni nel
 suggerimento al passaggio del mouse). `_hkMeseTotali` continua a dare anche `M/A/L` col Piano: nessuno li
 mostra più. Controlli: «il totale del mese conta solo fino a oggi» (sabotando il totale, 2 falliscono).
+
+### San Liborio pesa come le Junior Suite (29/11/2026, QM)
+
+Il QM: *«diamo a San Liborio lo stesso peso delle JS … la cameriera deve uscire dall'albergo, cambiare
+edificio portando con sé la biancheria e riportando indietro la biancheria sporca: è un coefficiente di
+carico in più»*. `'Liborio'` (nome della camera nel Piano) entra in `HK_HEAVY_ROOMS`: partenza **2,5**,
+fermata **1,5** nel carico, **1,25** nelle partenze pesate (`_hkPesoPart`). Lo usano `hkRoomWeight`/
+`hkCarico` (schede del giorno, grafico, Totale settimana) e il carico fisso di San Liborio in
+`hkSuggestMoves` (prima scritto con i pesi normali). Supera «San Liborio vale 1» delle partenze pesate.
+Stesso elenco nell'app delle cameriere (`HK_GRANDI` in housekeeper.html): `esegui.sh` si ferma se i due
+elenchi divergono. I due controlli del 18/11 («pesa sul loro carico (partenza 2)», «anche la fermata
+(1)») sono passati a 2,5 e 1,5. Il **totale del mese** resta un conteggio di partenze vere (non pesate).
