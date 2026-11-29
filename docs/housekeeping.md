@@ -593,3 +593,11 @@ dal 1 nov al 29 nov — Matarese 104 · Altre 111», «San Liborio · camera del
 Prima: «passati: 1/11–29/11 104 · 111», da interpretare.
 
 Riga «Ancora da fare» (giorni del mese ancora nel Piano) **tolta** lo stesso giorno (QM: «info non utile»): il totale del mese li comprende comunque.
+
+**Totale mese solo fino a oggi e San Liborio solo coi giorni** (29/11/2026, QM: «totale mese conta sempre
+fino al giorno corrente, non fare previsioni sui giorni successivi»; «lascia solo il numero di giorni in cui è
+stato visitato»). Il blocco usa `Mp/Ap/Lp` di `_hkMeseTotali` (giorni registrati fino a oggi compreso), mai i
+giorni ancora nel Piano: titolo «Totale mese · novembre · fino al 29 nov», «Partenze», verdetto. Tolta la riga
+«Già fatte» (ora uguale al totale). San Liborio: solo «San Liborio — visitato N giorni» (i giorni nel
+suggerimento al passaggio del mouse). `_hkMeseTotali` continua a dare anche `M/A/L` col Piano: nessuno li
+mostra più. Controlli: «il totale del mese conta solo fino a oggi» (sabotando il totale, 2 falliscono).

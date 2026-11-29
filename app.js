@@ -4157,7 +4157,7 @@ function _hkMeseTotali(oggi,piano){
     if(k<HK_MESE_DAL||new Date(k+'T12:00:00')>ref)return;   // prima dell'inizio del conto, o futuro
     M+=+mese[k].m||0;A+=+mese[k].a||0;n++;if(!dal)dal=k;al=k;
     if(mese[k].l!==undefined){L+=+mese[k].l||0;nL++;}});
-  const Mp=M,Ap=A,alPass=al;let dalPrev=null;
+  const Mp=M,Ap=A,Lp=L,alPass=al;let dalPrev=null;
   const P=piano||pianoData;
   ((P&&P.giorni)||[]).forEach(g=>{
     const iso=_hkIso(g.data);if(!iso||!iso.startsWith(pref)||iso<HK_MESE_DAL)return;
@@ -4170,7 +4170,7 @@ function _hkMeseTotali(oggi,piano){
   // completo: ogni giorno passato del mese ha San Liborio salvato a parte (da dicembre 2026). Solo
   // allora il confronto si può fare sulle sole Art; a novembre San Liborio è dentro le Altre
   // solo dal 18 e non separabile.
-  return{M,A,L,Mp,Ap,n,prev,dal,al,alPass,dalPrev,completo:n>0&&nL===n,ym:pref,nome:_HK_MESI[ref.getMonth()]};
+  return{M,A,L,Mp,Ap,Lp,n,prev,dal,al,alPass,dalPrev,completo:n>0&&nL===n,ym:pref,nome:_HK_MESI[ref.getMonth()]};
 }
 function hkSuggestMoves(maxN,focusIdx){
   const out={ok:false,motivo:'',giorni:[],sbilanciati:[],mosse:[],ostacoli:[],focus:null};
@@ -4897,12 +4897,14 @@ function renderHkWeekViewContainer(){
   let meseHtml='';
   try{
     const t=_hkMeseTotali();
-    if(t.n||t.prev){
+    if(t.n){
       // San Liborio (QM, 29/11/2026): le Altre hanno 12 camere, Matarese 11. Quando ogni giorno del mese
       // ha San Liborio salvato a parte (t.completo, da dicembre) il confronto si fa sulle sole Art e San
       // Liborio si mostra a parte; prima (novembre) resta sui totali, detto chiaramente.
       const soloArt=t.completo;
-      const sc=soloArt?t.M-(t.A-t.L):t.M-t.A;
+      // Solo fino a oggi compreso (QM, 29/11/2026: «conta sempre fino al giorno corrente, non fare
+      // previsioni sui giorni successivi»): Mp/Ap/Lp, mai i giorni ancora nel Piano.
+      const sc=soloArt?t.Mp-(t.Ap-t.Lp):t.Mp-t.Ap;
       // Detto in modo che si afferri subito (QM, 29/11/2026): «Altre: 7 partenze in più», non «Altre +7 nel mese».
       const scTxt=(sc===0?'In pari':(sc>0?`Matarese: ${sc} ${sc===1?'partenza':'partenze'} in più`:`Altre: ${-sc} ${-sc===1?'partenza':'partenze'} in più`))+(soloArt?' (camere Art)':'');
       const scCol=Math.abs(sc)<=2?'var(--green)':'var(--amber)';
@@ -4920,19 +4922,17 @@ function renderHkWeekViewContainer(){
         if(dati){
           const gg=_hkLiborioAndata(dati,t.ym,fino);
           const ultimo=fino||new Date(+t.ym.slice(0,4),+t.ym.slice(5,7),0).getDate();
-          libHtml=det('San Liborio · camera delle Altre',
-            `ci sono andate <strong>${gg.length} ${gg.length===1?'giorno':'giorni'}</strong> su ${ultimo}`+(soloArt?` · ${t.L} partenz${t.L===1?'a':'e'} contate a parte`:'')
-            +`<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${soloArt?'Il confronto qui sopra è sulle 11 camere Art per parte.':'Con San Liborio le Altre hanno 12 camere, Matarese 11.'}</div>`,
-            (gg.length?'Giorni con sigla o scopino su San Liborio: '+gg.join(', '):'Nessun giorno con sigla o scopino su San Liborio')+' (Operativa HKP). LIB e ND: non ci è andato nessuno.');
+          // Solo il numero di giorni (QM, 29/11/2026: «lascia solo il numero di giorni in cui è stato visitato»).
+          libHtml=det('San Liborio',`visitato <strong>${gg.length} ${gg.length===1?'giorno':'giorni'}</strong>`,
+            (gg.length?'Giorni con sigla o scopino su San Liborio: '+gg.join(', '):'Nessun giorno con sigla o scopino su San Liborio')+' (Operativa HKP, fino a oggi). LIB e ND: non visitato.');
         }
       }catch(e){}
       const dm=iso=>{const p=iso.split('-');return(+p[2])+'/'+(+p[1]);};
       meseHtml=`<div style="border-top:1px solid var(--border-light);padding-top:10px;margin-bottom:10px;">
-        <div class="kpi-label" style="margin-bottom:8px;">Totale mese · ${t.nome}</div>
-        ${row('Partenze',t.M,t.A)}
+        <div class="kpi-label" style="margin-bottom:8px;">Totale mese · ${t.nome}${t.alPass?' · fino al '+gm(t.alPass):''}</div>
+        ${row('Partenze',t.Mp,t.Ap)}
         <div style="width:0;min-width:100%;">
           <div style="font-size:15px;font-weight:700;color:${scCol};margin:0 0 6px;line-height:1.3;">${scTxt}</div>
-          ${t.n?det(t.n===1?'Già fatte · '+gm(t.dal):'Già fatte · dal '+gm(t.dal)+' al '+gm(t.alPass),coppia(t.Mp,t.Ap)):''}
           ${''/* «Ancora da fare» (giorni del mese ancora nel Piano) tolto il 29/11/2026, QM: «info non utile».
                Il totale qui sopra li comprende ancora. */}
           ${libHtml}

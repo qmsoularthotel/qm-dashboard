@@ -5132,3 +5132,29 @@ sez('Bilanciamento Camere: San Liborio nel riepilogo del mese (29/11/2026)');
     ok('un giorno senza San Liborio a parte → resta sui totali', _hkMeseTotali(oggi, { giorni: [] }).completo, false);
   } finally { try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: il totale del mese conta solo fino a oggi (29/11/2026)');
+// QM: «totale mese conta sempre fino al giorno corrente, non fare previsioni sui giorni successivi».
+(function () {
+  var prima = null, _piano = pianoData; try { prima = localStorage.getItem(HK_MESE_KEY); } catch (e) {}
+  var o = new Date(); o.setHours(12, 0, 0, 0);
+  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var dmy = function (d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
+  var dom = new Date(o); dom.setDate(o.getDate() + 1);
+  try {
+    var m = {}; m[iso(o)] = { m: 7, a: 9, l: 0 }; localStorage.setItem(HK_MESE_KEY, JSON.stringify(m));
+    var vuoto = { partenze: [], fermate: [], cambi: [], arrivi: [] };
+    // Domani, se è nello stesso mese, ha partenze nel Piano: non devono entrare nel totale.
+    pianoData = { giorni: [{ label: 'Oggi', data: dmy(o), soulart: vuoto, boutique: vuoto, liborio: vuoto },
+                           { label: 'Domani', data: dmy(dom), soulart: { partenze: ['Art 4', 'Art 5', 'Art 6'], fermate: [], cambi: [], arrivi: [] }, boutique: vuoto, liborio: vuoto }] };
+    var h = renderHkWeekViewContainer();
+    var blocco = h.slice(h.indexOf('Totale mese'));
+    ok('il totale del mese ha i numeri di oggi (7 · 9)', />7<[\s\S]*>9</.test(blocco), true);
+    ok('e non quelli di domani dal Piano (10)', />10</.test(blocco), false);
+    ok('niente «Ancora da fare»', /Ancora da fare/.test(h), false);
+  } finally {
+    pianoData = _piano;
+    try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {}
+  }
+})();
