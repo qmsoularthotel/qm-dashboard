@@ -1853,7 +1853,7 @@ function hkpMonthlyCameriereHtml(p,roomFilter,presenceLabel,capacity,evidenzia,a
     const clic=area?' class="hkp-card-clic" data-hkpev="'+p+'|'+area+'|'+_esc(init.toUpperCase())+'" onclick="hkpNEvidenzia(\''+p+'\',\''+area+'\',this.dataset.hkpev.split(\'|\')[2])" title="Mostra le sue camere nella griglia"':'';
     h+='<div'+clic+' style="background:#fff;border-radius:8px;padding:10px 14px;border:'+(ev?'2px solid var(--amber)':'1px solid var(--border-light,#dde2ea)')+';display:flex;align-items:center;gap:10px;">';
     h+='<span style="display:inline-flex;width:34px;height:34px;border-radius:50%;background:'+(ev?'var(--amber-bg)':'var(--accent-bg,#e8f0f8)')+';color:'+(ev?'var(--amber)':'var(--accent,#1c3a5e)')+';font-size:11px;font-weight:500;align-items:center;justify-content:center;">'+init.substring(0,3)+'</span>';
-    h+='<div><div style="font-size:21px;font-weight:400;line-height:1.1;color:var(--text,#0c1f33);">'+cnt+'</div><div style="font-size:11.5px;color:var(--text-dim,#888880);margin-top:1px;">'+fullName+(ev?' <span style="font-size:10px;font-weight:700;color:var(--amber);background:var(--amber-bg);border-radius:4px;padding:1px 5px;">interna</span>':'')+'</div><div style="font-size:10.5px;color:var(--green,#2e7d32);font-weight:500;margin-top:1px;">'+gg+' '+(gg===1?'giorno':'giorni')+' '+presenceLabel+'</div><div style="font-size:10.5px;color:var(--accent,#1c3a5e);font-weight:500;margin-top:1px;">'+media+' camere/giorno</div>'+(idxPers[init.toUpperCase()]?'<div style="font-size:10.5px;color:var(--text,#0c1f33);font-weight:600;margin-top:1px;" title="'+_HK_IDX_SPIEGA+'">indice di carico '+_hkIdxFmt(idxPers[init.toUpperCase()].idx)+'</div>':'')+'</div></div>';
+    h+='<div><div style="font-size:21px;font-weight:400;line-height:1.1;color:var(--text,#0c1f33);">'+cnt+'</div><div style="font-size:11.5px;color:var(--text-dim,#888880);margin-top:1px;">'+fullName+(ev?' <span style="font-size:10px;font-weight:700;color:var(--amber);background:var(--amber-bg);border-radius:4px;padding:1px 5px;">interna</span>':'')+'</div><div style="font-size:10.5px;color:var(--green,#2e7d32);font-weight:500;margin-top:1px;">'+gg+' '+(gg===1?'giorno':'giorni')+' '+presenceLabel+'</div><div style="font-size:10.5px;color:var(--accent,#1c3a5e);font-weight:500;margin-top:1px;">'+media+' camere/giorno</div>'+(idxPers[init.toUpperCase()]&&idxPers[init.toUpperCase()].gg>=HK_IDX_MIN_GG?'<div style="font-size:10.5px;color:var(--text,#0c1f33);font-weight:600;margin-top:1px;" title="'+_HK_IDX_SPIEGA+'">indice di carico '+_hkIdxFmt(idxPers[init.toUpperCase()].idx)+'</div>':'')+'</div></div>';
     if(ev){hEv+=h;}else{hNorm+=h;}h='';
   });
   h=hBase;
@@ -4190,6 +4190,10 @@ function _hkIndicePersone(dal,al,datiDi){
 // Riquadro per persona (QM, 29/11/2026: «non mi interessano i gruppi di camere, solo le persone»):
 // una riga per persona con partenze, fermate e indice di carico, tutto dalle sue sigle fino a oggi.
 // Mezza partenza = camera fatta in due (due sigle sulla stessa casella).
+// Con meno di 3 giorni lavorati l'indice non si mostra (QM, 29/11/2026: Roberta 21,5 con un giorno solo,
+// la domenica più pesante, accanto a medie di 6 giorni — «spropositato»). Partenze e fermate restano.
+const HK_IDX_MIN_GG=3;
+function _hkIdxCella(x){return x.gg>=HK_IDX_MIN_GG?_hkIdxFmt(x.idx):'—';}
 function _hkNumPers(x){return Number.isInteger(x)?String(x):x.toLocaleString('it-IT',{maximumFractionDigits:1});}
 function _hkPersoneTabella(lista,spiega){
   if(!lista||!lista.length)return`<div style="font-size:12.5px;color:var(--text-dim);margin-bottom:8px;">Nessuna sigla ancora nell'Operativa HKP.</div>`;
@@ -4198,7 +4202,7 @@ function _hkPersoneTabella(lista,spiega){
   return`<table style="border-collapse:collapse;width:100%;margin-bottom:8px;">
     <tr><th style="${th}text-align:left;padding-left:0;"></th><th style="${th}">Partenze</th><th style="${th}">Fermate</th><th style="${th}" title="${spiega}">Indice di carico</th></tr>
     ${lista.map(x=>`<tr style="border-top:1px solid var(--border-light);"><td style="padding:5px 0;vertical-align:top;"><div style="font-size:12.5px;font-weight:600;color:var(--text);">${_esc(x.nome)}</div><div style="font-size:11px;color:var(--text-dim);">${x.gg} ${x.gg===1?'giorno':'giorni'}</div></td>
-      <td style="${td}">${_hkNumPers(x.part)}</td><td style="${td}">${_hkNumPers(x.ferm)}</td><td style="${td}font-weight:500;" title="${spiega}">${_hkIdxFmt(x.idx)}</td></tr>`).join('')}
+      <td style="${td}">${_hkNumPers(x.part)}</td><td style="${td}">${_hkNumPers(x.ferm)}</td><td style="${td}font-weight:500;" title="${x.gg>=HK_IDX_MIN_GG?spiega:'Meno di '+HK_IDX_MIN_GG+' giorni lavorati: l\'indice non si confronta con le medie delle altre.'}">${_hkIdxCella(x)}</td></tr>`).join('')}
   </table>`;
 }
 const _HK_IDX_SPIEGA='Carico medio dei giorni in cui ha lavorato, dalle sigle dell\'Operativa HKP (camere Art e San Liborio): partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). ND, RP, NE e LIB non contano.';

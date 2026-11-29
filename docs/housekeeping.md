@@ -709,3 +709,8 @@ sue sigle — Totale settimana da lunedì a oggi, Totale mese dal 1° a oggi —
 (giorni visitati). Mezza partenza = camera siglata in due. Non rimettere i gruppi in questo riquadro.
 Il grafico «Vista settimanale» e i suggerimenti restano sul Piano (gruppi di camere): servono a
 decidere gli spostamenti. Il registro del mese (`_hkMeseTotali`) resta: lo usa lo spareggio delle mosse.
+
+**Indice con pochi giorni (29/11/2026, QM sceglie «1»)**: con meno di 3 giorni lavorati nel periodo
+l'indice non si mostra («—» in tabella, nessuna riga nella scheda del Riepilogo), partenze e fermate
+sì (`HK_IDX_MIN_GG`). Caso: Roberta 21,5 con un giorno solo — la domenica 29/11, la più pesante della
+settimana — accanto alle medie di 6 giorni di Matarese (15,2) e Cavaliere (14,8).

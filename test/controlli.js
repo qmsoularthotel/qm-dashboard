@@ -5281,6 +5281,9 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     ok('partenze e fermate fatte da ciascuna', pf('AM') + ' · ' + pf('LC'), '3/0 · 0/0.5');
     var tab = _hkPersoneTabella(L, '');
     ok('nella tabella: mezza camera con la virgola', /0,5/.test(tab) && />Matarese</.test(tab), true);
+    // Meno di 3 giorni lavorati: l'indice non si mostra (Roberta 21,5 con un giorno solo, 29/11/2026).
+    var tre = _hkPersoneTabella([{ sigla: 'RO', nome: 'Roberta', gg: 1, idx: 21.5, part: 9, ferm: 2 }, { sigla: 'AM', nome: 'Matarese', gg: 3, idx: 15.2, part: 31, ferm: 20 }], '');
+    ok('con 1 giorno niente indice, con 3 sì', /21,5/.test(tre) + ' ' + /15,2/.test(tre) + ' ' + />9</.test(tre), 'false true true');
     // Il Riepilogo Housekeepers usa lo stesso calcolo, sulle caselle della sua griglia (un mese passato).
     var reg = JSON.parse(localStorage.getItem(HK_MESE_KEY)), reg25 = {};
     Object.keys(reg).forEach(function (k) { reg25[k.replace('2031-05', '2025-05')] = reg[k]; });
@@ -5290,6 +5293,11 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     var h = hkpMonthlyCameriereHtml('sa', null, 'al SoulArt', null);
     var idx = function (nome) { var m = h.match(new RegExp(nome + '<[\\s\\S]*?indice di carico ([0-9,]+)')); return m ? m[1] : '—'; };
     // Mese passato e intero: anche il G4 entra (LC 0,5 + 2 = 2,5 su 2 giorni).
+    var _min = HK_IDX_MIN_GG; HK_IDX_MIN_GG = 1;      // qui le persone hanno 1-2 giorni
+    var h1 = hkpMonthlyCameriereHtml('sa', null, 'al SoulArt', null);
+    HK_IDX_MIN_GG = _min;
+    ok('Riepilogo: con meno di 3 giorni niente indice', /indice di carico/.test(h), false);
+    h = h1;
     ok('Riepilogo: stessi numeri del calcolo per persona', idx('Matarese') + ' · ' + idx('Cavaliere') + ' · ' + idx('Roberta'), '3,3 · 1,3 · 0,5');
     ok('Riepilogo Boutique: niente indice', /indice di carico/.test(hkpMonthlyCameriereHtml('sa', null, 'al Boutique', null, null, 'bou')), false);
     // Totale settimana e mese: niente gruppi di camere, solo persone.
