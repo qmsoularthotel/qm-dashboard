@@ -5199,5 +5199,41 @@ sez('Bilanciamento Camere: con le partenze dispari si bilancia il carico della s
     ok('nessun giorno diventa sbilanciato', Object.keys(m.giorni).every(function (d) { var g = m.giorni[d]; return !_hkSbil(g.aQ[0], g.aQ[1]); }), true);
     ok('e il carico della settimana si avvicina', Math.abs(m.settimana.a) < Math.abs(m.settimana.da), true);
     ok('in parole', _hkChiCarico(-6.5) + '|' + _hkChiCarico(2) + '|' + _hkChiCarico(0.1), 'Altre +6,5|Matarese +2|in pari');
+    // QM: «il carico di martedì è passato da 5,5/6 a 7,5/4, non va bene». Nessuna mossa può lasciare
+    // un giorno con il carico più storto di prima, oltre 2. Art 16 → Art 4 (il soggiorno con le
+    // fermate) cambia ogni giorno di 1 per parte: da pari arriva a 2, ammesso.
+    ok('nessun giorno finisce col carico più storto (oltre 2)', c.mosse.every(function (x) {
+      return Object.keys(x.giorni).every(function (d) { var g = x.giorni[d];
+        return Math.abs(g.aC[0] - g.aC[1]) <= Math.max(Math.abs(g.daC[0] - g.daC[1]), 2) + 1e-9; }); }), true);
+  } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
+})();
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: bilanciare la settimana non rovina il carico di un giorno pari (29/11/2026)');
+// QM: «così il carico di martedì è passato da 5,5/6 a 7,5/4, non va bene». Caso ricostruito: G3 ha
+// le partenze dispari (1 · 2) ma il carico già pari (4 · 4, Matarese ha anche due fermate). Invertire
+// la partenza (Art 14 → Art 4) aiuterebbe la settimana ma porterebbe G3 a 6 · 2: non si propone.
+(function () {
+  var _piano = pianoData, _oggi = pianoGetGiornoIdx;
+  var base = new Date(); base.setHours(12, 0, 0, 0);
+  var G = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+    var d = new Date(base); d.setDate(base.getDate() + i);
+    return { label: 'G' + i, data: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(),
+             soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: { partenze: [], fermate: [], cambi: [], arrivi: [] },
+             liborio: { partenze: [], fermate: [], cambi: [], arrivi: [] } };
+  });
+  ['Art 5', 'Art 14', 'Art 15'].forEach(function (r) { G[2].soulart.arrivi.push(r); G[3].soulart.partenze.push(r); });
+  ['Art 6', 'Art 7'].forEach(function (r) { G[1].soulart.arrivi.push(r); G[2].soulart.fermate.push(r); G[3].soulart.fermate.push(r); G[4].soulart.partenze.push(r); });
+  // La settimana pende verso le Altre: Art 16–19 in casa da G4 a G6 (fermate G5, partenze G6).
+  ['Art 16', 'Art 17', 'Art 18', 'Art 19'].forEach(function (r) { G[4].soulart.arrivi.push(r); G[5].soulart.fermate.push(r); G[6].soulart.partenze.push(r); });
+  var tipi = {}; ['Art 4', 'Art 5', 'Art 6', 'Art 7', 'Art 14', 'Art 15', 'Art 16', 'Art 17', 'Art 18', 'Art 19'].forEach(function (r) { tipi[r] = 'AS SUP'; });
+  pianoData = { stampato: G[0].data, giorni: G, incArr: [], incPar: [], tipi: tipi };
+  pianoGetGiornoIdx = function () { return 0; };
+  try {
+    var c = hkSuggestMoves(10, null, 'carico');
+    ok('il caso di prova: G3 ha partenze 1 · 2 e carico pari', c.giorni[3].pM + '·' + c.giorni[3].pA + ' ' + c.giorni[3].cM + '·' + c.giorni[3].cA, '1·2 4·4');
+    ok('la settimana pende verso le Altre', c.caricoSett.gap < -1, true);
+    ok('non propone di portare la partenza di G3 a Matarese (G3 diventerebbe 6 · 2)',
+       c.mosse.some(function (x) { var g = x.giorni[3]; return g && Math.abs(g.aC[0] - g.aC[1]) > 2; }), false);
   } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
 })();

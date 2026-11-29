@@ -633,3 +633,12 @@ con la settimana a «Altre +6,5» di carico.
   Per farlo comparire anche col giorno in pari, il blocco delle uscite anticipate («in pari», «nessuno
   scambio», ostacoli) è stato spostato dopo la definizione di `rigaMossa` e usa `fin()`.
 Controlli: «con le partenze dispari si bilancia il carico della settimana» (sabotando la soglia, 3 falliscono).
+
+**Il carico di ogni giorno non si rovina** (29/11/2026, QM: «così il carico di martedì è passato da 5,5/6 a
+7,5/4, non va bene»). La prima versione guardava le partenze di ogni giorno e il carico della settimana, non
+il carico del singolo giorno: una partenza invertita su un giorno dispari (o un soggiorno con le sue fermate)
+avvicinava la settimana e lasciava storto un giorno che era pari. Ora in modo `'carico'` una mossa si scarta se
+un giorno finisce con `|cM−cA|` più grande di **max(com'era, 2)** (2 = il peso di una partenza): un giorno pari
+può arrivare al massimo a 2 di differenza, un 10 · 12 può diventare 12 · 10. Controlli: «bilanciare la
+settimana non rovina il carico di un giorno pari» (caso ricostruito: G3 a 1 · 2 partenze e 4 · 4 di carico;
+sabotando la regola, fallisce).

@@ -4272,7 +4272,12 @@ function hkSuggestMoves(maxN,focusIdx,modo){
       let dq=0,ko=false;
       Object.keys(giorni).forEach(d=>{if(+d<primoIdx)return;const g=giorni[d];
         const b=Math.abs(g.daQ[0]-g.daQ[1]),a=Math.abs(g.aQ[0]-g.aQ[1]);dq+=a-b;
-        if(a>b+1e-9&&_hkSbil(g.aQ[0],g.aQ[1]))ko=true;});
+        if(a>b+1e-9&&_hkSbil(g.aQ[0],g.aQ[1]))ko=true;
+        // Il CARICO di ogni giorno: non può finire più storto di com'era, oltre 2 (il peso di una
+        // partenza). QM, 29/11/2026: «il carico di martedì è passato da 5,5/6 a 7,5/4, non va bene»
+        // — la settimana migliorava spostando un soggiorno con le sue fermate e rovinava un giorno pari.
+        const bc=Math.abs(g.daC[0]-g.daC[1]),ac=Math.abs(g.aC[0]-g.aC[1]);
+        if(ac>Math.max(bc,HK_WEIGHT_PARTENZA)+1e-9)ko=true;});
       if(ko||dq>1e-9)return;
       // Carico della settimana: deve avvicinarsi di almeno mezza fermata.
       let dG=0;Object.keys(giorni).forEach(d=>{const g=giorni[d];dG+=(g.aC[0]-g.daC[0])-(g.aC[1]-g.daC[1]);});
