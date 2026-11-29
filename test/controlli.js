@@ -5055,3 +5055,24 @@ sez('Bilanciamento Camere: numero nel menu (29/11/2026)');
     document.getElementById = _get; pianoGetGiornoIdx = _oggi; pianoData = _piano; _hkNavFirma = _firma;
   }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Anno della settimana del planning: un lunedì ha già l\'anno giusto (29/11/2026)');
+// Il 29/11/2026 la settimana 29/12/2025 (lunedì, caricata a ritroso) diventava 29/12/2026: a 30
+// giorni esatti la regola «mai oltre 30 giorni nel futuro» non scattava. Ora una settimana che
+// comincia di lunedì non si sposta; un anno sbagliato non può dare un lunedì.
+(function () {
+  var giorni = function (y, m, d, n) { var a = []; for (var i = 0; i < n; i++) a.push(new Date(y, m, d + i, 12)); return a; };
+  var iso = function (x) { return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  ok('la settimana 29/12/2025 resta nel 2025', iso(_annoSettimana(giorni(2025, 11, 29, 7))[0]), '2025-12-29');
+  // Una settimana vicina a oggi letta con l'anno prima: non è un lunedì, si corregge come sempre.
+  var o = new Date(); o.setHours(12, 0, 0, 0);
+  var lun = new Date(o); lun.setDate(o.getDate() + ((8 - o.getDay()) % 7 || 7));   // il prossimo lunedì
+  var sbagliata = giorni(lun.getFullYear() - 1, lun.getMonth(), lun.getDate(), 7);
+  ok('il caso di prova non è un lunedì', sbagliata[0].getDay() !== 1, true);
+  ok('anno sbagliato: torna alla settimana giusta', iso(_annoSettimana(sbagliata)[0]), iso(lun));
+  ok('date vuote: nessun errore', _annoSettimana([null, null]).length, 2);
+  // Nell'archivio: la settimana di dicembre 2025 resta fuori (prima dell'inizio), anche a fine 2026.
+  ok('archivio: la settimana 29/12/2025 non diventa dicembre 2026',
+     Object.keys(turniRipuliArchivio({ '2025-12-29': { giorni: [{ data: '2025-12-29', shifts: { 'Perez L.': 'AC' } }, { data: '2025-12-30', shifts: {} }] } })).join(), '');
+})();

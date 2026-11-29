@@ -355,12 +355,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-11-28.25';
+const QM_APP_BUILD='2026-11-29.1';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='86-20261128';
+const OPS_V='87-20261129';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -4771,6 +4771,13 @@ const GTU_DEPTS={fo:{label:'Ricevimento',cls:'fo',members:['Maddaloni M.','Prest
 
 const GTU_STAFF_CESSATI={'Iannario R.':'2026-10-01'};
 
+// Copia di _annoSettimana di Compass (29/11/2026): una settimana che comincia di lunedì ha già
+// l'anno giusto e non si sposta (la settimana 29/12/2025 diventava dicembre 2026).
+function _gtuAnnoSettimana(date){
+  const d0=date&&date[0];
+  if(d0 instanceof Date&&!isNaN(d0)&&d0.getDay()===1)return date;
+  return(date||[]).map(d=>_gtuAnnoPlausibile(d));
+}
 function _gtuAnnoPlausibile(d){
   if(!(d instanceof Date)||isNaN(d))return d;
   const G=86400000;
@@ -4826,10 +4833,8 @@ function gtuVoceStorico(data){
   // sullo stesso problema finirebbero per divergere. Serve comunque anche qui, perche' in
   // archivio arrivano anche settimane sincronizzate da altre postazioni, che possono aver
   // caricato il turno con una versione precedente a quella correzione.
-  giorni=giorni.map(g=>{
-    const d=_gtuAnnoPlausibile(new Date(g.data+'T12:00:00'));
-    return Object.assign({data:_gtuTIso(d)||g.data,shifts:g.shifts},_gtuConEsclusi(g));
-  });
+  const _d=_gtuAnnoSettimana(giorni.map(g=>new Date(g.data+'T12:00:00')));
+  giorni=giorni.map((g,i)=>Object.assign({data:_gtuTIso(_d[i])||g.data,shifts:g.shifts},_gtuConEsclusi(g)));
 
   return{chiave:giorni[0].data,dal:giorni[0].data,al:giorni[giorni.length-1].data,giorni,ts:Date.now()};
 }

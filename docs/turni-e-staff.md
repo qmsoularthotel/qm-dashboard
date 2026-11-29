@@ -40,6 +40,19 @@ si corregge da solo — va ricaricato il planning, oppure corretto direttamente 
 `qm_weekData` su KV (fatto il 2026-08-20; ricordarsi che il browser adotta la versione dal
 cloud solo se `_ts` è **maggiore** di `qm_ts_turnoTs` in localStorage).
 
+
+**Una settimana che comincia di lunedì ha già l'anno giusto** (29/11/2026, `_annoSettimana`). Il
+controllo «l'archivio conta dal 2026, anche gennaio» ha cominciato a fallire il 29/11/2026 senza nessuna
+modifica: la settimana **29/12/2025–04/01/2026** (caricata a ritroso) cadeva a **30 giorni esatti** dal
+29/12/2026, e la regola del 21/11 («mai più di 30 giorni nel futuro», `c-oggi>30*G`) non scattava più —
+fino al 29/12 quella settimana vera del 2025 sarebbe diventata dicembre 2026 (archivio, statistiche).
+Abbassare i 30 giorni sposta solo il problema. Ora `_annoSettimana(date)` guarda il **primo giorno**:
+se è un lunedì la settimana resta com'è — con l'anno sbagliato di 1, 2 o 3 il giorno della settimana
+scorre sempre, quindi un lunedì non può venire da un anno sbagliato; altrimenti ogni data passa da
+`_annoPlausibile` come prima. Usata nella lettura del planning (`handleTurniFile`) e in
+`turniVoceStorico`; copiata in Compass OPS (`_gtuAnnoSettimana`, controllo d'identità in
+`test/galleria.js`). Controlli: «Anno della settimana del planning: un lunedì ha già l'anno giusto».
+
 ### Niente più auto-sync da Google Sheets
 
 Il vecchio sistema di aggiornamento automatico dal foglio Google è stato rimosso. Rimane solo il **KV sync tra dispositivi**: quando si carica il turno su un PC, appare su tutti gli altri PC dell'hotel entro un minuto (subito, su una postazione che torna in primo piano).

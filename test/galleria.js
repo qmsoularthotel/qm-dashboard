@@ -1029,12 +1029,14 @@ ok('Galleria: colonne che non si allargano', /class="tp-cal-griglia/.test(String
 sez('Galleria: statistiche e archivio identici a Compass');
 ok('D\'Andrea resta D\'Andrea nell\'archivio',       Object.keys(_gtJson('{"D\'Andrea F.":1,"<x>":2}')).join('|'), "D'Andrea F.|x");
 (function () {
-  var torna = function (s) { return String(s).replace(/_gtuAnnoPlausibile/g, '_annoPlausibile').replace(/GTU_GTU_STAFF_CESSATI/g, 'STAFF_CESSATI').replace(/GTU_STAFF_CESSATI/g, 'STAFF_CESSATI').replace(/GTU_DEPTS/g, 'DEPTS').replace(/GTU_/g, 'TURNI_').replace(/_gtuT(?=[A-Z])/g, '_turno').replace(/_gtu(?=[A-Z])/g, '_turni').replace(/(^|[^\w])gtu(?=[A-Z])/g, '$1turni'); };
+  var torna = function (s) { return String(s).replace(/_gtuAnnoSettimana/g, '_annoSettimana').replace(/_gtuAnnoPlausibile/g, '_annoPlausibile').replace(/GTU_GTU_STAFF_CESSATI/g, 'STAFF_CESSATI').replace(/GTU_STAFF_CESSATI/g, 'STAFF_CESSATI').replace(/GTU_DEPTS/g, 'DEPTS').replace(/GTU_/g, 'TURNI_').replace(/_gtuT(?=[A-Z])/g, '_turno').replace(/_gtu(?=[A-Z])/g, '_turni').replace(/(^|[^\w])gtu(?=[A-Z])/g, '$1turni'); };
   ['turniNormalizza', 'turniStatistiche', 'turniRenderStats', 'turniRenderArchivio', 'turniOrdina', 'turniOrdinaAltri',
    'turniArchivioSettimane', 'turniArchivioGruppo', 'turniMostraSettimana', '_turniSettimaneMancanti', '_turniSenzaEsclusi', '_turnoNomeHK', 'turniVoceStorico', 'turniRipuliArchivio', '_turniNomiCanonici'].forEach(function (n) {
     var g = n.replace(/^_turno/, '_gtuT').replace(/^_turni/, '_gtu').replace(/^turni/, 'gtu');
     ok('identica a Compass: ' + n, torna(eval(g)), String(eval(n)));
   });
+  ok('identica a Compass: _annoSettimana', torna(_gtuAnnoSettimana), String(_annoSettimana));
+  ok('identica a Compass: _annoPlausibile', torna(_gtuAnnoPlausibile), String(_annoPlausibile));
   ok('stessi elenchi: notturni, ordine, gruppi, date', JSON.stringify([GTU_NOTTURNI, GTU_ORDINE_TESTA, GTU_SEDE_UNICA, GTU_DOPO, GTU_GRUPPI_ALTRI, GTU_DAL, GTU_STAFF_CESSATI, GTU_DEPTS.fo.members, GTU_DEPTS.bkf.members]),
      JSON.stringify([TURNI_NOTTURNI, TURNI_ORDINE_TESTA, TURNI_SEDE_UNICA, TURNI_DOPO, TURNI_GRUPPI_ALTRI, TURNI_DAL, STAFF_CESSATI, DEPTS.fo.members, DEPTS.bkf.members]));
 })();

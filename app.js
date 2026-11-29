@@ -247,10 +247,10 @@ Restituisci SOLO il JSON, nessun testo prima o dopo.`;
     ]);
     const parsed=_turnoReconcile(passes);
     // Converti date string in oggetti Date
-    parsed.giorni=parsed.giorni.map(g=>({
-      ...g,
-      date:g.date?_annoPlausibile(new Date(g.date+'T12:00:00')):new Date()
-    }));
+    {
+      const _d=_annoSettimana(parsed.giorni.map(g=>g.date?new Date(g.date+'T12:00:00'):null));
+      parsed.giorni=parsed.giorni.map((g,i)=>({...g,date:_d[i]||new Date()}));
+    }
     // Planning caricati A RITROSO (21/11/2026, il QM ricostruisce il 2026 da gennaio): una
     // settimana già finita si archivia e basta. Il turno corrente salvato (qm_weekData) non si
     // tocca, e la Turnazione corrente resta sulla settimana in corso.
@@ -314,6 +314,18 @@ function _annoPlausibile(d){
   // anno sbagliato. Una data lontana che resta lontana anche cambiando anno (un planning
   // di gennaio riaperto in agosto) va lasciata com'è, non spostata all'anno dopo.
   return bestDist<=90*G?best:d;
+}
+
+// L'anno di una SETTIMANA di planning (29/11/2026). Le settimane cominciano di lunedì: se il primo
+// giorno è già un lunedì, l'anno è giusto e non si tocca — con l'anno sbagliato di 1, 2 o 3 il giorno
+// della settimana scorre sempre, quindi un lunedì non può venire da un anno sbagliato. Caso vero: la
+// settimana 29/12/2025–04/01/2026, caricata a ritroso, il 29/11/2026 cadeva a 30 giorni esatti dal
+// 29/12/2026 e _annoPlausibile la spostava a dicembre 2026 (la regola dei 30 giorni non bastava più).
+// Se il primo giorno non è un lunedì, ogni data passa da _annoPlausibile come prima.
+function _annoSettimana(date){
+  const d0=date&&date[0];
+  if(d0 instanceof Date&&!isNaN(d0)&&d0.getDay()===1)return date;
+  return(date||[]).map(d=>_annoPlausibile(d));
 }
 
 async function _turnoClaudeParse(contentBlock,prompt){
@@ -421,10 +433,8 @@ function turniVoceStorico(data){
   // sullo stesso problema finirebbero per divergere. Serve comunque anche qui, perche' in
   // archivio arrivano anche settimane sincronizzate da altre postazioni, che possono aver
   // caricato il turno con una versione precedente a quella correzione.
-  giorni=giorni.map(g=>{
-    const d=_annoPlausibile(new Date(g.data+'T12:00:00'));
-    return Object.assign({data:_turnoIso(d)||g.data,shifts:g.shifts},_turniConEsclusi(g));
-  });
+  const _d=_annoSettimana(giorni.map(g=>new Date(g.data+'T12:00:00')));
+  giorni=giorni.map((g,i)=>Object.assign({data:_turnoIso(_d[i])||g.data,shifts:g.shifts},_turniConEsclusi(g)));
 
   return{chiave:giorni[0].data,dal:giorni[0].data,al:giorni[giorni.length-1].data,giorni,ts:Date.now()};
 }
