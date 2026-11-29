@@ -247,3 +247,23 @@ Il testo degli impegni (`.ag-tt`, in `_agRiga` e `_agTraccia`) e la casella in c
 resta com'è. `font-variant-caps:all-small-caps` è stato provato e scartato: il carattere di Compass
 non ha un vero maiuscoletto e il browser lasciava alcune lettere minuscole; si usano maiuscole
 all'88% con un filo di spaziatura. Su smartphone la casella resta a 16px (iOS).
+
+
+## Agenda: impegni da pianificare, senza data (29/11/2026, QM)
+
+Il QM: «dai la possibilità di segnare dei to do non ancora inseriti in un calendario». Sopra la
+settimana c'è il riquadro **Da pianificare** (`_agRiquadroSenza`, `.ag-day.ag-senza`), uguale in
+ogni settimana: si aggiunge senza ora, si spunta, si corregge, si elimina come negli altri giorni.
+- **Dati**: stesso elenco `qm_agenda`, con `giorno` = `AG_SENZA` (`'senza-data'`). Un segnaposto
+  e non `''` di proposito: `_agLeggi` delle versioni vecchie scarta chi non ha `giorno` e, alla
+  prima scrittura, la fusione a tre lo avrebbe tolto dal cloud. `'senza-data'` viene dopo ogni
+  data ISO, quindi non è mai *in ritardo* né nel badge del menu.
+- **Metterlo in un giorno**: trascinandolo con la maniglia su un giorno (il riquadro ha
+  `data-iso`, quindi il trascinamento va anche al contrario), oppure ⋯ → *Metti in un giorno*
+  (la solita scelta dei 14 giorni).
+- **Toglierlo dal calendario**: nella scelta del giorno c'è *Togli dal calendario · Da
+  pianificare* (`.ag-scegli-senza`). `_agSposta` verso `AG_SENZA` toglie `previsto` e `pos`:
+  nessuna traccia nel giorno lasciato.
+- *Togli i fatti della settimana* toglie anche i fatti senza data.
+- Controlli in `test/controlli.js` ("impegni da pianificare, senza data"), provati con quattro
+  sabotaggi (eccezione in `_agSposta`, segnaposto vuoto, riquadro tolto, testo senza `_esc`).

@@ -3876,6 +3876,54 @@ sez('Agenda: il mio turno in ogni giorno');
   ok('un turno nuovo ridisegna l\'Agenda',          /agRender\(\)/.test(String(loadWeekData))&&/_qmOccupato\(\)[\s\S]{0,20}agRender/.test(String(loadWeekData)), true);
 })();
 
+// Impegni senza data (29/11/2026, QM: «segnare dei to do non ancora inseriti in un calendario»).
+sez('Agenda: impegni da pianificare, senza data');
+(function(){
+  var oggi=_agOggi(),avant=_agPiuGiorni(oggi,-2),dom=_agPiuGiorni(oggi,1);
+  ok('il segnaposto non e\' vuoto (le versioni vecchie lo scarterebbero)', !!AG_SENZA, true);
+  ok('viene dopo ogni data: mai «in ritardo»',      AG_SENZA>'9999-12-31', true);
+  var t={id:'s',giorno:avant,testo:'x',fatto:false,pos:2};
+  _agSposta(t,AG_SENZA,oggi);
+  ok('tolto dal calendario: senza data',           t.giorno, AG_SENZA);
+  ok('e senza traccia del giorno lasciato',         'previsto' in t, false);
+  ok('e senza posto in fila',                       'pos' in t, false);
+  _agSposta(t,dom,oggi);
+  ok('messo in un giorno: c\'e\' arrivato',         t.giorno+'|'+('previsto' in t), dom+'|false');
+  var tp={id:'p',giorno:oggi,previsto:avant,testo:'y',fatto:false};_agSposta(tp,AG_SENZA,oggi);
+  ok('anche con un previsto: la traccia si toglie', 'previsto' in tp, false);
+  var L=[{id:'a',giorno:oggi,testo:'A',fatto:false,ts:1},{id:'b',giorno:AG_SENZA,testo:'B',fatto:false,ts:2}];
+  ok('trascinato dentro «Da pianificare»',          _agTrascinaFine(L,'a',AG_SENZA,'b',oggi)&&_agDelGiorno(L,AG_SENZA).map(function(x){return x.id;}).join(','), 'a,b');
+  ok('la riga senza data non e\' in ritardo',       /ag-ritardo|in ritardo/.test(_agRiga({id:'q',giorno:AG_SENZA,testo:'t',fatto:false},false)), false);
+  var mv=_agMenuAperto;_agMenuAperto='q';
+  var m=_agRiga({id:'q',giorno:AG_SENZA,testo:'t',fatto:false},false);_agMenuAperto=mv;
+  ok('dal menu: «Metti in un giorno»',              /Metti in un giorno/.test(m), true);
+  var sc=_agScelta({id:'q',giorno:oggi,fatto:false},oggi),sc2=_agScelta({id:'q',giorno:AG_SENZA,fatto:false},oggi);
+  ok('la scelta del giorno offre «Da pianificare»', sc.indexOf("agSpostaA('q','"+AG_SENZA+"')")>=0, true);
+  ok('ma non a chi e\' gia\' senza data',           sc2.indexOf("'"+AG_SENZA+"'")<0, true);
+  var vero=localStorage.getItem('qm_agenda'),lu=_agLunedi;
+  localStorage.setItem('qm_agenda',JSON.stringify([
+    {id:'n1',giorno:AG_SENZA,testo:'<b>Preventivo tende',fatto:false,ts:1},
+    {id:'n2',giorno:AG_SENZA,testo:'Fatto senza data',fatto:true,ts:2}]));
+  ok('si legge (non viene scartato)',               _agLeggi().length, 2);
+  var bv={textContent:'',style:{}},ge=document.getElementById;
+  document.getElementById=function(id){return id==='agendaBadge'?bv:null;};
+  try{_agBadge();}finally{document.getElementById=ge;}
+  ok('nel badge non conta',                         bv.style.display, 'none');
+  var box={innerHTML:''};
+  document.getElementById=function(id){return id==='agenda-content'?box:null;};
+  try{_agLunedi='2026-11-02';agRender();var h1=box.innerHTML;_agLunedi='2027-03-01';agRender();var h2=box.innerHTML;}
+  finally{document.getElementById=ge;_agLunedi=lu;}
+  var i=h1.indexOf('ag-senza'),w=h1.indexOf('class="ag-week"');
+  ok('il riquadro c\'e\', sopra la settimana',      i>=0&&i<w, true);
+  ok('e si puo\' trascinarci sopra',                h1.indexOf('class="ag-day ag-senza" data-iso="'+AG_SENZA+'"')>=0, true);
+  ok('gli impegni senza data stanno nel riquadro',  /Preventivo tende/.test(h1.slice(i,w))&&!/Preventivo tende/.test(h1.slice(w)), true);
+  ok('in ogni settimana',                           /Preventivo tende/.test(h2), true);
+  ok('il testo passa da _esc',                      h1.indexOf('<b>Preventivo')<0, true);
+  ok('si aggiunge senza data',                      h1.indexOf("agAggiungi('"+AG_SENZA+"')")>=0, true);
+  ok('i fatti senza data si possono togliere',      /agTogliFatti/.test(h2), true);
+  if(vero==null)localStorage.removeItem('qm_agenda');else localStorage.setItem('qm_agenda',vero);
+})();
+
 sez('Consumo Biancheria: il pulsante della consegna resta spento finche\' «Ha portato» non e\' tutto scritto (12/11, 16/11/2026)');
 (function(){
   var Q=function(n){var q=_biaVuote();q.Federa=n;return q;};

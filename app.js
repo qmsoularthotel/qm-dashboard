@@ -19945,6 +19945,13 @@ async function qmCodiceGalleria(btn){
 // portato avanti da un giorno passato. Il riquadro di quel giorno ne tiene la traccia
 // ("spostato a …"), cosi' si sa sempre quando era previsto: la sola data rossa non bastava.
 const AG_KEY='qm_agenda';
+// Impegni senza data (29/11/2026, QM: «dai la possibilita' di segnare dei to do non ancora
+// inseriti in un calendario»): stanno nel riquadro «Da pianificare» sopra la settimana, con
+// `giorno` = AG_SENZA. Un segnaposto e non '' di proposito: una postazione con l'app.js
+// vecchia scarta gli impegni senza `giorno` e, scrivendo, li cancellerebbe dal cloud; e
+// 'senza-data' viene dopo ogni data ISO, quindi non e' mai «in ritardo» ne' nel badge.
+const AG_SENZA='senza-data';
+function _agSenzaData(t){return !!t&&t.giorno===AG_SENZA;}
 let _agLunedi=null;            // ISO del lunedì della settimana mostrata (null = questa)
 let _agModifica=null;          // id dell'impegno che si sta correggendo
 let _agMenuAperto=null;        // id dell'impegno col menu ⋯ aperto
@@ -19977,6 +19984,7 @@ function _agDelGiorno(lista,iso){return lista.filter(t=>t.giorno===iso).sort(_ag
 // giorno resta segnato in `previsto` (solo la prima volta: conta il giorno d'origine).
 // Riportato sul giorno previsto, la traccia non serve piu'.
 function _agSposta(t,nuovo,oggi){
+  if(nuovo===AG_SENZA){t.giorno=AG_SENZA;delete t.previsto;delete t.pos;return;}   // tolto dal calendario: nessuna traccia
   if(!t.fatto&&t.giorno<oggi&&!t.previsto)t.previsto=t.giorno;
   t.giorno=nuovo;
   if(t.previsto===t.giorno)delete t.previsto;
@@ -20095,7 +20103,7 @@ function _agRiga(t,conGiorno){
       <button class="ag-btn" onclick="agAnnullaModifica()">Annulla</button>
     </div>`;
   }
-  const ritardo=!t.fatto&&t.giorno<_agOggi();
+  const ritardo=!t.fatto&&!_agSenzaData(t)&&t.giorno<_agOggi();
   const pillole=(conGiorno?`<span class="ag-quando">previsto ${_esc(_agEtichettaLunga(t.giorno))}</span>`:'')
     +(!conGiorno&&ritardo?'<span class="ag-quando">in ritardo</span>':'')
     +(t.previsto&&!conGiorno?`<span class="ag-da">previsto ${_esc(_agEtichettaLunga(t.previsto))}</span>`:'');
@@ -20109,7 +20117,7 @@ function _agRiga(t,conGiorno){
     </div>
     <button class="ag-ico ag-ico-altro" onclick="agMenu(event,'${id}')" title="Altro" aria-haspopup="menu">${_agIcoAltro()}</button>
     ${_agMenuAperto===t.id?`<div class="ag-menu" role="menu">
-      ${t.fatto?'':`<button role="menuitem" onclick="agMenuVoce('sposta','${id}')">${_agIcoAvanti()}Sposta a un altro giorno</button>`}
+      ${t.fatto?'':`<button role="menuitem" onclick="agMenuVoce('sposta','${id}')">${_agIcoAvanti()}${_agSenzaData(t)?'Metti in un giorno':'Sposta a un altro giorno'}</button>`}
       <button role="menuitem" onclick="agMenuVoce('modifica','${id}')">${_agIcoMatita()}Modifica</button>
       <hr><button role="menuitem" class="ag-menu-del" onclick="agMenuVoce('elimina','${id}')">${_agIcoX()}Elimina</button>
     </div>`:''}
@@ -20133,6 +20141,7 @@ function agRender(){
   let _arch={};try{_arch=turniStoricoLeggi();}catch(e){}
   const sett=lista.filter(t=>t.giorno>=giorni[0]&&t.giorno<=giorni[6]);
   const fatti=sett.filter(t=>t.fatto).length;
+  const fattiSenza=lista.filter(t=>t.fatto&&_agSenzaData(t)).length;
   const questa=lun===_agLunediDi(oggi);
   const titoloSett=_agEtichetta(giorni[0])+' – '+_agEtichetta(giorni[6])+' '+_agDaIso(giorni[6]).getFullYear();
   let h=`<div class="panel ag-testa">
@@ -20142,9 +20151,10 @@ function agRender(){
       <button class="ag-btn" onclick="agSettimana(-1)">‹ Precedente</button>
       <button class="ag-btn${questa?' ag-btn-on':''}" onclick="agSettimana(0)">Questa settimana</button>
       <button class="ag-btn" onclick="agSettimana(1)">Successiva ›</button>
-      ${fatti?`<button class="ag-btn ag-btn-lieve" onclick="agTogliFatti()">Togli i fatti della settimana</button>`:''}
+      ${fatti||fattiSenza?`<button class="ag-btn ag-btn-lieve" onclick="agTogliFatti()">Togli i fatti della settimana</button>`:''}
     </div>
   </div>`;
+  h+=_agRiquadroSenza(lista);
   h+='<div class="ag-week">';
   giorni.forEach((iso,i)=>{
     const del=_agDelGiorno(lista,iso);
@@ -20166,6 +20176,22 @@ function agRender(){
   box.innerHTML=h;
   _agBadge();
   if(_agModifica){const el=document.getElementById('agEditTesto');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}}
+}
+// Riquadro «Da pianificare»: gli impegni senza data, uguale per ogni settimana. E' un
+// .ag-day con data-iso=AG_SENZA, cosi' la maniglia ci porta dentro e fuori gli impegni
+// senza codice in piu'. Niente ora: senza un giorno non vuol dire niente.
+function _agRiquadroSenza(lista){
+  const del=_agDelGiorno(lista,AG_SENZA);
+  const daFare=del.filter(t=>!t.fatto).length;
+  return `<div class="ag-day ag-senza" data-iso="${AG_SENZA}">
+    <div class="ag-day-head"><span class="ag-day-nome">Da pianificare</span><span class="ag-day-data">senza data</span>${daFare?`<span class="ag-day-n">${daFare}</span>`:''}</div>
+    <div class="ag-lista">${del.map(t=>_agRiga(t,false)).join('')||'<div class="ag-vuoto">Le cose da fare che non hanno ancora un giorno. Quando lo trovi, trascinale su un giorno o usa ⋯ → Metti in un giorno.</div>'}</div>
+    <div class="ag-add">
+      <input type="text" class="ag-testo-in" id="agNuovo-${AG_SENZA}" placeholder="Aggiungi senza data…" maxlength="300"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();agAggiungi('${AG_SENZA}');}">
+      <button class="ag-btn ag-btn-ok" onclick="agAggiungi('${AG_SENZA}')" title="Aggiungi">+</button>
+    </div>
+  </div>`;
 }
 function agSettimana(n){
   const oggi=_agOggi();
@@ -20199,13 +20225,15 @@ function _agScelta(t,oggi){
   };
   let h=`<div class="ag-scegli-tit">Questa settimana</div><div class="ag-scegli">${giorni.slice(0,7).map(btn).join('')}</div>
     <div class="ag-scegli-tit">Settimana prossima</div><div class="ag-scegli">${giorni.slice(7).map(btn).join('')}</div>`;
+  if(!_agSenzaData(t))
+    h+=`<button class="ag-btn ag-scegli-senza" onclick="agSpostaA('${_esc(t.id)}','${AG_SENZA}')">Togli dal calendario · Da pianificare</button>`;
   if(t.previsto&&t.previsto<giorni[0])
     h+=`<button class="ag-btn ag-scegli-torna" onclick="agSpostaA('${_esc(t.id)}','${t.previsto}')">Riporta al giorno previsto · ${_esc(_agEtichettaLunga(t.previsto))}</button>`;
   return h;
 }
 function agScegliGiorno(id){
   const t=_agLeggi().find(x=>x.id===id);if(!t)return;
-  cqAvviso('Spostare a quale giorno?',_agScelta(t,_agOggi()),{ok:'Annulla'});
+  cqAvviso(_agSenzaData(t)?'In quale giorno?':'Spostare a quale giorno?',_agScelta(t,_agOggi()),{ok:'Annulla'});
 }
 function agSpostaA(id,iso){
   try{if(_cqChiudi)_cqChiudi(false);}catch(e){}
@@ -20223,9 +20251,9 @@ function agSalvaModifica(id){
 }
 async function agTogliFatti(){
   const lun=_agLunedi||_agLunediDi(_agOggi());const g=_agSettimana(lun);
-  const l=_agLeggi();const via=l.filter(t=>t.fatto&&t.giorno>=g[0]&&t.giorno<=g[6]);
+  const l=_agLeggi();const via=l.filter(t=>t.fatto&&((t.giorno>=g[0]&&t.giorno<=g[6])||_agSenzaData(t)));
   if(!via.length)return;
-  if(!await cqConferma('Togliere gli impegni fatti?',`<strong>${via.length}</strong> ${via.length===1?'impegno spuntato sparirà':'impegni spuntati spariranno'} da questa settimana.`,{ok:'Togli'}))return;
+  if(!await cqConferma('Togliere gli impegni fatti?',`<strong>${via.length}</strong> ${via.length===1?'impegno spuntato sparirà':'impegni spuntati spariranno'} da questa settimana${l.some(t=>t.fatto&&_agSenzaData(t))?' e da «Da pianificare»':''}.`,{ok:'Togli'}))return;
   const ids=new Set(via.map(t=>t.id));_agScrivi(l.filter(t=>!ids.has(t.id)));agRender();
 }
 // ── Menu ⋯ ──

@@ -968,6 +968,11 @@ td.hkp-evid{background:var(--amber-bg)!important;box-shadow:inset 0 0 0 2px var(
 .ag-btn-ok{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
 .ag-btn-ok:hover{color:#fff;opacity:.9;}
 .ag-btn-lieve{margin-left:auto;font-size:var(--fs-xxs);padding:4px 10px;}
+.ag-day.ag-senza{min-height:0;margin-bottom:14px;border-top-color:var(--accent);}
+.ag-senza .ag-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-content:start;gap:4px 12px;}
+.ag-senza .ag-vuoto{grid-column:1/-1;}
+.ag-senza .ag-add .ag-testo-in{max-width:520px;}
+.ag-scegli-senza{display:block;width:100%;margin-top:12px;border-style:dashed;font-weight:600;}
 .ag-week{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;}
 .ag-day{min-width:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border-light);border-top:4px solid var(--border);border-radius:8px;min-height:150px;transition:border-color .15s,background .15s;}
 .ag-day.ag-oggi{border-top-color:var(--gold);box-shadow:0 0 0 1px var(--gold);}
