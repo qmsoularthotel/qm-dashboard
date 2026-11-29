@@ -53,7 +53,6 @@
 | `https://script.google.com/macros/s/AKfycbyagJEm…/exec` | Google Sheets HKP SoulArt (`HKP_URLS.sa`) — attuale |
 | `https://script.google.com/macros/s/AKfycbw1M5j…/exec` | Google Sheets HKP Art Resort (`HKP_URLS.ar`) — attuale |
 | `https://script.google.com/macros/s/AKfycbzCbHxJbSfx…/exec` | Google Sheets Preferenze Turni (`TURNI_PREF_URL`) — attuale |
-| `https://api.open-meteo.com/v1/forecast?latitude=40.8518&longitude=14.2681` | Meteo Napoli (previsioni 10 giorni) |
 | `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js` | PDF.js worker |
 
 ---
@@ -89,7 +88,6 @@
 | `refreshOverviewForDate(date)` | Render principale overview — usa confronto anno/mese/giorno per weekData |
 | `renderArriviData()` | Render KPI cards arrivi |
 | `buildBarChart(data)` | Generatore SVG bar chart |
-| `fetchMeteo()` | Fetch previsioni meteo |
 | `updateSbClock()` | **Inerte**: aggiornava `#sbClock`/`#sbShift`, rimossi dal redisegno della sidebar. Gira ancora ogni 10s ma non scrive da nessuna parte (le scritture sono protette da `if(el)`). Non "ripararlo": l'orologio in sidebar non esiste più di proposito |
 
 ### Recensioni Booking

@@ -37,7 +37,6 @@ self.addEventListener('fetch', e => {
   if (
     url.includes('anthropic-proxy') ||
     url.includes('script.google.com') ||
-    url.includes('open-meteo.com') ||
     url.includes('openproductsfacts') ||
     url.includes('openfoodfacts') ||
     url.includes('openbeautyfacts')

@@ -5076,3 +5076,36 @@ sez('Anno della settimana del planning: un lunedì ha già l\'anno giusto (29/11
   ok('archivio: la settimana 29/12/2025 non diventa dicembre 2026',
      Object.keys(turniRipuliArchivio({ '2025-12-29': { giorni: [{ data: '2025-12-29', shifts: { 'Perez L.': 'AC' } }, { data: '2025-12-30', shifts: {} }] } })).join(), '');
 })();
+
+// ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: partenze pesate per tipologia (29/11/2026)');
+// Il QM: «se una ha tre suite in partenza e l'altra 5 superior, quella che ne ha 5 non dice niente».
+// Si usano i pesi già calcolati del carico (2 / 2,5): una suite vale 1,25 partenze. Camere inventate.
+(function () {
+  var _piano = pianoData, _oggi = pianoGetGiornoIdx;
+  var base = new Date(); base.setHours(12, 0, 0, 0);
+  var fai = function (mat) {
+    var G = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+      var d = new Date(base); d.setDate(base.getDate() + i);
+      return { label: 'G' + i, data: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(),
+               soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: { partenze: [], fermate: [], cambi: [], arrivi: [] },
+               liborio: { partenze: [], fermate: [], cambi: [], arrivi: [] } };
+    });
+    mat.concat(['Art 14', 'Art 15', 'Art 16', 'Art 17', 'Art 18']).forEach(function (r) { G[1].soulart.arrivi.push(r); G[2].soulart.partenze.push(r); });
+    var tipi = {}; ['Art 1', 'Art 2', 'Art 3'].forEach(function (r) { tipi[r] = 'JS'; });
+    ['Art 4', 'Art 5', 'Art 6', 'Art 7', 'Art 14', 'Art 15', 'Art 16', 'Art 17', 'Art 18'].forEach(function (r) { tipi[r] = 'AS SUP'; });
+    return { stampato: G[0].data, giorni: G, incArr: [], incPar: [], tipi: tipi };
+  };
+  pianoGetGiornoIdx = function () { return 0; };
+  try {
+    pianoData = fai(['Art 1', 'Art 2', 'Art 3']);
+    var s = hkSuggestMoves(3);
+    ok('i numeri veri restano 3 · 5', s.giorni[2].pM + ' · ' + s.giorni[2].pA, '3 · 5');
+    ok('3 suite contro 5 Superior: non è da sistemare', s.sbilanciati.length, 0);
+    ok('le partenze pesate: 3,75 contro 5', s.giorni[2].qM + '|' + s.giorni[2].qA, '3.75|5');
+    pianoData = fai(['Art 4', 'Art 5', 'Art 6']);
+    s = hkSuggestMoves(3);
+    ok('3 Superior contro 5 Superior: da sistemare come prima', s.sbilanciati.map(function (g) { return g.i; }).join(), '2');
+    ok('una suite vale 1,25 partenze', _hkPesoPart('Art 1') + '|' + _hkPesoPart('Art 4'), '1.25|1');
+  } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
+})();

@@ -3828,7 +3828,15 @@ const _hkTipoLbl=t=>HK_TIPO_LABELS[t]||t;
 // È il singolo giorno che le housekeeper vivono, ed è lì che nasce la lamentela.
 // Lo squilibrio di un giorno = |differenza carico| + peso × |differenza partenze|;
 // l'obiettivo complessivo è la somma su tutti i giorni.
-function _hkDayScore(d){return Math.abs(d.cM-d.cA)+HK_PESO_PARTENZE*Math.abs(d.pM-d.pA);}
+// Partenze PESATE (QM, 29/11/2026): le cameriere non si lamentano se l'altra ha meno partenze ma
+// in suite — «3 suite contro 5 Superior, quella con 5 non dice niente». Si usano i pesi già
+// calcolati del carico: partenza 2, 2,5 in Art 1,2,3,8,9,13 → una partenza vale 1, in Junior Suite
+// o Suite 1,25. pM/pA restano i NUMERI VERI (quelli che si vedono); qM/qA sono le partenze pesate e
+// decidono se un giorno è da sistemare e quale mossa conviene. San Liborio vale 1 (nessun peso suo).
+function _hkPesoPart(room){return hkRoomWeight(room,true)/HK_WEIGHT_PARTENZA;}
+const HK_SOGLIA_PART=2;   // scarto di partenze pesate da cui un giorno è da sistemare (come prima: 2)
+const _hkSbil=(a,b)=>Math.abs(a-b)>=HK_SOGLIA_PART-1e-9;
+function _hkDayScore(d){return Math.abs(d.cM-d.cA)+HK_PESO_PARTENZE*Math.abs(d.qM-d.qA);}
 // I totali si calcolano dagli stati RICOSTRUITI DAI SOGGIORNI, non da quelli grezzi del
 // Piano. Differiscono quando una cella contiene solo ".." (pax ignoti): il Piano la
 // lascia vuota anche se la camera è occupata — succede con le riprotezioni, che durano
@@ -3838,13 +3846,13 @@ function _hkDayScore(d){return Math.abs(d.cM-d.cA)+HK_PESO_PARTENZE*Math.abs(d.p
 function hkDayTotalsFrom(stato,rooms,N){
   const out=[];
   for(let d=0;d<N;d++){
-    let cM=0,cA=0,pM=0,pA=0;
+    let cM=0,cA=0,pM=0,pA=0,qM=0,qA=0;
     rooms.forEach(r=>{
       const s=stato[r]?stato[r][d]:null;
-      const w=_hkStateWeight(r,s),p=_hkIsPartenza(s);
-      if(MATARESE.has(r)){cM+=w;pM+=p;}else{cA+=w;pA+=p;}
+      const w=_hkStateWeight(r,s),p=_hkIsPartenza(s),q=p*_hkPesoPart(r);
+      if(MATARESE.has(r)){cM+=w;pM+=p;qM+=q;}else{cA+=w;pA+=p;qA+=q;}
     });
-    out.push({cM,cA,pM,pA});
+    out.push({cM,cA,pM,pA,qM,qA});
   }
   return out;
 }
@@ -3862,20 +3870,20 @@ function _hkEffetto(days,stato,changes,todayIdx,N){
   let delta=0;const effetti=[],peggiori=[],giorni={};
   for(let d=todayIdx;d<N;d++){
     const o=days[d];
-    let cM=o.cM,cA=o.cA,pM=o.pM,pA=o.pA;
+    let cM=o.cM,cA=o.cA,pM=o.pM,pA=o.pA,qM=o.qM,qA=o.qA;
     Object.keys(changes).forEach(r=>{
       const os=stato[r][d],ns=nuovi[r][d];
-      const dw=_hkStateWeight(r,ns)-_hkStateWeight(r,os),dp=_hkIsPartenza(ns)-_hkIsPartenza(os);
-      if(MATARESE.has(r)){cM+=dw;pM+=dp;}else{cA+=dw;pA+=dp;}
+      const dw=_hkStateWeight(r,ns)-_hkStateWeight(r,os),dp=_hkIsPartenza(ns)-_hkIsPartenza(os),dq=dp*_hkPesoPart(r);
+      if(MATARESE.has(r)){cM+=dw;pM+=dp;qM+=dq;}else{cA+=dw;pA+=dp;qA+=dq;}
     });
-    const n={cM,cA,pM,pA},so=_hkDayScore(o),sn=_hkDayScore(n);
+    const n={cM,cA,pM,pA,qM,qA},so=_hkDayScore(o),sn=_hkDayScore(n);
     delta+=sn-so;
     // `giorni` tiene il prima/dopo di OGNI giorno toccato, non solo di quelli migliorati:
     // serve per filtrare le mosse sul giorno che l'utente sta guardando in Room Division
     // e per dirgli se una mossa che aiuta quel giorno ne peggiora un altro.
     // Serve anche il carico: una mossa può lasciare le partenze pari e riequilibrare solo
     // il carico — senza mostrarlo la riga sembrerebbe "2-4 → 2-4", cioè inutile.
-    const ef={i:d,daP:[o.pM,o.pA],aP:[n.pM,n.pA],daC:[o.cM,o.cA],aC:[n.cM,n.cA]};
+    const ef={i:d,daP:[o.pM,o.pA],aP:[n.pM,n.pA],daQ:[o.qM,o.qA],aQ:[n.qM,n.qA],daC:[o.cM,o.cA],aC:[n.cM,n.cA]};
     giorni[d]=Object.assign({so,sn},ef);
     if(sn<so-0.01)effetti.push(ef);
     else if(sn>so+0.01)peggiori.push(ef);
@@ -4143,7 +4151,7 @@ function hkSuggestMoves(maxN,focusIdx){
   days.forEach((d,i)=>{
     const l=(giorni[i]&&giorni[i].liborio)||{};
     const p=(l.partenze||[]).length+(l.cambi||[]).length,f=(l.fermate||[]).length;
-    d.pA+=p;d.cA+=p*HK_WEIGHT_PARTENZA+f*HK_WEIGHT_FERMATA;
+    d.pA+=p;d.qA+=p;d.cA+=p*HK_WEIGHT_PARTENZA+f*HK_WEIGHT_FERMATA;
   });
   out.ok=true;
   out.giorni=days;
@@ -4151,10 +4159,10 @@ function hkSuggestMoves(maxN,focusIdx){
   // con numeri dispari uno di scarto è inevitabile e nessuno lo percepisce come ingiusto)
   days.forEach((d,i)=>{
     if(i<primoIdx)return;
-    const dp=d.pM-d.pA;
-    if(Math.abs(dp)>=2)out.sbilanciati.push({i,pM:d.pM,pA:d.pA,dp});
+    // Partenze pesate (suite 1,25): 3 suite contro 5 Superior non è da sistemare.
+    if(_hkSbil(d.qM,d.qA))out.sbilanciati.push({i,pM:d.pM,pA:d.pA,dp:d.pM-d.pA,dq:d.qM-d.qA});
   });
-  out.sbilanciati.sort((a,b)=>Math.abs(b.dp)-Math.abs(a.dp));
+  out.sbilanciati.sort((a,b)=>Math.abs(b.dq)-Math.abs(a.dq));
   // Stato del giorno selezionato, così la vista può parlare di quel giorno anche quando
   // è già in pari (o è passato) invece di ragionare solo sulla settimana.
   const hasFocus=typeof focusIdx==='number'&&focusIdx>=0&&focusIdx<N;
@@ -4168,7 +4176,7 @@ function hkSuggestMoves(maxN,focusIdx){
       // 28/10/2026: solo le partenze. Mar 3/11 a 1 · 1 col carico 7 · 4 era "da sistemare"
       // e proponeva due mosse "cambia solo il carico": per il QM tempo perso. Il carico
       // resta solo come spareggio fra mosse che migliorano le partenze.
-      sbilanciato:Math.abs(f.pM-f.pA)>=2};
+      sbilanciato:_hkSbil(f.qM,f.qA)};
   }
   const scoreCur=days.reduce((t,d,i)=>t+(i<primoIdx?0:_hkDayScore(d)),0);
   if(scoreCur<0.01)return out;
@@ -4204,9 +4212,10 @@ function hkSuggestMoves(maxN,focusIdx){
     // Deve migliorare le PARTENZE (sulla settimana, e del giorno scelto se c'è): una
     // mossa che sposta solo il carico non si propone.
     const _dP=g=>Math.abs(g[0]-g[1]);
-    let depGain=0;Object.keys(giorni).forEach(d=>{if(+d>=primoIdx)depGain+=_dP(giorni[d].daP)-_dP(giorni[d].aP);});
-    if(depGain<=0)return;
-    if(hasFocus){const f=giorni[focusIdx];if(!f||_dP(f.aP)>=_dP(f.daP))return;}
+    // Partenze pesate (29/11/2026): migliorare vuol dire avvicinare le partenze pesate.
+    let depGain=0;Object.keys(giorni).forEach(d=>{if(+d>=primoIdx)depGain+=_dP(giorni[d].daQ)-_dP(giorni[d].aQ);});
+    if(depGain<=1e-9)return;
+    if(hasFocus){const f=giorni[focusIdx];if(!f||_dP(f.aQ)>=_dP(f.daQ)-1e-9)return;}
     // Con un giorno selezionato conta solo se aiuta QUEL giorno: una mossa che pareggia
     // il venerdì non è una risposta utile a chi sta guardando il mercoledì. Eccezione:
     // lo scambio in blocco (scambio-blocco) riguarda TUTTA la settimana per costruzione,
@@ -4495,7 +4504,7 @@ function renderHkSuggestions(focusIdx){
         const passato=i<_oggiIdx;
         let numeri='',mosse='',tip=g.label||('g'+(i+1));
         if(d){
-          const pari=Math.abs(d.pM-d.pA)<2;
+          const pari=!_hkSbil(d.qM,d.qA);   // partenze pesate, come il motore
           const col=passato?'var(--text-dim)':(pari?'var(--green)':'var(--red)');
           numeri=`<div style="font-size:13px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;color:${att?'#fff':col};display:flex;align-items:center;justify-content:center;gap:5px;">
             ${att?`<span style="width:7px;height:7px;border-radius:50%;background:${passato?'rgba(255,255,255,.45)':(pari?'#4CC38A':'#FF8B7E')};"></span>`:''}${d.pM} · ${d.pA}</div>`;
@@ -4707,7 +4716,7 @@ function renderHkSuggestions(focusIdx){
     // alleggerisce il carico" solo perche' il primo giorno mostrato non le toccava, e
     // nascondeva il giorno che invece si pareggiava due righe piu' sotto.
     const cambiano=m.effetti.filter(e=>e.daP[0]!==e.aP[0]||e.daP[1]!==e.aP[1]);
-    const migliorano=cambiano.filter(e=>_hkDist(e.aP[0],e.aP[1])<_hkDist(e.daP[0],e.daP[1]));
+    const migliorano=cambiano.filter(e=>_hkDist(e.aQ[0],e.aQ[1])<_hkDist(e.daQ[0],e.daQ[1])-1e-9);
     const _piuGiorni=n=>n>1?` e altri ${n-1}`:'';
     let esito;
     if(migliorano.length)esito=`pareggia le partenze di ${lbl(migliorano[0].i)}${_piuGiorni(migliorano.length)}`;
@@ -4799,7 +4808,7 @@ function _hkPianoHtml(rigaMossa,lbl){
     :`<div style="background:var(--green-bg);border:1px solid var(--green);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--text);margin-bottom:6px;line-height:1.5;"><strong style="color:var(--green);">${n===1?'1 spostamento':n+' spostamenti'} e la settimana è in pari.</strong> Da fare in quest'ordine: ognuno tiene già conto dei precedenti.</div>`;
   // Prima → dopo, solo nei giorni in cui le partenze cambiano.
   const dopo=(ini.giorni||[]).map((d,i)=>({i,d,f:fin.giorni[i]})).filter(x=>x.i>=primo&&x.f&&(x.d.pM!==x.f.pM||x.d.pA!==x.f.pA))
-    .map(x=>`<strong>${lbl(x.i)}</strong> ${x.d.pM} · ${x.d.pA} → <strong style="color:${Math.abs(x.f.pM-x.f.pA)<2?'var(--green)':'var(--amber)'};">${x.f.pM} · ${x.f.pA}</strong>`).join(' &nbsp;·&nbsp; ');
+    .map(x=>`<strong>${lbl(x.i)}</strong> ${x.d.pM} · ${x.d.pA} → <strong style="color:${!_hkSbil(x.f.qM,x.f.qA)?'var(--green)':'var(--amber)'};">${x.f.pM} · ${x.f.pA}</strong>`).join(' &nbsp;·&nbsp; ');
   // Il pulsante "Fatto nel PMS" c'è solo sul primo passo: il secondo è calcolato sul Piano
   // DOPO il primo, e segnarlo da solo descriverebbe una situazione che non esiste.
   const righe=p.passi.map((x,k)=>rigaMossa(x.m,k,null,k===0)).join('');
@@ -6483,75 +6492,9 @@ function toggleOccupazionePreview(e){
   body.innerHTML=`<div style="max-width:640px;">${rows}</div>`;
   panel.style.display='block';
 }
-// §§ OVERVIEW — GRAFICI & METEO (fetchMeteo, toggleWeatherForecast)
-const WC_ICONS={
-  clear:'<circle cx="12" cy="12" r="4" fill="none" stroke="var(--amber)" stroke-width="1.5"/><line x1="12" y1="2" x2="12" y2="5" stroke="var(--amber)" stroke-width="1.5"/><line x1="12" y1="19" x2="12" y2="22" stroke="var(--amber)" stroke-width="1.5"/><line x1="2" y1="12" x2="5" y2="12" stroke="var(--amber)" stroke-width="1.5"/><line x1="19" y1="12" x2="22" y2="12" stroke="var(--amber)" stroke-width="1.5"/>',
-  cloud:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="none" stroke="var(--text-dim)" stroke-width="1.5"/>',
-  rain:'<path d="M17.5 16H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="none" stroke="var(--blue)" stroke-width="1.5"/><line x1="9" y1="19" x2="8" y2="22" stroke="var(--blue)" stroke-width="1.5"/><line x1="13" y1="19" x2="12" y2="22" stroke="var(--blue)" stroke-width="1.5"/><line x1="17" y1="19" x2="16" y2="22" stroke="var(--blue)" stroke-width="1.5"/>',
-  storm:'<path d="M17.5 16H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" fill="none" stroke="var(--text-dim)" stroke-width="1.5"/><polyline points="13,17 11,21 14,21 12,25" fill="none" stroke="var(--amber)" stroke-width="1.5"/>'
-};
-function wcToIcon(code){
-  if(code<=1)return WC_ICONS.clear;
-  if(code<=3)return WC_ICONS.cloud;
-  if(code<=67||code===80||code===81||code===82)return WC_ICONS.rain;
-  if(code>=95)return WC_ICONS.storm;
-  return WC_ICONS.cloud;
-}
-function wcToLabel(code){
-  if(code<=0)return'Sereno';if(code<=2)return'Parz. nuvoloso';if(code<=3)return'Nuvoloso';
-  if(code<=9)return'Nebbia';if(code<=19)return'Pioviggine';if(code<=29)return'Pioggia';
-  if(code<=39)return'Neve';if(code<=49)return'Nebbia';if(code<=59)return'Pioviggine';
-  if(code<=69)return'Pioggia';if(code<=79)return'Neve';if(code<=82)return'Rovesci';
-  if(code<=84)return'Grandine';if(code<=94)return'Neve';return'Temporale';
-}
-const DAY_NAMES=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
-async function fetchMeteo(){
-  try{
-    const url='https://api.open-meteo.com/v1/forecast?latitude=40.8518&longitude=14.2681'
-      +'&current=temperature_2m,weathercode'
-      +'&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_probability_max'
-      +'&timezone=Europe%2FRome&forecast_days=4';
-    const res=await fetch(url);
-    const data=await res.json();
-    const temp=Math.round(data.current.temperature_2m);
-    const code=data.current.weathercode;
-    document.getElementById('weatherTemp').textContent=temp+'\u00b0C';
-    document.getElementById('weatherIcon').innerHTML=wcToIcon(code);
-    const days=data.daily;
-    const mm=document.getElementById('weatherMinMax');
-    if(mm&&days)mm.textContent=Math.round(days.temperature_2m_max[0])+'° / '+Math.round(days.temperature_2m_min[0])+'°';
-    const grid=document.getElementById('forecastGrid');
-    if(!grid)return;
-    let html='';
-    html+=`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border-light);">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" style="flex-shrink:0;">${wcToIcon(days.weathercode[0])}</svg>
-      <span style="font-size:var(--fs-xs);color:var(--text);font-weight:500;width:28px;">Oggi</span>
-      <span style="font-size:var(--fs-xs);color:var(--text-muted);flex:1;">${wcToLabel(days.weathercode[0])}</span>
-      <span style="font-size:var(--fs-xs);color:var(--blue);width:30px;text-align:right;">${days.precipitation_probability_max[0]}%</span>
-      <span style="font-size:var(--fs-xs);color:var(--text);font-weight:500;min-width:60px;text-align:right;">${Math.round(days.temperature_2m_max[0])}° <span style="color:var(--text-dim);font-weight:400;">${Math.round(days.temperature_2m_min[0])}°</span></span>
-    </div>`;
-    for(let i=1;i<=3;i++){
-      const d=new Date(days.time[i]+'T12:00:00');
-      html+=`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;${i<3?'border-bottom:1px solid var(--border-light);':''}">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" style="flex-shrink:0;">${wcToIcon(days.weathercode[i])}</svg>
-        <span style="font-size:var(--fs-xs);color:var(--text-muted);width:28px;">${DAY_NAMES[d.getDay()]}</span>
-        <span style="font-size:var(--fs-xs);color:var(--text-muted);flex:1;">${wcToLabel(days.weathercode[i])}</span>
-        <span style="font-size:var(--fs-xs);color:var(--blue);width:30px;text-align:right;">${days.precipitation_probability_max[i]}%</span>
-        <span style="font-size:var(--fs-xs);color:var(--text);font-weight:500;min-width:60px;text-align:right;">${Math.round(days.temperature_2m_max[i])}° <span style="color:var(--text-dim);font-weight:400;">${Math.round(days.temperature_2m_min[i])}°</span></span>
-      </div>`;
-    }
-    html+=`<div style="font-size:9px;color:var(--text-dim);margin-top:6px;text-align:right;">% pioggia &nbsp;·&nbsp; max / min</div>`;
-    grid.innerHTML=html;
-  }catch(e){document.getElementById('weatherTemp').textContent='\u2014';}
-}
-function toggleWeatherForecast(e){
-  e.stopPropagation();
-  const p=document.getElementById('weatherForecast');
-  document.getElementById('datePopup').classList.remove('open');
-  p.classList.toggle('open');
-}
-fetchMeteo();
-setInterval(fetchMeteo,10*60*1000);
+// §§ OVERVIEW — AVVIO DELLA TOPBAR (KPI, pannello staff)
+// Il meteo (open-meteo.com, riquadro «11°C Napoli» in alto) è stato tolto il 29/11/2026, QM: «dà solo
+// problemi». Per recuperarlo: git log -S fetchMeteo.
 // Mostra KPI topbar se overview è la view iniziale
 (function(){const k=document.getElementById('topbar-kpis');if(k)k.style.display='flex';})();
 try{updateStaffPanelHeader();}catch(e){}
@@ -6562,7 +6505,6 @@ let customDate=null;
 function toggleDatePopup(e){
   e.stopPropagation();
   const p=document.getElementById('datePopup');
-  document.getElementById('weatherForecast')?.classList.remove('open');
   const opening=!p.classList.contains('open');
   p.classList.toggle('open');
   if(opening){
@@ -6647,7 +6589,6 @@ function refreshOverviewForDate(d){
 }
 document.addEventListener('click',()=>{
   document.getElementById('datePopup')?.classList.remove('open');
-  document.getElementById('weatherForecast')?.classList.remove('open');
 });
 document.querySelector('.content').addEventListener('scroll',function(){
   const btn=document.getElementById('backToTop');

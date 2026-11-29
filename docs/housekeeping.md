@@ -542,3 +542,24 @@ chi lavora); suggerire la camera per le nuove prenotazioni (le assegna il PMS, p
 nell'Overview (meglio nel menu). Da ricordare: alle cameriere interessa che **il numero di camere** sia
 uguale fra l'una e l'altra, non il carico pesato — il motore bilancia già le partenze, il carico è solo
 spareggio.
+
+### Partenze pesate per tipologia (29/11/2026, QM)
+
+Il QM: *«l'unica cosa su cui le cameriere non danno fastidio è il tipo di camera: se una ha tre suite
+in partenza e l'altra 5 superior, quella che ne ha 5 non dice niente»*, e *«i pesi sono già stati
+calcolati»*. Sono quelli del carico: partenza 2, **2,5** in Art 1, 2, 3, 8, 9, 13 (Junior Suite e
+Suite). Il motore ora conta le partenze **pesate**: `_hkPesoPart(r)` = 1, oppure 1,25 nelle camere
+pesanti. `hkDayTotalsFrom` e `_hkEffetto` portano accanto ai numeri veri `pM/pA` le partenze pesate
+`qM/qA` (e `daQ/aQ` negli effetti). Decidono con `qM/qA`: lo squilibrio del giorno (`_hkDayScore`),
+«da sistemare» (`_hkSbil`, scarto ≥ `HK_SOGLIA_PART` = 2, come prima), il giorno in focus, se una
+mossa migliora le partenze, il verde/rosso dei giorni e «pareggia le partenze di …». **I numeri che si
+vedono restano quelli veri** («3 · 5»). Esempio: 3 suite (3,75) contro 5 Superior (5) = 1,25 → in pari;
+3 Superior contro 5 Superior = 2 → da sistemare come prima. San Liborio vale 1 (nessun peso suo).
+Controlli: «Bilanciamento Camere: partenze pesate per tipologia» (sabotando il peso, 3 falliscono).
+
+**San Liborio, 11 contro 12 camere** (QM, stesso giorno): con San Liborio alle Altre, Matarese ha 11
+camere (Art 1-7, 10-12, 22) e le Altre 12 (Art 8, 9, 13-21 e San Liborio, fuori dall'edificio,
+occupata poco). Il motore lo tiene già presente: dal 18/11 le partenze di San Liborio si sommano a
+quelle delle Altre (`pA`/`qA`, carico fisso, la camera non si sposta), quindi nei giorni in cui parte il
+pareggio chiede a Matarese una partenza in più. Nessun peso in più per la distanza: il QM ha chiesto di
+usare i pesi già calcolati.

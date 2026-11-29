@@ -32,7 +32,7 @@ grep -n 'id="view-' index.html
 
 | View ID | Descrizione |
 |---------|-------------|
-| `view-overview` | Dashboard principale con KPI, turni, meteo |
+| `view-overview` | Dashboard principale con KPI e turni (il meteo è stato tolto il 29/11/2026) |
 | `view-agenda` | **Agenda** — to-do personale della settimana del QM (vedi sotto) |
 | `view-registrazione` | Registration cards ospiti |
 | `view-recensioni-sa` | Recensioni SoulArt |
