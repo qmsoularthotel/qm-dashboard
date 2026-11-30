@@ -4453,11 +4453,14 @@ sez('Preferenze Turni: un reparto solo per HOUSEKEEPING/Housekeeping, resto del 
   var c2 = _tpConsuntivo([{ nome: 'Verdi Prova', reparto: 'Reception', giornoRichiesto: '05/01/2027' }], 'tutti', new Date(2026, 11, 28));
   ok('senza richieste prima compare con 0',         c2.righe.length + ' ' + (c2.righe[0] || {}).tot + ' ' + (c2.righe[0] || {}).sett, '1 0 1');
 
-  var box = { innerHTML: '' }, vero = document.getElementById, d0 = _tpData, f0 = _tpFilter, g0 = _tpCalDay;
+  // Il calendario mostrato e' quello del lunedi' della settimana prossima: col mese di oggi, a fine
+  // mese (30/11/2026: settimana prossima 07–13/12) il riquadro non c'e' e il controllo falliva.
+  var box = { innerHTML: '' }, vero = document.getElementById, d0 = _tpData, f0 = _tpFilter, g0 = _tpCalDay, y0 = _tpCalYear, m0 = _tpCalMonth;
+  var pl = _tpSettimanaProssima(new Date()).da;
   _tpData = dati.map(function (x) { return Object.assign({ preferenza: 'RIPOSO', ts: '2026-11-01T10:00:00Z' }, x); });
-  _tpFilter = 'tutti'; _tpCalDay = null;
+  _tpFilter = 'tutti'; _tpCalDay = null; _tpCalYear = pl.getFullYear(); _tpCalMonth = pl.getMonth();
   document.getElementById = function (id) { return id === 'turni-pref-content' ? box : null; };
-  try { turniPrefRender(); } finally { document.getElementById = vero; _tpData = d0; _tpFilter = f0; _tpCalDay = g0; }
+  try { turniPrefRender(); } finally { document.getElementById = vero; _tpData = d0; _tpFilter = f0; _tpCalDay = g0; _tpCalYear = y0; _tpCalMonth = m0; }
   var h = box.innerHTML;
   ok('un solo filtro Housekeeping',                 (h.match(/turniPrefSetFilter\('Housekeeping'\)/g) || []).length, 1);
   ok('e nessun HOUSEKEEPING',                       /turniPrefSetFilter\('HOUSEKEEPING'\)/.test(h), false);
