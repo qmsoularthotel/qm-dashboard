@@ -34,6 +34,11 @@
 .nav-item:has(>.nav-badge[data-nuovo-fino]){white-space:nowrap;}
 /* Lucchetto accanto a Preferenze Turnazione: la voce si apre solo col PIN (16/11/2026). */
 .gb-nav-lucchetto{flex-shrink:0;margin-left:-6px;opacity:.75;}
+/* Area riservata del menu (30/11/2026, QM): lucchetto grande, oro, sbiadito e inclinato dietro
+   le voci di Gestione Turnazione. Le voci stanno sopra (z-index) e restano cliccabili. */
+.gb-nav-riservata{position:relative;}
+.gb-nav-riservata>:not(.gb-nav-filigrana){position:relative;z-index:1;}
+.gb-nav-filigrana{position:absolute;right:0;top:50%;width:130px;height:150px;transform:translateY(-48%) rotate(-10deg);color:var(--gold);opacity:.11;pointer-events:none;z-index:0;}
 /* Registration Cards dentro Compass Ops (24/11/2026): la stessa pagina del collegamento sul
    desktop dei colleghi, aperta qui in un riquadro che occupa tutta l'area di lavoro. */
 .gb-rc-frame{display:block;width:100%;height:calc(100vh - 140px);min-height:520px;border:1px solid var(--border-light);border-radius:8px;background:var(--bg);}
@@ -355,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-11-30.3';
+const QM_APP_BUILD='2026-11-30.4';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='94-20261130';
+const OPS_V='95-20261130';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -472,11 +477,17 @@ setInterval(qmCheckVersione,600000);
       <div class="nav-section">Gestione Check-in</div>
       <div class="nav-item" id="gb-nav-registration" onclick="bgSezione('registration')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17c0-2 2-3 4-3s4 1 4 3"/></svg></span></span>Registration Cards<span class="nav-badge" data-nuovo-fino="2026-11-29" style="display:none;">NEW</span></div>
       <!-- Menu «B» scelto dal QM (19/11/2026): un lucchetto solo, sul titolo del gruppo; il PIN vale per tutte e tre le voci. -->
-      <div class="nav-section" style="display:flex;align-items:center;gap:6px;">Gestione Turnazione<svg class="gb-nav-lucchetto" style="margin-left:0;" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Si apre col PIN"><title>Si apre col PIN</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
-      <div class="nav-item" id="gb-nav-preferenze" onclick="bgSezione('preferenze')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15l2 2 4-4"/></svg></span></span>Preferenze<span class="nav-badge" data-nuovo-fino="2026-11-21" style="display:none;">NEW</span></div>
-      <div class="nav-item" id="gb-nav-statistiche" onclick="bgSezione('statistiche')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span></span>Statistiche ricevimento<span class="nav-badge" data-nuovo-fino="2026-11-24" style="display:none;">NEW</span></div>
-      <div class="nav-item" id="gb-nav-archivio" onclick="bgSezione('archivio')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></span></span>Archivio turni<span class="nav-badge" data-nuovo-fino="2026-11-24" style="display:none;">NEW</span></div>
-      <div class="nav-item" id="gb-nav-presenze" onclick="bgSezione('presenze')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11l2 2 3.5-3.5"/></svg></span></span>Presenze Cascione<span class="nav-badge" data-nuovo-fino="2026-11-28" style="display:none;">NEW</span></div>
+      <!-- Lucchetto grande e sbiadito sullo sfondo del gruppo (30/11/2026, QM, variante «2» su
+           anteprima): col solo lucchettino sul titolo non si capiva che l'area e' riservata. Oro,
+           inclinato, a destra; non si clicca (pointer-events:none). -->
+      <div class="gb-nav-riservata">
+        <svg class="gb-nav-filigrana" viewBox="0 0 24 28" aria-hidden="true"><path d="M7 13V8.5a5 5 0 0 1 10 0V13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path fill="currentColor" fill-rule="evenodd" d="M6.5 12.5h11a2 2 0 0 1 2 2V24a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9.5a2 2 0 0 1 2-2zM12 16a1.9 1.9 0 0 0-1 3.5V22h2v-2.5a1.9 1.9 0 0 0-1-3.5z"/></svg>
+        <div class="nav-section" style="display:flex;align-items:center;gap:6px;">Gestione Turnazione<svg class="gb-nav-lucchetto" style="margin-left:0;" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Si apre col PIN"><title>Si apre col PIN</title><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <div class="nav-item" id="gb-nav-preferenze" onclick="bgSezione('preferenze')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15l2 2 4-4"/></svg></span></span>Preferenze<span class="nav-badge" data-nuovo-fino="2026-11-21" style="display:none;">NEW</span></div>
+        <div class="nav-item" id="gb-nav-statistiche" onclick="bgSezione('statistiche')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span></span>Statistiche ricevimento<span class="nav-badge" data-nuovo-fino="2026-11-24" style="display:none;">NEW</span></div>
+        <div class="nav-item" id="gb-nav-archivio" onclick="bgSezione('archivio')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></span></span>Archivio turni<span class="nav-badge" data-nuovo-fino="2026-11-24" style="display:none;">NEW</span></div>
+        <div class="nav-item" id="gb-nav-presenze" onclick="bgSezione('presenze')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11l2 2 3.5-3.5"/></svg></span></span>Presenze Cascione<span class="nav-badge" data-nuovo-fino="2026-11-28" style="display:none;">NEW</span></div>
+      </div>
       <div class="nav-section">Gestione Biancheria</div>
       <div class="nav-item" id="gb-nav-consumo" onclick="bgSezione('consumo')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M2 16h20"/><path d="M6 9V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/></svg></span></span>Consumo Biancheria</div>
       <div class="nav-item" id="gb-nav-conteggio" onclick="bgSezione('conteggio')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 11l2 2 4-4"/><path d="M9 17h6"/></svg></span></span>Conteggio Biancheria<span class="nav-badge" data-nuovo-fino="2026-11-30" style="display:none;">NEW</span></div>

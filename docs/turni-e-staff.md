@@ -442,6 +442,12 @@ sul titolo, e tre voci su una riga: **Preferenze**, **Statistiche ricevimento**,
 `gtu-arch-content`). Il PIN è uno per tutto il gruppo: aperta una voce, le altre si aprono senza
 rimetterlo finché non si chiude. `gtuRender` disegna statistiche o archivio secondo la sezione.
 
+**Lucchetto sullo sfondo** (30/11/2026, QM): col solo lucchettino sul titolo non si capiva che il
+gruppo è riservato. Ora le voci di Gestione Turnazione stanno in `.gb-nav-riservata` con dietro un
+lucchetto grande oro, sbiadito e inclinato (`.gb-nav-filigrana`, `pointer-events:none`, voci sopra
+con `z-index`). Scelto su anteprime: le prime forme (corpo largo, arco sottile) «sembrano borse»,
+quindi arco spesso e alto e corpo stretto. Sentinella in `esegui.sh`.
+
 **Presenze Cascione** (19/11/2026 voce vuota; **modulo vero dal 23/11/2026**, QM): quarta voce del
 gruppo Gestione Turnazione nella Galleria (sezione `presenze`, `_gbRenderPresenze`), dietro lo
 stesso PIN (`gtPresenzeEntra`). Ogni mese il Front Office Manager manda al consulente Cascione un
