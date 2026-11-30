@@ -3090,19 +3090,22 @@ function miniappToggleApp(key){
 // QUALE AVVISO VA A SCHERMO OGGI — copiata identica in breakfast.html (esegui.sh lo
 // verifica): Compass la usa per dire "oggi sul telefono", l'app per mostrarlo davvero.
 // Se le due copie divergono, il QM vede un avviso e la cucina ne legge un altro.
-// I programmati vincono nei loro giorni; fuori da quelli vale l'attuale, se acceso e non
-// scaduto. Le date sono 'AAAA-MM-GG' (le caselle data), quindi si confrontano come testo.
+// OGNI avviso valido oggi va a schermo, uno sotto l'altro: prima l'attuale (se acceso e
+// nelle sue date), poi i programmati in ordine di inizio. Le date sono 'AAAA-MM-GG' (le
+// caselle data), quindi si confrontano come testo.
 // Dal 30/11/2026 i programmati sono un ELENCO (`programmati`, quanti se ne vuole): prima
-// era uno solo (`prossimo`), che si legge ancora. Due programmati negli stessi giorni
-// vanno a schermo insieme, uno sotto l'altro in ordine di inizio.
+// era uno solo (`prossimo`), che si legge ancora. Fino al 30/11 un programmato nei suoi
+// giorni prendeva il POSTO dell'attuale, e Compass ce lo sostituiva: con piu' gruppi in
+// casa insieme cancellava un avviso ancora valido (QM: «continua a non salvarlo»).
 function _bkfAvvisoDiOggi(b,oggi){
   if(!b)return'';
+  const testi=[];
+  if(b.enabled&&b.message&&(!b.dal||b.dal<=oggi)&&(!b.al||oggi<=b.al))testi.push(b.message);
   const lista=Array.isArray(b.programmati)?b.programmati:(b.prossimo?[b.prossimo]:[]);
-  const attivi=lista.filter(p=>p&&p.message&&p.dal&&p.dal<=oggi&&(!p.al||oggi<=p.al))
-    .slice().sort((x,y)=>x.dal<y.dal?-1:x.dal>y.dal?1:0);
-  if(attivi.length)return attivi.map(p=>p.message).join('\n\n');
-  if(b.enabled&&b.message&&(!b.dal||b.dal<=oggi)&&(!b.al||oggi<=b.al))return b.message;
-  return'';
+  lista.filter(p=>p&&p.message&&p.dal&&p.dal<=oggi&&(!p.al||oggi<=p.al))
+    .slice().sort((x,y)=>x.dal<y.dal?-1:x.dal>y.dal?1:0)
+    .forEach(p=>testi.push(p.message));
+  return testi.join('\n\n');
 }
 function _bkfOggi(){
   const n=new Date();
@@ -3153,24 +3156,15 @@ function _bkfBannerPerCloud(b){
 }
 // Programmati che vanno a schermo OGGI (stesso criterio di _bkfAvvisoDiOggi).
 const _bkfProgOggi=(x,oggi)=>(x&&x.programmati||[]).filter(p=>p.message&&p.dal&&p.dal<=oggi&&(!p.al||oggi<=p.al));
-// Arrivato il giorno d'inizio, il programmato diventa l'attuale: cosi' nella scheda si
-// legge quello che c'e' davvero sul telefono. Sul telefono non cambia niente (stesso
-// testo, stessi giorni): per questo si fa solo in memoria e arriva sul cloud col primo
-// salvataggio, senza una scrittura in piu'. Con piu' programmati: quelli finiti si
-// tolgono; si promuove solo quando oggi ne e' partito UNO SOLO — se due vanno a schermo
-// insieme restano nell'elenco, altrimenti il telefono ne mostrerebbe uno di meno.
-function _bkfBannerPromuovi(b,oggi){
+// Pulizia: i programmati finiti si tolgono (e quelli partiti senza testo). NIENTE altro:
+// un programmato non prende mai il posto dell'attuale. Fino al 30/11/2026 un programmato
+// partito diventava l'attuale e lo sovrascriveva: aggiungendo «Gruppo B» da oggi, l'avviso
+// «Gruppo A» ancora valido spariva al salvataggio. Si fa solo in memoria; arriva sul cloud
+// col primo salvataggio, senza una scrittura in piu'. Le righe vuote restano.
+function _bkfBannerPulisci(b,oggi){
   BKF_BANNER_TABS.forEach(([k])=>{
     const x=b[k];if(!x)return;
-    const lista=x.programmati||[];
-    // Via i passati del tutto e quelli partiti senza testo; le righe vuote restano.
-    x.programmati=lista.filter(p=>_bkfProgVuoto(p)||!(p.dal&&p.dal<=oggi&&((p.al&&p.al<oggi)||!p.message)));
-    const partiti=_bkfProgOggi(x,oggi);
-    if(partiti.length!==1)return;
-    const p=partiti[0];
-    const resto=x.programmati.filter(q=>q!==p);
-    b[k]={enabled:true,message:p.message,dal:p.dal,programmati:resto};
-    if(p.al)b[k].al=p.al;
+    x.programmati=(x.programmati||[]).filter(p=>_bkfProgVuoto(p)||!(p.dal&&p.dal<=oggi&&((p.al&&p.al<oggi)||!p.message)));
   });
   return b;
 }
@@ -3201,7 +3195,7 @@ async function miniappLoadBkfBanner(){
   }catch(e){
     try{_bkfBanner=_bkfBannerNorm(JSON.parse(localStorage.getItem(BKF_BANNER_KEY)||'null'));}catch(e2){_bkfBanner=_bkfBannerNorm(null);}
   }
-  _bkfBannerPromuovi(_bkfBanner,_bkfOggi());
+  _bkfBannerPulisci(_bkfBanner,_bkfOggi());
   miniappRenderBkfBanner();
 }
 function _bkfFmtData(d){
@@ -3212,11 +3206,13 @@ function _bkfFmtData(d){
 // date non si deve fare il conto a mente.
 function _bkfBannerStato(x,oggi){
   const partiti=_bkfProgOggi(x,oggi);
+  const att=!!(x.enabled&&x.message&&(!x.dal||x.dal<=oggi)&&(!x.al||oggi<=x.al));
   const futuri=(x.programmati||[]).filter(p=>p.message&&p.dal&&p.dal>oggi).length;
   const coda=futuri?' · in coda: '+futuri+' programmat'+(futuri===1?'o':'i'):'';
-  if(partiti.length>1)return'Oggi: '+partiti.length+' programmati insieme, uno sotto l\'altro'+coda;
-  if(partiti.length===1){const p=partiti[0];return'Oggi: il programmato del '+_bkfFmtData(p.dal)+(p.al?' (fino al '+_bkfFmtData(p.al)+')':'')+coda;}
-  if(_bkfAvvisoDiOggi(x,oggi))return'Oggi: l\'attuale'+(x.al?' (fino al '+_bkfFmtData(x.al)+')':'')+coda;
+  const parti=[];
+  if(att)parti.push('l\'attuale'+(x.al?' (fino al '+_bkfFmtData(x.al)+')':''));
+  partiti.forEach(p=>parti.push('il programmato del '+_bkfFmtData(p.dal)+(p.al?' (fino al '+_bkfFmtData(p.al)+')':'')));
+  if(parti.length)return'Oggi: '+parti.join(' + ')+(parti.length>1?', uno sotto l\'altro':'')+coda;
   if(x.enabled&&x.message&&x.al&&x.al<oggi)return'Oggi: niente — l\'attuale è scaduto il '+_bkfFmtData(x.al)+coda;
   if(x.enabled&&x.message&&x.dal&&x.dal>oggi)return'Oggi: niente — l\'attuale parte il '+_bkfFmtData(x.dal)+coda;
   return'Oggi: niente'+coda;
@@ -3387,7 +3383,7 @@ function miniappSaveBkfBanner(btn){
   const err=_bkfBannerErrore(_bkfBanner,oggi);
   if(err){cqAvviso('Avviso non salvato',err);return;}
   BKF_BANNER_TABS.forEach(([k])=>{const x=_bkfBanner[k];if(x)x.programmati=_bkfProgOrdina((x.programmati||[]).filter(p=>!_bkfProgVuoto(p)));});
-  _bkfBannerPromuovi(_bkfBanner,oggi);   // un programmato che parte oggi diventa subito l'attuale
+  _bkfBannerPulisci(_bkfBanner,oggi);
   miniappSaveBkfBannerToKV();
   miniappRenderBkfBanner();
   if(btn){const orig=btn.textContent;btn.textContent='✓ Salvato';setTimeout(()=>{btn.textContent=orig;},1500);}

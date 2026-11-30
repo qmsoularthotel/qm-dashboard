@@ -1165,11 +1165,11 @@ ok('cognome composto',               soloCognome('De Rosa T.'),   'De Rosa');
 ok('nome senza iniziale intatto',    soloCognome('Extra Night'),  'Extra Night');
 
 sez('Avvisi Breakfast programmati');
-// Avviso attuale "fino al", nuovo avviso "dal … al …" (05/10/2026). Il programmato vince
-// nei suoi giorni e parte da solo; fuori da quelli vale l'attuale, se acceso e non scaduto.
+// Avviso attuale con Inizio/Fine e avvisi programmati "dal … al …". Dal 30/11/2026 OGNI
+// avviso valido oggi va a schermo, uno sotto l'altro (prima l'attuale, poi i programmati).
 (function(){
   var b = { enabled: true, message: 'Vecchio', al: '2026-10-10',
-            prossimo: { message: 'Nuovo', dal: '2026-10-11', al: '2026-10-20' } };
+            programmati: [{ message: 'Nuovo', dal: '2026-10-11', al: '2026-10-20' }] };
   ok('prima del via: l\'attuale',                 _bkfAvvisoDiOggi(b, '2026-10-05'), 'Vecchio');
   ok('l\'ultimo giorno dell\'attuale: ancora lui', _bkfAvvisoDiOggi(b, '2026-10-10'), 'Vecchio');
   ok('dal primo giorno: il programmato',          _bkfAvvisoDiOggi(b, '2026-10-11'), 'Nuovo');
@@ -1178,19 +1178,9 @@ sez('Avvisi Breakfast programmati');
   ok('spento: niente, anche col testo',           _bkfAvvisoDiOggi({ enabled: false, message: 'X' }, '2026-10-05'), '');
   ok('senza "fino al": resta acceso',             _bkfAvvisoDiOggi({ enabled: true, message: 'X' }, '2030-01-01'), 'X');
   ok('il programmato parte anche a interruttore spento',
-     _bkfAvvisoDiOggi({ enabled: false, message: '', prossimo: { message: 'P', dal: '2026-10-01', al: '' } }, '2026-10-05'), 'P');
+     _bkfAvvisoDiOggi({ enabled: false, message: '', programmati: [{ message: 'P', dal: '2026-10-01', al: '' }] }, '2026-10-05'), 'P');
   ok('programmato senza giorno d\'inizio: non parte',
-     _bkfAvvisoDiOggi({ enabled: false, message: '', prossimo: { message: 'P', dal: '', al: '' } }, '2026-10-05'), '');
-  // Arrivato il giorno, Compass lo fa diventare l'attuale: il telefono deve vedere lo stesso.
-  var c = _bkfBannerNorm({ day: JSON.parse(JSON.stringify(b)) });
-  _bkfBannerPromuovi(c, '2026-10-12');
-  ok('promosso: e\' l\'attuale',                  c.day.message, 'Nuovo');
-  ok('promosso: niente piu\' programmato',        c.day.programmati.length, 0);
-  ok('promosso: il telefono vede lo stesso',      _bkfAvvisoDiOggi(c.day, '2026-10-12'), 'Nuovo');
-  ok('promosso: e si spegne alla stessa data',    _bkfAvvisoDiOggi(c.day, '2026-10-21'), '');
-  var d = _bkfBannerNorm({ day: JSON.parse(JSON.stringify(b)) });
-  _bkfBannerPromuovi(d, '2026-10-08');
-  ok('non ancora il giorno: resta programmato',   d.day.message + '|' + d.day.programmati[0].message, 'Vecchio|Nuovo');
+     _bkfAvvisoDiOggi({ enabled: false, message: '', programmati: [{ message: 'P', dal: '', al: '' }] }, '2026-10-05'), '');
   ok('i vecchi avvisi senza date si leggono come prima',
      JSON.stringify(_bkfBannerNorm({ day: { enabled: true, message: 'A' } }).day), '{"enabled":true,"message":"A","programmati":[]}');
   ok('salvataggio: manca il giorno d\'inizio',
@@ -1230,16 +1220,16 @@ sez('Avvisi Breakfast: il cloud non cancella quello appena scritto');
 })();
 
 sez('Avvisi Breakfast: piu\' di un programmato');
-// Dal 30/11/2026 (richiesta del QM) i programmati sono un elenco: prima erano uno solo,
-// quindi attuale + programmato = due avvisi al massimo per schermata.
+// Dal 30/11/2026 (richiesta del QM) i programmati sono un elenco, e un programmato non
+// prende MAI il posto dell'attuale: lo sostituiva, e il QM perdeva un avviso ancora valido.
 (function(){
-  var b = { enabled: true, message: 'Attuale', programmati: [
+  var b = { enabled: true, message: 'Attuale', al: '2026-11-30', programmati: [
     { message: 'Terzo',   dal: '2026-12-20', al: '2026-12-24' },
     { message: 'Primo',   dal: '2026-12-01', al: '2026-12-05' },
     { message: 'Secondo', dal: '2026-12-10', al: '2026-12-15' } ] };
   ok('tre programmati: prima di tutti l\'attuale',  _bkfAvvisoDiOggi(b, '2026-11-30'), 'Attuale');
   ok('tre programmati: il primo nei suoi giorni',   _bkfAvvisoDiOggi(b, '2026-12-03'), 'Primo');
-  ok('tre programmati: fra due, torna l\'attuale',  _bkfAvvisoDiOggi(b, '2026-12-07'), 'Attuale');
+  ok('tre programmati: fra due, niente',            _bkfAvvisoDiOggi(b, '2026-12-07'), '');
   ok('tre programmati: il secondo',                 _bkfAvvisoDiOggi(b, '2026-12-12'), 'Secondo');
   ok('tre programmati: il terzo',                   _bkfAvvisoDiOggi(b, '2026-12-24'), 'Terzo');
   ok('stessi giorni: tutti e due, in ordine di inizio',
@@ -1252,21 +1242,21 @@ sez('Avvisi Breakfast: piu\' di un programmato');
      n.day.programmati.map(function(p){ return p.message; }).join(','), 'Primo,Secondo,Terzo');
   ok('il vecchio "prossimo" diventa un elenco di uno',
      _bkfBannerNorm({ day: { prossimo: { message: 'P', dal: '2026-10-01', al: '' } } }).day.programmati.length, 1);
-  // Promozione: parte il primo, gli altri due restano in coda.
-  _bkfBannerPromuovi(n, '2026-12-02');
-  ok('promosso il primo, gli altri restano',      n.day.message + '|' + n.day.programmati.map(function(p){ return p.message; }).join(','), 'Primo|Secondo,Terzo');
-  ok('dopo la promozione il telefono vede lo stesso', _bkfAvvisoDiOggi(n.day, '2026-12-02'), 'Primo');
-  ok('e poi parte il secondo',                    _bkfAvvisoDiOggi(n.day, '2026-12-11'), 'Secondo');
-  // Due partiti insieme: nessuna promozione, se no il telefono ne mostrerebbe uno solo.
-  var due = _bkfBannerNorm({ day: { enabled: true, message: 'X', programmati: [
-    { message: 'A', dal: '2026-12-01', al: '' }, { message: 'B', dal: '2026-12-01', al: '' } ] } });
-  _bkfBannerPromuovi(due, '2026-12-01');
-  ok('due insieme: restano tutti e due in elenco', due.day.programmati.length, 2);
-  ok('due insieme: il telefono li vede tutti e due', _bkfAvvisoDiOggi(due.day, '2026-12-01'), 'A\n\nB');
+  // Il caso vero del 30/11/2026: gruppo A attuale fino all'8, gruppo B programmato da OGGI,
+  // gruppo C a meta' mese. Salvando, A spariva (B ne prendeva il posto).
+  var q = _bkfBannerNorm({ day: { enabled: true, message: 'Gruppo A', dal: '2026-11-30', al: '2026-12-08', programmati: [
+    { message: 'Gruppo C', dal: '2026-12-09', al: '2026-12-13' }, { message: 'Gruppo B', dal: '2026-11-30', al: '2026-12-07' } ] } });
+  _bkfBannerPulisci(q, '2026-11-30');
+  ok('gruppo B da oggi: l\'attuale resta il gruppo A', q.day.message, 'Gruppo A');
+  ok('gruppo B da oggi: B e C restano programmati',  q.day.programmati.map(function(p){ return p.message; }).join(','), 'Gruppo B,Gruppo C');
+  ok('oggi sul telefono: A e B, uno sotto l\'altro',  _bkfAvvisoDiOggi(q.day, '2026-11-30'), 'Gruppo A\n\nGruppo B');
+  ok('l\'8: solo A (B e\' finito il 7)',             _bkfAvvisoDiOggi(q.day, '2026-12-08'), 'Gruppo A');
+  ok('il 10: solo C',                               _bkfAvvisoDiOggi(q.day, '2026-12-10'), 'Gruppo C');
+  ok('la riga «Oggi» li dice tutti e due',          /attuale.*\+ il programmato del 30\/11/.test(_bkfBannerStato(q.day, '2026-11-30')), true);
   // Quelli finiti mentre nessuno guardava si tolgono.
   var vecchi = _bkfBannerNorm({ day: { enabled: false, message: '', programmati: [
     { message: 'Finito', dal: '2026-11-01', al: '2026-11-05' }, { message: 'Futuro', dal: '2026-12-20', al: '' } ] } });
-  _bkfBannerPromuovi(vecchi, '2026-11-30');
+  _bkfBannerPulisci(vecchi, '2026-11-30');
   ok('finiti tolti, futuri tenuti',               vecchi.day.programmati.map(function(p){ return p.message; }).join(','), 'Futuro');
   ok('errore sul secondo programmato: dice quale',
      /programmato 2 finisce prima/.test(_bkfBannerErrore({ day: { programmati: [
