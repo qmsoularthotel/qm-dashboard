@@ -667,6 +667,13 @@ giorno. Copia identica nella Galleria (`_gtBlocchi`, `_gtConsuntivo`, confrontat
 preferenza con FERIE o RIPOSO vale come «giorno libero»; le richieste di turno (apertura, chiusura…)
 restano per tipo, quindi chiusura e riposo di fila sono ancora due.
 
+**Qualsiasi richiesta di fila** (30/11/2026, QM: «non solo riposo e ferie»): ora `_tpBlocchi`
+(e la copia `_gtBlocchi` della Galleria) unisce **tutti** i giorni consecutivi della stessa
+persona, di qualunque tipo: chiusura il 9 e riposo il 10 sono **una** richiesta («CHIUSURA +
+RIPOSO»), come tre aperture di fila. Giorni non di fila restano richieste separate. La regola del
+28/11 qui sopra (unire solo riposi e ferie) non vale più. Controlli in `test/controlli.js`;
+sabotaggio (unire solo preferenze uguali) → 8 controlli falliscono.
+
 ## Turno di oggi senza la ditta (28/11/2026, QM)
 
 La ditta esterna che pulisce le camere 200 della Boutique («Ditta», «Ditta Maria»…, `_turnoDitta`)

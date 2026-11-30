@@ -5060,7 +5060,12 @@ sez('Preferenze: richieste di fila contano una volta (28/11/2026)');
   ok('riposo e ferie di fila: una richiesta',        _tpBlocchi([R('08/10/2026', 'RIPOSO'), R('09/10/2026', 'FERIE')]).length, 1);
   ok('8/10 riposo, 9/10 ferie, 10/10 riposo: una',   _tpBlocchi([R('10/10/2026', 'RIPOSO'), R('08/10/2026', 'RIPOSO'), R('09/10/2026', 'FERIE')]).length, 1);
   ok('e si legge RIPOSO + FERIE',                    _tpBlocchi([R('10/10/2026', 'RIPOSO'), R('08/10/2026', 'RIPOSO'), R('09/10/2026', 'FERIE')])[0].preferenza, 'RIPOSO + FERIE');
-  ok('chiusura e riposo di fila: due (turno e libero)', _tpBlocchi([R('08/10/2026', 'CHIUSURA'), R('09/10/2026', 'RIPOSO')]).length, 2);
+  // Dal 30/11/2026 (QM) qualsiasi richiesta su giorni consecutivi e' una sola, non solo riposo e ferie.
+  ok('chiusura e riposo di fila: una richiesta',     _tpBlocchi([R('08/10/2026', 'CHIUSURA'), R('09/10/2026', 'RIPOSO')]).length, 1);
+  ok('e si legge CHIUSURA + RIPOSO',                 _tpBlocchi([R('09/10/2026', 'RIPOSO'), R('08/10/2026', 'CHIUSURA')])[0].preferenza, 'CHIUSURA + RIPOSO');
+  ok('aperture 8, 9 e 10: una richiesta di 3 giorni', (function (b) { return b.length + ' ' + b[0].giorni; })(_tpBlocchi([R('08/10/2026', 'APERTURA'), R('09/10/2026', 'APERTURA'), R('10/10/2026', 'APERTURA')])), '1 3');
+  ok('apertura 8, ferie 9, chiusura 10: una',        _tpBlocchi([R('10/10/2026', 'CHIUSURA'), R('08/10/2026', 'APERTURA'), R('09/10/2026', 'FERIE')]).length, 1);
+  ok('apertura 8 e chiusura 10 (non di fila): due',  _tpBlocchi([R('08/10/2026', 'APERTURA'), R('10/10/2026', 'CHIUSURA')]).length, 2);
   ok('stesso giorno scritto due volte: una',         _tpBlocchi([R('08/10/2026', 'RIPOSO'), R('08/10/2026', 'RIPOSO')]).length, 1);
   ok('a cavallo del mese: una',                      _tpBlocchi([R('31/10/2026', 'FERIE'), R('01/11/2026', 'FERIE')]).length, 1);
   // Settimana prossima del 16/11/2026 = 23–29/11; tre mesi prima = 23/08–22/11.
