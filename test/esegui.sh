@@ -433,6 +433,7 @@ $_CAMP_PROVA r.join('|')" 2>&1)
 fi
 grep -q 'id="hCamp"' breakfast.html || _CAMP_RIS="manca la campanella nell'intestazione"
 grep -q "_qmCampanellaAggiorna(all);" breakfast.html || _CAMP_RIS="la campanella non si aggiorna con gli avvisi"
+grep -q "\.h-camp\.letti \.h-camp-n{display:none" breakfast.html && _CAMP_RIS="a avvisi letti il numero sparisce (il QM lo vuole sempre)"
 if [ "$_CAMP_RIS" != "A+B|A+C|0|P" ]; then
   echo ""
   echo "  ERRORE      app Breakfast: la campanella degli avvisi non conta piu' giusto ($_CAMP_RIS)."
