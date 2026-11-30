@@ -12583,6 +12583,32 @@ function _tpBlocchi(lista){
   return out.map(b=>({da:b.da,a:b.a,giorni:b.ga-b.gd+1,preferenza:nomi(b)||b.da.preferenza,
     motivazione:(b.righe.find(r=>r.motivazione)||{}).motivazione||'',righe:b.righe}));
 }
+// UNA RIGA DELL'ELENCO DELLE RICHIESTE (30/11/2026, QM: «confusionario», scelta la versione
+// semplice): tre colonne allineate — data, tipo, nota. Il tipo in parole brevi (Ferie, Riposo,
+// Apertura, Chiusura; via «RECEPTION», che e' gia' il reparto); in un blocco di piu' giorni con
+// tipi diversi si dice quali giorni: «Ferie 1–5 · Riposo 6». Riceve un blocco di _tpBlocchi. Pura.
+function _tpRichiestaRiga(b){
+  const gg=r=>{const m=String(_tpFmtDate(r&&r.giornoRichiesto)).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?{s:m[0],g:+m[1],m:m[2],a:m[3],k:Math.round(Date.UTC(+m[3],+m[2]-1,+m[1])/864e5)}:null;};
+  const breve=p=>{const u=String(p||'').trim().replace(/\s+/g,' ').toUpperCase();
+    if(/FERIE/.test(u))return'Ferie';if(/RIPOSO/.test(u))return'Riposo';if(/APERTURA/.test(u))return'Apertura';if(/CHIUSURA/.test(u))return'Chiusura';if(/MALATTIA/.test(u))return'Malattia';
+    const t=u.replace(/^RECEPTION\s+/,'').toLowerCase();return t?t[0].toUpperCase()+t.slice(1):'—';};
+  const da=gg(b.da),a=gg(b.a);
+  let quando=da?da.s:_tpFmtDate(b.da&&b.da.giornoRichiesto);
+  if(da&&a&&a.k>da.k){
+    if(da.a!==a.a)quando=da.s+' – '+a.s;
+    else if(da.m!==a.m)quando=da.s.slice(0,5)+' – '+a.s;
+    else quando=String(da.g).padStart(2,'0')+' – '+a.s;
+  }
+  const righe=(b.righe&&b.righe.length?b.righe:[b.da]).map(r=>({t:breve(r.preferenza),d:gg(r)})).filter(x=>x.d).sort((x,y)=>x.d.k-y.d.k);
+  const parti=[];
+  righe.forEach(x=>{
+    const u=parti.find(p=>p.t===x.t&&x.d.k-p.alk<=1&&x.d.k>=p.dak);
+    if(u){if(x.d.k>u.alk){u.alk=x.d.k;u.al=x.d.g;}return;}
+    parti.push({t:x.t,dak:x.d.k,alk:x.d.k,dal:x.d.g,al:x.d.g});
+  });
+  const conGiorni=(b.giorni||1)>1&&parti.length>1;
+  return{quando,parti:parti.map(p=>({tipo:p.t,giorni:conGiorni?(p.dal===p.al?String(p.dal):p.dal+'–'+p.al):''})),nota:b.motivazione||''};
+}
 function _tpConsuntivo(dati,filtro,oggi){
   const tr=_tpTrimestre(oggi),per={};
   const giorniSett=_tpSettimanaProssima(oggi).giorni;
@@ -12792,9 +12818,8 @@ function turniPrefRender(){
         <th style="text-align:right;padding:8px 14px;font-size:var(--fs-xxs);text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);">Totale<br>richieste</th>
       </tr></thead><tbody>${cons.righe.map((x,i)=>{
         const k=x.nome.toLowerCase(),aperto=_tpConsAperto.has(k);
-        // Una riga per richiesta: i giorni di fila diventano «01/05 – 04/05/2026 · 4 giorni».
+        // Una riga per richiesta, tre colonne allineate: data · tipo · nota (30/11/2026).
         const lista=(x.blocchi||[]).slice().sort((a,b)=>{const p=s=>{const m=String(_tpFmtDate(s)).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?m[3]+m[2]+m[1]:'';};return p(b.da.giornoRichiesto).localeCompare(p(a.da.giornoRichiesto));});
-        const quando=b=>b.giorni>1?_tpFmtDate(b.da.giornoRichiesto).slice(0,5)+' – '+_tpFmtDate(b.a.giornoRichiesto)+' · '+b.giorni+' giorni':_tpFmtDate(b.da.giornoRichiesto);
         const fondo=i%2?'background:var(--surface2);':'';
         return `<tr style="border-top:1px solid var(--border-light);${fondo}">
         <td style="padding:7px 14px;font-weight:600;">${_esc(x.nome)}</td>
@@ -12802,9 +12827,9 @@ function turniPrefRender(){
         <td style="padding:7px 10px;text-align:right;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;">${x.sett}</td>
         <td style="padding:7px 14px;text-align:right;white-space:nowrap;"><span style="display:inline-block;vertical-align:middle;height:6px;border-radius:3px;background:${_tpConsColore(x.tot)};width:${Math.max(4,Math.round(60*Math.min(x.tot,21)/21))}px;margin-right:8px;"></span>${x.tot?`<button onclick="turniPrefToggleCons('${_esc(k.replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')" title="Vedi le richieste" style="border:none;background:none;padding:0;cursor:pointer;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:2px;font-variant-numeric:tabular-nums;">${x.tot} ${aperto?'▴':'▾'}</button>`:'<strong style="font-variant-numeric:tabular-nums;">0</strong>'}</td>
       </tr>${aperto?`<tr style="${fondo}"><td colspan="4" style="padding:0 14px 10px;">
-        <div style="border-left:2px solid ${_tpConsColore(x.tot)};padding:2px 0 2px 10px;display:flex;flex-direction:column;gap:3px;font-size:var(--fs-xxs);">
-          ${lista.map(r=>`<div style="display:flex;gap:10px;flex-wrap:wrap;"><span style="font-weight:700;font-variant-numeric:tabular-nums;min-width:74px;">${_esc(quando(r))}</span><span style="font-weight:700;color:${prefColor(r.preferenza)};">${_esc(r.preferenza||'—')}</span>${r.motivazione?`<span style="color:var(--text-dim);font-style:italic;">${_esc(r.motivazione)}</span>`:''}</div>`).join('')}
-        </div></td></tr>`:''}`;
+        <div class="tp-ric" style="border-left-color:${_tpConsColore(x.tot)};"><table>
+          ${lista.map(b=>{const q=_tpRichiestaRiga(b);return`<tr><td class="tp-ric-d">${_esc(q.quando)}</td><td class="tp-ric-t">${q.parti.map(p=>`<span style="color:${prefColor(p.tipo)};">${_esc(p.tipo)}</span>${p.giorni?` <span class="tp-ric-g">${_esc(p.giorni)}</span>`:''}`).join(' · ')}</td><td class="tp-ric-n">${_esc(q.nota)}</td></tr>`;}).join('')}
+        </table></div></td></tr>`:''}`;
       }).join('')}
       </tbody></table>`:`<div style="padding:14px;font-size:var(--fs-xs);color:var(--text-dim);">Nessuna richiesta per la settimana prossima${_tpFilter!=='tutti'?' in '+_esc(_tpFilter):''}.</div>`}</div>
   </div>`;

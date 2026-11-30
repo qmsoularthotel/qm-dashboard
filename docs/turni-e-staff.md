@@ -674,6 +674,16 @@ RIPOSO»), come tre aperture di fila. Giorni non di fila restano richieste separ
 28/11 qui sopra (unire solo riposi e ferie) non vale più. Controlli in `test/controlli.js`;
 sabotaggio (unire solo preferenze uguali) → 8 controlli falliscono.
 
+**Elenco più semplice e ordinato** (30/11/2026, QM: «confusionario»; scelta la versione semplice
+fra due anteprime). Aprendo il totale di una persona, ogni richiesta è una riga di **tre colonne
+allineate**: data · tipo · nota (`.tp-ric` in `style.css`, nella guida di stile). La riga la
+prepara `_tpRichiestaRiga(blocco)` (pura, copia identica `_gtRichiestaRiga` nella Galleria,
+confrontata in `test/galleria.js`): data «05/11/2026», «22 – 23/10/2026», «31/10 – 01/11/2026»;
+tipo in parole brevi (Ferie, Riposo, Apertura, Chiusura, Malattia; «RECEPTION» tolto perché è già
+il reparto; un tipo sconosciuto resta, con la sola iniziale maiuscola); in un blocco di più giorni
+con tipi diversi i giorni di ciascuno, «Ferie 1–5 · Riposo 6». Tolta la scritta «· N giorni».
+Controlli «riga: …» in `test/controlli.js`; sabotaggio (niente giorni per tipo) → 3 falliscono.
+
 ## Turno di oggi senza la ditta (28/11/2026, QM)
 
 La ditta esterna che pulisce le camere 200 della Boutique («Ditta», «Ditta Maria»…, `_turnoDitta`)

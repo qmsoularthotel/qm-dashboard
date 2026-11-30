@@ -5068,6 +5068,17 @@ sez('Preferenze: richieste di fila contano una volta (28/11/2026)');
   ok('apertura 8 e chiusura 10 (non di fila): due',  _tpBlocchi([R('08/10/2026', 'APERTURA'), R('10/10/2026', 'CHIUSURA')]).length, 2);
   ok('stesso giorno scritto due volte: una',         _tpBlocchi([R('08/10/2026', 'RIPOSO'), R('08/10/2026', 'RIPOSO')]).length, 1);
   ok('a cavallo del mese: una',                      _tpBlocchi([R('31/10/2026', 'FERIE'), R('01/11/2026', 'FERIE')]).length, 1);
+  // Elenco ordinato (30/11/2026, QM): data · tipo breve · nota, e i giorni di ogni tipo nel blocco misto.
+  var Q = function (l) { var q = _tpRichiestaRiga(_tpBlocchi(l)[0]); return q.quando + ' | ' + q.parti.map(function (p) { return p.tipo + (p.giorni ? ' ' + p.giorni : ''); }).join(' · ') + ' | ' + q.nota; };
+  var F = function (g, p, m) { var r = R(g, p); r.motivazione = m; return r; };
+  ok('riga: un giorno solo, senza RECEPTION',        Q([R('05/11/2026', 'RECEPTION APERTURA')]), '05/11/2026 | Apertura | ');
+  ok('riga: ferie 1–5 e riposo 6',                   Q([R('06/12/2026', 'RIPOSO'), R('01/12/2026', 'GIORNO DI FERIE ANTICIPATO'), R('02/12/2026', 'GIORNO DI FERIE ANTICIPATO'), R('03/12/2026', 'GIORNO DI FERIE ANTICIPATO'), R('04/12/2026', 'GIORNO DI FERIE ANTICIPATO'), R('05/12/2026', 'GIORNO DI FERIE ANTICIPATO')]), '01 – 06/12/2026 | Ferie 1–5 · Riposo 6 | ');
+  ok('riga: apertura 22, riposo 23, con la nota',    Q([F('22/10/2026', 'RECEPTION APERTURA', 'compleanno'), R('23/10/2026', 'RIPOSO')]), '22 – 23/10/2026 | Apertura 22 · Riposo 23 | compleanno');
+  ok('riga: due richieste lo stesso giorno',         Q([F('07/09/2026', 'RIPOSO', 'visita'), R('07/09/2026', 'RECEPTION APERTURA')]), '07/09/2026 | Riposo · Apertura | visita');
+  ok('riga: tutte ferie, i giorni non si ripetono',  Q([R('01/05/2026', 'FERIE'), R('02/05/2026', 'FERIE')]), '01 – 02/05/2026 | Ferie | ');
+  ok('riga: a cavallo del mese',                     Q([R('31/10/2026', 'FERIE'), R('01/11/2026', 'FERIE')]), '31/10 – 01/11/2026 | Ferie | ');
+  ok('riga: a cavallo dell\'anno',                   Q([R('31/12/2026', 'FERIE'), R('01/01/2027', 'FERIE')]), '31/12/2026 – 01/01/2027 | Ferie | ');
+  ok('riga: un tipo che non conosciamo resta leggibile', Q([R('05/11/2026', 'RECEPTION SPEZZATO')]), '05/11/2026 | Spezzato | ');
   // Settimana prossima del 16/11/2026 = 23–29/11; tre mesi prima = 23/08–22/11.
   var dati = [R('01/09/2026', 'FERIE'), R('02/09/2026', 'FERIE'), R('03/09/2026', 'FERIE'), R('08/10/2026', 'RIPOSO'), R('09/10/2026', 'RIPOSO'),
               R('24/11/2026', 'RIPOSO'), R('25/11/2026', 'RIPOSO')];

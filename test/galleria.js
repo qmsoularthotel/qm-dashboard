@@ -1022,6 +1022,7 @@ ok('Galleria: stessi nuovi codici e stessa data di Abdelrahim', (gtuNormalizza('
 sez('Galleria: calendario delle Preferenze identico a Compass (23/11/2026)');
 ok('identica a Compass: _tpCelleMese', String(_gtCelleMese).replace(/_gtCelleMese/g, '_tpCelleMese').replace(/_GT_/g, '_TP_'), String(_tpCelleMese));
 ok('identica a Compass: _tpBlocchi', String(_gtBlocchi).replace(/_gtBlocchi/g, '_tpBlocchi').replace(/_gtFmtDate/g, '_tpFmtDate'), String(_tpBlocchi));
+ok('identica a Compass: _tpRichiestaRiga', String(_gtRichiestaRiga).replace(/_gtRichiestaRiga/g, '_tpRichiestaRiga').replace(/_gtFmtDate/g, '_tpFmtDate'), String(_tpRichiestaRiga));
 ok('identica a Compass: _tpConsuntivo', String(_gtConsuntivo).replace(/_gt(?=[A-Z])/g, '_tp'), String(_tpConsuntivo));
 ok('Galleria: settimana a cavallo del mese intera', _gtCelleMese(2026, 10, ['30/11/2026', '01/12/2026', '02/12/2026', '03/12/2026', '04/12/2026', '05/12/2026', '06/12/2026']).filter(function (c) { return c.fuori; }).length, 6);
 ok('Galleria: colonne che non si allargano', /class="tp-cal-griglia/.test(String(gtPrefDisegna)) && /if\(r===2\)_gtSettPrima=true;/.test(String(gtPrefDisegna)) && !/repeat\(7,1fr\)/.test(String(gtPrefDisegna)), true);
