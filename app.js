@@ -3090,12 +3090,17 @@ function miniappToggleApp(key){
 // QUALE AVVISO VA A SCHERMO OGGI — copiata identica in breakfast.html (esegui.sh lo
 // verifica): Compass la usa per dire "oggi sul telefono", l'app per mostrarlo davvero.
 // Se le due copie divergono, il QM vede un avviso e la cucina ne legge un altro.
-// Il programmato vince nei suoi giorni; fuori da quelli vale l'attuale, se acceso e non
+// I programmati vincono nei loro giorni; fuori da quelli vale l'attuale, se acceso e non
 // scaduto. Le date sono 'AAAA-MM-GG' (le caselle data), quindi si confrontano come testo.
+// Dal 30/11/2026 i programmati sono un ELENCO (`programmati`, quanti se ne vuole): prima
+// era uno solo (`prossimo`), che si legge ancora. Due programmati negli stessi giorni
+// vanno a schermo insieme, uno sotto l'altro in ordine di inizio.
 function _bkfAvvisoDiOggi(b,oggi){
   if(!b)return'';
-  const p=b.prossimo;
-  if(p&&p.message&&p.dal&&p.dal<=oggi&&(!p.al||oggi<=p.al))return p.message;
+  const lista=Array.isArray(b.programmati)?b.programmati:(b.prossimo?[b.prossimo]:[]);
+  const attivi=lista.filter(p=>p&&p.message&&p.dal&&p.dal<=oggi&&(!p.al||oggi<=p.al))
+    .slice().sort((x,y)=>x.dal<y.dal?-1:x.dal>y.dal?1:0);
+  if(attivi.length)return attivi.map(p=>p.message).join('\n\n');
   if(b.enabled&&b.message&&(!b.dal||b.dal<=oggi)&&(!b.al||oggi<=b.al))return b.message;
   return'';
 }
@@ -3106,16 +3111,18 @@ function _bkfOggi(){
 // Avviso temporaneo (toast) solo per breakfast.html — un messaggio (e uno stato
 // attivo/disattivo) indipendente per ciascuna delle 3 tab dell'app (Servizio/
 // Acquisti/Analisi), mostrato sul telefono per 10s quando si è su quella tab.
-// Ogni tab ha l'avviso ATTUALE (acceso/spento, "fino al" facoltativo) e un PROSSIMO
-// programmato "dal … al …" (05/10/2026): programmarlo basta, non va acceso a mano.
+// Ogni tab ha l'avviso ATTUALE (acceso/spento, "inizio/fine" facoltativi) e un ELENCO di
+// avvisi PROGRAMMATI "dal … al …" (uno solo il 05/10/2026, quanti se ne vuole dal
+// 30/11/2026, richiesta del QM): programmarli basta, non vanno accesi a mano.
 const BKF_BANNER_KEY='qm_bkf_banner';
 const BKF_BANNER_TABS=[['day','Servizio'],['orders','Acquisti'],['report','Analisi']];
-let _bkfBanner={day:{enabled:false,message:''},orders:{enabled:false,message:''},report:{enabled:false,message:''}};
-let _bkfProgAperto={};   // tendina "programma" aperta senza ancora un testo: non e' un dato
+let _bkfBanner={day:{enabled:false,message:'',programmati:[]},orders:{enabled:false,message:'',programmati:[]},report:{enabled:false,message:'',programmati:[]}};
 function _bkfBannerTesto(v){
   return String(v==null?'':v).replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').trim();
 }
 const _bkfData=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v):'';
+const _bkfProgVuoto=p=>!p||(!p.message&&!p.dal&&!p.al);
+const _bkfProgOrdina=l=>l.sort((x,y)=>(x.dal||'9999')<(y.dal||'9999')?-1:(x.dal||'9999')>(y.dal||'9999')?1:0);
 function _bkfBannerNorm(v){
   const out={};
   BKF_BANNER_TABS.forEach(([k])=>{
@@ -3123,24 +3130,46 @@ function _bkfBannerNorm(v){
     const o={enabled:!!x.enabled,message:x.message||''};
     if(_bkfData(x.dal))o.dal=x.dal;
     if(_bkfData(x.al))o.al=x.al;
-    const p=x.prossimo;
-    if(p&&(p.message||_bkfData(p.dal)))o.prossimo={message:p.message||'',dal:_bkfData(p.dal),al:_bkfData(p.al)};
+    // `prossimo` e' il campo di prima (uno solo): si legge come elenco di uno.
+    const lista=Array.isArray(x.programmati)?x.programmati:(x.prossimo?[x.prossimo]:[]);
+    o.programmati=_bkfProgOrdina(lista
+      .filter(p=>p&&(p.message||_bkfData(p.dal)))
+      .map(p=>({message:p.message||'',dal:_bkfData(p.dal),al:_bkfData(p.al)})));
     out[k]=o;
   });
   return out;
 }
+// Quello che va sul cloud: senza le righe ancora vuote (tendine aperte e non scritte),
+// che non sono un dato.
+function _bkfBannerPerCloud(b){
+  const out={};
+  Object.keys(b).forEach(k=>{
+    const x=Object.assign({},b[k]);
+    x.programmati=(x.programmati||[]).filter(p=>!_bkfProgVuoto(p));
+    delete x.prossimo;
+    out[k]=x;
+  });
+  return out;
+}
+// Programmati che vanno a schermo OGGI (stesso criterio di _bkfAvvisoDiOggi).
+const _bkfProgOggi=(x,oggi)=>(x&&x.programmati||[]).filter(p=>p.message&&p.dal&&p.dal<=oggi&&(!p.al||oggi<=p.al));
 // Arrivato il giorno d'inizio, il programmato diventa l'attuale: cosi' nella scheda si
-// legge quello che c'e' davvero sul telefono e si puo' programmare il successivo. Sul
-// telefono non cambia niente (stesso testo, stessi giorni): per questo si fa solo in
-// memoria e arriva sul cloud col primo salvataggio, senza una scrittura in piu'.
+// legge quello che c'e' davvero sul telefono. Sul telefono non cambia niente (stesso
+// testo, stessi giorni): per questo si fa solo in memoria e arriva sul cloud col primo
+// salvataggio, senza una scrittura in piu'. Con piu' programmati: quelli finiti si
+// tolgono; si promuove solo quando oggi ne e' partito UNO SOLO — se due vanno a schermo
+// insieme restano nell'elenco, altrimenti il telefono ne mostrerebbe uno di meno.
 function _bkfBannerPromuovi(b,oggi){
   BKF_BANNER_TABS.forEach(([k])=>{
-    const x=b[k],p=x&&x.prossimo;
-    if(!p||!p.dal||p.dal>oggi)return;
-    delete x.prossimo;
-    if(p.al&&p.al<oggi)return;   // passato del tutto mentre nessuno guardava
-    if(!p.message)return;
-    b[k]={enabled:true,message:p.message,dal:p.dal};
+    const x=b[k];if(!x)return;
+    const lista=x.programmati||[];
+    // Via i passati del tutto e quelli partiti senza testo; le righe vuote restano.
+    x.programmati=lista.filter(p=>_bkfProgVuoto(p)||!(p.dal&&p.dal<=oggi&&((p.al&&p.al<oggi)||!p.message)));
+    const partiti=_bkfProgOggi(x,oggi);
+    if(partiti.length!==1)return;
+    const p=partiti[0];
+    const resto=x.programmati.filter(q=>q!==p);
+    b[k]={enabled:true,message:p.message,dal:p.dal,programmati:resto};
     if(p.al)b[k].al=p.al;
   });
   return b;
@@ -3160,16 +3189,18 @@ function _bkfFmtData(d){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');
   return m?m[3]+'/'+m[2]:'';
 }
-// Una riga che dice cosa vede OGGI chi apre quella schermata: con due avvisi e quattro
+// Una riga che dice cosa vede OGGI chi apre quella schermata: con piu' avvisi e tante
 // date non si deve fare il conto a mente.
 function _bkfBannerStato(x,oggi){
-  const msg=_bkfAvvisoDiOggi(x,oggi);
-  const p=x.prossimo;
-  if(msg&&p&&msg===p.message&&p.dal&&p.dal<=oggi)return'Oggi: il programmato'+(p.al?' (fino al '+_bkfFmtData(p.al)+')':'');
-  if(msg)return'Oggi: l\'attuale'+(x.al?' (fino al '+_bkfFmtData(x.al)+')':'');
-  if(x.enabled&&x.message&&x.al&&x.al<oggi)return'Oggi: niente — l\'attuale è scaduto il '+_bkfFmtData(x.al);
-  if(x.enabled&&x.message&&x.dal&&x.dal>oggi)return'Oggi: niente — l\'attuale parte il '+_bkfFmtData(x.dal);
-  return'Oggi: niente';
+  const partiti=_bkfProgOggi(x,oggi);
+  const futuri=(x.programmati||[]).filter(p=>p.message&&p.dal&&p.dal>oggi).length;
+  const coda=futuri?' · in coda: '+futuri+' programmat'+(futuri===1?'o':'i'):'';
+  if(partiti.length>1)return'Oggi: '+partiti.length+' programmati insieme, uno sotto l\'altro'+coda;
+  if(partiti.length===1){const p=partiti[0];return'Oggi: il programmato del '+_bkfFmtData(p.dal)+(p.al?' (fino al '+_bkfFmtData(p.al)+')':'')+coda;}
+  if(_bkfAvvisoDiOggi(x,oggi))return'Oggi: l\'attuale'+(x.al?' (fino al '+_bkfFmtData(x.al)+')':'')+coda;
+  if(x.enabled&&x.message&&x.al&&x.al<oggi)return'Oggi: niente — l\'attuale è scaduto il '+_bkfFmtData(x.al)+coda;
+  if(x.enabled&&x.message&&x.dal&&x.dal>oggi)return'Oggi: niente — l\'attuale parte il '+_bkfFmtData(x.dal)+coda;
+  return'Oggi: niente'+coda;
 }
 // Il messaggio si scrive su PIU' RIGHE: un avviso di due frasi in una casella a riga
 // singola si legge solo scorrendo con le frecce, e gli a capo sono l'unico modo di
@@ -3182,10 +3213,17 @@ function miniappRenderBkfBanner(){
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const oggi=_bkfOggi();
   wrap.innerHTML=BKF_BANNER_TABS.map(([k,lbl])=>{
-    const st=_bkfBanner[k]||{enabled:false,message:''};
-    const p=st.prossimo;
-    const prog=!!p||!!_bkfProgAperto[k];
-    const pp=p||{message:'',dal:'',al:''};
+    const st=_bkfBanner[k]||{enabled:false,message:'',programmati:[]};
+    const lista=st.programmati||[];
+    const progHTML=lista.map((pp,i)=>`<div class="miniapp-avviso-prog" data-bkf-prog="${k}">
+        <div class="miniapp-avviso-prog-tit">Avviso programmato${lista.length>1?' '+(i+1):''}</div>
+        <textarea data-bkf-p-msg="${k}" rows="2" placeholder="Testo dell'avviso" class="miniapp-avviso-testo" oninput="_bkfBannerAltezza(this)">${esc(pp.message)}</textarea>
+        <div class="miniapp-avviso-date miniapp-avviso-date-prog">
+          <label>Inizio <input type="date" data-bkf-p-dal="${k}" value="${esc(pp.dal)}" class="miniapp-avviso-data"></label>
+          <label>Fine <input type="date" data-bkf-p-al="${k}" value="${esc(pp.al)}" class="miniapp-avviso-data"></label>
+          <button onclick="miniappTogliProgBkfBanner('${k}',${i})" class="miniapp-avviso-link">Togli</button>
+        </div>
+      </div>`).join('');
     return`<div class="miniapp-avviso-blocco">
       <div class="miniapp-avviso-riga">
       <div class="miniapp-sub">${lbl}</div>
@@ -3197,15 +3235,8 @@ function miniappRenderBkfBanner(){
         <label>Fine <input type="date" data-bkf-al="${k}" value="${esc(st.al||'')}" class="miniapp-avviso-data"></label>
         <span class="miniapp-avviso-nota-data">vuote = da subito, finché non lo spegni</span>
       </div>
-      ${prog?`<div class="miniapp-avviso-prog">
-        <div class="miniapp-avviso-prog-tit">Nuovo avviso programmato</div>
-        <textarea data-bkf-p-msg="${k}" rows="2" placeholder="Testo del nuovo avviso" class="miniapp-avviso-testo" oninput="_bkfBannerAltezza(this)">${esc(pp.message)}</textarea>
-        <div class="miniapp-avviso-date miniapp-avviso-date-prog">
-          <label>Inizio <input type="date" data-bkf-p-dal="${k}" value="${esc(pp.dal)}" class="miniapp-avviso-data"></label>
-          <label>Fine <input type="date" data-bkf-p-al="${k}" value="${esc(pp.al)}" class="miniapp-avviso-data"></label>
-          <button onclick="miniappTogliProgBkfBanner('${k}')" class="miniapp-avviso-link">Togli</button>
-        </div>
-      </div>`:`<div class="miniapp-avviso-date"><button onclick="miniappApriProgBkfBanner('${k}')" class="miniapp-avviso-link">+ Programma un nuovo avviso</button></div>`}
+      ${progHTML}
+      <div class="miniapp-avviso-date"><button onclick="miniappApriProgBkfBanner('${k}')" class="miniapp-avviso-link">+ Programma ${lista.length?'un altro':'un nuovo'} avviso</button></div>
       <div class="miniapp-avviso-stato">${esc(_bkfBannerStato(st,oggi))}</div>
     </div>`;
   }).join('');
@@ -3238,13 +3269,17 @@ function miniappToggleAvvisi(){
 }
 // Quanti avvisi sono accesi si deve vedere a scheda CHIUSA: altrimenti si dimentica di
 // averne lasciato uno attivo e chi apre l'app se lo ritrova davanti per giorni. Conta
-// quelli che OGGI vanno a schermo, piu' quelli programmati per i prossimi giorni.
+// le schermate che OGGI hanno un avviso, piu' tutti i programmati dei prossimi giorni.
 function miniappRenderContaAvvisi(){
   const el=document.getElementById('miniapp-avvisi-conta');
   if(!el)return;
   const oggi=_bkfOggi();
   const n=BKF_BANNER_TABS.filter(function(x){return !!_bkfAvvisoDiOggi(_bkfBanner[x[0]],oggi);}).length;
-  const m=BKF_BANNER_TABS.filter(function(x){const p=_bkfBanner[x[0]]&&_bkfBanner[x[0]].prossimo;return p&&p.message&&p.dal&&p.dal>oggi;}).length;
+  let m=0;
+  BKF_BANNER_TABS.forEach(function(x){
+    const t=_bkfBanner[x[0]];
+    m+=((t&&t.programmati)||[]).filter(function(p){return p.message&&p.dal&&p.dal>oggi;}).length;
+  });
   const parti=[];
   if(n)parti.push(n+' attiv'+(n===1?'o':'i'));
   if(m)parti.push(m+' programmat'+(m===1?'o':'i'));
@@ -3252,7 +3287,7 @@ function miniappRenderContaAvvisi(){
   el.style.display=parti.length?'':'none';
 }
 function miniappSaveBkfBannerToKV(){
-  const json=JSON.stringify(_bkfBanner);
+  const json=JSON.stringify(_bkfBannerPerCloud(_bkfBanner));
   try{localStorage.setItem(BKF_BANNER_KEY,json);}catch(e){}
   kvSet(BKF_BANNER_KEY,json).catch(()=>{});
 }
@@ -3271,23 +3306,31 @@ function _bkfBannerLeggi(){
     if(dal){if(_bkfData(dal.value))x.dal=dal.value;else delete x.dal;}
     const al=q('data-bkf-al');
     if(al){if(_bkfData(al.value))x.al=al.value;else delete x.al;}
-    const pm=q('data-bkf-p-msg');
-    if(pm){
-      const p={message:_bkfBannerTesto(pm.value),dal:_bkfData((q('data-bkf-p-dal')||{}).value),al:_bkfData((q('data-bkf-p-al')||{}).value)};
-      if(p.message||p.dal||p.al)x.prossimo=p;else delete x.prossimo;
-    }
+    // Un riquadro per programmato, nello stesso ordine dell'elenco: a schermo non c'e'
+    // niente solo se la tendina non e' stata ancora disegnata, e allora non si tocca.
+    const righe=document.querySelectorAll('[data-bkf-prog="'+k+'"]');
+    if(!ta)return;
+    x.programmati=Array.from(righe).map(r=>{
+      const v=a=>{const el=r.querySelector('['+a+']');return el?el.value:'';};
+      return{message:_bkfBannerTesto(v('data-bkf-p-msg')),dal:_bkfData(v('data-bkf-p-dal')),al:_bkfData(v('data-bkf-p-al'))};
+    });
   });
 }
 // Cosa non torna nelle date: un testo, perche' lo dica cqAvviso; vuoto se va bene.
+// Le righe del tutto vuote non sono un errore: si scartano.
 function _bkfBannerErrore(b,oggi){
   for(const [k,lbl] of BKF_BANNER_TABS){
-    const x=b[k],p=x&&x.prossimo;
+    const x=b[k];
     if(x&&x.dal&&x.al&&x.al<x.dal)return lbl+': l\'avviso attuale finisce prima di cominciare.';
-    if(!p)continue;
-    if(p.message&&!p.dal)return lbl+': manca la data di inizio del nuovo avviso.';
-    if(!p.message&&p.dal)return lbl+': il nuovo avviso programmato non ha testo.';
-    if(p.al&&p.dal&&p.al<p.dal)return lbl+': il nuovo avviso finisce prima di cominciare.';
-    if(p.al&&p.al<oggi)return lbl+': il nuovo avviso finisce in un giorno già passato.';
+    const lista=((x&&x.programmati)||[]).filter(p=>!_bkfProgVuoto(p));
+    for(let i=0;i<lista.length;i++){
+      const p=lista[i];
+      const chi=lista.length>1?'l\'avviso programmato '+(i+1):'il nuovo avviso';
+      if(p.message&&!p.dal)return lbl+': manca la data di inizio del'+(lista.length>1?'l\'avviso programmato '+(i+1):' nuovo avviso')+'.';
+      if(!p.message&&p.dal)return lbl+': '+chi+' non ha testo.';
+      if(p.al&&p.dal&&p.al<p.dal)return lbl+': '+chi+' finisce prima di cominciare.';
+      if(p.al&&p.al<oggi)return lbl+': '+chi+' finisce in un giorno già passato.';
+    }
   }
   return'';
 }
@@ -3299,15 +3342,17 @@ function miniappToggleBkfBanner(tab){
 }
 function miniappApriProgBkfBanner(tab){
   _bkfBannerLeggi();
-  _bkfProgAperto[tab]=true;
+  const x=_bkfBanner[tab];if(!x)return;
+  (x.programmati=x.programmati||[]).push({message:'',dal:'',al:''});
   miniappRenderBkfBanner();
+  const tutte=document.querySelectorAll('[data-bkf-p-msg="'+tab+'"]');
+  if(tutte.length)try{tutte[tutte.length-1].focus({preventScroll:true});}catch(e){}
 }
-function miniappTogliProgBkfBanner(tab){
+function miniappTogliProgBkfBanner(tab,i){
   _bkfBannerLeggi();
-  const avevaProg=!!(_bkfBanner[tab]&&_bkfBanner[tab].prossimo);
-  if(_bkfBanner[tab])delete _bkfBanner[tab].prossimo;
-  _bkfProgAperto[tab]=false;
-  if(avevaProg)miniappSaveBkfBannerToKV();
+  const x=_bkfBanner[tab];if(!x||!x.programmati||!x.programmati[i])return;
+  const tolto=x.programmati.splice(i,1)[0];
+  if(!_bkfProgVuoto(tolto))miniappSaveBkfBannerToKV();
   miniappRenderBkfBanner();
 }
 function miniappSaveBkfBanner(btn){
@@ -3315,6 +3360,7 @@ function miniappSaveBkfBanner(btn){
   const oggi=_bkfOggi();
   const err=_bkfBannerErrore(_bkfBanner,oggi);
   if(err){cqAvviso('Avviso non salvato',err);return;}
+  BKF_BANNER_TABS.forEach(([k])=>{const x=_bkfBanner[k];if(x)x.programmati=_bkfProgOrdina((x.programmati||[]).filter(p=>!_bkfProgVuoto(p)));});
   _bkfBannerPromuovi(_bkfBanner,oggi);   // un programmato che parte oggi diventa subito l'attuale
   miniappSaveBkfBannerToKV();
   miniappRenderBkfBanner();

@@ -496,7 +496,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-11-24.1';
+const QM_APP_BUILD='2026-11-30.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -586,12 +586,17 @@ function qmBannerMostra(testo){
 // QUALE AVVISO VA A SCHERMO OGGI — copiata identica in breakfast.html (esegui.sh lo
 // verifica): Compass la usa per dire "oggi sul telefono", l'app per mostrarlo davvero.
 // Se le due copie divergono, il QM vede un avviso e la cucina ne legge un altro.
-// Il programmato vince nei suoi giorni; fuori da quelli vale l'attuale, se acceso e non
+// I programmati vincono nei loro giorni; fuori da quelli vale l'attuale, se acceso e non
 // scaduto. Le date sono 'AAAA-MM-GG' (le caselle data), quindi si confrontano come testo.
+// Dal 30/11/2026 i programmati sono un ELENCO (`programmati`, quanti se ne vuole): prima
+// era uno solo (`prossimo`), che si legge ancora. Due programmati negli stessi giorni
+// vanno a schermo insieme, uno sotto l'altro in ordine di inizio.
 function _bkfAvvisoDiOggi(b,oggi){
   if(!b)return'';
-  const p=b.prossimo;
-  if(p&&p.message&&p.dal&&p.dal<=oggi&&(!p.al||oggi<=p.al))return p.message;
+  const lista=Array.isArray(b.programmati)?b.programmati:(b.prossimo?[b.prossimo]:[]);
+  const attivi=lista.filter(p=>p&&p.message&&p.dal&&p.dal<=oggi&&(!p.al||oggi<=p.al))
+    .slice().sort((x,y)=>x.dal<y.dal?-1:x.dal>y.dal?1:0);
+  if(attivi.length)return attivi.map(p=>p.message).join('\n\n');
   if(b.enabled&&b.message&&(!b.dal||b.dal<=oggi)&&(!b.al||oggi<=b.al))return b.message;
   return'';
 }
