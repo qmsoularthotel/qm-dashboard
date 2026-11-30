@@ -1174,7 +1174,10 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
   .inv5-tab th,.inv5-tab td{padding:8px 10px;}
   .hk5-tab th,.hk5-tab td{padding:6px 0 6px 10px;}
   .hk5-tab th:first-child,.hk5-tab td:first-child{padding-left:0;}
-  .inv5-tab:not(.inv7-tab):not(.inv8-tab):not(.rev5-tab):not(.hk5-tab) th:nth-child(4),.inv5-tab:not(.inv7-tab):not(.inv8-tab):not(.rev5-tab):not(.hk5-tab) td:nth-child(4){display:none;}
+  .inv5-tab:not(.inv7-tab):not(.inv8-tab):not(.rev5-tab):not(.hk5-tab):not(.ms-tab) th:nth-child(4),.inv5-tab:not(.inv7-tab):not(.inv8-tab):not(.rev5-tab):not(.hk5-tab):not(.ms-tab) td:nth-child(4){display:none;}
+  /* Pannello App (30/11/2026): la 4ª colonna è «Accesa», cioè l'interruttore — su smartphone
+     spariva con la regola qui sopra. Si toglie invece «Chi la usa», che è solo un'etichetta. */
+  .ms-tab th:nth-child(2),.ms-tab td:nth-child(2){display:none;}
   .inv5-t{font-size:19px;}
 }
 /* Inventari › Movimenti a settimane (25/11/2026): una scheda per settimana con Usciti / Entrati /

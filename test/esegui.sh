@@ -439,6 +439,18 @@ if ! grep -qE '^\.miniapp-avviso-prog \.miniapp-avviso-testo\{flex:none' style.c
   echo "  ERRORE      la casella del nuovo avviso Breakfast non cresce piu' col testo (manca flex:none)."
   BKF_KO=1
 fi
+# Pannello App su smartphone (30/11/2026): la regola che nasconde la 4ª colonna delle .inv5-tab
+# sotto i 640px nascondeva anche «Accesa» della tabella delle app, cioe' gli interruttori.
+# Ogni regola che nasconde una colonna delle .inv5-tab deve lasciare fuori la .ms-tab, e
+# l'interruttore deve stare in una colonna che nessuna regola della .ms-tab nasconde.
+_MS_COL=$(grep -o '<table class="inv5-tab ms-tab"><thead><tr>.*</tr></thead>' index.html | grep -o '<th[^>]*>[^<]*</th>' | grep -n 'Accesa' | cut -d: -f1)
+if [ -z "$_MS_COL" ] \
+   || grep -E "\.inv5-tab[^{]*td:nth-child\(${_MS_COL}\)[^{]*\{display:none" style.css | grep -vq ':not(.ms-tab)' \
+   || grep -qE "\.ms-tab td:nth-child\(${_MS_COL}\)[^{]*\{display:none" style.css; then
+  echo ""
+  echo "  ERRORE      Pannello App: su smartphone la colonna «Accesa» (gli interruttori) e' nascosta."
+  BKF_KO=1
+fi
 # La fusione a tre degli elenchi condivisi (_qmTre) e' copiata in breakfast.html e
 # inventory.html: se una delle tre copie cambia da sola, telefono e Compass fondono in
 # modo diverso e un DDT o un movimento puo' sparire di nuovo.

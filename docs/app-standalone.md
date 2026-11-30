@@ -254,6 +254,11 @@ const MINIAPP_KEYS = ['hk','bkf','cm','inv','dvr'];
 let _appStatus = {};  // qm_app_status: { hk:true, bkf:false, ... } — assente/true = attiva
 ```
 
+**Su smartphone** (30/11/2026): sotto i 640px la regola generale delle `.inv5-tab` nasconde la
+4ª colonna, che nella tabella delle app (`.ms-tab`) è «Accesa», cioè gli interruttori: per qualche
+giorno dal telefono non si potevano più accendere e spegnere le app. Ora la `.ms-tab` è esclusa da
+quella regola e al suo posto si nasconde «Chi la usa». Sentinella in `esegui.sh`.
+
 **Lato app standalone**: ciascuno dei 5 file (`housekeeper.html`, `breakfast.html`, `controllo-mattino.html`, `inventory.html`, `dvr.html`) ha, subito dopo la dichiarazione di `PROXY`, una funzione `qmCheckAppStatus()` che legge `qm_app_status` (`cache:'no-store'`) e, se il proprio flag è `false`, mostra un overlay fullscreen `#qm-maintenance-screen` (logo Compass + "Applicazione in aggiornamento") al posto della UI normale.
 
 **Ricontrollo mentre l'app resta aperta**: `qmCheckAppStatus()` gira al caricamento, su `visibilitychange` (quando l'app torna in primo piano) e ogni 60s via `setInterval`, **solo mentre l'app è a schermo** — necessario perché un'app rimasta aperta in background su uno smartphone (icona home screen mai chiusa) non rileggerebbe mai lo stato senza questo. Se il fetch fallisce (rete assente), l'app **resta utilizzabile** (fail-open) — non blocca mai per un problema di connessione.
