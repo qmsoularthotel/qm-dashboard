@@ -39,6 +39,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .h-agg.lampo{animation:hAggLampo .9s ease-in-out 10;}
 @keyframes hAggLampo{0%,100%{background:rgba(255,255,255,.12);}50%{background:#c9952f;color:#1c3a5e;}}
 @media (prefers-reduced-motion:reduce){.h-agg.lampo{animation:none;}}
+/* Campanella degli avvisi nell'intestazione (30/11/2026, QM): c'e' solo se oggi ci sono
+   avvisi; lampeggia finche' non la si tocca su questo telefono, poi resta grigia («letti»).
+   Torna a lampeggiare se arriva un avviso nuovo o ne cambia il testo. */
+.h-camp{display:none;position:relative;width:44px;height:44px;border-radius:50%;border:1.5px solid #c9952f;background:rgba(201,149,47,.15);align-items:center;justify-content:center;margin-left:auto;margin-right:14px;flex-shrink:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.h-camp.on{display:flex;}
+.h-camp svg{width:24px;height:24px;stroke:#c9952f;}
+.h-camp-n{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:10px;background:#c9952f;color:#1c3a5e;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid #1c3a5e;box-sizing:border-box;}
+.h-camp.nuovi{animation:hCampLampo 1s steps(1,end) infinite;}
+.h-camp.nuovi svg{animation:hCampLampoIco 1s steps(1,end) infinite;}
+@keyframes hCampLampo{0%{background:rgba(201,149,47,.15);}50%{background:#c9952f;}}
+@keyframes hCampLampoIco{0%{stroke:#c9952f;}50%{stroke:#1c3a5e;}}
+.h-camp.letti{border-color:rgba(255,255,255,.25);background:transparent;}
+.h-camp.letti svg{stroke:rgba(255,255,255,.55);}
+.h-camp.letti .h-camp-n{display:none;}
+@media (prefers-reduced-motion:reduce){.h-camp.nuovi,.h-camp.nuovi svg{animation:none;}.h-camp.nuovi{background:#c9952f;}.h-camp.nuovi svg{stroke:#1c3a5e;}}
 .header-date{font-size:11px;color:rgba(255,255,255,.7);text-align:right;margin-top:1px;}
 
 .day-nav{display:flex;align-items:center;gap:0;background:rgba(255,255,255,.15);border-radius:10px;overflow:hidden;}
@@ -237,6 +252,7 @@ body{padding-bottom:62px;}
         <div id="hDataTs" class="h-agg"></div>
       </div>
     </div>
+    <button id="hCamp" class="h-camp" onclick="qmCampanellaTocca()" aria-label="Avvisi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="h-camp-n" id="hCampN"></span></button>
     <div style="text-align:right;">
       <div class="header-time" id="hTime">--:--</div>
       <div class="header-date" id="hDate">—</div>
@@ -500,7 +516,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-11-30.4';
+const QM_APP_BUILD='2026-11-30.5';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -630,6 +646,7 @@ async function qmCheckBanner(){
     const r=await fetch(PROXY+'/kv/get?key=qm_bkf_banner',{cache:'no-store'});
     const j=await r.json();
     const all=j&&j.value?JSON.parse(j.value):{};
+    _qmCampanellaAggiorna(all);
     const msg=_bkfAvvisoDiOggi(all[tab],_bkfOggi());
     if(!msg)return;
     qmBannerMostra(msg);
@@ -642,6 +659,53 @@ async function qmCheckBanner(){
 // non compariva affatto. Qui la scheda attiva e' anche gia' ripristinata, quindi
 // l'avviso e' quello della schermata che si apre davvero.
 document.addEventListener('DOMContentLoaded',qmCheckBanner);
+// CAMPANELLA NELL'INTESTAZIONE (30/11/2026, QM) — tutti gli avvisi di oggi, di tutte e tre
+// le schermate. Ogni avviso si conta per conto suo (l'attuale e ogni programmato), passando
+// per _bkfAvvisoDiOggi: cosi' la regola delle date resta UNA, quella copiata da Compass.
+// Lo stesso testo su piu' schermate conta una volta.
+function _bkfAvvisiDiOggiTutti(all,oggi){
+  const out=[];
+  ['day','orders','report'].forEach(k=>{
+    const b=all&&all[k];if(!b)return;
+    const pezzi=[{enabled:b.enabled,message:b.message,dal:b.dal,al:b.al}];
+    const lista=Array.isArray(b.programmati)?b.programmati:(b.prossimo?[b.prossimo]:[]);
+    lista.slice().sort((x,y)=>String(x&&x.dal||'')<String(y&&y.dal||'')?-1:1).forEach(p=>pezzi.push({programmati:[p]}));
+    pezzi.forEach(x=>{const m=_bkfAvvisoDiOggi(x,oggi);if(m&&out.indexOf(m)<0)out.push(m);});
+  });
+  return out;
+}
+// «Letti» vale per QUESTO telefono e per QUESTI testi: si ricorda l'impronta dei testi
+// letti, e se ne arriva uno nuovo (o ne cambia uno) l'impronta non torna e si lampeggia.
+const QM_CAMP_LETTI='bkf_avvisi_letti';
+let _qmCampAvvisi=[];
+function _qmCampImpronta(l){return l.join('\u0001');}
+function _qmCampanellaAggiorna(all){
+  _qmCampAvvisi=_bkfAvvisiDiOggiTutti(all,_bkfOggi());
+  const btn=document.getElementById('hCamp'),n=document.getElementById('hCampN');
+  if(!btn)return;
+  if(!_qmCampAvvisi.length){btn.className='h-camp';return;}
+  let letti='';try{letti=localStorage.getItem(QM_CAMP_LETTI)||'';}catch(e){}
+  btn.className='h-camp on '+(letti===_qmCampImpronta(_qmCampAvvisi)?'letti':'nuovi');
+  if(n)n.textContent=String(_qmCampAvvisi.length);
+}
+async function qmCampanellaCarica(){
+  let all;
+  try{
+    const r=await fetch(PROXY+'/kv/get?key=qm_bkf_banner',{cache:'no-store'});
+    const j=await r.json();
+    all=j&&j.value?JSON.parse(j.value):{};
+  }catch(e){return;}   // senza rete resta com'era
+  _qmCampanellaAggiorna(all);
+}
+// Toccandola: tutti gli avvisi di oggi a schermo, uno sotto l'altro, e si segnano letti.
+function qmCampanellaTocca(){
+  if(!_qmCampAvvisi.length)return;
+  try{localStorage.setItem(QM_CAMP_LETTI,_qmCampImpronta(_qmCampAvvisi));}catch(e){}
+  const btn=document.getElementById('hCamp');
+  if(btn)btn.className='h-camp on letti';
+  qmBannerMostra(_qmCampAvvisi.join('\n\n'));
+}
+document.addEventListener('DOMContentLoaded',qmCampanellaCarica);
 const GIORNI=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
 const GIORNI_S=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
 const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
@@ -1139,6 +1203,7 @@ function bkfMergeHistory(){
 }
 
 async function loadAll(){
+  qmCampanellaCarica();   // ogni 10 minuti, con i dati: un avviso nuovo fa lampeggiare la campanella
   document.getElementById('mainContent').innerHTML=`<div class="loading"><div class="spinner"></div>Caricamento...</div>`;
   _historyFromKV=false;
   // Carica history

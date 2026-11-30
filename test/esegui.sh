@@ -416,6 +416,28 @@ if [ "$(_avv app.js)" != "$(_avv breakfast.html)" ] || [ -z "$(_avv breakfast.ht
   echo "  ERRORE      _bkfAvvisoDiOggi in breakfast.html non e' identica a quella di app.js."
   BKF_KO=1
 fi
+# Campanella degli avvisi nell'intestazione di Breakfast (30/11/2026, QM): conta ogni avviso
+# valido oggi, di tutte e tre le schermate, una volta sola per testo.
+_CAMP_F="$(_avv breakfast.html)
+$(sed -n '/^function _bkfAvvisiDiOggiTutti(/,/^}/p' breakfast.html)"
+_CAMP_PROVA="var A={day:{enabled:true,message:'A',programmati:[{message:'B',dal:'2026-11-30',al:'2026-12-07'},{message:'C',dal:'2026-12-09',al:''}]},
+orders:{enabled:true,message:'A'},report:{enabled:false,message:'Spento',programmati:[{message:'D',dal:'2026-11-01',al:'2026-11-05'}]}};
+var r=[_bkfAvvisiDiOggiTutti(A,'2026-11-30').join('+'),_bkfAvvisiDiOggiTutti(A,'2026-12-10').join('+'),_bkfAvvisiDiOggiTutti({},'2026-11-30').length,
+_bkfAvvisiDiOggiTutti({day:{prossimo:{message:'P',dal:'2026-11-01',al:''}}},'2026-11-30').join('+')];"
+if command -v node >/dev/null 2>&1; then
+  _CAMP_RIS=$(node -e "$_CAMP_F
+$_CAMP_PROVA console.log(r.join('|'))" 2>&1)
+else
+  _CAMP_RIS=$(osascript -l JavaScript -e "$_CAMP_F
+$_CAMP_PROVA r.join('|')" 2>&1)
+fi
+grep -q 'id="hCamp"' breakfast.html || _CAMP_RIS="manca la campanella nell'intestazione"
+grep -q "_qmCampanellaAggiorna(all);" breakfast.html || _CAMP_RIS="la campanella non si aggiorna con gli avvisi"
+if [ "$_CAMP_RIS" != "A+B|A+C|0|P" ]; then
+  echo ""
+  echo "  ERRORE      app Breakfast: la campanella degli avvisi non conta piu' giusto ($_CAMP_RIS)."
+  BKF_KO=1
+fi
 # Chi e' in casa e chi e' in check out (23/11/2026): stesse regole in Compass e nell'app, e
 # l'app deve sapere di che giorno e' lo snapshot, altrimenti prima del caricamento del mattino
 # mostra come «in check out» i partiti di ieri.
