@@ -39,6 +39,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .h-agg.lampo{animation:hAggLampo .9s ease-in-out 10;}
 @keyframes hAggLampo{0%,100%{background:rgba(255,255,255,.12);}50%{background:#c9952f;color:#1c3a5e;}}
 @media (prefers-reduced-motion:reduce){.h-agg.lampo{animation:none;}}
+/* Una finestra per avviso (dentro #qm-banner-toast). Testo a SINISTRA e campanello GRANDE a
+   DESTRA (30/11/2026, QM, proposta A): centrato, col campanello piccolo a sinistra, un avviso
+   di piu' righe sembrava storto. white-space:pre-line: l'avviso si scrive su piu' righe dal
+   Pannello di Controllo e gli a capo devono restare tali (textContent li conserva nel dato,
+   ma senza questa regola il browser li renderebbe come spazi). */
+.qm-avv{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1c3a5e;border:1px solid #c9952f;border-radius:10px;padding:12px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.qm-avv-t{flex:1;min-width:0;font-size:15px;font-weight:500;color:#fff;line-height:1.4;text-align:left;white-space:pre-line;}
+.qm-avv svg{flex-shrink:0;width:40px;height:40px;}
 /* Campanella degli avvisi nell'intestazione (30/11/2026, QM): c'e' solo se oggi ci sono
    avvisi; lampeggia finche' non la si tocca su questo telefono, poi resta grigia («letti»).
    Torna a lampeggiare se arriva un avviso nuovo o ne cambia il testo. */
@@ -231,17 +239,11 @@ body{padding-bottom:62px;}
   </div>
 </div>
 
-<div id="qm-banner-toast" style="display:none;position:fixed;left:12px;right:12px;bottom:72px;z-index:9998;background:#1c3a5e;border:1px solid #c9952f;border-radius:10px;padding:12px 14px;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:456px;margin:0 auto;">
-  
-  <!-- white-space:pre-line: l'avviso si scrive su piu' righe dal Pannello di Controllo e gli
-       a capo devono restare tali. textContent li conserva nel dato, ma senza questa regola il
-       browser li renderebbe come semplici spazi e le righe tornerebbero una sola. -->
-  <!-- Testo a SINISTRA e campanello GRANDE a DESTRA (30/11/2026, QM, proposta A): centrato, con
-       il campanello piccolo a sinistra, un avviso di piu' righe sembrava storto (il campanello
-       spingeva il testo a destra) e le righe di lunghezza diversa si leggevano male. -->
-  <span id="qm-banner-toast-text" style="flex:1;min-width:0;font-size:15px;font-weight:500;color:#fff;line-height:1.4;text-align:left;white-space:pre-line;"></span>
-  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#c9952f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-</div>
+<!-- UNA FINESTRA PER AVVISO, una sopra l'altra (30/11/2026, QM, scelta su anteprima): con
+     piu' avvisi in un riquadro solo non si capiva dove finiva uno e cominciava l'altro (una
+     riga vuota separava gli avvisi come le righe dentro lo stesso avviso). Le finestre si
+     costruiscono in qmBannerMostra; troppe per lo schermo: la pila si scorre col dito. -->
+<div id="qm-banner-toast" style="display:none;position:fixed;left:12px;right:12px;bottom:72px;z-index:9998;flex-direction:column;gap:8px;max-width:456px;margin:0 auto;max-height:calc(100vh - 160px);overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
 
 <div class="header">
   <div class="header-top">
@@ -517,7 +519,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-11-30.6';
+const QM_APP_BUILD='2026-11-30.7';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -574,7 +576,8 @@ setInterval(qmCheckVersione,600000);   // ogni 10 minuti
 const QM_BANNER_MS=10000;
 const QM_BANNER_GRAZIA_MS=400;   // il tocco che l'ha fatto comparire non lo chiude
 let _bannerTimer=null,_bannerGrazia=null,_bannerChiudi=null;
-const QM_BANNER_EVENTI=['pointerdown','touchstart'];
+const QM_BANNER_EVENTI=['pointerdown','touchstart','click'];
+const QM_AVV_ICONA='<svg viewBox="0 0 24 24" fill="none" stroke="#c9952f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
 function qmBannerNascondi(){
   const box=document.getElementById('qm-banner-toast');
   if(box)box.style.display='none';
@@ -585,22 +588,43 @@ function qmBannerNascondi(){
     _bannerChiudi=null;
   }
 }
-function qmBannerMostra(testo){
+// `avvisi`: un elenco di testi (o un testo solo): UNA FINESTRA PER AVVISO, una sopra l'altra.
+// Il testo entra con textContent: viene dal Pannello, non lo scriviamo noi.
+function qmBannerMostra(avvisi){
   const box=document.getElementById('qm-banner-toast');
-  const txt=document.getElementById('qm-banner-toast-text');
-  if(!box||!txt)return;
+  if(!box)return;
+  const lista=(Array.isArray(avvisi)?avvisi:[avvisi]).filter(t=>t);
+  if(!lista.length)return;
   qmBannerNascondi();               // azzera timer e ascoltatori di un avviso precedente
-  txt.textContent=testo;
+  box.innerHTML='';
+  lista.forEach(t=>{
+    const f=document.createElement('div');f.className='qm-avv';
+    const sp=document.createElement('span');sp.className='qm-avv-t';sp.textContent=t;
+    f.appendChild(sp);f.insertAdjacentHTML('beforeend',QM_AVV_ICONA);
+    box.appendChild(f);
+  });
+  box.scrollTop=0;
   box.style.display='flex';
   _bannerTimer=setTimeout(qmBannerNascondi,QM_BANNER_MS);
   // In ascolto solo dopo la grazia: l'avviso compare spesso PER un tocco (il pulsante di
   // una schermata, lo splash saltato), e quel tocco arriva fin qui risalendo il documento
   // — lo chiuderebbe prima che compaia. In cattura, cosi' lo si chiude anche toccando
   // qualcosa che ferma la propagazione.
+  // Dentro la pila un dito che appoggia puo' voler SCORRERE (avvisi piu' alti dello schermo):
+  // li' chiude solo il tocco vero (click, che dopo uno scorrimento non arriva) e intanto i
+  // 10 secondi ripartono, perche' sta leggendo. Fuori, il primo tocco chiude come sempre.
   _bannerGrazia=setTimeout(()=>{
     _bannerGrazia=null;
     if(box.style.display==='none')return;
-    _bannerChiudi=()=>qmBannerNascondi();
+    _bannerChiudi=e=>{
+      if(e&&e.target&&box.contains(e.target)&&e.type!=='click'){
+        if(_bannerTimer)clearTimeout(_bannerTimer);
+        _bannerTimer=setTimeout(qmBannerNascondi,QM_BANNER_MS);
+        return;
+      }
+      if(e&&e.type==='click'&&!(e.target&&box.contains(e.target)))return;   // fuori ha gia' chiuso il pointerdown
+      qmBannerNascondi();
+    };
     QM_BANNER_EVENTI.forEach(ev=>document.addEventListener(ev,_bannerChiudi,true));
   },QM_BANNER_GRAZIA_MS);
 }
@@ -648,9 +672,9 @@ async function qmCheckBanner(){
     const j=await r.json();
     const all=j&&j.value?JSON.parse(j.value):{};
     _qmCampanellaAggiorna(all);
-    const msg=_bkfAvvisoDiOggi(all[tab],_bkfOggi());
-    if(!msg)return;
-    qmBannerMostra(msg);
+    const avvisi=_bkfAvvisiDiOggiTutti({[tab]:all[tab]},_bkfOggi());   // uno per finestra
+    if(!avvisi.length)return;
+    qmBannerMostra(avvisi);
   }catch(e){}
 }
 // A documento pronto, non qui: piu' sotto c'e' `let _activeTab`, e in questo punto e'
@@ -704,7 +728,7 @@ function qmCampanellaTocca(){
   try{localStorage.setItem(QM_CAMP_LETTI,_qmCampImpronta(_qmCampAvvisi));}catch(e){}
   const btn=document.getElementById('hCamp');
   if(btn)btn.className='h-camp on letti';
-  qmBannerMostra(_qmCampAvvisi.join('\n\n'));
+  qmBannerMostra(_qmCampAvvisi);   // una finestra per avviso
 }
 document.addEventListener('DOMContentLoaded',qmCampanellaCarica);
 const GIORNI=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];

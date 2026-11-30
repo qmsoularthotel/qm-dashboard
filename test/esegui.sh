@@ -434,6 +434,10 @@ fi
 grep -q 'id="hCamp"' breakfast.html || _CAMP_RIS="manca la campanella nell'intestazione"
 grep -q "_qmCampanellaAggiorna(all);" breakfast.html || _CAMP_RIS="la campanella non si aggiorna con gli avvisi"
 grep -q "\.h-camp\.letti \.h-camp-n{display:none" breakfast.html && _CAMP_RIS="a avvisi letti il numero sparisce (il QM lo vuole sempre)"
+# Una finestra per avviso (30/11/2026, QM): niente piu' testi uniti in un riquadro solo.
+grep -q "f.className='qm-avv'" breakfast.html || _CAMP_RIS="gli avvisi non hanno piu' una finestra ciascuno"
+grep -q "qmBannerMostra([^)]*join(" breakfast.html && _CAMP_RIS="gli avvisi tornano uniti in una finestra sola"
+grep -q "sp.textContent=t" breakfast.html || _CAMP_RIS="il testo degli avvisi non entra piu' come testo"
 if [ "$_CAMP_RIS" != "A+B|A+C|0|P" ]; then
   echo ""
   echo "  ERRORE      app Breakfast: la campanella degli avvisi non conta piu' giusto ($_CAMP_RIS)."
