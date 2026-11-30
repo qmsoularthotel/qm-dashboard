@@ -3174,7 +3174,26 @@ function _bkfBannerPromuovi(b,oggi){
   });
   return b;
 }
+// Il pannello si ricarica dal cloud a ogni ridisegno della vista, e la sincronizzazione
+// continua ridisegna la vista ogni volta che un'altra postazione scrive qualcosa (30/11/2026,
+// QM: «ho inserito il terzo avviso ma non lo salva»). Due modi di perdere un avviso:
+//  - scritto e non ancora salvato: il ridisegno lo cancellava a schermo;
+//  - appena salvato: il cloud (Cloudflare KV) per fino a un minuto puo' ridare ancora la
+//    versione di prima, e quella prendeva il posto di quella giusta — e al salvataggio
+//    successivo finiva anche sul cloud.
+// Quindi: con modifiche non salvate, o nei 2 minuti dopo un salvataggio, vale la copia di
+// questa postazione e il cloud non la tocca.
+const BKF_BANNER_TIENI_MS=120000;
+let _bkfBannerModificato=false,_bkfBannerSalvatoAlle=0;
+function _bkfBannerTieniLocale(ora){
+  return _bkfBannerModificato||(ora-_bkfBannerSalvatoAlle)<BKF_BANNER_TIENI_MS;
+}
 async function miniappLoadBkfBanner(){
+  if(_bkfBannerTieniLocale(Date.now())){
+    if(!document.querySelector('[data-bkf-banner-tab]'))miniappRenderBkfBanner();   // mai disegnato: lo si disegna, dalla memoria
+    else miniappRenderContaAvvisi();
+    return;
+  }
   try{
     const r=await fetch(PROXY+'/kv/get?key='+BKF_BANNER_KEY,{cache:'no-store'});
     const j=await r.json();
@@ -3212,6 +3231,10 @@ function miniappRenderBkfBanner(){
   if(!wrap)return;
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const oggi=_bkfOggi();
+  if(!wrap._bkfAscolta){   // una volta sola: qualunque tasto o data cambiata = modifica non salvata
+    wrap._bkfAscolta=true;
+    ['input','change'].forEach(ev=>wrap.addEventListener(ev,()=>{_bkfBannerModificato=true;}));
+  }
   wrap.innerHTML=BKF_BANNER_TABS.map(([k,lbl])=>{
     const st=_bkfBanner[k]||{enabled:false,message:'',programmati:[]};
     const lista=st.programmati||[];
@@ -3287,6 +3310,7 @@ function miniappRenderContaAvvisi(){
   el.style.display=parti.length?'':'none';
 }
 function miniappSaveBkfBannerToKV(){
+  _bkfBannerModificato=false;_bkfBannerSalvatoAlle=Date.now();
   const json=JSON.stringify(_bkfBannerPerCloud(_bkfBanner));
   try{localStorage.setItem(BKF_BANNER_KEY,json);}catch(e){}
   kvSet(BKF_BANNER_KEY,json).catch(()=>{});
@@ -3344,6 +3368,7 @@ function miniappApriProgBkfBanner(tab){
   _bkfBannerLeggi();
   const x=_bkfBanner[tab];if(!x)return;
   (x.programmati=x.programmati||[]).push({message:'',dal:'',al:''});
+  _bkfBannerModificato=true;
   miniappRenderBkfBanner();
   const tutte=document.querySelectorAll('[data-bkf-p-msg="'+tab+'"]');
   if(tutte.length)try{tutte[tutte.length-1].focus({preventScroll:true});}catch(e){}
@@ -3353,6 +3378,7 @@ function miniappTogliProgBkfBanner(tab,i){
   const x=_bkfBanner[tab];if(!x||!x.programmati||!x.programmati[i])return;
   const tolto=x.programmati.splice(i,1)[0];
   if(!_bkfProgVuoto(tolto))miniappSaveBkfBannerToKV();
+  else _bkfBannerModificato=true;
   miniappRenderBkfBanner();
 }
 function miniappSaveBkfBanner(btn){

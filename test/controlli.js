@@ -1205,6 +1205,30 @@ sez('Avvisi Breakfast programmati');
      _bkfBannerErrore({ day: { programmati: [{ message: 'P', dal: '2026-10-09', al: '2026-10-12' }] } }, '2026-10-05'), '');
 })();
 
+sez('Avvisi Breakfast: il cloud non cancella quello appena scritto');
+// 30/11/2026 (QM: «ho inserito il terzo avviso ma non lo salva»): la sincronizzazione
+// ridisegna il pannello e lo ricaricava dal cloud, che dopo un salvataggio puo' ridare
+// per un minuto la versione vecchia. Con modifiche in corso o appena salvate non si ricarica.
+(function () {
+  var _f = fetch, n = 0, _m = _bkfBannerModificato, _s = _bkfBannerSalvatoAlle;
+  fetch = function () { n++; return Promise.resolve({ json: function () { return Promise.resolve({ value: null }); } }); };
+  _bkfBannerModificato = false; _bkfBannerSalvatoAlle = 0;
+  ok('niente in corso: si rilegge il cloud',          _bkfBannerTieniLocale(Date.now()), false);
+  _bkfBannerModificato = true;
+  ok('modifiche non salvate: resta quella a schermo', _bkfBannerTieniLocale(Date.now()), true);
+  n = 0; miniappLoadBkfBanner();
+  ok('modifiche non salvate: il cloud non si legge',  n, 0);
+  _bkfBannerModificato = false; _bkfBannerSalvatoAlle = Date.now() - 30000;
+  ok('salvato da 30 secondi: resta quello salvato',   _bkfBannerTieniLocale(Date.now()), true);
+  _bkfBannerSalvatoAlle = Date.now() - 5 * 60000;
+  ok('salvato da 5 minuti: si rilegge il cloud',      _bkfBannerTieniLocale(Date.now()), false);
+  n = 0; miniappLoadBkfBanner();
+  ok('e infatti lo rilegge',                          n, 1);
+  ok('salvare azzera le modifiche in sospeso',        /_bkfBannerModificato=false;_bkfBannerSalvatoAlle=Date\.now\(\)/.test(String(miniappSaveBkfBannerToKV)), true);
+  ok('aggiungere un programmato e\' una modifica',     /_bkfBannerModificato=true/.test(String(miniappApriProgBkfBanner)), true);
+  fetch = _f; _bkfBannerModificato = _m; _bkfBannerSalvatoAlle = _s;
+})();
+
 sez('Avvisi Breakfast: piu\' di un programmato');
 // Dal 30/11/2026 (richiesta del QM) i programmati sono un elenco: prima erano uno solo,
 // quindi attuale + programmato = due avvisi al massimo per schermata.

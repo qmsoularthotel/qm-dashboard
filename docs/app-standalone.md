@@ -295,6 +295,7 @@ let _bkfBanner = { enabled: false, message: '' };
 - **Più avvisi programmati per schermata** (30/11/2026, richiesta del QM: «più di due avvisi»). Il campo `prossimo` (uno solo) è diventato l'elenco **`programmati:[{message,dal,al},…]`**, senza limite; «+ Programma un altro avviso» aggiunge un riquadro, «Togli» toglie quello. Il vecchio `prossimo` si legge ancora (in `_bkfAvvisoDiOggi` e in `_bkfBannerNorm`, che lo trasforma in elenco di uno) e al primo salvataggio sparisce dal cloud.
   - Programmati **negli stessi giorni** vanno a schermo **insieme**, in ordine di inizio, separati da una riga vuota (il toast ha `white-space:pre-line`). La riga «Oggi: …» lo dice («N programmati insieme») e aggiunge «in coda: N».
   - **Promozione** (`_bkfBannerPromuovi`): si tolgono i finiti; si promuove ad attuale solo se oggi ne è partito **uno solo** — con due insieme restano nell'elenco, altrimenti il telefono ne mostrerebbe uno di meno.
+  - **Il cloud non cancella quello appena scritto** (30/11/2026, QM: «ho inserito il terzo avviso ma non lo salva»). La sincronizzazione continua ridisegna la vista quando un'altra postazione scrive, e `miniappRender` → `miniappLoadBkfBanner` ricaricava gli avvisi dal cloud: perdeva quelli scritti e non salvati, e dopo un salvataggio Cloudflare KV può ridare per fino a un minuto la versione vecchia, che prendeva il posto di quella giusta (e al salvataggio dopo finiva sul cloud). Ora `_bkfBannerTieniLocale`: con modifiche non salvate (`_bkfBannerModificato`, acceso da qualunque `input`/`change` nel pannello e da «+ Programma») o nei 2 minuti dopo un salvataggio (`BKF_BANNER_TIENI_MS`) il cloud non si rilegge. Controlli in `test/controlli.js`.
   - Le righe lasciate vuote restano in memoria finché la scheda è aperta, ma non vanno sul cloud (`_bkfBannerPerCloud`); al salvataggio l'elenco si riordina per data di inizio. Gli errori di date dicono quale programmato («l'avviso programmato 2 …»). Controlli in `test/controlli.js`, sezione «più di un programmato».
   - Salvando, `_bkfBannerErrore` ferma le date incoerenti (manca il «dal», fine prima dell'inizio, fine già passata). Interruttori e «Programma/Togli» rileggono prima le caselle (`_bkfBannerLeggi`), così un testo non salvato non sparisce al ridisegno.
 - Toast: icona SVG bell (non emoji — sostituita due volte su richiesta, prima 📢 poi 🔔, ora SVG outline oro senza sfondo), testo centrato, posizionato `bottom:72px` (sopra la bottom-nav fissa, non sopra di essa — la prima versione a `bottom:16px` copriva i pulsanti Servizio/Acquisti/Analisi).
@@ -425,6 +426,16 @@ giorno in cui è stata scelta: vale solo per quel giorno, e solo se la data c'è
 altrimenti si torna a oggi (`findTodayIdx`). I valori vecchi (un numero) non valgono più.
 Controllo in `test/esegui.sh` (le due copie identiche, sei casi provati con Node o osascript),
 verificato togliendo il controllo del giorno.
+
+**Solo 15 minuti (30/11/2026, QM: «quando apro l'app si apre direttamente su domenica 6
+dicembre»).** Sul telefono l'app aggiunta alla schermata iniziale tiene il `sessionStorage` anche
+chiusa e riaperta: un giorno guardato con le frecce la mattina restava il giorno di apertura per
+tutta la giornata. Ora `_qmGiornoSalva` scrive anche l'ora (`t`) e `_qmGiornoIdx` tiene il giorno
+scelto solo per **15 minuti** dall'ultima freccia (abbastanza per un aggiornamento automatico o un
+ricaricamento mentre si consulta); i valori senza ora non valgono più. In più, a
+`visibilitychange` → visibile (l'app riaperta dal sottofondo, senza ricaricare) entrambe le app
+ricalcolano il giorno e, se è scaduto, tornano a oggi. Tre casi in più nel controllo di
+`esegui.sh`, verificato togliendo il limite.
 
 ### Schede uguali a Compass (28/11/2026, QM)
 

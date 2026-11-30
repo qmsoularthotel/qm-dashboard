@@ -615,7 +615,11 @@ _qmGiornoSalva('k','24/11/2026');r.push(_qmGiornoIdx('k',G,oggi));
 r.push(_qmGiornoIdx('k',[{data:'24/11/2026'},{data:'25/11/2026'}],oggi));
 _m.k=JSON.stringify({data:'24/11/2026',il:'2000-01-01'});r.push(_qmGiornoIdx('k',G,oggi));
 _m.k='2';r.push(_qmGiornoIdx('k',G,oggi));
-_qmGiornoSalva('k','01/01/1999');r.push(_qmGiornoIdx('k',G,oggi));"
+_qmGiornoSalva('k','01/01/1999');r.push(_qmGiornoIdx('k',G,oggi));
+var _ad=new Date(),_oi=_ad.getFullYear()+'-'+String(_ad.getMonth()+1).padStart(2,'0')+'-'+String(_ad.getDate()).padStart(2,'0');
+_m.k=JSON.stringify({data:'24/11/2026',il:_oi,t:Date.now()-20*60000});r.push(_qmGiornoIdx('k',G,oggi));
+_m.k=JSON.stringify({data:'24/11/2026',il:_oi,t:Date.now()-5*60000});r.push(_qmGiornoIdx('k',G,oggi));
+_m.k=JSON.stringify({data:'24/11/2026',il:_oi});r.push(_qmGiornoIdx('k',G,oggi));"
 if command -v node >/dev/null 2>&1; then
   _GG_RIS=$(node -e "$_GG_F
 $_GG_PROVA console.log(r.join(','))" 2>&1)
@@ -628,10 +632,13 @@ for _f in breakfast.html housekeeper.html; do
 done
 grep -q "_qmGiornoIdx('bkf_day_idx',bkfData,findTodayIdx)" breakfast.html || _GG_RIS="breakfast.html non usa _qmGiornoIdx"
 grep -q "_qmGiornoIdx('hk_day_idx',allDays,findTodayIdx)" housekeeper.html || _GG_RIS="housekeeper.html non usa _qmGiornoIdx"
-if [ "$_GG_F" != "$_GG_H" ] || [ -z "$_GG_F" ] || [ "$_GG_RIS" != "1,2,0,1,1,1" ]; then
+# 30/11/2026: riaprendo l'app dal sottofondo il giorno scelto scade come all'apertura.
+grep -q "const i=_qmGiornoIdx('bkf_day_idx',bkfData,findTodayIdx);" breakfast.html || _GG_RIS="breakfast.html non torna a oggi riaprendo l'app"
+grep -q "const i=_qmGiornoIdx('hk_day_idx',allDays,findTodayIdx);" housekeeper.html || _GG_RIS="housekeeper.html non torna a oggi riaprendo l'app"
+if [ "$_GG_F" != "$_GG_H" ] || [ -z "$_GG_F" ] || [ "$_GG_RIS" != "1,2,0,1,1,1,1,2,1" ]; then
   echo ""
   echo "  ERRORE      app Housekeeping/Breakfast: il giorno scelto non si ricorda piu' per data e"
-  echo "              per oggi soltanto ($_GG_RIS). La mattina potrebbero ripartire dal giorno di ieri."
+  echo "              per 15 minuti soltanto ($_GG_RIS). Potrebbero aprirsi su un giorno guardato ore prima."
   BKF_KO=1
 fi
 

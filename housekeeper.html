@@ -495,7 +495,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-11-29.1';
+const QM_APP_BUILD='2026-11-30.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -740,12 +740,19 @@ function buildAllDays(){
 // aperto la notte ripartiva la mattina sul giorno di ieri (la posizione restava quella), e
 // un caricamento nuovo con un periodo diverso spostava la stessa posizione su un'altra data.
 // Il giorno dopo, o se la data non c'è più, si torna a oggi. Copia identica nelle due app.
+// E vale solo 15 MINUTI dall'ultima freccia (30/11/2026, QM: «quando apro l'app si apre
+// direttamente su domenica 6 dicembre»): sul telefono l'app aggiunta alla schermata
+// iniziale tiene il sessionStorage anche chiusa e riaperta, quindi un giorno guardato la
+// mattina restava il giorno di apertura per tutta la giornata. Basta per un aggiornamento
+// automatico o un ricaricamento mentre si consulta; riaprendo dopo, si parte da oggi.
+// I valori senza ora (salvati prima) non valgono piu'.
 function _qmGiornoIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function _qmGiornoSalva(chiave,data){try{sessionStorage.setItem(chiave,JSON.stringify({data:data,il:_qmGiornoIso()}));}catch(e){}}
+function _qmGiornoSalva(chiave,data){try{sessionStorage.setItem(chiave,JSON.stringify({data:data,il:_qmGiornoIso(),t:Date.now()}));}catch(e){}}
 function _qmGiornoIdx(chiave,giorni,ripiego){
   try{
     const s=JSON.parse(sessionStorage.getItem(chiave)||'null');
-    if(s&&typeof s==='object'&&s.il===_qmGiornoIso()){
+    const fresco=s&&typeof s==='object'&&typeof s.t==='number'&&Date.now()-s.t>=0&&Date.now()-s.t<15*60000;
+    if(fresco&&s.il===_qmGiornoIso()){
       const i=(giorni||[]).findIndex(d=>d&&d.data===s.data);
       if(i>=0)return i;
     }
@@ -918,6 +925,13 @@ try{
     renderDay();
   }
 }catch(e){}
+// Riaprendo l'app (che sul telefono spesso era solo in sottofondo, quindi senza ricaricare)
+// il giorno scelto scade come all'apertura: se sono passati 15 minuti si torna a oggi.
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!allDays||!allDays.length)return;
+  const i=_qmGiornoIdx('hk_day_idx',allDays,findTodayIdx);
+  if(i!==currentIdx){currentIdx=i;renderDay();}
+});
 // Poi aggiorna dal cloud in background
 loadAll();
 // Auto-refresh ogni 10 minuti
