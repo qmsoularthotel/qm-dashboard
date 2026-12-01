@@ -2633,8 +2633,11 @@ function _dvrDipOrdinati(items){
 // mansione e poi dall'organico dei turni (DEPTS, «Cognome I.»); se non si capisce resta «Senza
 // reparto», da scegliere nella scheda. Corduas non è nell'elenco (QM).
 const DVR_REPARTI=[['reception','Reception'],['housekeeping','Housekeeping'],['breakfast','Breakfast'],['amministrazione','Amministrazione']];
+// Notturno (QM, 01/12/2026: «abdelrahim ultimo specificando che è notturno»): per nome o per mansione.
+function _dvrNotturno(d){return /abdelrahim/i.test(String(d&&d.nome||''))||/night|nott/i.test(String(d&&d.mansione||''));}
 function _dvrReparto(d){
   if(d&&DVR_REPARTI.some(r=>r[0]===d.reparto))return d.reparto;
+  if(/presta/i.test(String(d&&d.nome||'')))return 'reception';   // QM, 01/12/2026: «presta è reception»
   const m=String(d&&d.mansione||'').toLowerCase();
   if(/amministr|contabil|ufficio|segreter|direz|direttor|quality|manager|risorse umane|\bhr\b/.test(m))return 'amministrazione';
   if(/recep|ricevim|front|portier|night|concierge|booking/.test(m))return 'reception';
@@ -2657,6 +2660,13 @@ function _dvrDocTesto(doc){
   if(!v||v===String(doc.dataEv||doc.data||''))return d;
   return v.indexOf(d)>=0?v:v+' · '+d;
 }
+// Reception (QM, 01/12/2026): Presta primo, gli altri in ordine alfabetico, il notturno in fondo.
+// Gli altri reparti tengono l'ordine di sempre (_dvrDipOrdinati).
+function _dvrOrdinaReparto(rep,lista){
+  if(rep!=='reception')return lista;
+  const peso=d=>/presta/i.test(d.nome||'')?0:_dvrNotturno(d)?2:1;
+  return [...lista].sort((a,b)=>peso(a)-peso(b)||String(a.nome||'').localeCompare(String(b.nome||''),'it'));
+}
 function _dvrTesta(soc){
   const D=DVR_DATA[soc]||{};
   const dips=_dvrDipOrdinati(D.dipendenti).filter(d=>!/corduas/i.test(d.nome||''));
@@ -2670,12 +2680,12 @@ function _dvrTesta(soc){
     const scad=st&&st.days!==null?` · <span class="${st.days<0?'inv5-rosso':st.days<=30?'dvr5-ambra':''}">scade il ${_esc(_dvrFmt(d.scadenzaContratto))}</span>`:'';
     const sotto=[d.mansione,d.contratto,d.dataAssunzione?'dal '+_dvrFmt(d.dataAssunzione):''].filter(Boolean).map(_esc).join(' · ')+scad;
     return `<div class="inv5-voce dvr5-dip"><span class="inv5-num${mis.length?' fin':''}">${i+1}</span>
-      <div class="dvr5-dt" onclick="dvrEmpOpenModal('${_esc(d.id)}')" title="Tocca per modificare"><div class="inv5-vt">${_esc(d.nome||'—')}</div>${sotto?`<div class="inv5-vs">${sotto}</div>`:''}</div>
+      <div class="dvr5-dt" onclick="dvrEmpOpenModal('${_esc(d.id)}')" title="Tocca per modificare"><div class="inv5-vt">${_esc(d.nome||'—')}${_dvrNotturno(d)?' <span class="dvr5-nott">notturno</span>':''}</div>${sotto?`<div class="inv5-vs">${sotto}</div>`:''}</div>
       <div class="dvr5-pills">${pill(!mis.includes('visite'),'Visita',mis.includes('visite')?'Manca la visita medica':'Visita medica presente')}${pill(!mis.includes('art37'),'Art. 37',mis.includes('art37')?'Manca la formazione art. 37':'Formazione art. 37 presente')}</div>
       <button class="dvr5-del" onclick="dvrEmpDelete('${_esc(d.id)}')" title="Elimina">${_invIco('cestino',13)}</button></div>`;
   };
   // Per reparto, nell'ordine scelto dal QM; dentro ogni reparto l'ordine di sempre. Numeri di fila.
-  const gruppi=DVR_REPARTI.concat([['','Senza reparto']]).map(r=>({k:r[0],t:r[1],d:dips.filter(x=>_dvrReparto(x)===r[0])})).filter(g=>g.d.length);
+  const gruppi=DVR_REPARTI.concat([['','Senza reparto']]).map(r=>({k:r[0],t:r[1],d:_dvrOrdinaReparto(r[0],dips.filter(x=>_dvrReparto(x)===r[0]))})).filter(g=>g.d.length);
   let n=0;
   const elenco=gruppi.map(g=>`<div class="dvr5-rep"><span>${_esc(g.t)}</span><b>${g.d.length}</b></div>${g.k?'':'<div class="inv5-vs dvr5-rep-nota">Sceglilo nella scheda del dipendente (tocca il nome).</div>'}${g.d.map(d=>riga(d,n++)).join('')}`).join('');
   const grande=`<div class="inv5-grande"><div class="inv5-gl">Dipendenti · ${dips.length}</div>
@@ -2683,7 +2693,8 @@ function _dvrTesta(soc){
     <div class="inv5-gs inv5-dopo dvr5-piede"><span>Tocca un nome per modificarlo.</span><button class="btn-primary dvr5-add" onclick="dvrEmpOpenModal()">+ Aggiungi dipendente</button></div></div>`;
   // Figure della sicurezza: chi c'e' in ogni ruolo (nomi dagli elenchi di sempre).
   const nomi=k=>(D[k]||[]).map(x=>x&&x.nome).filter(Boolean);
-  const fig=(t,k,sez)=>{const n=nomi(k);return `<div class="inv5-fr dvr5-voce" onclick="_dvrVai('${sez||k}')"><span>${_esc(t)}</span><b class="${n.length?'':'inv5-rosso'}">${n.length?_esc(n.length>2?n.slice(0,2).join(', ')+(n.length===3?' e 1 altro':' e altri '+(n.length-2)):n.join(', ')):'non indicato'}</b></div>`;};
+  // Un nome per riga (QM, 01/12/2026: «metti i nomi su ogni riga, non di seguito»), tutti.
+  const fig=(t,k,sez)=>{const n=nomi(k);return `<div class="inv5-fr dvr5-voce" onclick="_dvrVai('${sez||k}')"><span>${_esc(t)}</span><b class="dvr5-nomi${n.length?'':' inv5-rosso'}">${n.length?n.map(x=>`<span>${_esc(x)}</span>`).join(''):'non indicato'}</b></div>`;};
   const doc=(D.dvrdoc||[]).slice().sort((x,y)=>String(y.dataEv||y.data||'').localeCompare(String(x.dataEv||x.data||'')))[0];
   const lato=`<div class="inv5-lato"><div class="inv5-ll">Figure della sicurezza</div>
     <div class="inv5-foglio"><div class="inv5-ft"><span>Organigramma sicurezza</span><span>${_esc(DVR_SOCS[soc])}</span></div>

@@ -1585,6 +1585,9 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .dvr5-piede{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
 .dvr5-add{font-size:12.5px;padding:7px 14px;}
 .dvr5-griglia .inv5-foglio{flex:0 0 auto;}
+.dvr5-nott{font-size:10.5px;font-weight:700;color:var(--accent);background:var(--accent-bg);border-radius:8px;padding:1px 8px;margin-left:6px;text-transform:uppercase;letter-spacing:.05em;vertical-align:2px;}
+.dvr5-nomi{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;}
+.content.pag-stretta .dvr5-griglia .dvr5-nomi{align-items:flex-start;text-align:left;}
 .dvr5-rep{display:flex;align-items:center;gap:8px;margin:16px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--gold);font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;}
 .dvr5-rep b{font-size:11px;color:var(--accent);background:var(--accent-bg);border-radius:9px;padding:0 7px;}
 .inv5-gl+.dvr5-rep{margin-top:4px;}
