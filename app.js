@@ -2529,6 +2529,28 @@ async function dvrSave(){
   dvrBadgeUpdate();
   try{dvrRenderWarnings();}catch(e){}   // la testata conta scadenze e mancanze: si rifà dopo ogni modifica
 }
+// Finestre affiancate (01/12/2026, QM: «lavoro spesso su finestre affiancate»). Le @media guardano
+// lo SCHERMO: con la finestra a metà schermo il menu resta e la pagina è stretta, ma le regole
+// la trattavano da larga (due colonne schiacciate). Qui si guarda la larghezza vera di .content
+// e la si scrive come classe: .pag-stretta sotto 1100px (una colonna), .pag-strettissima sotto
+// 700px (come uno smartphone). Niente container query: renderebbero i riquadri «contenitori» e
+// le finestre position:fixed disegnate dentro (ordini, schede DVR) non coprirebbero più la pagina.
+const QM_PAG_STRETTA=1100,QM_PAG_STRETTISSIMA=700;
+function _qmPagLarghezza(el){
+  if(!el)return;
+  const w=el.clientWidth;if(!w)return;
+  el.classList.toggle('pag-stretta',w<QM_PAG_STRETTA);
+  el.classList.toggle('pag-strettissima',w<QM_PAG_STRETTISSIMA);
+}
+try{
+  const _qmPagAvvia=()=>{
+    const el=document.querySelector('.content');if(!el)return;
+    _qmPagLarghezza(el);
+    if(window.ResizeObserver)new ResizeObserver(()=>_qmPagLarghezza(el)).observe(el);
+    else window.addEventListener('resize',()=>_qmPagLarghezza(el));
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_qmPagAvvia);else _qmPagAvvia();
+}catch(e){}
 // §§ MOBILE SIDEBAR
 function toggleMobileSidebar(){
   const sb=document.querySelector('.sidebar');
@@ -2627,6 +2649,14 @@ function _dvrReparto(d){
   }catch(e){}
   return '';
 }
+// Il Documento DVR nell'organigramma: versione e data, ma la data una volta sola (01/12/2026: c'era
+// chi aveva scritto la data anche come versione, e si leggeva «29/07/2025 · 29/07/2025»).
+function _dvrDocTesto(doc){
+  const v=String(doc&&doc.nome||'').trim(),d=_dvrFmt(doc&&(doc.dataEv||doc.data));
+  if(!d)return v;
+  if(!v||v===String(doc.dataEv||doc.data||''))return d;
+  return v.indexOf(d)>=0?v:v+' · '+d;
+}
 function _dvrTesta(soc){
   const D=DVR_DATA[soc]||{};
   const dips=_dvrDipOrdinati(D.dipendenti).filter(d=>!/corduas/i.test(d.nome||''));
@@ -2653,13 +2683,13 @@ function _dvrTesta(soc){
     <div class="inv5-gs inv5-dopo dvr5-piede"><span>Tocca un nome per modificarlo.</span><button class="btn-primary dvr5-add" onclick="dvrEmpOpenModal()">+ Aggiungi dipendente</button></div></div>`;
   // Figure della sicurezza: chi c'e' in ogni ruolo (nomi dagli elenchi di sempre).
   const nomi=k=>(D[k]||[]).map(x=>x&&x.nome).filter(Boolean);
-  const fig=(t,k,sez)=>{const n=nomi(k);return `<div class="inv5-fr dvr5-voce" onclick="_dvrVai('${sez||k}')"><span>${_esc(t)}</span><b class="${n.length?'':'inv5-rosso'}">${n.length?_esc(n.length>2?n.slice(0,2).join(', ')+' e altri '+(n.length-2):n.join(', ')):'non indicato'}</b></div>`;};
+  const fig=(t,k,sez)=>{const n=nomi(k);return `<div class="inv5-fr dvr5-voce" onclick="_dvrVai('${sez||k}')"><span>${_esc(t)}</span><b class="${n.length?'':'inv5-rosso'}">${n.length?_esc(n.length>2?n.slice(0,2).join(', ')+(n.length===3?' e 1 altro':' e altri '+(n.length-2)):n.join(', ')):'non indicato'}</b></div>`;};
   const doc=(D.dvrdoc||[]).slice().sort((x,y)=>String(y.dataEv||y.data||'').localeCompare(String(x.dataEv||x.data||'')))[0];
   const lato=`<div class="inv5-lato"><div class="inv5-ll">Figure della sicurezza</div>
     <div class="inv5-foglio"><div class="inv5-ft"><span>Organigramma sicurezza</span><span>${_esc(DVR_SOCS[soc])}</span></div>
       ${fig('Preposto','preposto')}${fig('RLS','rls')}${fig('Addetti antincendio','antincendio')}
       ${fig('Addetti primo soccorso','primosoccorso','ps-rspp')}${fig('RSPP','rspp','ps-rspp')}
-      <div class="inv5-fr dvr5-voce" onclick="_dvrVai('dvrdoc')"><span>Documento DVR</span><b class="${doc?'':'inv5-rosso'}">${doc?_esc((doc.nome||'')+(_dvrFmt(doc.dataEv||doc.data)?' · '+_dvrFmt(doc.dataEv||doc.data):'')):'non indicato'}</b></div>
+      <div class="inv5-fr dvr5-voce" onclick="_dvrVai('dvrdoc')"><span>Documento DVR</span><b class="${doc?'':'inv5-rosso'}">${doc?_esc(_dvrDocTesto(doc)):'non indicato'}</b></div>
     </div>
     <div class="inv5-nota">Tocca una riga per aprire il suo riquadro</div></div>`;
   const seg=`<div class="bia5-seg">${DVR_SOC_KEYS.map(k=>`<button onclick="dvrSetSoc('${k}')" class="${k===soc?'on':''}">${_esc(DVR_SOCS[k])}</button>`).join('')}</div>`;

@@ -4074,6 +4074,16 @@ sez('DVR nella composizione della Registration Cards');
   ok('il reparto scelto si salva',                  /reparto:/.test(String(dvrSaveEntry))&&/dvr-f-reparto/.test(String(dvrEmpOpenModal)), true);
   _dvrSoc='geriart';try{h=_dvrTesta('geriart');}finally{_dvrSoc=so;}
   ok('tutto a posto: «Documentazione completa»',    /class="inv5-t">Documentazione completa</.test(h), true);
+  ok('DVR: la data scritta anche come versione si legge una volta', _dvrDocTesto({nome:'29/07/2025',dataEv:'2025-07-29'}), '29/07/2025');
+  ok('DVR: versione e data',                        _dvrDocTesto({nome:'Rev. 4',dataEv:'2026-08-03'}), 'Rev. 4 · 03/08/2026');
+  DVR_DATA.geriart.antincendio=[{id:'z1',nome:'Uno'},{id:'z2',nome:'Due'},{id:'z3',nome:'Tre'}];
+  _dvrSoc='geriart';try{h=_dvrTesta('geriart');}finally{_dvrSoc=so;}
+  ok('tre addetti: «e 1 altro», non «e altri 1»',   /Uno, Due e 1 altro</.test(h), true);
+  // Finestre affiancate: conta la larghezza della pagina, non dello schermo.
+  var cl=function(w){var c={};var el={clientWidth:w,classList:{toggle:function(k,v){c[k]=v;}}};_qmPagLarghezza(el);return (c['pag-stretta']?'S':'-')+(c['pag-strettissima']?'S':'-');};
+  ok('pagina larga: due colonne',                   cl(1300), '--');
+  ok('finestra a meta\' schermo: una colonna',      cl(930), 'S-');
+  ok('pagina strettissima: come lo smartphone',     cl(630), 'SS');
   ok('dopo ogni salvataggio la testata si rifà',     /dvrRenderWarnings\(\)/.test(String(dvrSave)), true);
   DVR_DATA=JSON.parse(salva);
 })();
