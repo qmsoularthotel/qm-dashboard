@@ -677,13 +677,22 @@ ok('giorni senza data valida vengono scartati',
 // in archivio due volte, una col 2025 e una col 2026, e le statistiche la contavano DUE
 // VOLTE — la prima con i dati vecchi. Si carica sempre la settimana in corso: se le date
 // cadono a un anno di distanza, l'anno e' sbagliato e va riportato a oggi.
-var _annoStorto = { giorni: [
-  { date: new Date(_g0.getFullYear() - 1, _g0.getMonth(), _g0.getDate(), 10).toISOString(), shifts: { 'Rossi M.': 'P' } },
-  { date: new Date(_g6.getFullYear() - 1, _g6.getMonth(), _g6.getDate(), 10).toISOString(), shifts: { 'Rossi M.': 'R' } }
+// Il planning comincia di lunedi' (01/12/2026: con «oggi meno 7» il 24/11/2026, un anno indietro
+// era il 24/11/2025, proprio un lunedi', e _annoSettimana lo lasciava stare: il controllo falliva
+// solo in certi giorni). Con un vero lunedi' l'anno sbagliato non cade mai di lunedi'.
+var _lunS = _giornoRelativo(-7); _lunS.setDate(_lunS.getDate() - ((_lunS.getDay() + 6) % 7));
+var _domS = new Date(_lunS.getTime()); _domS.setDate(_domS.getDate() + 6);
+var _settLun = { giorni: [
+  { date: _lunS.toISOString(), shifts: { 'Rossi M.': 'P' } },
+  { date: _domS.toISOString(), shifts: { 'Rossi M.': 'R' } }
 ] };
-ok('un anno indietro viene riportato a oggi', turniVoceStorico(_annoStorto).chiave, _iso(_g0));
+var _annoStorto = { giorni: [
+  { date: new Date(_lunS.getFullYear() - 1, _lunS.getMonth(), _lunS.getDate(), 10).toISOString(), shifts: { 'Rossi M.': 'P' } },
+  { date: new Date(_domS.getFullYear() - 1, _domS.getMonth(), _domS.getDate(), 10).toISOString(), shifts: { 'Rossi M.': 'R' } }
+] };
+ok('un anno indietro viene riportato a oggi', turniVoceStorico(_annoStorto).chiave, _iso(_lunS));
 ok('e finisce nella stessa voce del turno giusto',
-   turniVoceStorico(_annoStorto).chiave, turniVoceStorico(_sett).chiave);
+   turniVoceStorico(_annoStorto).chiave, turniVoceStorico(_settLun).chiave);
 // I turni NON si toccano: si corregge la data, non quello che ha fatto la gente.
 ok('i turni restano quelli scritti', turniVoceStorico(_annoStorto).giorni[0].shifts['Rossi M.'], 'P');
 // Una settimana lontana ma non di un anno resta dov'e': spostarla sarebbe inventare.
@@ -3983,6 +3992,45 @@ sez('Agenda: impegni da pianificare, senza data');
   ok('il testo passa da _esc',                      h1.indexOf('<b>Preventivo')<0, true);
   ok('si aggiunge senza data',                      h1.indexOf("agAggiungi('"+AG_SENZA+"')")>=0, true);
   ok('i fatti senza data si possono togliere',      /agTogliFatti/.test(h2), true);
+  if(vero==null)localStorage.removeItem('qm_agenda');else localStorage.setItem('qm_agenda',vero);
+})();
+
+// L'Agenda nella composizione della Registration Cards (01/12/2026, QM: «anche agenda nuovo stile»).
+sez('Agenda nella composizione della Registration Cards');
+(function(){
+  var oggi=_agOggi(),dom=_agPiuGiorni(oggi,1),lunP=_agPiuGiorni(_agLunediDi(oggi),7);
+  var vero=localStorage.getItem('qm_agenda'),lu=_agLunedi,ge=document.getElementById,box={innerHTML:''};
+  var disegna=function(l,lun){localStorage.setItem('qm_agenda',JSON.stringify(l));
+    document.getElementById=function(id){return id==='agenda-content'?box:null;};
+    try{_agLunedi=lun||null;agRender();}finally{document.getElementById=ge;_agLunedi=lu;}
+    return box.innerHTML;};
+  var h=disegna([
+    {id:'o1',giorno:oggi,testo:'<i>Chiamare tende',ora:'10:00',fatto:false,ts:1},
+    {id:'o2',giorno:oggi,testo:'Firmare DDT',fatto:false,ts:2},
+    {id:'o3',giorno:oggi,testo:'Fatto stamattina',fatto:true,ts:3},
+    {id:'d1',giorno:dom,testo:'Domani soltanto',fatto:false,ts:4},
+    {id:'n1',giorno:lunP,testo:'La prossima',fatto:false,ts:5},
+    {id:'s1',giorno:AG_SENZA,testo:'Senza giorno',fatto:false,ts:6}]);
+  var w=h.indexOf('class="ag-week"'),testa=h.slice(0,w);
+  ok('tutta la pagina in una cornice',              /^<div class="inv5-cornice ag5">/.test(h), true);
+  ok('i div si aprono e si chiudono pari',          (h.match(/<div[\s>]/g)||[]).length, (h.match(/<\/div>/g)||[]).length);
+  ok('una sola settimana, coi 7 giorni',            (h.match(/class="ag-week"/g)||[]).length+'|'+(h.slice(w).match(/class="ag-day[^"]*" data-iso="\d/g)||[]).length, '1|7');
+  ok('il titolo dice quante cose oggi',             /class="inv5-t">2 cose da fare oggi</.test(testa), true);
+  ok('«Oggi» ha solo quelli da fare di oggi',       /Chiamare tende[\s\S]*Firmare DDT/.test(testa)&&!/Fatto stamattina|Domani soltanto/.test(testa), true);
+  ok('la spunta di «Oggi» segna fatto',             testa.indexOf("agSpunta('o1')")>=0, true);
+  ok('le voci di «Oggi» non si trascinano',         /data-id=/.test(testa.slice(0,testa.indexOf('ag-senza'))), false);
+  ok('il testo di «Oggi» passa da _esc',            testa.indexOf('<i>Chiamare')<0&&testa.indexOf('&lt;i&gt;Chiamare')>=0, true);
+  ok('«Da pianificare» a destra, sopra la settimana', /inv5-lato ag5-lato"><div class="ag-day ag-senza" data-iso="senza-data"/.test(testa), true);
+  ok('tre riquadri: ritardo, fatti, prossima',      /In ritardo[\s\S]*Fatti questa settimana[\s\S]*Settimana prossima/.test(testa), true);
+  ok('la settimana prossima conta i suoi',          /inv5-pn">1<\/span><div><div class="inv5-pt">Settimana prossima/.test(testa), true);
+  ok('niente «Rimasti indietro»',                   /Rimasti indietro/.test(h), false);
+  h=disegna([{id:'o3',giorno:oggi,testo:'Fatto',fatto:true,ts:3}]);
+  ok('tutto spuntato: «Tutto fatto per oggi»',      /class="inv5-t">Tutto fatto per oggi</.test(h), true);
+  h=disegna([{id:'r1',giorno:_agPiuGiorni(oggi,-3),testo:'Vecchio',fatto:false,ts:1}]);
+  ok('niente oggi: «Niente in programma oggi»',     /class="inv5-t">Niente in programma oggi</.test(h), true);
+  ok('il ritardo e\' rosso',                        /inv5-pn ag5-rosso">1<\/span><div><div class="inv5-pt">In ritardo/.test(h), true);
+  h=disegna([{id:'o1',giorno:oggi,testo:'Oggi in un\'altra settimana',fatto:false,ts:1}],'2027-03-01');
+  ok('anche su un\'altra settimana «Oggi» e\' oggi', /class="inv5-t">1 cosa da fare oggi</.test(h), true);
   if(vero==null)localStorage.removeItem('qm_agenda');else localStorage.setItem('qm_agenda',vero);
 })();
 

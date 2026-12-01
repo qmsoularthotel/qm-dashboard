@@ -267,3 +267,21 @@ ogni settimana: si aggiunge senza ora, si spunta, si corregge, si elimina come n
 - *Togli i fatti della settimana* toglie anche i fatti senza data.
 - Controlli in `test/controlli.js` ("impegni da pianificare, senza data"), provati con quattro
   sabotaggi (eccezione in `_agSposta`, segnaposto vuoto, riquadro tolto, testo senza `_esc`).
+
+
+## Agenda nella composizione della Registration Cards (01/12/2026, QM: «va bene procedi»)
+
+Il QM: «anche agenda nuovo stile». `_agTesta` disegna la testata e **apre** la `.inv5-cornice.ag5`,
+che `agRender` chiude dopo la settimana.
+- Riga oro «Agenda · giorno · Turno …» (il turno da `_agTurnoQM`), **titolo-verdetto** sugli impegni
+  di oggi: «N cose da fare oggi» / «Tutto fatto per oggi» / «Niente in programma oggi». A destra le
+  settimane (`.bia5-seg` ‹ Questa settimana ›) e «Togli i fatti della settimana».
+- A sinistra **Oggi** (`.inv5-grande`): gli impegni da fare di oggi numerati, la spunta a destra
+  (`agSpunta`), il testo porta al giorno nella settimana (`_agVaiOggi`; da un'altra settimana torna
+  prima a questa). Le voci **non** hanno `data-id` e non sono `.ag-day`: il trascinamento le ignora.
+- A destra **Da pianificare** (`_agRiquadroSenza` dentro `.inv5-lato.ag5-lato`): lo stesso riquadro
+  di prima, con `data-iso` = `AG_SENZA`, quindi ci si trascina dentro e fuori come prima.
+- Tre riquadri: **In ritardo** (rosso se più di zero; niente «Rimasti indietro»: il riquadro con
+  quel nome il QM l'aveva tolto il 14/11), **Fatti** nella settimana mostrata, **Settimana prossima**.
+- Sotto, la settimana di sempre (`.ag5-sett`), giorni bianchi arrotondati, oggi col bordo oro.
+- Controlli in `test/controlli.js` («Agenda nella composizione della Registration Cards»).
