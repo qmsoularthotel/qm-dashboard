@@ -54,6 +54,8 @@ scadenza, prossime scadenze, tre riquadri — «le scadenze sono lontane», non 
 - **Protezione** (01/12/2026): i testi passano da `_esc` anche nei riquadri di sotto
   (`dvrRenderPanel`), nel vecchio elenco e nei valori delle schede (`dvrOpenModal`,
   `dvrEmpOpenModal`).
+- Organigramma: il Documento DVR mostra la data una volta sola (`_dvrDocTesto`), tre nomi →
+  «e 1 altro». Con le finestre affiancate: due colonne compatte (vedi `docs/interfaccia.md`).
 - Tutti i testi della testata passano da `_esc`. Controlli in `test/controlli.js` («DVR nella
   composizione della Registration Cards»).
 

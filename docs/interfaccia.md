@@ -285,3 +285,19 @@ che `agRender` chiude dopo la settimana.
   quel nome il QM l'aveva tolto il 14/11), **Fatti** nella settimana mostrata, **Settimana prossima**.
 - Sotto, la settimana di sempre (`.ag5-sett`), giorni bianchi arrotondati, oggi col bordo oro.
 - Controlli in `test/controlli.js` («Agenda nella composizione della Registration Cards»).
+
+
+## Finestre affiancate (01/12/2026, QM: «lavoro spesso su finestre affiancate»)
+
+Le `@media` guardano lo **schermo**: con la finestra a metà schermo il menu resta e la pagina è
+stretta, ma le regole la trattavano da larga. `_qmPagLarghezza` (in app.js, prima di `§§ MOBILE
+SIDEBAR`) misura `.content` con un `ResizeObserver` e mette **`.pag-stretta`** sotto 1100px e
+**`.pag-strettissima`** sotto 700px. Le regole in fondo a `style.css`:
+- `.pag-stretta`: il DVR resta su **due colonne compatte** (dipendenti 1.9fr, organigramma con
+  ruolo sopra e nome sotto, pastiglie sotto il nome). **Prima prova scartata** dal QM («non mi
+  piace»): tutte le `.inv5-griglia` in una colonna sotto i 1100px.
+- `.pag-strettissima`: tutte le `.inv5-griglia` e i tre riquadri in una colonna, come lo smartphone.
+- **Niente container query di proposito**: renderebbero i riquadri «contenitori» e le finestre
+  `position:fixed` disegnate dentro (ordini, schede DVR) non coprirebbero più la pagina.
+- Controlli in `test/controlli.js` (DVR, «finestra a meta' schermo») e sentinella in `esegui.sh`.
+Le altre pagine non sono state toccate: se una si schiaccia, si aggiunge la sua regola `.pag-stretta`.
