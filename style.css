@@ -1570,10 +1570,22 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
    come quelli della cornice (stesso trattamento di .bia5 .panel). */
 .dvr5 .panel{border:1px solid var(--border-light);border-radius:12px;box-shadow:none;overflow:hidden;}
 .dvr5 .panel-header{background:none;border-bottom:1px solid var(--border-light);}
-.dvr5 .inv5-passi{margin-bottom:22px;}
 .dvr5-voce{cursor:pointer;}
 .dvr5-voce:hover .inv5-vt,.dvr5-voce:hover b{color:var(--accent);text-decoration:underline dotted;}
-.inv5-pn.dvr5-rosso{background:var(--red);border-color:var(--red);}
+.dvr5 .inv5-griglia{margin-bottom:22px;}
+.dvr5-dip{align-items:center;}
+.dvr5-dt{flex:1;min-width:0;cursor:pointer;}
+.dvr5-dt:hover .inv5-vt{color:var(--accent);text-decoration:underline dotted;}
+.dvr5-pills{display:flex;gap:5px;flex-shrink:0;}
+.dvr5-pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:10px;background:var(--green-bg);color:var(--green);white-space:nowrap;}
+.dvr5-pill.no{background:var(--red-bg);color:var(--red);}
+.dvr5-ambra{color:var(--amber);font-weight:600;}
+.dvr5-del{flex-shrink:0;background:none;border:none;color:var(--text-dim);cursor:pointer;padding:4px;border-radius:6px;opacity:.6;display:flex;}
+.dvr5-del:hover{opacity:1;color:var(--red);background:var(--red-bg);}
+.dvr5-piede{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.dvr5-add{font-size:12.5px;padding:7px 14px;}
+.dvr5-griglia .inv5-foglio{flex:0 0 auto;}
+@media (max-width:640px){.dvr5-dip{flex-wrap:wrap;}.dvr5-dt{flex:1 1 calc(100% - 50px);}.dvr5-pills{margin-left:46px;flex:1;}}
 
 /* Registration Cards di Compass nella composizione della Registration della Galleria (28/11/2026, QM):
    testata (rcRenderTesta), il foglio che si stampa copiato dalla Galleria, e le schede LEGGERE
