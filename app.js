@@ -2532,8 +2532,8 @@ async function dvrSave(){
 // Finestre affiancate (01/12/2026, QM: «lavoro spesso su finestre affiancate»). Le @media guardano
 // lo SCHERMO: con la finestra a metà schermo il menu resta e la pagina è stretta, ma le regole
 // la trattavano da larga (due colonne schiacciate). Qui si guarda la larghezza vera di .content
-// e la si scrive come classe: .pag-stretta sotto 1100px (una colonna), .pag-strettissima sotto
-// 700px (come uno smartphone). Niente container query: renderebbero i riquadri «contenitori» e
+// e la si scrive come classe: .pag-stretta sotto 1100px (due colonne compatte: la prima prova a
+// una colonna e' stata scartata dal QM), .pag-strettissima sotto 700px (come uno smartphone). Niente container query: renderebbero i riquadri «contenitori» e
 // le finestre position:fixed disegnate dentro (ordini, schede DVR) non coprirebbero più la pagina.
 const QM_PAG_STRETTA=1100,QM_PAG_STRETTISSIMA=700;
 function _qmPagLarghezza(el){

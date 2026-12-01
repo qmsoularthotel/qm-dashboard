@@ -475,11 +475,12 @@ if ! grep -qE '^\.miniapp-avviso-prog \.miniapp-avviso-testo\{flex:none' style.c
   echo "  ERRORE      la casella del nuovo avviso Breakfast non cresce piu' col testo (manca flex:none)."
   BKF_KO=1
 fi
-# Finestre affiancate (01/12/2026, QM): con la pagina stretta i riquadri .inv5 vanno in una colonna
-# anche se lo schermo e' largo (classe messa da _qmPagLarghezza su .content).
-if ! grep -q '^.content.pag-stretta .inv5-griglia{grid-template-columns:1fr;}' style.css; then
+# Finestre affiancate (01/12/2026, QM): con la pagina stretta il DVR resta su due colonne compatte
+# (scelta del QM) e sotto i 700px va in una colonna (classi messe da _qmPagLarghezza su .content).
+if ! grep -q '^.content.pag-stretta .dvr5-griglia{grid-template-columns:1.9fr 1fr;}' style.css \
+   || ! grep -q '^.content.pag-strettissima .inv5-griglia{grid-template-columns:1fr;}' style.css; then
   echo ""
-  echo "  ERRORE      con le finestre affiancate i riquadri restano su due colonne (manca .content.pag-stretta)."
+  echo "  ERRORE      finestre affiancate: mancano le regole .content.pag-stretta / .pag-strettissima."
   BKF_KO=1
 fi
 # Pannello App su smartphone (30/11/2026): la regola che nasconde la 4ª colonna delle .inv5-tab

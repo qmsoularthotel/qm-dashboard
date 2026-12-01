@@ -1665,12 +1665,18 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .rc5-chip span{font-weight:400;color:var(--text-muted);margin-left:3px;}
 
 /* Finestre affiancate (01/12/2026, QM): le classi le mette _qmPagLarghezza su .content guardando la
-   larghezza vera della pagina, non quella dello schermo. Stesse regole delle @media a 900/640px. */
-.content.pag-stretta .inv5-griglia{grid-template-columns:1fr;}
-.content.pag-stretta .inv5-foglio{transform:none;}
+   larghezza vera della pagina, non quella dello schermo. Prima prova (una colonna sotto i 1100px)
+   scartata dal QM: «non mi piace». Scelta: DUE COLONNE PIÙ COMPATTE: il DVR allarga i dipendenti e
+   stringe l'organigramma, le pastiglie Visita/Art. 37 vanno sotto il nome. Una colonna solo sotto
+   i 700px, come lo smartphone. */
+.content.pag-stretta .dvr5-griglia{grid-template-columns:1.9fr 1fr;}
+.content.pag-stretta .dvr5-dip{flex-wrap:wrap;row-gap:6px;}
+.content.pag-stretta .dvr5-dt{flex:1 1 calc(100% - 80px);}
+.content.pag-stretta .dvr5-pills{margin-left:46px;flex:1;}
+.content.pag-stretta .dvr5-griglia .inv5-foglio{transform:none;margin:2px 0;padding:10px 11px;}
+.content.pag-stretta .dvr5-griglia .inv5-fr{flex-direction:column;gap:1px;}
+.content.pag-stretta .dvr5-griglia .inv5-fr b{white-space:normal;}
+.content.pag-strettissima .inv5-griglia{grid-template-columns:1fr;}
 .content.pag-strettissima .inv5-cornice{padding:14px 12px;}
 .content.pag-strettissima .inv5-passi{grid-template-columns:1fr;}
 .content.pag-strettissima .inv5-t{font-size:19px;}
-.content.pag-strettissima .dvr5-dip{flex-wrap:wrap;}
-.content.pag-strettissima .dvr5-dt{flex:1 1 calc(100% - 50px);}
-.content.pag-strettissima .dvr5-pills{margin-left:46px;flex:1;}
