@@ -4056,6 +4056,17 @@ sez('DVR nella composizione della Registration Cards');
   ok('dall\'organico dei turni se la mansione non dice niente', _dvrReparto({nome:'Maddaloni Mario'}), 'reception');
   var ord=_dvrOrdinaReparto('reception',[{nome:'Zeta Anna'},{nome:'Abdelrahim Abdalla'},{nome:'Presta Pierpaolo'},{nome:'Bianco Luca'}]).map(function(d){return d.nome.split(' ')[0];}).join(',');
   ok('Reception: Presta, poi alfabetico, il notturno in fondo', ord, 'Presta,Bianco,Zeta,Abdelrahim');
+  ord=_dvrOrdinaReparto('reception',[{nome:'Grieco Valeria'},{nome:'Amato Luca'},{nome:'Vatiero Rosa'}]).map(function(d){return d.nome.split(' ')[0];}).join(',');
+  ok('BOOKING ELITE: prima Vatiero, Grieco in fondo', ord, 'Vatiero,Amato,Grieco');
+  ok('Grieco e\' notturna',                         _dvrNotturno({nome:'Grieco Valeria',mansione:'Receptionist'}), true);
+  ok('Basile e\' Manutenzione',                     _dvrReparto({nome:'Basile Gennaro',mansione:'Facchino'}), 'manutenzione');
+  ok('un manutentore va in Manutenzione',           _dvrReparto({nome:'Nuovo Nome',mansione:'Manutentore'}), 'manutenzione');
+  ok('Ivasco e\' Amministrazione',                  _dvrReparto({nome:'Ivasco Laura',mansione:'Receptionist'}), 'amministrazione');
+  var be=DVR_DATA.bookingelite;DVR_DATA.bookingelite={visite:[],art37:[],dipendenti:[{id:'b1',nome:'Grieco Valeria'},{id:'b2',nome:'Ivasco Laura'},{id:'b3',nome:'Vatiero Rosa'},{id:'b4',nome:'Basile Gennaro'}]};
+  _dvrSoc='bookingelite';try{var hb=_dvrTesta('bookingelite');}finally{_dvrSoc=so;DVR_DATA.bookingelite=be;}
+  ok('BOOKING ELITE disegnata: Vatiero, Grieco notturna, Basile in Manutenzione, Ivasco General Manager',
+     /Vatiero Rosa[\s\S]*Grieco Valeria <span class="dvr5-nott">notturno[\s\S]*<span>Manutenzione<\/span>[\s\S]*Basile Gennaro[\s\S]*<span>Amministrazione<\/span>[\s\S]*Ivasco Laura <span class="dvr5-nott">general manager/.test(hb), true);
+  ok('Manutenzione prima di Amministrazione',       DVR_REPARTI.map(function(r){return r[0];}).join(), 'reception,housekeeping,breakfast,manutenzione,amministrazione');
   ok('il notturno e\' scritto, ultimo della Reception', /Abdelrahim Abdalla <span class="dvr5-nott">notturno/.test(h)&&q('e1')<q('e9')&&q('e3')<q('e1')&&q('e9')<rp('Housekeeping'), true);
   ok('a chi manca la visita: pastiglia rossa',      /Bianchi Anna[\s\S]*?dvr5-pill no"[^>]*>Visita[\s\S]*?dvr5-pill"[^>]*>Art. 37/.test(h), true);
   ok('contratto vicino alla scadenza: arancio',     /dvr5-ambra">scade il/.test(h), true);

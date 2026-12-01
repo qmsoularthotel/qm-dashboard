@@ -2632,21 +2632,28 @@ function _dvrDipOrdinati(items){
 // amministrazione»). Conta il reparto scelto nella scheda del dipendente; senza, si ricava dalla
 // mansione e poi dall'organico dei turni (DEPTS, «Cognome I.»); se non si capisce resta «Senza
 // reparto», da scegliere nella scheda. Corduas non è nell'elenco (QM).
-const DVR_REPARTI=[['reception','Reception'],['housekeeping','Housekeeping'],['breakfast','Breakfast'],['amministrazione','Amministrazione']];
+const DVR_REPARTI=[['reception','Reception'],['housekeeping','Housekeeping'],['breakfast','Breakfast'],['manutenzione','Manutenzione'],['amministrazione','Amministrazione']];
+// Persone con un posto fisso (QM, 01/12/2026), per cognome: valgono per tutte e due le società.
+// Reception: primi Presta (GE.RI.ART) e Vatiero (BOOKING ELITE); notturni in fondo, con l'etichetta.
+const DVR_PERSONE={
+  reception:/\b(presta|vatiero|grieco|abdelrahim)\b/i, manutenzione:/\bbasile\b/i, amministrazione:/\bivasco\b/i,
+  primi:/\b(presta|vatiero)\b/i, notturni:/\b(abdelrahim|grieco)\b/i, generalManager:/\bivasco\b/i};
 // Notturno (QM, 01/12/2026: «abdelrahim ultimo specificando che è notturno»): per nome o per mansione.
-function _dvrNotturno(d){return /abdelrahim/i.test(String(d&&d.nome||''))||/night|nott/i.test(String(d&&d.mansione||''));}
+function _dvrNotturno(d){return DVR_PERSONE.notturni.test(String(d&&d.nome||''))||/night|nott/i.test(String(d&&d.mansione||''));}
 function _dvrReparto(d){
   if(d&&DVR_REPARTI.some(r=>r[0]===d.reparto))return d.reparto;
-  if(/presta/i.test(String(d&&d.nome||'')))return 'reception';   // QM, 01/12/2026: «presta è reception»
+  const nome=String(d&&d.nome||'');   // QM, 01/12/2026: «presta è reception», «basile è manutenzione»…
+  for(const r of ['reception','manutenzione','amministrazione'])if(DVR_PERSONE[r].test(nome))return r;
   const m=String(d&&d.mansione||'').toLowerCase();
   if(/amministr|contabil|ufficio|segreter|direz|direttor|quality|manager|risorse umane|\bhr\b/.test(m))return 'amministrazione';
   if(/recep|ricevim|front|portier|night|concierge|booking/.test(m))return 'reception';
-  if(/camerier[ae] ai piani|piani|govern|facchin|housek|pulizi|lavander|manutent/.test(m))return 'housekeeping';
+  if(/manutent|manutenz/.test(m))return 'manutenzione';
+  if(/camerier[ae] ai piani|piani|govern|facchin|housek|pulizi|lavander/.test(m))return 'housekeeping';
   if(/colazion|breakfast|cuoc|cucin|sala|\bbar|barman|aiuto/.test(m))return 'breakfast';
   try{
     const p=String(d&&d.nome||'').trim().split(/\s+/);
     if(p.length>=2){
-      const chiave=(p[0]+' '+p[1].charAt(0)+'.').toLowerCase(),dipt={fo:'reception',hk:'housekeeping',bkf:'breakfast'};
+      const chiave=(p[0]+' '+p[1].charAt(0)+'.').toLowerCase(),dipt={fo:'reception',hk:'housekeeping',bkf:'breakfast',mt:'manutenzione'};
       for(const k in dipt){if(DEPTS[k]&&DEPTS[k].members.some(x=>x.toLowerCase()===chiave))return dipt[k];}
     }
   }catch(e){}
@@ -2660,11 +2667,11 @@ function _dvrDocTesto(doc){
   if(!v||v===String(doc.dataEv||doc.data||''))return d;
   return v.indexOf(d)>=0?v:v+' · '+d;
 }
-// Reception (QM, 01/12/2026): Presta primo, gli altri in ordine alfabetico, il notturno in fondo.
+// Reception (QM, 01/12/2026): Presta (o Vatiero) primo, gli altri in ordine alfabetico, il notturno in fondo.
 // Gli altri reparti tengono l'ordine di sempre (_dvrDipOrdinati).
 function _dvrOrdinaReparto(rep,lista){
   if(rep!=='reception')return lista;
-  const peso=d=>/presta/i.test(d.nome||'')?0:_dvrNotturno(d)?2:1;
+  const peso=d=>DVR_PERSONE.primi.test(d.nome||'')?0:_dvrNotturno(d)?2:1;
   return [...lista].sort((a,b)=>peso(a)-peso(b)||String(a.nome||'').localeCompare(String(b.nome||''),'it'));
 }
 function _dvrTesta(soc){
@@ -2680,7 +2687,7 @@ function _dvrTesta(soc){
     const scad=st&&st.days!==null?` · <span class="${st.days<0?'inv5-rosso':st.days<=30?'dvr5-ambra':''}">scade il ${_esc(_dvrFmt(d.scadenzaContratto))}</span>`:'';
     const sotto=[d.mansione,d.contratto,d.dataAssunzione?'dal '+_dvrFmt(d.dataAssunzione):''].filter(Boolean).map(_esc).join(' · ')+scad;
     return `<div class="inv5-voce dvr5-dip"><span class="inv5-num${mis.length?' fin':''}">${i+1}</span>
-      <div class="dvr5-dt" onclick="dvrEmpOpenModal('${_esc(d.id)}')" title="Tocca per modificare"><div class="inv5-vt">${_esc(d.nome||'—')}${_dvrNotturno(d)?' <span class="dvr5-nott">notturno</span>':''}</div>${sotto?`<div class="inv5-vs">${sotto}</div>`:''}</div>
+      <div class="dvr5-dt" onclick="dvrEmpOpenModal('${_esc(d.id)}')" title="Tocca per modificare"><div class="inv5-vt">${_esc(d.nome||'—')}${_dvrNotturno(d)?' <span class="dvr5-nott">notturno</span>':''}${DVR_PERSONE.generalManager.test(d.nome||'')?' <span class="dvr5-nott">general manager</span>':''}</div>${sotto?`<div class="inv5-vs">${sotto}</div>`:''}</div>
       <div class="dvr5-pills">${pill(!mis.includes('visite'),'Visita',mis.includes('visite')?'Manca la visita medica':'Visita medica presente')}${pill(!mis.includes('art37'),'Art. 37',mis.includes('art37')?'Manca la formazione art. 37':'Formazione art. 37 presente')}</div>
       <button class="dvr5-del" onclick="dvrEmpDelete('${_esc(d.id)}')" title="Elimina">${_invIco('cestino',13)}</button></div>`;
   };

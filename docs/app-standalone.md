@@ -47,8 +47,15 @@ scadenza, prossime scadenze, tre riquadri — «le scadenze sono lontane», non 
   «documentazione incompleta» non c'è più: lo dicono il titolo e le pastiglie.
 - **Per reparto, senza Corduas** (01/12/2026, QM): Reception, Housekeeping, Breakfast,
   Amministrazione, poi «Senza reparto». `_dvrReparto`: vale il campo **Reparto** della scheda
-  (`reparto`, select nella scheda del dipendente, «Automatico» = vuoto); senza, la mansione
-  (parole chiave; manutentore → Housekeeping); poi l'organico dei turni (`DEPTS`, «Cognome I.»).
+  (`reparto`, select nella scheda del dipendente, «Automatico» = vuoto); poi i posti fissi; poi la
+  mansione (parole chiave); poi l'organico dei turni (`DEPTS`, «Cognome I.»).
+- **Posti fissi** (`DVR_PERSONE`, per cognome, 01/12/2026, QM): Presta e Vatiero primi in Reception
+  (GE.RI.ART / BOOKING ELITE), gli altri della Reception in ordine alfabetico (`_dvrOrdinaReparto`),
+  i notturni in fondo con l'etichetta «notturno» (Abdelrahim, Grieco, o «night»/«notturno» nella
+  mansione, `_dvrNotturno`); Basile → **Manutenzione** (reparto nuovo, prima di Amministrazione;
+  anche ogni manutentore e il reparto `mt` dei turni); Ivasco → Amministrazione con l'etichetta
+  «general manager». Gli altri reparti tengono l'ordine di sempre (`_dvrDipOrdinati`).
+- Nell'organigramma **un nome per riga**, tutti (`.dvr5-nomi`).
 - **Organigramma** nell'ordine del QM: Preposto, RLS, addetti antincendio, addetti primo
   soccorso, RSPP, poi Documento DVR.
 - **Protezione** (01/12/2026): i testi passano da `_esc` anche nei riquadri di sotto
