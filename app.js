@@ -2527,6 +2527,7 @@ async function dvrSave(){
   // Rilegge e fonde invece di sovrascrivere: vedi _qmSalvaArchivio.
   DVR_DATA=await _qmSalvaArchivio('qm_dvr',DVR_DATA);
   dvrBadgeUpdate();
+  try{dvrRenderWarnings();}catch(e){}   // la testata conta scadenze e mancanze: si rifà dopo ogni modifica
 }
 // §§ MOBILE SIDEBAR
 function toggleMobileSidebar(){
@@ -2583,25 +2584,70 @@ function dvrGetMissing(){
     return{id:d.id,nome:d.nome,missing};
   }).filter(x=>x.missing.length>0);
 }
+// Testata nella composizione della Registration Cards (01/12/2026, QM: «dvr nuovo stile»): riga
+// oro, titolo-verdetto, società a destra; a sinistra «Da guardare» (scadute, in scadenza entro 30
+// giorni, dipendenti senza visita o art. 37: tocca → il riquadro, che si apre); a destra le
+// prossime scadenze; tre riquadri. Sostituisce il vecchio riquadro rosso «documentazione
+// incompleta», nello stesso posto (#dvr-warnings). I riquadri di lavoro sotto restano quelli.
+function _dvrGiorno(s){const d=new Date(s);return isNaN(d)?null:d;}
+function _dvrFmt(s){const d=_dvrGiorno(s);return d?d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';}
+// Tutte le scadenze della società, ordinate dalla più vicina: [{sez,tipo,cosa,nome,scadenza,days,id}]
+function _dvrScadenze(soc){
+  const D=DVR_DATA[soc]||{},out=[];
+  DVR_KEYS.forEach(k=>(D[k]||[]).forEach(it=>{
+    if(!it||!it.scadenza||!_dvrGiorno(it.scadenza))return;
+    out.push({sez:(k==='primosoccorso'||k==='rspp')?'ps-rspp':k,tipo:k,cosa:DVR_CATS[k].label,nome:it.nome||'—',scadenza:it.scadenza,days:dvrStatus(it.scadenza).days});
+  }));
+  (D.dipendenti||[]).forEach(it=>{
+    if(!it||!it.scadenzaContratto||!_dvrGiorno(it.scadenzaContratto))return;
+    out.push({sez:'dipendenti',tipo:'dipendenti',cosa:'Contratto'+(it.contratto?' · '+it.contratto.toLowerCase():''),nome:it.nome||'—',scadenza:it.scadenzaContratto,days:dvrStatus(it.scadenzaContratto).days});
+  });
+  return out.sort((x,y)=>x.days-y.days);
+}
+function _dvrVai(sez){
+  if(_dvrSectCollapsed.has(sez)){_dvrSectCollapsed.delete(sez);_dvrApplyCollapse(sez);}
+  const el=document.getElementById('dvr-combined-'+sez)||document.getElementById('dvr-list-'+sez);
+  const p=el&&el.closest?el.closest('.panel'):null;
+  if(p){try{p.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+}
+function _dvrTesta(soc){
+  const D=DVR_DATA[soc]||{};
+  const sc=_dvrScadenze(soc);
+  const scadute=sc.filter(x=>x.days<0),presto=sc.filter(x=>x.days>=0&&x.days<=30),dopo=sc.filter(x=>x.days>30);
+  const mancanti=dvrGetMissing();
+  const nDa=scadute.length+presto.length+mancanti.length;
+  const titolo=!nDa?'Tutto in regola':nDa===1?'1 cosa da guardare':nDa+' cose da guardare';
+  const dips=D.dipendenti||[];
+  const aTermine=dips.filter(d=>d.contratto&&d.contratto!=='Tempo indeterminato').length;
+  const quando=d=>d<0?(d===-1?'scaduta ieri':'scaduta da '+Math.abs(d)+' giorni'):d===0?'scade oggi':d===1?'scade domani':'scade tra '+d+' giorni';
+  const voci=[];
+  scadute.forEach(x=>voci.push({n:'!',rosso:true,sez:x.sez,t:x.cosa+' · '+x.nome,s:_dvrFmt(x.scadenza)+' · '+quando(x.days)}));
+  presto.forEach(x=>voci.push({n:String(x.days),sez:x.sez,t:x.cosa+' · '+x.nome,s:_dvrFmt(x.scadenza)+' · '+quando(x.days)}));
+  mancanti.forEach(x=>voci.push({n:'!',rosso:true,sez:'dipendenti',t:'Documentazione incompleta · '+(x.nome||'—'),
+    s:x.missing.map(m=>m==='visite'?'manca la visita medica':'manca la formazione art. 37').join(' · ')}));
+  const MAX=6;
+  const grande=voci.length
+    ?`<div class="inv5-grande"><div class="inv5-gl">Da guardare</div>${voci.slice(0,MAX).map(v=>`<div class="inv5-voce dvr5-voce" onclick="_dvrVai('${v.sez}')"><span class="inv5-num${v.rosso?' fin':''}">${_esc(v.n)}</span><div><div class="inv5-vt">${_esc(v.t)}</div><div class="inv5-vs${v.rosso?' inv5-rosso':''}">${_esc(v.s)}</div></div></div>`).join('')}
+      <div class="inv5-gs inv5-dopo">${voci.length>MAX?'E altre '+(voci.length-MAX)+' nei riquadri qui sotto. ':''}Tocca una voce per aprire il riquadro giusto.</div></div>`
+    :`<div class="inv5-grande"><div class="inv5-gl">Da guardare</div><div class="inv5-centro" style="min-height:170px"><span class="inv5-cerchio"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></span><div class="inv5-gt">Tutto in regola</div><div class="inv5-gs">Nessuna scadenza nei prossimi 30 giorni e documentazione completa.</div></div></div>`;
+  const tappa=(i,x)=>`<div class="inv5-tappa dvr5-voce" onclick="_dvrVai('${x.sez}')"><span class="inv5-tn">${i}</span><div><b>${_esc(x.cosa)} · ${_esc(x.nome)}</b><span>${_esc(_dvrFmt(x.scadenza))} · tra ${x.days} giorni</span></div></div>`;
+  const lato=`<div class="inv5-lato"><div class="inv5-ll">Prossime scadenze</div>
+    ${dopo.length?`<div class="inv5-tappe">${dopo.slice(0,4).map((x,i)=>tappa(i+1,x)).join('')}</div>`:'<div class="inv5-fvuoto">Nessun\'altra scadenza segnata.</div>'}
+    <div class="inv5-nota">Oltre i 30 giorni: quelle più vicine sono in «Da guardare»</div>
+    <button class="btn-primary inv5-crea" onclick="dvrEmpOpenModal()">+ Aggiungi dipendente</button></div>`;
+  const passo=(n,t,x,rosso)=>`<div class="inv5-passo"><span class="inv5-pn${rosso&&n?' dvr5-rosso':''}">${n}</span><div><div class="inv5-pt">${_esc(t)}</div><div class="inv5-ps">${_esc(x)}</div></div></div>`;
+  const passi=`<div class="inv5-passi">
+    ${passo(dips.length,'Dipendenti',dips.length?(aTermine?aTermine+' a termine':'tutti a tempo indeterminato'):'nessuno inserito')}
+    ${passo(scadute.length,'Scadute',scadute.length?'la più vecchia: '+_dvrFmt(scadute[0].scadenza):'niente di scaduto',true)}
+    ${passo(presto.length+mancanti.length,'Entro 30 giorni e incomplete',(presto.length?presto.length+' in scadenza':'nessuna in scadenza')+' · '+(mancanti.length?mancanti.length+' con documenti mancanti':'documenti completi'))}
+  </div>`;
+  const seg=`<div class="bia5-seg">${DVR_SOC_KEYS.map(k=>`<button onclick="dvrSetSoc('${k}')" class="${k===soc?'on':''}">${_esc(DVR_SOCS[k])}</button>`).join('')}</div>`;
+  return `<div class="inv5-hero"><div><div class="inv5-k">${_esc(DVR_SOCS[soc])} · Fascicolo dipendenti · ${dips.length} ${dips.length===1?'dipendente':'dipendenti'}</div><div class="inv5-t">${_esc(titolo)}</div></div>${seg}</div>
+    <div class="inv5-griglia">${grande}${lato}</div>${passi}`;
+}
 function dvrRenderWarnings(){
   const box=document.getElementById('dvr-warnings');if(!box)return;
-  const missing=dvrGetMissing();
-  if(!missing.length){box.innerHTML='';return;}
-  const rows=missing.map(x=>{
-    const tags=x.missing.map(m=>m==='visite'
-      ?'<span style="background:var(--red-bg,#fdecea);color:var(--red);font-size:10px;padding:1px 7px;border-radius:4px;font-weight:600;">💉 Manca visita</span>'
-      :'<span style="background:var(--amber-bg);color:var(--amber);font-size:10px;padding:1px 7px;border-radius:4px;font-weight:600;">📋 Manca art.37</span>'
-    ).join(' ');
-    return`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;${missing.indexOf(x)>0?'border-top:1px solid var(--border-light);':''}">
-      <span style="font-size:var(--fs-sm);font-weight:600;flex:1;">${x.nome||'—'}</span>${tags}</div>`;
-  }).join('');
-  box.innerHTML=`<div style="background:var(--red-bg,#fdecea);border:1px solid var(--red);border-radius:10px;padding:12px 16px;margin-bottom:16px;">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-      <span style="font-size:15px;">⚠️</span>
-      <span style="font-size:var(--fs-sm);font-weight:700;color:var(--red);">${missing.length} dipendent${missing.length===1?'e':'i'} con documentazione incompleta</span>
-    </div>
-    <div style="padding-left:4px;">${rows}</div>
-  </div>`;
+  box.innerHTML=_dvrTesta(_dvrSoc);
 }
 // ── Lista Dipendenti ─────────────────────────────────────────
 let _dvrOpenIds=new Set();

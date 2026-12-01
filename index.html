@@ -1480,11 +1480,9 @@
         <div id="hkpN-sa-body"></div>
       </div>
       <div class="view" id="view-dvr">
-        <!-- Selettore società -->
-        <div style="display:flex;gap:8px;margin-bottom:20px;">
-          <button class="rev-filter-btn dvr-soc-btn active" onclick="dvrSetSoc('geriart',this)">GE.RI.ART SRL</button>
-          <button class="rev-filter-btn dvr-soc-btn" onclick="dvrSetSoc('bookingelite',this)">BOOKING ELITE</button>
-        </div>
+        <!-- Composizione della Registration Cards (01/12/2026): la testata (società, «Da guardare»,
+             prossime scadenze, tre riquadri) la disegna dvrRenderWarnings; sotto i riquadri di sempre. -->
+        <div class="inv5-cornice dvr5">
         <div id="dvr-warnings"></div>
         <!-- Lista Dipendenti -->
         <div style="font-size:var(--fs-xs);font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;">Lista Dipendenti</div>
@@ -1516,6 +1514,7 @@
           <div class="panel"><div class="panel-header"><span onclick="dvrToggleSection('preposto')" style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:0;"><span class="ov-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="M16 7l3 3"/><path d="M18.5 4.5l2 2"/></svg></span><span class="panel-title">Preposto</span><span id="dvr-chev-preposto" style="font-size:11px;color:var(--text-dim);display:inline-block;transform:rotate(0deg);transition:transform .2s;">›</span></span><button class="btn-primary" style="font-size:var(--fs-xxs);padding:4px 10px;" onclick="dvrOpenModal('preposto')">+ Aggiungi</button></div><div id="dvr-list-preposto" style="padding:0;"></div></div>
         </div>
         <div class="panel"><div class="panel-header"><span onclick="dvrToggleSection('dvrdoc')" style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;min-width:0;"><span class="ov-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg></span><span class="panel-title">Documento DVR</span><span id="dvr-chev-dvrdoc" style="font-size:11px;color:var(--text-dim);display:inline-block;transform:rotate(0deg);transition:transform .2s;">›</span></span><button class="btn-primary" style="font-size:var(--fs-xxs);padding:4px 10px;" onclick="dvrOpenModal('dvrdoc')">+ Aggiungi</button></div><div id="dvr-list-dvrdoc" style="padding:0;"></div></div>
+        </div><!-- /.inv5-cornice.dvr5 -->
         <!-- Modal DVR -->
         <div id="dvrModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1010;align-items:center;justify-content:center;" onclick="dvrCloseModal()">
           <div onclick="event.stopPropagation()" style="background:var(--surface);border-radius:14px;padding:24px;max-width:480px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(0,0,0,.3);position:relative;">

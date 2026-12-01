@@ -1564,6 +1564,17 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .bia5-seg button.on{background:var(--accent);color:#fff;}
 .bia5>.inv5-fascia{margin-top:0;}
 
+/* DVR / Fascicolo dipendenti nella composizione della Registration Cards (01/12/2026, QM): testata
+   (_dvrTesta in #dvr-warnings: riga oro, titolo-verdetto, società in .bia5-seg, «Da guardare»,
+   prossime scadenze, tre riquadri) e sotto i riquadri di sempre, nello stesso ordine, bianchi
+   come quelli della cornice (stesso trattamento di .bia5 .panel). */
+.dvr5 .panel{border:1px solid var(--border-light);border-radius:12px;box-shadow:none;overflow:hidden;}
+.dvr5 .panel-header{background:none;border-bottom:1px solid var(--border-light);}
+.dvr5 .inv5-passi{margin-bottom:22px;}
+.dvr5-voce{cursor:pointer;}
+.dvr5-voce:hover .inv5-vt,.dvr5-voce:hover b{color:var(--accent);text-decoration:underline dotted;}
+.inv5-pn.dvr5-rosso{background:var(--red);border-color:var(--red);}
+
 /* Registration Cards di Compass nella composizione della Registration della Galleria (28/11/2026, QM):
    testata (rcRenderTesta), il foglio che si stampa copiato dalla Galleria, e le schede LEGGERE
    (QM: le card col testa navy «troppo pesanti», scelta A): bianche, camera nel cerchio navy/oro,
