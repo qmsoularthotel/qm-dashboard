@@ -1043,6 +1043,30 @@ body.ag-trascinando,body.ag-trascinando *{cursor:grabbing !important;user-select
 .ag-testo-in:focus,.ag-ora-in:focus{outline:none;border-color:var(--accent);}
 .ag-task-edit{flex-wrap:wrap;background:var(--accent-bg);border-color:var(--accent);}
 .ag-task-edit .ag-testo-in{flex-basis:100%;order:-1;}
+/* Agenda nella composizione della Registration Cards (01/12/2026, QM): cornice .inv5-*, a sinistra
+   «Oggi» (voci numerate con la spunta a destra), a destra «Da pianificare» nel riquadro col bordo
+   oro, tre riquadri, sotto la settimana coi giorni bianchi come i riquadri della cornice. */
+.ag5-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ag5-nav .ag-btn-lieve{margin-left:0;}
+.ag5-voce{align-items:center;}
+.ag5-vtesto{flex:1;min-width:0;cursor:pointer;word-break:break-word;}
+.ag5-vtesto:hover .inv5-vt{color:var(--accent);text-decoration:underline dotted;}
+.ag5-check{margin-top:0;width:18px;height:18px;}
+.ag5-voce .inv5-vt.ag-tt{font-size:13.5px;}
+.inv5-pn.ag5-rosso{background:var(--red);border-color:var(--red);}
+.ag5-lato{padding:4px 4px 6px;}
+.ag5-lato .ag-day.ag-senza{border:none;background:none;margin:0;min-height:100%;border-radius:12px;}
+.ag5-lato .ag-day.ag-senza.ag-drop{background:var(--accent-bg);}
+.ag5-lato .ag-senza .ag-day-head{border-bottom:none;padding:10px 12px 4px;}
+.ag5-lato .ag-senza .ag-day-nome{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.07em;}
+.ag5-lato .ag-senza .ag-lista{display:flex;}
+.ag5-lato .ag-senza .ag-add .ag-testo-in{max-width:none;}
+.ag5-sett{margin-top:14px;}
+.ag5-sett>.inv5-ll{margin:0 2px 10px;}
+.ag5 .ag-day{border-radius:12px;border-top-width:1px;border-top-color:var(--border-light);}
+.ag5 .ag-day.ag-oggi{border-top:4px solid var(--gold);}
+.ag5 .ag-day:not(.ag-senza){box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.ag5 .ag-day.ag-oggi{box-shadow:0 0 0 1px var(--gold);}
 @media(max-width:768px){
   .ag-week{grid-template-columns:minmax(0,1fr);}
   .ag-ico{opacity:1;width:30px;height:30px;}

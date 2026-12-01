@@ -20237,17 +20237,8 @@ function agRender(){
   const fattiSenza=lista.filter(t=>t.fatto&&_agSenzaData(t)).length;
   const questa=lun===_agLunediDi(oggi);
   const titoloSett=_agEtichetta(giorni[0])+' – '+_agEtichetta(giorni[6])+' '+_agDaIso(giorni[6]).getFullYear();
-  let h=`<div class="panel ag-testa">
-    <div class="panel-header">${_ovIcona('calendario')}<span class="panel-title">Settimana ${_esc(titoloSett)}</span>
-      <span class="ag-conta">${fatti}/${sett.length} fatti</span></div>
-    <div class="ag-nav">
-      <button class="ag-btn" onclick="agSettimana(-1)">‹ Precedente</button>
-      <button class="ag-btn${questa?' ag-btn-on':''}" onclick="agSettimana(0)">Questa settimana</button>
-      <button class="ag-btn" onclick="agSettimana(1)">Successiva ›</button>
-      ${fatti||fattiSenza?`<button class="ag-btn ag-btn-lieve" onclick="agTogliFatti()">Togli i fatti della settimana</button>`:''}
-    </div>
-  </div>`;
-  h+=_agRiquadroSenza(lista);
+  let h=_agTesta(lista,oggi,giorni,questa,fatti,sett.length,fattiSenza,_arch,titoloSett);
+  h+='<div class="ag5-sett"><div class="inv5-ll">Settimana '+_esc(titoloSett)+'</div>';
   h+='<div class="ag-week">';
   giorni.forEach((iso,i)=>{
     const del=_agDelGiorno(lista,iso);
@@ -20265,10 +20256,61 @@ function agRender(){
       </div>
     </div>`;
   });
-  h+='</div>';
+  h+='</div></div></div>';   // ag-week, ag5-sett, inv5-cornice
   box.innerHTML=h;
   _agBadge();
   if(_agModifica){const el=document.getElementById('agEditTesto');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}}
+}
+// Testata nella composizione della Registration Cards (01/12/2026, QM: «anche agenda nuovo
+// stile»): cornice, riga oro col giorno e il mio turno, titolo-verdetto sugli impegni di oggi,
+// settimane a destra; a sinistra «Oggi» (tocca → il giorno nella settimana, la spunta segna
+// fatto), a destra «Da pianificare» (il riquadro vero, con data-iso: ci si trascina dentro);
+// tre riquadri; sotto la settimana di sempre. Apre la cornice: la chiude agRender.
+function _agVaiOggi(){
+  const el=document.querySelector('.ag-day.ag-oggi');
+  if(el){try{el.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}}
+  else{_agLunedi=null;agRender();setTimeout(_agVaiOggi,30);}
+}
+function _agTesta(lista,oggi,giorni,questa,fatti,nSett,fattiSenza,arch,titoloSett){
+  const dOggi=_agDaIso(oggi);
+  const delOggi=_agDelGiorno(lista,oggi);
+  const daFare=delOggi.filter(t=>!t.fatto);
+  const titolo=daFare.length?(daFare.length===1?'1 cosa da fare oggi':daFare.length+' cose da fare oggi')
+    :(delOggi.length?'Tutto fatto per oggi':'Niente in programma oggi');
+  const tu=_agTurnoQM(oggi,weekData,arch);
+  const k='Agenda · '+_AG_GIORNI[(dOggi.getDay()+6)%7]+' '+_agEtichetta(oggi)+(tu?' · '+(tu.riposo?tu.testo:'Turno '+tu.testo):'');
+  const nav=`<div class="ag5-nav"><div class="bia5-seg">
+      <button onclick="agSettimana(-1)" title="Settimana precedente">‹</button>
+      <button class="${questa?'on':''}" onclick="agSettimana(0)">Questa settimana</button>
+      <button onclick="agSettimana(1)" title="Settimana successiva">›</button></div>
+    ${fatti||fattiSenza?`<button class="ag-btn ag-btn-lieve" onclick="agTogliFatti()">Togli i fatti della settimana</button>`:''}</div>`;
+  const voce=(t,n)=>{
+    const sotto=[t.ora?'ore '+t.ora:'',t.previsto?'previsto '+_agEtichettaLunga(t.previsto):''].filter(Boolean).join(' · ');
+    return `<div class="inv5-voce ag5-voce"><span class="inv5-num">${n}</span>
+      <div class="ag5-vtesto" onclick="_agVaiOggi()" title="Vai al giorno"><div class="inv5-vt ag-tt">${_esc(t.testo)}</div>${sotto?`<div class="inv5-vs">${_esc(sotto)}</div>`:''}</div>
+      <input type="checkbox" class="ag-check ag5-check" onchange="agSpunta('${_esc(t.id)}')" title="Fatto"></div>`;
+  };
+  const nFattiOggi=delOggi.length-daFare.length;
+  const grande=daFare.length
+    ?`<div class="inv5-grande"><div class="inv5-gl">Oggi</div>${daFare.map((t,i)=>voce(t,i+1)).join('')}
+      <div class="inv5-gs inv5-dopo">${nFattiOggi?(nFattiOggi===1?'1 già fatto · ':nFattiOggi+' già fatti · '):''}Tocca un impegno per andare al giorno, spunta quando è fatto.</div></div>`
+    :`<div class="inv5-grande"><div class="inv5-gl">Oggi</div><div class="inv5-centro" style="min-height:170px"><span class="inv5-cerchio"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg></span>
+      <div class="inv5-gt">${delOggi.length?'Tutto fatto per oggi':'Niente in programma oggi'}</div>
+      <div class="inv5-gs">${delOggi.length?(delOggi.length===1?'L\'impegno di oggi è spuntato.':'Tutti i '+delOggi.length+' impegni di oggi sono spuntati.'):'Aggiungi un impegno nel giorno di oggi, qui sotto.'}</div>
+      <button class="ag-btn" onclick="_agVaiOggi()">Vai a oggi</button></div></div>`;
+  const lato=`<div class="inv5-lato ag5-lato">${_agRiquadroSenza(lista)}</div>`;
+  // Tre riquadri: in ritardo, la settimana mostrata, la settimana prossima.
+  const ritardo=_agArretrati(lista,oggi).filter(t=>!_agSenzaData(t));
+  const lunP=_agPiuGiorni(_agLunediDi(oggi),7),domP=_agPiuGiorni(lunP,6);
+  const prox=lista.filter(t=>!t.fatto&&t.giorno>=lunP&&t.giorno<=domP);
+  const passo=(n,t,x)=>`<div class="inv5-passo"><span class="inv5-pn${t==='In ritardo'&&n?' ag5-rosso':''}">${n}</span><div><div class="inv5-pt">${_esc(t)}</div><div class="inv5-ps">${_esc(x)}</div></div></div>`;
+  const passi=`<div class="inv5-passi">
+    ${passo(ritardo.length,'In ritardo',ritardo.length?'il più vecchio: '+_agEtichettaLunga(ritardo[0].giorno)+' · resta rosso nel suo giorno':'niente rimasto indietro')}
+    ${passo(fatti,questa?'Fatti questa settimana':'Fatti nella settimana',nSett?'su '+nSett+' in programma · '+titoloSett:'niente in programma · '+titoloSett)}
+    ${passo(prox.length,'Settimana prossima',prox.length?(prox.length===1?'1 impegno già in programma':prox.length+' impegni già in programma'):'ancora niente in programma')}
+  </div>`;
+  return `<div class="inv5-cornice ag5"><div class="inv5-hero"><div><div class="inv5-k">${_esc(k)}</div><div class="inv5-t">${_esc(titolo)}</div></div>${nav}</div>
+    <div class="inv5-griglia ag5-griglia">${grande}${lato}</div>${passi}`;
 }
 // Riquadro «Da pianificare»: gli impegni senza data, uguale per ogni settimana. E' un
 // .ag-day con data-iso=AG_SENZA, cosi' la maniglia ci porta dentro e fuori gli impegni
