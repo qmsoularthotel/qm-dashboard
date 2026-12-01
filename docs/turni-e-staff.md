@@ -695,3 +695,16 @@ Controlli «riga: …» in `test/controlli.js`; sabotaggio (niente giorni per ti
 La ditta esterna che pulisce le camere 200 della Boutique («Ditta», «Ditta Maria»…, `_turnoDitta`)
 non compare nel Turno di oggi (Overview e specchio in Turnazione Corrente, stesso `renderDay`): né in
 Housekeeping né in «Non in servizio». Resta nel turno salvato, nell'archivio e nelle statistiche.
+
+### Anno scritto «0026» nel modulo (01/12/2026, QM)
+
+**Difetto**: «non risulta la richiesta di Amorese per il 25/12». Nel foglio la richiesta c'era, ma
+il giorno era scritto **25/12/0026**: Google lo prende per l'anno 26 d.C., quindi la richiesta non
+cadeva in nessun mese del calendario, né nella settimana prossima né nel riepilogo. Non è la prima
+volta (la stessa persona ha scritto «0025» più volte nel 2025): il modulo Google non controlla l'anno.
+
+**Correzione**: `_tpFmtDate` (e la copia `_gtFmtDate` di Compass OPS) legge un anno sotto il 1000
+come 2000 + le ultime due cifre (0026 → 2026). La vecchia lettura sta in `_tpFmtDateGrezza`. Vale per
+tutte le date delle preferenze (giorno richiesto e data dell'invio). Il foglio non si tocca.
+Controlli in `test/controlli.js` e `test/galleria.js` (copia identica); sabotaggio (anno lasciato
+com'è) → 3 controlli falliscono.

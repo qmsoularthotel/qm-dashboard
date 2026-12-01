@@ -12833,7 +12833,15 @@ function turniPrefSelectDay(d){_tpCalDay=_tpCalDay===d?null:d;turniPrefRender();
 
 // Normalizza qualsiasi formato data → dd/MM/yyyy
 // Gestisce: "dd/MM/yyyy", "yyyy-MM-dd[T...]", "Sun Apr 06 2025 22:00:00 GMT+0200 (CEST)"
+// Anno scritto male nel modulo (01/12/2026, QM): «25/12/0026» invece di 25/12/2026. Il foglio
+// Google lo prende per l'anno 26 dopo Cristo e la richiesta spariva da calendario, settimana e
+// riepilogo. Un anno sotto il 1000 è sempre un errore di battitura: si legge come 2000 + le ultime
+// due cifre (0026 -> 2026, 0025 -> 2025).
 function _tpFmtDate(s){
+  const v=_tpFmtDateGrezza(s),m=/^(\d{2}\/\d{2}\/)(\d{4})$/.exec(v);
+  return m&&+m[2]<1000?m[1]+(2000+(+m[2])%100):v;
+}
+function _tpFmtDateGrezza(s){
   if(!s)return'—';
   const str=String(s).trim();
   if(!str||str==='—')return'—';

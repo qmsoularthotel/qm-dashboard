@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-01.5';
+const QM_APP_BUILD='2026-12-01.6';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='100-20261201';
+const OPS_V='101-20261201';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -4514,7 +4514,15 @@ function gtPrefSelectDay(d){_gtCalDay=_gtCalDay===d?null:d;gtPrefRender();}
 
 // Normalizza qualsiasi formato data → dd/MM/yyyy
 // Gestisce: "dd/MM/yyyy", "yyyy-MM-dd[T...]", "Sun Apr 06 2025 22:00:00 GMT+0200 (CEST)"
+// Anno scritto male nel modulo (01/12/2026, QM): «25/12/0026» invece di 25/12/2026. Il foglio
+// Google lo prende per l'anno 26 dopo Cristo e la richiesta spariva da calendario, settimana e
+// riepilogo. Un anno sotto il 1000 è sempre un errore di battitura: si legge come 2000 + le ultime
+// due cifre (0026 -> 2026, 0025 -> 2025).
 function _gtFmtDate(s){
+  const v=_gtFmtDateGrezza(s),m=/^(\d{2}\/\d{2}\/)(\d{4})$/.exec(v);
+  return m&&+m[2]<1000?m[1]+(2000+(+m[2])%100):v;
+}
+function _gtFmtDateGrezza(s){
   if(!s)return'—';
   const str=String(s).trim();
   if(!str||str==='—')return'—';

@@ -618,6 +618,15 @@ sez('Preferenze Turnazione: la settimana prossima intera anche a cavallo del mes
   ok('settimana nella prima riga: si fa posto alla linguetta', /if\(r===2\)_tpSettPrima=true;/.test(src) && /tp-sett-prima/.test(src) && /class="tp-cal-int"/.test(src), true);
 })();
 
+sez('Preferenze Turnazione: anno scritto «0026» nel modulo (01/12/2026)');
+// Una richiesta per il 25/12 era scritta 25/12/0026: il foglio la prende per l'anno 26 e non
+// compariva né nel calendario né nella settimana né nel riepilogo.
+ok('25/12/0026 si legge 25/12/2026',             _tpFmtDate('25/12/0026'), '25/12/2026');
+ok('anche l\'anno 0025 e la forma ISO',          _tpFmtDate('19/09/0025') + ' ' + _tpFmtDate('0026-12-25'), '19/09/2025 25/12/2026');
+ok('le date giuste restano come sono',            _tpFmtDate('02/01/2027') + ' ' + _tpFmtDate('2026-12-25T10:00:00Z') + ' ' + _tpFmtDate(''), '02/01/2027 25/12/2026 —');
+ok('la richiesta 0026 conta nella settimana del 21/12',
+   _tpConsuntivo([{ nome: 'Rossi Prova', reparto: 'Breakfast', preferenza: 'RIPOSO', giornoRichiesto: '25/12/0026' }], 'tutti', new Date(2026, 11, 16, 12)).righe.map(function (x) { return x.nome + ' ' + x.sett; }).join(), 'Rossi Prova 1');
+
 sez('Colazioni: un caricamento stretto non cancella la previsione');
 // Il grafico della previsione e' lo strumento su cui la responsabile organizza il
 // servizio. Un export del PMS filtrato su un giorno solo sostituiva l'intera serie e lo
