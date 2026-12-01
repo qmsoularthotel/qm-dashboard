@@ -4040,23 +4040,38 @@ sez('DVR nella composizione della Registration Cards');
   var salva=JSON.stringify(DVR_DATA),oggi=new Date(),gg=function(n){var d=new Date(oggi);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
   DVR_DATA.geriart={visite:[{id:'v1',nome:'Rossi Mario'}],art37:[{id:'a1',nome:'Rossi Mario'},{id:'a2',nome:'<b>Bianchi Anna'}],antincendio:[],primosoccorso:[],
     estintori:[],legionella:[],rspp:[{id:'r1',nome:'Esposito Carlo'}],rls:[],preposto:[],dvrdoc:[{id:'d1',nome:'Rev. 3',dataEv:'2025-01-10'},{id:'d2',nome:'Rev. 4',dataEv:'2026-08-03'}],
-    dipendenti:[{id:'e1',nome:'Rossi Mario',contratto:'Tempo indeterminato'},{id:'e2',nome:'<b>Bianchi Anna',contratto:'Tempo determinato',scadenzaContratto:gg(10)},
-      {id:'e0',nome:'Corduas Vincenzo'}]};
+    dipendenti:[{id:'e1',nome:'Rossi Mario',mansione:'Receptionist',contratto:'Tempo indeterminato'},{id:'e2',nome:'<b>Bianchi Anna',mansione:'Cameriera ai piani',contratto:'Tempo determinato',scadenzaContratto:gg(10)},
+      {id:'e0',nome:'Corduas Vincenzo'},{id:'e3',nome:'Presta Pierpaolo',mansione:'Quality Manager'},{id:'e4',nome:'Amorese Sara',mansione:'Addetta colazioni'},
+      {id:'e5',nome:'Esempio Uno',mansione:'Jolly'},{id:'e6',nome:'Esempio Due',mansione:'Receptionist',reparto:'amministrazione'}]};
   var so=_dvrSoc;_dvrSoc='geriart';
   try{var h=_dvrTesta('geriart');}finally{_dvrSoc=so;}
-  ok('il titolo conta chi ha documenti mancanti',   /class="inv5-t">1 dipendente con documenti mancanti</.test(h), true);
-  ok('i dipendenti nel solito ordine',              /Corduas Vincenzo[\s\S]*Bianchi Anna[\s\S]*Rossi Mario/.test(h), true);
+  var q=function(id){return h.indexOf("dvrEmpOpenModal('"+id+"')");},rp=function(t){return h.indexOf('<span>'+t+'</span>');};
+  ok('il titolo conta chi ha documenti mancanti',   /class="inv5-t">5 dipendenti con documenti mancanti</.test(h), true);
+  ok('Corduas non e\' nell\'elenco (QM)',            /Corduas/.test(h), false);
+  ok('reparti nell\'ordine: Reception, Housekeeping, Breakfast, Amministrazione', rp('Reception')<rp('Housekeeping')&&rp('Housekeeping')<rp('Breakfast')&&rp('Breakfast')<rp('Amministrazione')&&rp('Reception')>0, true);
+  ok('ognuno nel suo reparto (dalla mansione)',     rp('Reception')<q('e1')&&q('e1')<rp('Housekeeping')&&rp('Housekeeping')<q('e2')&&q('e2')<rp('Breakfast')&&rp('Breakfast')<q('e4')&&rp('Amministrazione')<q('e3'), true);
+  ok('il reparto scelto vale piu\' della mansione', rp('Amministrazione')<q('e6')&&q('e6')<rp('Senza reparto'), true);
+  ok('chi non si capisce: «Senza reparto»',         rp('Senza reparto')>0&&rp('Senza reparto')<q('e5'), true);
+  ok('dall\'organico dei turni se la mansione non dice niente', _dvrReparto({nome:'Maddaloni Mario'}), 'reception');
   ok('a chi manca la visita: pastiglia rossa',      /Bianchi Anna[\s\S]*?dvr5-pill no"[^>]*>Visita[\s\S]*?dvr5-pill"[^>]*>Art. 37/.test(h), true);
-  ok('Corduas senza pastiglie, come prima',         /Corduas Vincenzo<\/div>[^]*?dvr5-del/.test(h)&&!/Corduas Vincenzo<\/div>(?:(?!dvr5-del)[\s\S])*dvr5-pill/.test(h), true);
   ok('contratto vicino alla scadenza: arancio',     /dvr5-ambra">scade il/.test(h), true);
   ok('il nome apre la modifica, il cestino elimina', h.indexOf("dvrEmpOpenModal('e2')")>=0&&h.indexOf("dvrEmpDelete('e2')")>=0, true);
   ok('i nomi passano da _esc',                      h.indexOf('<b>Bianchi')<0&&h.indexOf('&lt;b&gt;Bianchi')>=0, true);
   ok('organigramma: RSPP col suo nome',             /RSPP<\/span><b class="">Esposito Carlo</.test(h), true);
+  ok('organigramma: Preposto, RLS, antincendio, primo soccorso, RSPP', /Preposto[\s\S]*RLS[\s\S]*Addetti antincendio[\s\S]*Addetti primo soccorso[\s\S]*RSPP[\s\S]*Documento DVR/.test(h.slice(h.indexOf('Organigramma'))), true);
   ok('ruolo scoperto in rosso',                     /Preposto<\/span><b class="inv5-rosso">non indicato</.test(h), true);
   ok('del DVR l\'ultima revisione',                 /Rev\. 4 · 03\/08\/2026/.test(h)&&!/Rev\. 3/.test(h), true);
   ok('niente piu\' tre riquadri',                   /inv5-passi/.test(h), false);
   ok('i div si aprono e si chiudono pari',          (h.match(/<div[\s>]/g)||[]).length, (h.match(/<\/div>/g)||[]).length);
-  DVR_DATA.geriart.visite.push({id:'v2',nome:'<b>Bianchi Anna'});
+  ['v2|<b>Bianchi Anna','v3|Presta Pierpaolo','v4|Amorese Sara','v5|Esempio Uno','v6|Esempio Due'].forEach(function(x){var p=x.split('|');DVR_DATA.geriart.visite.push({id:p[0],nome:p[1]});DVR_DATA.geriart.art37.push({id:'a'+p[0],nome:p[1]});});
+  // La protezione anche nei riquadri di sotto e nelle schede (QM, 01/12/2026).
+  DVR_DATA.geriart.estintori=[{id:'x1',nome:'<img src=x onerror=alert(1)>',tipo:'<b>Polvere'}];
+  var lst={innerHTML:'',style:{}},gid=document.getElementById;
+  document.getElementById=function(id){return id==='dvr-list-estintori'?lst:null;};
+  _dvrSoc='geriart';try{dvrRenderPanel('estintori');}finally{document.getElementById=gid;_dvrSoc=so;}
+  ok('nei riquadri i nomi passano da _esc',         lst.innerHTML.indexOf('<img')<0&&lst.innerHTML.indexOf('<b>Polvere')<0&&lst.innerHTML.indexOf('&lt;img')>=0, true);
+  ok('le schede di modifica proteggono i valori',   /value="\$\{_esc\(it\?\.nome\)\}"/.test(String(dvrOpenModal))&&/value="\$\{_esc\(it\?\.nome\)\}"/.test(String(dvrEmpOpenModal))&&/_esc\(it\?\.note\)/.test(String(dvrEmpOpenModal)), true);
+  ok('il reparto scelto si salva',                  /reparto:/.test(String(dvrSaveEntry))&&/dvr-f-reparto/.test(String(dvrEmpOpenModal)), true);
   _dvrSoc='geriart';try{h=_dvrTesta('geriart');}finally{_dvrSoc=so;}
   ok('tutto a posto: «Documentazione completa»',    /class="inv5-t">Documentazione completa</.test(h), true);
   ok('dopo ogni salvataggio la testata si rifà',     /dvrRenderWarnings\(\)/.test(String(dvrSave)), true);

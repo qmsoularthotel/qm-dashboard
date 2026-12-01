@@ -1585,6 +1585,10 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .dvr5-piede{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
 .dvr5-add{font-size:12.5px;padding:7px 14px;}
 .dvr5-griglia .inv5-foglio{flex:0 0 auto;}
+.dvr5-rep{display:flex;align-items:center;gap:8px;margin:16px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--gold);font-size:12px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.07em;}
+.dvr5-rep b{font-size:11px;color:var(--accent);background:var(--accent-bg);border-radius:9px;padding:0 7px;}
+.inv5-gl+.dvr5-rep{margin-top:4px;}
+.dvr5-rep-nota{margin:4px 0 0;}
 @media (max-width:640px){.dvr5-dip{flex-wrap:wrap;}.dvr5-dt{flex:1 1 calc(100% - 50px);}.dvr5-pills{margin-left:46px;flex:1;}}
 
 /* Registration Cards di Compass nella composizione della Registration della Galleria (28/11/2026, QM):

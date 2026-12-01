@@ -2606,25 +2606,50 @@ function _dvrDipOrdinati(items){
     return(a.nome||'').localeCompare(b.nome||'');
   });
 }
+// Reparti dell'elenco (01/12/2026, QM: «suddividi per reception, housekeeping, breakfast e
+// amministrazione»). Conta il reparto scelto nella scheda del dipendente; senza, si ricava dalla
+// mansione e poi dall'organico dei turni (DEPTS, «Cognome I.»); se non si capisce resta «Senza
+// reparto», da scegliere nella scheda. Corduas non è nell'elenco (QM).
+const DVR_REPARTI=[['reception','Reception'],['housekeeping','Housekeeping'],['breakfast','Breakfast'],['amministrazione','Amministrazione']];
+function _dvrReparto(d){
+  if(d&&DVR_REPARTI.some(r=>r[0]===d.reparto))return d.reparto;
+  const m=String(d&&d.mansione||'').toLowerCase();
+  if(/amministr|contabil|ufficio|segreter|direz|direttor|quality|manager|risorse umane|\bhr\b/.test(m))return 'amministrazione';
+  if(/recep|ricevim|front|portier|night|concierge|booking/.test(m))return 'reception';
+  if(/camerier[ae] ai piani|piani|govern|facchin|housek|pulizi|lavander|manutent/.test(m))return 'housekeeping';
+  if(/colazion|breakfast|cuoc|cucin|sala|\bbar|barman|aiuto/.test(m))return 'breakfast';
+  try{
+    const p=String(d&&d.nome||'').trim().split(/\s+/);
+    if(p.length>=2){
+      const chiave=(p[0]+' '+p[1].charAt(0)+'.').toLowerCase(),dipt={fo:'reception',hk:'housekeeping',bkf:'breakfast'};
+      for(const k in dipt){if(DEPTS[k]&&DEPTS[k].members.some(x=>x.toLowerCase()===chiave))return dipt[k];}
+    }
+  }catch(e){}
+  return '';
+}
 function _dvrTesta(soc){
   const D=DVR_DATA[soc]||{};
-  const dips=_dvrDipOrdinati(D.dipendenti);
+  const dips=_dvrDipOrdinati(D.dipendenti).filter(d=>!/corduas/i.test(d.nome||''));
   const mancano=Object.fromEntries(dvrGetMissing().map(x=>[x.id,x.missing]));
   const nInc=Object.keys(mancano).length;
   const titolo=!dips.length?'Nessun dipendente inserito':nInc?(nInc===1?'1 dipendente con documenti mancanti':nInc+' dipendenti con documenti mancanti'):'Documentazione completa';
   const pill=(ok,t,tit)=>`<span class="dvr5-pill${ok?'':' no'}" title="${_esc(tit)}">${_esc(t)}</span>`;
   const riga=(d,i)=>{
-    const mis=mancano[d.id]||[],corduas=/corduas/i.test(d.nome||'');
+    const mis=mancano[d.id]||[];
     const st=d.scadenzaContratto?dvrStatus(d.scadenzaContratto):null;
     const scad=st&&st.days!==null?` · <span class="${st.days<0?'inv5-rosso':st.days<=30?'dvr5-ambra':''}">scade il ${_esc(_dvrFmt(d.scadenzaContratto))}</span>`:'';
     const sotto=[d.mansione,d.contratto,d.dataAssunzione?'dal '+_dvrFmt(d.dataAssunzione):''].filter(Boolean).map(_esc).join(' · ')+scad;
     return `<div class="inv5-voce dvr5-dip"><span class="inv5-num${mis.length?' fin':''}">${i+1}</span>
       <div class="dvr5-dt" onclick="dvrEmpOpenModal('${_esc(d.id)}')" title="Tocca per modificare"><div class="inv5-vt">${_esc(d.nome||'—')}</div>${sotto?`<div class="inv5-vs">${sotto}</div>`:''}</div>
-      ${corduas?'':`<div class="dvr5-pills">${pill(!mis.includes('visite'),'Visita',mis.includes('visite')?'Manca la visita medica':'Visita medica presente')}${pill(!mis.includes('art37'),'Art. 37',mis.includes('art37')?'Manca la formazione art. 37':'Formazione art. 37 presente')}</div>`}
+      <div class="dvr5-pills">${pill(!mis.includes('visite'),'Visita',mis.includes('visite')?'Manca la visita medica':'Visita medica presente')}${pill(!mis.includes('art37'),'Art. 37',mis.includes('art37')?'Manca la formazione art. 37':'Formazione art. 37 presente')}</div>
       <button class="dvr5-del" onclick="dvrEmpDelete('${_esc(d.id)}')" title="Elimina">${_invIco('cestino',13)}</button></div>`;
   };
+  // Per reparto, nell'ordine scelto dal QM; dentro ogni reparto l'ordine di sempre. Numeri di fila.
+  const gruppi=DVR_REPARTI.concat([['','Senza reparto']]).map(r=>({k:r[0],t:r[1],d:dips.filter(x=>_dvrReparto(x)===r[0])})).filter(g=>g.d.length);
+  let n=0;
+  const elenco=gruppi.map(g=>`<div class="dvr5-rep"><span>${_esc(g.t)}</span><b>${g.d.length}</b></div>${g.k?'':'<div class="inv5-vs dvr5-rep-nota">Sceglilo nella scheda del dipendente (tocca il nome).</div>'}${g.d.map(d=>riga(d,n++)).join('')}`).join('');
   const grande=`<div class="inv5-grande"><div class="inv5-gl">Dipendenti · ${dips.length}</div>
-    ${dips.length?dips.map(riga).join(''):'<div class="inv5-fvuoto">Nessun dipendente inserito per questa società.</div>'}
+    ${dips.length?elenco:'<div class="inv5-fvuoto">Nessun dipendente inserito per questa società.</div>'}
     <div class="inv5-gs inv5-dopo dvr5-piede"><span>Tocca un nome per modificarlo.</span><button class="btn-primary dvr5-add" onclick="dvrEmpOpenModal()">+ Aggiungi dipendente</button></div></div>`;
   // Figure della sicurezza: chi c'e' in ogni ruolo (nomi dagli elenchi di sempre).
   const nomi=k=>(D[k]||[]).map(x=>x&&x.nome).filter(Boolean);
@@ -2632,8 +2657,8 @@ function _dvrTesta(soc){
   const doc=(D.dvrdoc||[]).slice().sort((x,y)=>String(y.dataEv||y.data||'').localeCompare(String(x.dataEv||x.data||'')))[0];
   const lato=`<div class="inv5-lato"><div class="inv5-ll">Figure della sicurezza</div>
     <div class="inv5-foglio"><div class="inv5-ft"><span>Organigramma sicurezza</span><span>${_esc(DVR_SOCS[soc])}</span></div>
-      ${fig('RSPP','rspp','ps-rspp')}${fig('RLS','rls')}${fig('Preposto','preposto')}
-      ${fig('Addetti antincendio','antincendio')}${fig('Addetti primo soccorso','primosoccorso','ps-rspp')}
+      ${fig('Preposto','preposto')}${fig('RLS','rls')}${fig('Addetti antincendio','antincendio')}
+      ${fig('Addetti primo soccorso','primosoccorso','ps-rspp')}${fig('RSPP','rspp','ps-rspp')}
       <div class="inv5-fr dvr5-voce" onclick="_dvrVai('dvrdoc')"><span>Documento DVR</span><b class="${doc?'':'inv5-rosso'}">${doc?_esc((doc.nome||'')+(_dvrFmt(doc.dataEv||doc.data)?' · '+_dvrFmt(doc.dataEv||doc.data):'')):'non indicato'}</b></div>
     </div>
     <div class="inv5-nota">Tocca una riga per aprire il suo riquadro</div></div>`;
@@ -2707,7 +2732,7 @@ function dvrRenderDipendenti(){
       if(/apprendistato/i.test(c))return'background:#fff0e6;color:#c2440c';
       return'background:var(--accent-bg,#e8eef8);color:var(--accent)';
     })(contratto);
-    const badge=contratto?`<span style="font-size:10px;padding:1px 7px;border-radius:5px;font-weight:500;${_badgeStyle};">${contratto}</span>`:'';
+    const badge=contratto?`<span style="font-size:10px;padding:1px 7px;border-radius:5px;font-weight:500;${_badgeStyle};">${_esc(contratto)}</span>`:'';
     const needsScad=['Tempo determinato','Tempo determinato part-time','Part-time','Tirocinio','Apprendistato'].includes(contratto);
     const datesLine=needsScad
       ?[assunzFmt?`dal ${assunzFmt}`:'',scadContrFmt?`<span style="color:${scadColor};font-weight:${scadSoon||scadExpired?'600':'400'};">${scadLabel}</span>`:''].filter(Boolean).join(' &nbsp;→&nbsp; ')
@@ -2723,9 +2748,9 @@ function dvrRenderDipendenti(){
       :'<span style="font-size:10px;padding:1px 6px;border-radius:4px;background:var(--amber-bg);color:var(--amber);font-weight:600;">📋</span>'
     ).join('');
     const detailHtml=open?`<div style="padding:8px 14px 10px;border-top:1px solid var(--border-light);background:var(--surface);">
-        ${it.mansione?`<div style="font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:4px;">📋 ${it.mansione}</div>`:''}
+        ${it.mansione?`<div style="font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:4px;">📋 ${_esc(it.mansione)}</div>`:''}
         ${datesLine?`<div style="font-size:var(--fs-xs);color:var(--text-dim);margin-bottom:4px;">📅 ${datesLine}</div>`:''}
-        ${it.note?`<div style="font-size:var(--fs-xs);color:var(--text-muted);margin-bottom:6px;white-space:pre-line;">📝 ${it.note}</div>`:''}
+        ${it.note?`<div style="font-size:var(--fs-xs);color:var(--text-muted);margin-bottom:6px;white-space:pre-line;">📝 ${_esc(it.note)}</div>`:''}
         <div style="display:flex;gap:6px;margin-top:4px;">
           <button onclick="dvrEmpOpenModal('${it.id}')" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">${_invIco('matita',12)} Modifica</button>
           <button onclick="dvrEmpDelete('${it.id}')" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;color:var(--red);display:inline-flex;align-items:center;gap:4px;">${_invIco('cestino',12)} Elimina</button>
@@ -2736,7 +2761,7 @@ function dvrRenderDipendenti(){
       <div onclick="dvrToggleEmp('${it.id}')" style="display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;user-select:none;">
         <div style="flex:1;min-width:0;">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:var(--fs-sm);font-weight:600;">${it.nome||'—'}</span>${badge}${alertBadge}${missBadges}
+            <span style="font-size:var(--fs-sm);font-weight:600;">${_esc(it.nome||'—')}</span>${badge}${alertBadge}${missBadges}
           </div>
           ${scadInline}
         </div>
@@ -2760,9 +2785,9 @@ function dvrEmpOpenModal(id){
   document.getElementById('dvrModalBody').innerHTML=`
     <input type="hidden" id="dvr-f-empmode" value="1">
     <label style="${lbl}">Nome e Cognome</label>
-    <input id="dvr-f-nome" value="${it?.nome||''}" placeholder="Nome e Cognome" style="${inp}margin-bottom:12px;">
+    <input id="dvr-f-nome" value="${_esc(it?.nome)}" placeholder="Nome e Cognome" style="${inp}margin-bottom:12px;">
     <label style="${lbl}">Mansione / Ruolo</label>
-    <input id="dvr-f-extra" value="${it?.mansione||''}" placeholder="es. Receptionist, Cameriere…" style="${inp}margin-bottom:12px;">
+    <input id="dvr-f-extra" value="${_esc(it?.mansione)}" placeholder="es. Receptionist, Cameriere…" style="${inp}margin-bottom:12px;">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
       <div>
         <label style="${lbl}">Tipo contratto</label>
@@ -2773,15 +2798,20 @@ function dvrEmpOpenModal(id){
       </div>
       <div>
         <label style="${lbl}">Data assunzione</label>
-        <input type="date" id="dvr-f-data" value="${it?.dataAssunzione||''}" style="${inp}">
+        <input type="date" id="dvr-f-data" value="${_esc(it?.dataAssunzione)}" style="${inp}">
       </div>
     </div>
+    <label style="${lbl}">Reparto</label>
+    <select id="dvr-f-reparto" style="${inp}margin-bottom:12px;">
+      <option value="">Automatico${(()=>{const r=_dvrReparto(it?{mansione:it.mansione,nome:it.nome}:null);const t=(DVR_REPARTI.find(x=>x[0]===r)||[])[1];return t?' ('+t+')':' (dalla mansione)';})()}</option>
+      ${DVR_REPARTI.map(r=>`<option value="${r[0]}"${it?.reparto===r[0]?' selected':''}>${r[1]}</option>`).join('')}
+    </select>
     <div id="dvr-scad-contr-wrap" style="margin-bottom:12px;${hasDet?'':'display:none;'}">
       <label style="${lbl}">⚠️ Scadenza contratto</label>
-      <input type="date" id="dvr-f-scad-contr" value="${it?.scadenzaContratto||''}" style="${inp}">
+      <input type="date" id="dvr-f-scad-contr" value="${_esc(it?.scadenzaContratto)}" style="${inp}">
     </div>
     <label style="${lbl}">Note</label>
-    <textarea id="dvr-f-note" rows="2" placeholder="Note aggiuntive…" style="${inp}resize:vertical;">${it?.note||''}</textarea>`;
+    <textarea id="dvr-f-note" rows="2" placeholder="Note aggiuntive…" style="${inp}resize:vertical;">${_esc(it?.note)}</textarea>`;
   modal.style.display='flex';
   setTimeout(()=>document.getElementById('dvr-f-nome').focus(),50);
 }
@@ -2816,11 +2846,11 @@ function dvrRenderPanel(type){
     const st=dvrStatus(it.scadenza);
     const daysLbl=st.days!==null?(st.days<0?`${Math.abs(st.days)}gg fa`:`tra ${st.days}gg`):'';
     const scadFmt=it.scadenza?new Date(it.scadenza).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'}):'—';
-    const extraVal=it[cat.extra.key]?`<span style="color:var(--text-dim);font-size:var(--fs-xxs);">${it[cat.extra.key]}</span>`:'';
+    const extraVal=it[cat.extra.key]?`<span style="color:var(--text-dim);font-size:var(--fs-xxs);">${_esc(it[cat.extra.key])}</span>`:'';
     return`<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;${i>0?'border-top:1px solid var(--border-light);':''}">
       <div style="width:8px;height:8px;border-radius:50%;background:${st.color};flex-shrink:0;margin-top:1px;"></div>
       <div style="flex:1;min-width:0;">
-        <div style="font-size:var(--fs-sm);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.nome||'—'}</div>
+        <div style="font-size:var(--fs-sm);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_esc(it.nome||'—')}</div>
         ${extraVal}
       </div>
       <div style="text-align:right;flex-shrink:0;">
@@ -2828,8 +2858,8 @@ function dvrRenderPanel(type){
         <div style="font-size:var(--fs-xxs);color:var(--text-dim);">${daysLbl}</div>
       </div>
       <div style="display:flex;gap:4px;flex-shrink:0;">
-        <button onclick="dvrOpenModal('${type}','${it.id}')" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;color:var(--text-muted);">${_invIco('matita',12)}</button>
-        <button onclick="dvrDelete('${type}','${it.id}')" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;color:var(--red);">${_invIco('cestino',12)}</button>
+        <button onclick="dvrOpenModal('${type}','${_esc(it.id)}')" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;color:var(--text-muted);">${_invIco('matita',12)}</button>
+        <button onclick="dvrDelete('${type}','${_esc(it.id)}')" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;color:var(--red);">${_invIco('cestino',12)}</button>
       </div>
     </div>`;
   }).join('');
@@ -2858,15 +2888,15 @@ function dvrOpenModal(type,id){
   const lbl='font-size:var(--fs-xs);color:var(--text-dim);display:block;margin-bottom:4px;';
   document.getElementById('dvrModalBody').innerHTML=`
     <label style="${lbl}">${cat.nomeLbl}</label>
-    <input id="dvr-f-nome" value="${it?.nome||''}" placeholder="${cat.nomeLbl}" style="${inp}margin-bottom:12px;">
+    <input id="dvr-f-nome" value="${_esc(it?.nome)}" placeholder="${cat.nomeLbl}" style="${inp}margin-bottom:12px;">
     <label style="${lbl}">${cat.extra.lbl}</label>
-    <input id="dvr-f-extra" value="${it?.[cat.extra.key]||''}" placeholder="${cat.extra.ph}" style="${inp}margin-bottom:12px;">
+    <input id="dvr-f-extra" value="${_esc(it?.[cat.extra.key])}" placeholder="${cat.extra.ph}" style="${inp}margin-bottom:12px;">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
-      <div><label style="${lbl}">${cat.dataLbl}</label><input type="date" id="dvr-f-data" value="${it?.dataEv||''}" style="${inp}"></div>
-      <div><label style="${lbl}">Scadenza</label><input type="date" id="dvr-f-scad" value="${it?.scadenza||''}" style="${inp}"></div>
+      <div><label style="${lbl}">${cat.dataLbl}</label><input type="date" id="dvr-f-data" value="${_esc(it?.dataEv)}" style="${inp}"></div>
+      <div><label style="${lbl}">Scadenza</label><input type="date" id="dvr-f-scad" value="${_esc(it?.scadenza)}" style="${inp}"></div>
     </div>
     <label style="${lbl}">Note</label>
-    <textarea id="dvr-f-note" rows="2" placeholder="Note aggiuntive…" style="${inp}resize:vertical;">${it?.note||''}</textarea>`;
+    <textarea id="dvr-f-note" rows="2" placeholder="Note aggiuntive…" style="${inp}resize:vertical;">${_esc(it?.note)}</textarea>`;
   modal.style.display='flex';
   setTimeout(()=>document.getElementById('dvr-f-nome').focus(),50);
 }
@@ -2880,6 +2910,7 @@ function dvrSaveEntry(){
     const entry={nome,
       mansione:(document.getElementById('dvr-f-extra').value||'').trim(),
       contratto:contr,
+      reparto:(document.getElementById('dvr-f-reparto')?.value||'').trim(),
       dataAssunzione:(document.getElementById('dvr-f-data').value||'').trim(),
       scadenzaContratto:['Tempo determinato','Tempo determinato part-time','Part-time','Tirocinio','Apprendistato'].includes(contr)?(document.getElementById('dvr-f-scad-contr')?.value||'').trim():'',
       note:(document.getElementById('dvr-f-note').value||'').trim()};
