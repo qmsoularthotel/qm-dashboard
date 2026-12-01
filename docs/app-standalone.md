@@ -45,6 +45,15 @@ scadenza, prossime scadenze, tre riquadri — «le scadenze sono lontane», non 
 - Il pannello «Lista Dipendenti» è stato tolto (l'elenco sta in alto); `#dvr-list-dipendenti`
   resta nascosto perché `dvrRenderDipendenti` non fallisca. Il vecchio riquadro rosso
   «documentazione incompleta» non c'è più: lo dicono il titolo e le pastiglie.
+- **Per reparto, senza Corduas** (01/12/2026, QM): Reception, Housekeeping, Breakfast,
+  Amministrazione, poi «Senza reparto». `_dvrReparto`: vale il campo **Reparto** della scheda
+  (`reparto`, select nella scheda del dipendente, «Automatico» = vuoto); senza, la mansione
+  (parole chiave; manutentore → Housekeeping); poi l'organico dei turni (`DEPTS`, «Cognome I.»).
+- **Organigramma** nell'ordine del QM: Preposto, RLS, addetti antincendio, addetti primo
+  soccorso, RSPP, poi Documento DVR.
+- **Protezione** (01/12/2026): i testi passano da `_esc` anche nei riquadri di sotto
+  (`dvrRenderPanel`), nel vecchio elenco e nei valori delle schede (`dvrOpenModal`,
+  `dvrEmpOpenModal`).
 - Tutti i testi della testata passano da `_esc`. Controlli in `test/controlli.js` («DVR nella
   composizione della Registration Cards»).
 
