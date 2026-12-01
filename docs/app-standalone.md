@@ -26,6 +26,28 @@ L'elenco dei dipendenti è ordinato con **pin fisso**:
 | In scadenza (`0 ≤ daysLeft ≤ 30`) | `var(--amber)` + etichetta `⏳ scad. gg/mm (Ngg)` | `border-left: 3px solid var(--amber)` |
 | Ok (`daysLeft > 30`) | `var(--text-dim)` | nessun bordo |
 
+### Composizione della Registration Cards (01/12/2026, QM)
+
+La vista sta in una `.inv5-cornice.dvr5`; la testata la disegna `_dvrTesta(soc)` dentro
+`#dvr-warnings` (`dvrRenderWarnings`, rifatta da `dvrRender`, dopo `dvrSave` e dopo ogni modifica
+o eliminazione di un dipendente). **Prima prova scartata dal QM**: «Da guardare» con scadute e in
+scadenza, prossime scadenze, tre riquadri — «le scadenze sono lontane», non servivano.
+- Riga oro «SOCIETÀ · Fascicolo dipendenti», **titolo-verdetto** sui documenti («N dipendenti con
+  documenti mancanti» / «Documentazione completa» / «Nessun dipendente inserito»), società in
+  `.bia5-seg` (`dvrSetSoc`).
+- A sinistra i **dipendenti** (`_dvrDipOrdinati`: stesso ordine di prima, vedi sopra). Per ognuno
+  mansione · contratto · assunzione · scadenza del contratto (arancio entro 30 giorni, rossa se
+  passata), pastiglie **Visita** e **Art. 37** (verdi/rosse da `dvrGetMissing`; Corduas non le ha,
+  come prima), nome → `dvrEmpOpenModal`, cestino → `dvrEmpDelete` (con conferma).
+- A destra il foglio **Figure della sicurezza**: RSPP, RLS, Preposto, addetti antincendio e primo
+  soccorso (nomi dagli elenchi di sempre), ultima revisione del Documento DVR; ruolo scoperto in
+  rosso; ogni riga apre il suo riquadro (`_dvrVai`).
+- Il pannello «Lista Dipendenti» è stato tolto (l'elenco sta in alto); `#dvr-list-dipendenti`
+  resta nascosto perché `dvrRenderDipendenti` non fallisca. Il vecchio riquadro rosso
+  «documentazione incompleta» non c'è più: lo dicono il titolo e le pastiglie.
+- Tutti i testi della testata passano da `_esc`. Controlli in `test/controlli.js` («DVR nella
+  composizione della Registration Cards»).
+
 ---
 
 ## Service Worker (`sw.js`)

@@ -4034,6 +4034,35 @@ sez('Agenda nella composizione della Registration Cards');
   if(vero==null)localStorage.removeItem('qm_agenda');else localStorage.setItem('qm_agenda',vero);
 })();
 
+// Il DVR nella composizione della Registration Cards (01/12/2026, QM).
+sez('DVR nella composizione della Registration Cards');
+(function(){
+  var salva=JSON.stringify(DVR_DATA),oggi=new Date(),gg=function(n){var d=new Date(oggi);d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);};
+  DVR_DATA.geriart={visite:[{id:'v1',nome:'Rossi Mario'}],art37:[{id:'a1',nome:'Rossi Mario'},{id:'a2',nome:'<b>Bianchi Anna'}],antincendio:[],primosoccorso:[],
+    estintori:[],legionella:[],rspp:[{id:'r1',nome:'Esposito Carlo'}],rls:[],preposto:[],dvrdoc:[{id:'d1',nome:'Rev. 3',dataEv:'2025-01-10'},{id:'d2',nome:'Rev. 4',dataEv:'2026-08-03'}],
+    dipendenti:[{id:'e1',nome:'Rossi Mario',contratto:'Tempo indeterminato'},{id:'e2',nome:'<b>Bianchi Anna',contratto:'Tempo determinato',scadenzaContratto:gg(10)},
+      {id:'e0',nome:'Corduas Vincenzo'}]};
+  var so=_dvrSoc;_dvrSoc='geriart';
+  try{var h=_dvrTesta('geriart');}finally{_dvrSoc=so;}
+  ok('il titolo conta chi ha documenti mancanti',   /class="inv5-t">1 dipendente con documenti mancanti</.test(h), true);
+  ok('i dipendenti nel solito ordine',              /Corduas Vincenzo[\s\S]*Bianchi Anna[\s\S]*Rossi Mario/.test(h), true);
+  ok('a chi manca la visita: pastiglia rossa',      /Bianchi Anna[\s\S]*?dvr5-pill no"[^>]*>Visita[\s\S]*?dvr5-pill"[^>]*>Art. 37/.test(h), true);
+  ok('Corduas senza pastiglie, come prima',         /Corduas Vincenzo<\/div>[^]*?dvr5-del/.test(h)&&!/Corduas Vincenzo<\/div>(?:(?!dvr5-del)[\s\S])*dvr5-pill/.test(h), true);
+  ok('contratto vicino alla scadenza: arancio',     /dvr5-ambra">scade il/.test(h), true);
+  ok('il nome apre la modifica, il cestino elimina', h.indexOf("dvrEmpOpenModal('e2')")>=0&&h.indexOf("dvrEmpDelete('e2')")>=0, true);
+  ok('i nomi passano da _esc',                      h.indexOf('<b>Bianchi')<0&&h.indexOf('&lt;b&gt;Bianchi')>=0, true);
+  ok('organigramma: RSPP col suo nome',             /RSPP<\/span><b class="">Esposito Carlo</.test(h), true);
+  ok('ruolo scoperto in rosso',                     /Preposto<\/span><b class="inv5-rosso">non indicato</.test(h), true);
+  ok('del DVR l\'ultima revisione',                 /Rev\. 4 · 03\/08\/2026/.test(h)&&!/Rev\. 3/.test(h), true);
+  ok('niente piu\' tre riquadri',                   /inv5-passi/.test(h), false);
+  ok('i div si aprono e si chiudono pari',          (h.match(/<div[\s>]/g)||[]).length, (h.match(/<\/div>/g)||[]).length);
+  DVR_DATA.geriart.visite.push({id:'v2',nome:'<b>Bianchi Anna'});
+  _dvrSoc='geriart';try{h=_dvrTesta('geriart');}finally{_dvrSoc=so;}
+  ok('tutto a posto: «Documentazione completa»',    /class="inv5-t">Documentazione completa</.test(h), true);
+  ok('dopo ogni salvataggio la testata si rifà',     /dvrRenderWarnings\(\)/.test(String(dvrSave)), true);
+  DVR_DATA=JSON.parse(salva);
+})();
+
 sez('Consumo Biancheria: il pulsante della consegna resta spento finche\' «Ha portato» non e\' tutto scritto (12/11, 16/11/2026)');
 (function(){
   var Q=function(n){var q=_biaVuote();q.Federa=n;return q;};
