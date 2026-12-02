@@ -242,6 +242,25 @@ Non creare workflow YAML personalizzati come soluzione: ne è stato creato uno (
 
 ## Note & Problemi Noti
 
+### Da riprendere col QM — Crea Turnazione (02/12/2026)
+
+Il QM: «memorizza questi limiti e ne parliamo dopo». Non sono guasti: sono scelte rimandate.
+Prima di toccarli, chiedere al QM come vuole procedere.
+
+1. **Il rifiuto di una richiesta si vede solo in Compass.** In Preferenze Turnazione di Compass
+   la richiesta è barrata con «RIFIUTATA»; **non** nella copia delle Preferenze dentro Compass OPS
+   (Galleria, dietro PIN: OPS per ora non si tocca) e **non** nel foglio Google delle richieste
+   (l'Apps Script `TURNI_PREF_URL` oggi si legge e basta). Il rifiuto sta in `qm_turni_bozze`
+   come record `tipo:'rifiuto'`.
+2. **Un rifiuto non si può annullare.** Non c'è un pulsante per togliere il record di rifiuto.
+3. **Telefono.** Cosa manca in una colonna rosata e il testo di una richiesta si leggono
+   passandoci sopra col mouse: sul telefono non si può (QM: «al telefono pensiamo dopo»).
+4. **«Pubblica»** (la bozza diventa la Turnazione corrente di Compass) non è ancora deciso.
+5. **Passaggio a Compass OPS** per il Front Office Manager: la bozza dovrà essere letta e scritta
+   dal Worker dietro il PIN della Gestione Turnazione, non in una chiave `bg_*`.
+
+Dettagli in `docs/turni-e-staff.md`, sezione «Crea Turnazione».
+
 ### Ricerca difetti del 23/11/2026 — come è stata fatta e cosa ha trovato
 
 Richiesta del QM: *"cerca bug in Compass, includi le app standalone"*. Da ripetere allo stesso

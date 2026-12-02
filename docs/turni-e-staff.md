@@ -798,4 +798,6 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   così se il FOM la toglie con × non ricompare. Nell'Excel ha la riga spessa sopra come Breakfast
   e Manutenzione.
 - Controlli in `test/controlli.js` («Crea Turnazione»), provati con sabotaggi (sei, più quattro per le presenze fondamentali).
-
+- **Limiti da riprendere col QM** (02/12/2026, «ne parliamo dopo»): rifiuto visibile solo in
+  Compass (non in OPS né nel foglio Google), rifiuto non annullabile, telefono, «Pubblica»,
+  passaggio a OPS dietro PIN. Elenco completo in `docs/riferimenti.md`, «Da riprendere col QM».
