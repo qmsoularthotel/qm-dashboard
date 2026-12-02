@@ -5789,6 +5789,28 @@ sez('Pannello App: contatore degli Avvisi a pezzi');
 // Crea Turnazione (02/12/2026, prova in Compass). Nomi inventati dove non servono quelli dell'organico.
 sez('Crea Turnazione: bozza, richieste, copia, Excel');
 (function(){
+  // Richieste ritirate dalle Preferenze: si tolgono dalla bozza (QM, 02/12/2026)
+  (function(){
+    const lun='2026-12-07',P=[{nome:'Rossi A.',rep:'fo'},{nome:'Verdi B.',rep:'fo'}];
+    const r1={nome:'Rossi Anna',reparto:'Reception',preferenza:'Ferie',giornoRichiesto:'09/12/2026',ts:'t1'};
+    const r2={nome:'Verdi Bruno',reparto:'Reception',preferenza:'Riposo',giornoRichiesto:'10/12/2026',ts:'t2'};
+    const prova=(dati,dopo)=>{const l=[{id:'s|'+lun,tipo:'sett',lun,persone:P}];
+      _tcAutoRichieste(l,lun,_tcRichieste([r1,r2],lun,P,new Set()));if(dopo)dopo(l);
+      const n=_tcTogliRitirate(l,lun,dati,P,_tcRichieste(dati,lun,P,new Set()));return {n,c:_tcCelle(l,lun),ins:_tcInserite(l)};};
+    let x=prova([r2]);
+    ok('ritirata: la casella si svuota',                x.c['Rossi A.|2026-12-09'], undefined);
+    ok('ritirata: l\'altra richiesta resta',             x.c['Verdi B.|2026-12-10'], 'RIPOSO RICHIESTO');
+    ok('ritirata: il segno di inserita si toglie',      x.ins.has(_tcReqId(r1)), false);
+    x=prova([r2],l=>_tcMettiCella(l,lun,'Rossi A.','2026-12-09','AG'));
+    ok('ritirata ma cambiata dal FOM: resta',           x.c['Rossi A.|2026-12-09'], 'AG');
+    const r1b=Object.assign({},r1,{ts:'t9'});
+    x=prova([r1b,r2]);
+    ok('ritirata ma c\'e\' un\'altra richiesta uguale: resta', x.c['Rossi A.|2026-12-09'], 'FERIE RICHIESTE');
+    x=prova([r1,r2]);
+    ok('nessuna ritirata: niente cambia',               x.n, 0);
+    ok('solo con le Preferenze lette dal foglio',       /_tpFresco&&_tcTogliRitirate\(/.test(String(tcRender)), true);
+    ok('il foglio accende _tpFresco solo se l\'elenco c\'e\'', /if\(Array\.isArray\(json\.richieste\)\)_tpFresco=true/.test(String(turniPrefLoad)), true);
+  })();
   // Archivio dei turni dal 1 giugno in sola lettura (QM, 02/12/2026)
   (function(){
     const g=(data,sh,es)=>Object.assign({data,shifts:sh},es?{esclusi:es}:{});

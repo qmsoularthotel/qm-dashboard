@@ -12606,6 +12606,7 @@ function invOrdersPrint(){
 // §§ PREFERENZE TURNI
 const TURNI_PREF_URL='https://script.google.com/macros/s/AKfycbzCbHxJbSfxg8X49w2JlfI9xo3HqhDiOa6E_0SDstdrvpQTQfqd2euaGp1oIK3zo0CA/exec';
 let _tpData=[];
+let _tpFresco=false;   // true quando _tpData viene dal foglio in questa sessione (non dalla copia locale)
 let _tpFilter='tutti';
 let _tpFilterNome='';
 let _tpCalYear=new Date().getFullYear();
@@ -12641,6 +12642,9 @@ async function turniPrefLoad(){
     const json=await res.json();
     const richieste=json.richieste||[];
     _tpData=richieste;
+    // Elenco arrivato davvero dal foglio (non dalla copia locale): solo allora Crea Turnazione
+    // puo' togliere dalle bozze le richieste ritirate (_tcTogliRitirate).
+    if(Array.isArray(json.richieste))_tpFresco=true;
     try{localStorage.setItem('qm_turni_pref',JSON.stringify(richieste));}catch(e){}
     turniPrefUpdateBadge();
     const view=document.getElementById('view-turni-pref');
@@ -21087,6 +21091,26 @@ function _tcAutoRichieste(l,lun,richieste){
   });
   return n;
 }
+// Richieste ritirate (QM, 02/12/2026: «nella bozza risultano ferie richieste ma questa richiesta non
+// è più in preferenze turnazione»). Una richiesta scritta in automatico (record 'ins') che non c'e'
+// piu' nelle Preferenze si toglie dalla casella, ma solo se la casella ha ancora quel codice (se il
+// FOM l'ha cambiata, resta com'e') e se nessun'altra richiesta viva chiede lo stesso codice li'.
+// Il segno 'ins' si toglie, cosi' se la richiesta torna si riscrive. Si chiama solo con le
+// Preferenze appena lette dal foglio (_tpFresco): con la copia locale o un errore di rete no.
+function _tcReqDaId(id){const p=String(id||'').split('|');return p.length<4?null:{data:p[0],nome:p[1],pref:p[2]};}
+function _tcTogliRitirate(l,lun,dati,persone,richieste){
+  const vivi=new Set((dati||[]).map(_tcReqId)),giorni=_tcGiorni(lun),celle=_tcCelle(l,lun);let n=0;
+  l.filter(x=>x.tipo==='ins'&&x.reqid&&!vivi.has(x.reqid)).forEach(x=>{
+    const q=_tcReqDaId(x.reqid);if(!q)return;
+    const m=q.data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return;
+    const g=m[3]+'-'+m[2]+'-'+m[1];if(giorni.indexOf(g)<0)return;
+    const p=(persone||[]).find(y=>_tcStessaPersona(y.nome,q.nome)),cod=_tcCodiceRichiesta(q.pref);
+    if(p&&cod&&celle[p.nome+'|'+g]===cod&&!((richieste||{})[p.nome+'|'+g]||{scelte:[]}).scelte.some(sc=>sc.codice===cod))
+      _tcMettiCella(l,lun,p.nome,g,'');
+    const i=l.indexOf(x);if(i>=0)l.splice(i,1);n++;
+  });
+  return n;
+}
 function _tcNuovaSettimana(l,lun,persone,richieste){
   if(l.some(x=>x.id==='s|'+lun))return false;
   l.push({id:'s|'+lun,tipo:'sett',lun,persone,amm:1,v2:1,v3:1,ts:Date.now()});
@@ -21325,6 +21349,7 @@ function tcRender(){
   if(!s.v2){_tcAggiornaSettimana(l,s);_tcScrivi(l,true);}
   if(!s.v3){_tcAggiornaV3(l,s);_tcScrivi(l,true);}
   let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l));}catch(e){}
+  if(_tpFresco&&_tcTogliRitirate(l,_tcSett,_tpData,s.persone,req))_tcScrivi(l,true);
   if(_tcAutoRichieste(l,_tcSett,req))_tcScrivi(l,true);
   const celle=_tcCelle(l,_tcSett);
   const oggi=_tcIso(new Date());

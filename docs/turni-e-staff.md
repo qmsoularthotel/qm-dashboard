@@ -856,6 +856,16 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   giro (QM, 02/12/2026). Ci sono **anche Maddaloni e Presta** (QM, 02/12/2026: la prima
   versione li escludeva); la R fissa della domenica di Maddaloni conta come riposo. Solo un avviso:
   l'Excel si scarica comunque.
+- **Richieste ritirate si tolgono dalla bozza** (QM, 02/12/2026: Ruggiero aveva FERIE RICHIESTE in
+  bozza ma la richiesta non c'era più in Preferenze). `_tcTogliRitirate` (in `tcRender`, prima di
+  `_tcAutoRichieste`): per ogni segno `ins` della settimana la cui richiesta non è più nell'elenco,
+  svuota la casella **solo se** ha ancora il codice scritto in automatico (se il FOM l'ha cambiata,
+  resta) e nessun'altra richiesta viva chiede lo stesso codice lì; poi toglie il segno `ins`, così se
+  la richiesta torna si riscrive. Giorno, nome e preferenza si ricavano dall'id della richiesta
+  (`_tcReqDaId`), quindi vale anche per le richieste inserite prima di questa correzione. Parte
+  **solo** con le Preferenze appena lette dal foglio (`_tpFresco`, acceso in `turniPrefLoad` solo se
+  la risposta ha davvero l'elenco `richieste`): con la copia locale o un errore di rete non si
+  svuota niente.
 - **Archivio dal 1 giugno, in sola lettura** (QM, 02/12/2026: «importa in crea turnazione tutti i
   turni dal 1 giugno come in turnazione corrente»). Sotto le bozze, la riga «Turnazione corrente dal
   1 giugno · sola lettura» elenca per mese (`.tc-arch-mese`) le settimane dell'archivio dei planning
