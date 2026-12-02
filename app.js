@@ -3433,7 +3433,9 @@ function miniappRenderContaAvvisi(){
   const parti=[];
   if(n)parti.push(n+' attiv'+(n===1?'o':'i'));
   if(m)parti.push(m+' programmat'+(m===1?'o':'i'));
-  el.textContent=parti.join(' · ');
+  // Ogni parte e' un pezzo a se': a meta' schermo vanno una sotto l'altra, a capo dopo il
+  // puntino (02/12/2026, QM), non a meta' di «1 programmato». Solo numeri e parole nostre.
+  el.innerHTML=parti.map(p=>'<span class="mac-p">'+p+'</span>').join('<span class="mac-sep"> · </span>');
   el.style.display=parti.length?'':'none';
 }
 function miniappSaveBkfBannerToKV(){
@@ -20322,26 +20324,58 @@ function _agTurnoPill(tu){
 // solo quando lo si tocca (spunta, modifica, sposta, trascina — `_agMaterializza`). Eliminato,
 // resta una lapide `tolto:true` (con fatto:true, cosi' una postazione con l'app.js vecchia lo
 // vede spuntato e non da fare), altrimenti ricomparirebbe al disegno dopo.
-// Giorni: 0 = lunedi' … 6 = domenica. Riposo, ferie, malattia: niente. Turno non ancora noto: si mettono.
+// Giorni: 0 = lunedi' … 6 = domenica. Turno non ancora noto: si mettono.
+// `dal`: primo giorno. `ogni`: ogni quante settimane (1 se manca), contate da `dal`.
+// `riposo`: cosa fare se quel giorno sono di riposo, ferie o malattia — 'salta' (non c'e'),
+// oppure i giorni di cui spostarlo (-1 = il giorno prima, +1 = il giorno dopo). Spostato,
+// resta lo stesso impegno (l'id e' del giorno in programma), solo su un altro giorno.
+// 02/12/2026, QM: «da venerdi' 4 dicembre ogni 2 venerdi' ordine DECA SoulArt e Art Resort; se
+// sono di riposo di venerdi' anticipa a giovedi'. Ogni mercoledi' distribuzione ai carrelli
+// SoulArt, se sono di riposo sposta a giovedi'».
 const AG_FISSI=[
-  {k:'distinte',testo:'Distinte Raimondo',giorni:[0,2,4]},
-  {k:'consumi',testo:'Consumi Raimondo',giorni:[0,1,2,3,4,5,6]}
+  {k:'distinte',testo:'Distinte Raimondo',giorni:[0,2,4],dal:'2026-12-02',riposo:'salta'},
+  {k:'consumi',testo:'Consumi Raimondo',giorni:[0,1,2,3,4,5,6],dal:'2026-12-02',riposo:'salta'},
+  {k:'deca',testo:'Ordine DECA SoulArt e Art Resort',giorni:[4],ogni:2,dal:'2026-12-04',riposo:-1},
+  {k:'carrelli',testo:'Distribuzione ai carrelli SoulArt',giorni:[2],dal:'2026-12-02',riposo:1}
 ];
-const AG_FISSI_DAL='2026-12-02';   // nessun impegno fisso prima della richiesta: niente «in ritardo» inventati
+const AG_FISSI_DAL=AG_FISSI.reduce((a,f)=>f.dal<a?f.dal:a,'9999');   // il primo giorno di tutti: prima niente «in ritardo» inventati
 function _agFissoId(k,iso){return 'agf-'+k+'-'+iso;}
-function _agFissoDaId(id){
+// In programma quel giorno? (giorno della settimana, primo giorno, cadenza)
+function _agFissoInProgramma(f,iso){
+  if(iso<f.dal)return false;
+  if(f.giorni.indexOf((_agDaIso(iso).getDay()+6)%7)<0)return false;
+  const ogni=f.ogni||1;if(ogni===1)return true;
+  const sett=Math.round((_agDaIso(iso)-_agDaIso(f.dal))/86400000/7);
+  return sett%ogni===0;
+}
+// Il giorno in cui va davvero, col mio turno: null = non c'e' (riposo e 'salta').
+function _agFissoGiorno(f,iso,wd,arch){
+  const tu=_agTurnoQM(iso,wd,arch);
+  if(!tu||!tu.riposo)return iso;
+  if(f.riposo==='salta'||!f.riposo)return null;
+  return _agPiuGiorni(iso,f.riposo);
+}
+// L'impegno di un id fisso. Il giorno e' quello vero (spostato se ero di riposo); senza
+// turno passato (wd/arch) e' quello in programma.
+function _agFissoDaId(id,wd,arch){
   const m=/^agf-([a-z]+)-(\d{4}-\d\d-\d\d)$/.exec(String(id||''));if(!m)return null;
   const f=AG_FISSI.find(x=>x.k===m[1]);if(!f)return null;
-  return{id:String(id),giorno:m[2],testo:f.testo,ora:'',fatto:false,ts:0,fisso:f.k};
+  const giorno=(wd||arch)?(_agFissoGiorno(f,m[2],wd,arch)||m[2]):m[2];
+  const t={id:String(id),giorno,testo:f.testo,ora:'',fatto:false,ts:0,fisso:f.k};
+  if(giorno!==m[2])t.daGiorno=m[2];   // spostato perche' ero di riposo: lo si dice sotto il testo
+  return t;
 }
-// Gli impegni fissi di un giorno che non sono ancora nell'elenco (ne' veri ne' lapidi).
+// Gli impegni fissi in programma in un giorno che non sono ancora nell'elenco (ne' veri ne'
+// lapidi), ognuno sul giorno in cui va davvero.
 function _agFissiDel(iso,ids,wd,arch){
   if(iso<AG_FISSI_DAL||!/^\d{4}-\d\d-\d\d$/.test(iso))return [];
-  const tu=_agTurnoQM(iso,wd,arch);
-  if(tu&&tu.riposo)return [];
-  const g=(_agDaIso(iso).getDay()+6)%7;
-  return AG_FISSI.filter(f=>f.giorni.indexOf(g)>=0&&!ids.has(_agFissoId(f.k,iso)))
-    .map(f=>Object.assign(_agFissoDaId(_agFissoId(f.k,iso)),{virtuale:true}));
+  const out=[];
+  AG_FISSI.forEach(f=>{
+    if(!_agFissoInProgramma(f,iso)||ids.has(_agFissoId(f.k,iso)))return;
+    if(!_agFissoGiorno(f,iso,wd,arch))return;
+    out.push(Object.assign(_agFissoDaId(_agFissoId(f.k,iso),wd,arch),{virtuale:true}));
+  });
+  return out;
 }
 // L'elenco come si vede: senza lapidi, con gli impegni fissi da AG_FISSI_DAL fino a `fino`.
 function _agVista(lista,fino,wd,arch){
@@ -20360,7 +20394,7 @@ function _agLeggiVista(){return _agVista(_agLeggi(),_agFino(_agOggi()),weekData,
 // Un impegno fisso toccato per la prima volta entra nell'elenco vero. Pura sulla lista.
 function _agMaterializza(l,id){
   let t=l.find(x=>x.id===id);if(t)return t;
-  t=_agFissoDaId(id);if(!t)return null;
+  t=_agFissoDaId(id,weekData,_agArch());if(!t)return null;
   t.ts=Date.now();l.push(t);return t;
 }
 function _agEtichettaLunga(iso){const d=_agDaIso(iso);return _AG_GIORNI[(d.getDay()+6)%7].slice(0,3).toLowerCase()+' '+d.getDate()+' '+_AG_MESI[d.getMonth()];}
@@ -20384,7 +20418,8 @@ function _agCambia(id,fn){
 function _agBadge(){
   try{
     const b=document.getElementById('agendaBadge');if(!b)return;
-    const oggi=_agOggi(),l=_agVista(_agLeggi(),oggi,weekData,_agArch());
+    // fino a domani: un fisso di domani anticipato a oggi (riposo) conta oggi
+    const oggi=_agOggi(),l=_agVista(_agLeggi(),_agPiuGiorni(oggi,1),weekData,_agArch());
     const n=l.filter(t=>!t.fatto&&t.giorno<=oggi).length;
     b.textContent=n;b.style.display=n?'':'none';
   }catch(e){}
@@ -20415,7 +20450,8 @@ function _agRiga(t,conGiorno){
   const ritardo=!t.fatto&&!_agSenzaData(t)&&t.giorno<_agOggi();
   const pillole=(conGiorno?`<span class="ag-quando">previsto ${_esc(_agEtichettaLunga(t.giorno))}</span>`:'')
     +(!conGiorno&&ritardo?'<span class="ag-quando">in ritardo</span>':'')
-    +(t.previsto&&!conGiorno?`<span class="ag-da">previsto ${_esc(_agEtichettaLunga(t.previsto))}</span>`:'');
+    +(t.previsto&&!conGiorno?`<span class="ag-da">previsto ${_esc(_agEtichettaLunga(t.previsto))}</span>`:'')
+    +(t.daGiorno&&!t.previsto&&!conGiorno?`<span class="ag-da">in programma ${_esc(_agEtichettaLunga(t.daGiorno))} · riposo</span>`:'');
   const maniglia=t.fatto
     ?'<span class="ag-maniglia ag-maniglia-vuota"></span>'
     :`<span class="ag-maniglia" onpointerdown="agPrendi(event,'${id}')" title="Tieni premuto e trascina">${_agIcoManiglia()}</span>`;

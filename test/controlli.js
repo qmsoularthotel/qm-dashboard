@@ -4017,13 +4017,33 @@ sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di ripo
   var nomi=function(a){return a.map(function(t){return t.testo;}).sort().join(',');};
   ok('lunedi\' con turno: distinte e consumi',       nomi(_agFissiDel('2026-12-07',new Set(),WD,{})), 'Consumi Raimondo,Distinte Raimondo');
   ok('martedi\' di riposo: niente',                  _agFissiDel('2026-12-08',new Set(),WD,{}).length, 0);
-  ok('mercoledi\' di ferie: niente',                 _agFissiDel('2026-12-09',new Set(),WD,{}).length, 0);
+  ok('mercoledi\' di ferie: niente distinte ne\' consumi', _agFissiDel('2026-12-09',new Set(),WD,{}).filter(function(t){return t.fisso==='distinte'||t.fisso==='consumi';}).length, 0);
   ok('giovedi\' senza turno noto: solo i consumi',   nomi(_agFissiDel('2026-12-10',new Set(),WD,{})), 'Consumi Raimondo');
-  ok('venerdi\' nel planning senza il mio nome: riposo', _agFissiDel('2026-12-11',new Set(),WD,{}).length, 0);
+  ok('venerdi\' nel planning senza il mio nome: niente distinte', _agFissiDel('2026-12-11',new Set(),WD,{}).filter(function(t){return t.fisso==='distinte';}).length, 0);
   ok('sabato: solo i consumi',                       nomi(_agFissiDel('2026-12-12',new Set(),null,{})), 'Consumi Raimondo');
-  ok('mercoledi\' senza turno noto: distinte e consumi', nomi(_agFissiDel('2026-12-16',new Set(),null,{})), 'Consumi Raimondo,Distinte Raimondo');
+  ok('mercoledi\' senza turno noto: distinte, consumi, carrelli', nomi(_agFissiDel('2026-12-16',new Set(),null,{})), 'Consumi Raimondo,Distinte Raimondo,Distribuzione ai carrelli SoulArt');
   ok('prima della richiesta: niente',                _agFissiDel('2026-11-30',new Set(),null,{}).length, 0);
   ok('senza data: niente',                           _agFissiDel(AG_SENZA,new Set(),null,{}).length, 0);
+  // Ordine DECA ogni 2 venerdi' dal 4/12, carrelli ogni mercoledi'; di riposo si spostano a giovedi'
+  // (02/12/2026, QM). Nomi del planning inventati come sopra.
+  var dove=function(iso,k,wd){var x=_agFissiDel(iso,new Set(),wd,{}).filter(function(t){return t.fisso===k;})[0];return x?x.giorno:'';};
+  ok('DECA il 4 dicembre',                          dove('2026-12-04','deca',null), '2026-12-04');
+  ok('DECA non il venerdi\' dopo',                  dove('2026-12-11','deca',null), '');
+  ok('DECA di nuovo dopo due settimane',            dove('2026-12-18','deca',null), '2026-12-18');
+  ok('DECA mai prima del 4 dicembre',               dove('2026-11-20','deca',null), '');
+  var WD2={giorni:[{label:'Mer 16/12',date:'2026-12-16',shifts:{'Presta P.':'R'}},{label:'Ven 18/12',date:'2026-12-18',shifts:{'Presta P.':'R'}}]};
+  ok('venerdi\' di riposo: DECA anticipato a giovedi\'', dove('2026-12-18','deca',WD2), '2026-12-17');
+  ok('mercoledi\' di riposo: carrelli a giovedi\'',    dove('2026-12-16','carrelli',WD2), '2026-12-17');
+  ok('mercoledi\' di lavoro: carrelli il mercoledi\'', dove('2026-12-09','carrelli',null), '2026-12-09');
+  ok('spostato: ricorda il giorno in programma',    _agFissoDaId('agf-deca-2026-12-18',WD2,{}).daGiorno, '2026-12-18');
+  ok('e lo dice sotto il testo',                    /in programma ven 18 dic · riposo/.test(_agRiga(_agFissoDaId('agf-deca-2026-12-18',WD2,{}),false)), true);
+  (function(){
+    var v=localStorage.getItem('qm_agenda'),ar=agRender,wd=weekData;
+    localStorage.setItem('qm_agenda','[]');agRender=function(){};weekData=WD2;
+    try{agSpunta('agf-deca-2026-12-18');var r=_agLeggi()[0];
+      ok('spuntato da spostato: resta sul giovedi\'', r&&r.giorno+'|'+r.fatto, '2026-12-17|true');}
+    finally{agRender=ar;weekData=wd;if(v==null)localStorage.removeItem('qm_agenda');else localStorage.setItem('qm_agenda',v);}
+  })();
   // Nell'elenco vero (spuntato, spostato o tolto) non si rimette.
   var vi=_agVista([{id:'agf-consumi-2026-12-14',giorno:'2026-12-15',testo:'Consumi Raimondo',fatto:true,ts:1,fisso:'consumi'},
                    {id:'agf-distinte-2026-12-14',giorno:'2026-12-14',testo:'Distinte Raimondo',fatto:true,ts:1,fisso:'distinte',tolto:true}],'2026-12-14',null,{});
@@ -5751,4 +5771,17 @@ sez('Pannello App: aprendo gli Avvisi la pagina scorre fino a loro');
     corpo.scrolled=null;miniappToggleAvvisi();
     ok('chiusi: la pagina resta dov\'e\'',            corpo.scrolled, null);
   }finally{document.getElementById=ge;setTimeout=st;_bkfBannerAltezzaTutte=ba;}
+})();
+
+// Contatore degli Avvisi: una parte per pezzo, a capo dopo il puntino a meta' schermo (02/12/2026).
+sez('Pannello App: contatore degli Avvisi a pezzi');
+(function(){
+  var el={innerHTML:'',textContent:'',style:{}},ge=document.getElementById,bb=_bkfBanner,o=_bkfOggi();
+  var dom=(function(){var d=new Date();d.setDate(d.getDate()+3);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+  document.getElementById=function(id){return id==='miniapp-avvisi-conta'?el:null;};
+  try{
+    _bkfBanner={};BKF_BANNER_TABS.forEach(function(x,i){_bkfBanner[x[0]]=i===0?{enabled:true,message:'Prova',programmati:[{message:'Dopo',dal:dom,al:dom}]}:{enabled:false,message:''};});
+    miniappRenderContaAvvisi();
+    ok('due pezzi col puntino in mezzo', el.innerHTML, '<span class="mac-p">1 attivo</span><span class="mac-sep"> · </span><span class="mac-p">1 programmato</span>');
+  }finally{document.getElementById=ge;_bkfBanner=bb;}
 })();

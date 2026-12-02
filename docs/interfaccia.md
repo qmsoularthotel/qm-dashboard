@@ -294,6 +294,14 @@ giorni in cui sono di riposo queste voci non metterle». `AG_FISSI` in app.js: *
 Raimondo** lun/mer/ven, **Consumi Raimondo** ogni giorno, da `AG_FISSI_DAL` (02/12/2026: prima
 niente, per non inventare ritardi). Per cambiarli o aggiungerne si tocca solo `AG_FISSI`
 (`giorni`: 0 = lunedì … 6 = domenica).
+- **Ordine DECA e carrelli** (02/12/2026, QM): **Ordine DECA SoulArt e Art Resort** ogni 2
+  venerdì dal 4/12 (`ogni:2`, settimane contate da `dal`); se il venerdì sono di riposo va al
+  **giovedì prima** (`riposo:-1`). **Distribuzione ai carrelli SoulArt** ogni mercoledì; di riposo
+  va al **giovedì** (`riposo:1`). Distinte e Consumi invece, di riposo, non ci sono
+  (`riposo:'salta'`). Ogni voce di `AG_FISSI` ha il suo `dal`. Spostato, l'impegno tiene l'id del
+  giorno in programma e sotto il testo dice «in programma ven 18 dic · riposo» (`daGiorno`).
+  Lo spostamento non guarda se anche il giovedì è di riposo: l'impegno ci va comunque, per non
+  perderlo. Il badge del menu guarda fino a domani, così un venerdì anticipato a oggi conta.
 - **Non si scrivono in anticipo** nel cloud: il turno di una settimana futura arriva dopo, e un
   impegno già scritto resterebbe sul giorno diventato di riposo. Si **calcolano a ogni disegno**
   (`_agVista` / `_agFissiDel`) con un id fisso per giorno (`agf-<chiave>-<giorno>`) e diventano un
@@ -329,6 +337,6 @@ Le altre pagine non sono state toccate: se una si schiaccia, si aggiunge la sua 
 - **Pannello App** (02/12/2026, QM: «a metà schermo non si adatta»): la tabella `.ms-tab` sbordava e i
   pulsanti Avvisi / Copia link / Apri finivano fuori dal riquadro. Con `.pag-stretta` i pulsanti
   vanno uno sotto l'altro (in una colonna stretta di 112px, tutti della stessa larghezza, testo al
-  centro, contatore degli Avvisi sotto la parola. Scartati: allargati a tutta la colonna, «troppo
+  centro, contatore degli Avvisi sotto la parola, una parte per riga, «1 attivo» sopra e «1 programmato» sotto. Scartati: allargati a tutta la colonna, «troppo
   grandi»; alla loro misura allineati a destra, «incolonna meglio», QM) e nome e «Chi la usa» vanno a capo; con `.pag-strettissima` «Chi la usa»
   si toglie, come su smartphone. Provata in Chrome a 880, 1000, 1150 e 1300px: niente più sbordo.

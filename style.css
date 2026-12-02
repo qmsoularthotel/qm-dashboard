@@ -1695,6 +1695,8 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .content.pag-stretta .ms-tab .miniapp-azioni .miniapp-btn{white-space:nowrap;padding:4px 8px;text-align:center;justify-content:center;}
 .content.pag-stretta .ms-tab .ms-avvisi-btn{flex-direction:column;gap:2px;}
 .content.pag-stretta .ms-tab .ms-avvisi-btn .miniapp-avvisi-conta{white-space:normal;line-height:1.25;text-align:center;}
+.content.pag-stretta .ms-tab .miniapp-avvisi-conta .mac-sep{display:none;}
+.content.pag-stretta .ms-tab .miniapp-avvisi-conta .mac-p{display:block;white-space:nowrap;}
 .content.pag-stretta .ms-tab .ms-app,.content.pag-stretta .ms-tab .ms-chi{white-space:normal;}
 .content.pag-stretta .ms-tab th,.content.pag-stretta .ms-tab td{padding-left:8px;padding-right:8px;}
 .content.pag-strettissima .ms-tab th:nth-child(2),.content.pag-strettissima .ms-tab td:nth-child(2){display:none;}
