@@ -1734,6 +1734,9 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .tc-cella.tc-ferie{color:var(--red);font-weight:700;}
 .tc-tab td.tc-chiesto{box-shadow:inset 0 0 0 1px var(--red);}
 .tc-sez td{text-align:left;padding:6px 9px;background:var(--surface2);font-size:var(--fs-xxs);text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:700;border-left:none;}
+.tc-sez td.tc-hk-g{text-align:center;padding:3px 2px;border-left:1px solid var(--border-light);}
+.tc-deroga{border:1px dashed var(--text-dim);background:var(--surface);color:var(--text-muted);border-radius:5px;padding:1px 6px;margin:1px;font:inherit;font-size:var(--fs-xxs);font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;}
+.tc-deroga.on{border-style:solid;border-color:var(--green);color:var(--green);background:var(--green-bg);}
 .tc-tab td.tc-manca{background:var(--red-bg);}
 .tc-tab td.tc-manca.tc-oggi:not(.tc-chiesto){background:var(--red-bg);box-shadow:inset 0 0 0 1px var(--gold);}
 /* Bollino NEW nel menu di Compass (02/12/2026, come in Compass OPS) */

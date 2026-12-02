@@ -758,6 +758,21 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   in fondo, poi caselle vuote rosate con un avviso a elenco sopra la griglia; il QM ha tolto
   entrambi e scelto la colonna per reparto. È un controllo di presenza, non il calcolo della
   copertura che il QM aveva chiesto di lasciare manuale.
+- **Housekeeping** (QM, 02/12/2026, seconda richiesta): la colonna diventa bianca solo se c'è
+  anche **PR/MS**; se manca, nella fascia Housekeeping compare «no PR/MS» per quel giorno: il FOM lo
+  tocca quando volutamente nessuno andrà a PR/MS. Se **Matarese o Cavaliere** sono a riposo o in
+  ferie (`TC_HK_ASSENZA`, qualunque codice di `_tcTipo`) serve anche un **EXTRA** (EXTRA A. o
+  EXTRA R. con un turno vero, non R): finché manca resta rosa, con «no EXTRA» per dire che non
+  serve. Le deroghe sono caselle speciali `~prms|giorno` / `~extra|giorno` nello stesso elenco (non
+  sono persone: non vanno nell'Excel e «Copia la settimana prima» non le copia). `_tcHkInfo`,
+  `_tcHkPulsanti`, `tcDeroga`.
+- **Righe mai rosa**: Maddaloni e Presta (`TC_MAI_ROSA`), come Manutenzione e Amministrazione.
+- **Persone**: la **Ditta** non entra nella turnazione; **Anushka e Roberta** sono **EXTRA A.** e
+  **EXTRA R.** (`TC_RINOMINA`, come nel planning). `_tcSistemaPersone`.
+- **Turni fissi** (`TC_FISSI`, scritti nelle caselle vuote delle settimane nuove, modificabili a
+  mano): Maddaloni R la domenica; Basile 9-17 lun–ven, 9-14 il sabato, R la domenica; Grasso P
+  lun–sab, R la domenica. Le settimane già in bozza sono state aggiornate una volta sola (`s.v2`,
+  `_tcAggiornaSettimana`: Ditta tolta con le sue caselle, EXTRA rinominati con le loro, fissi).
 - **Reparti** (QM, 02/12/2026): Ricevimento (senza fascia, come nel modello), Housekeeping (non più
   «Housekeeping e altri», anche nell'Excel), Breakfast, Manutenzione, **Amministrazione** — tutte
   con la fascia grigia e senza pulsanti. Un solo **«+ Persona»** fra le azioni chiede nome e

@@ -20765,14 +20765,46 @@ function _tcMancanti(celle,persone,giorni){
 // del reparto, resta rosata finche' non ci sono tutti i suoi turni obbligatori. Niente avviso
 // a parte: cosa manca si legge passando sopra le caselle rosate.
 const TC_FOND_REP={fo:['AG','CG','AC','CC','NG','NC'],hk:['SOUL','SOUL N.'],bkf:['BKF GALL','BKF SOUL']};
+// Housekeeping (QM, 02/12/2026): oltre a SOUL e SOUL N. serve PR/MS; se Matarese o Cavaliere
+// sono a riposo (o in ferie) serve anche un EXTRA (EXTRA A. o EXTRA R. scritti con un turno).
+// Per tutti e due il FOM puo' dire «non serve» per quel giorno: e' una deroga voluta, salvata
+// come casella speciale ('~prms', '~extra') che non e' una persona e non va nell'Excel.
+const TC_HK_ASSENZA=['Matarese A.','Cavaliere L.'];
+const TC_DEROGHE={prms:'Nessuno a PR/MS',extra:'Nessun EXTRA'};
+function _tcHkInfo(celle,persone,g){
+  const ci=new Set(persone.map(p=>_tcNorm(celle[p.nome+'|'+g])));
+  const assente=persone.some(p=>TC_HK_ASSENZA.some(n=>_tcStessaPersona(n,p.nome))&&!!_tcTipo(celle[p.nome+'|'+g]));
+  const extraOk=persone.some(p=>/^extra\s/i.test(p.nome)&&p.rep==='hk'&&celle[p.nome+'|'+g]&&!_tcTipo(celle[p.nome+'|'+g]));
+  return {prmsManca:!ci.has(_tcNorm('PR/MS')),prmsNo:!!celle['~prms|'+g],
+          extraServe:assente&&!extraOk,extraNo:!!celle['~extra|'+g]};
+}
 // {reparto:{giorno:[codici mancanti]}}; il codice vale chiunque lo abbia nella settimana. Puro.
 function _tcMancantiRep(celle,persone,giorni){
   const out={};
   Object.keys(TC_FOND_REP).forEach(r=>{out[r]={};giorni.forEach(g=>{
     const ci=new Set(persone.map(p=>_tcNorm(celle[p.nome+'|'+g])));
     out[r][g]=TC_FOND_REP[r].filter(c=>!ci.has(_tcNorm(c)));
+    if(r==='hk'){const h=_tcHkInfo(celle,persone,g);
+      if(h.prmsManca&&!h.prmsNo)out[r][g].push('PR/MS');
+      if(h.extraServe&&!h.extraNo)out[r][g].push('EXTRA (Matarese o Cavaliere a riposo)');}
   });});
   return out;
+}
+// Le righe di Maddaloni e Presta non diventano mai rosa (QM, 02/12/2026).
+const TC_MAI_ROSA=['Maddaloni M.','Presta P.'];
+function _tcMaiRosa(nome){return TC_MAI_ROSA.some(n=>_tcStessaPersona(n,nome));}
+// Pulsanti «non serve» della fascia Housekeeping per un giorno: compaiono solo quando servono.
+function _tcHkPulsanti(h,g){
+  const b=(k,on,lab,tit)=>`<button class="tc-deroga${on?' on':''}" onclick="tcDeroga('${g}','${k}')" title="${_esc(tit)}">${on?'✓ ':''}${lab}</button>`;
+  let x='';
+  if(h.prmsManca)x+=b('prms',h.prmsNo,'no PR/MS',h.prmsNo?'Deciso: nessuno a PR/MS. Tocca per annullare.':'Tocca se volutamente nessuno andrà a PR/MS');
+  if(h.extraServe||h.extraNo)x+=b('extra',h.extraNo,'no EXTRA',h.extraNo?'Deciso: niente EXTRA. Tocca per annullare.':'Matarese o Cavaliere a riposo: tocca se l\'EXTRA non serve');
+  return x;
+}
+function tcDeroga(g,k){
+  const l=_tcLeggi(),c=_tcCelle(l,_tcSett);
+  _tcMettiCella(l,_tcSett,'~'+k,g,c['~'+k+'|'+g]?'':'NO');_tcScrivi(l);
+  try{_tcAggiornaMancanti();}catch(e){}
 }
 function _tcTitolo(q,manca){
   const t=[];if(q)t.push('Richiesta: '+q);if(manca&&manca.length)t.push('Turni obbligatori mancanti: '+manca.join(', '));
@@ -20782,7 +20814,8 @@ function _tcTitolo(q,manca){
 function _tcAggiornaMancanti(){
   if(!_tcSett)return;
   const l=_tcLeggi(),s=_tcSettimane(l).find(x=>x.lun===_tcSett);if(!s)return;
-  const m=_tcMancantiRep(_tcCelle(l,_tcSett),s.persone,_tcGiorni(_tcSett));
+  const celle=_tcCelle(l,_tcSett),m=_tcMancantiRep(celle,s.persone,_tcGiorni(_tcSett));
+  document.querySelectorAll('.tc-hk-g[data-g]').forEach(td=>{td.innerHTML=_tcHkPulsanti(_tcHkInfo(celle,s.persone,td.dataset.g),td.dataset.g);});
   document.querySelectorAll('.tc-tab td[data-p]').forEach(td=>{
     const mm=(m[td.dataset.p]||{})[td.dataset.g]||[];
     td.classList.toggle('tc-manca',mm.length>0);
@@ -20822,14 +20855,46 @@ function _tcReparto(nome){
 // dell'ultimo turno caricato, nell'ordine della Turnazione corrente. Chi e' uscito no.
 function _tcPersoneIniziali(l,lun,wd){
   const prec=_tcSettimane(l).filter(s=>s.lun<lun).pop();
-  if(prec&&prec.persone&&prec.persone.length)return _tcConAmm(prec.persone.map(p=>({nome:p.nome,rep:p.rep})));
+  if(prec&&prec.persone&&prec.persone.length)return _tcSistemaPersone(prec.persone.map(p=>({nome:p.nome,rep:p.rep})));
   const tutti={};
   ((wd&&wd.giorni)||[]).forEach(g=>Object.keys(g.shifts||{}).forEach(n=>{tutti[n]=1;}));
   let nomi=Object.keys(tutti).filter(n=>!STAFF_CESSATI[n]);
   if(!nomi.length)nomi=ALL_STAFF.filter(n=>!STAFF_CESSATI[n]&&!/^extra\b/i.test(n));
   const fo=turniOrdina(nomi.filter(n=>_tcReparto(n)==='fo'));
   const altri=turniOrdinaAltri(nomi.filter(n=>_tcReparto(n)!=='fo'));
-  return _tcConAmm(fo.concat(altri).map(n=>({nome:n,rep:_tcReparto(n)})));
+  return _tcSistemaPersone(fo.concat(altri).map(n=>({nome:n,rep:_tcReparto(n)})));
+}
+// Housekeeping (QM, 02/12/2026): la Ditta non si mette nella turnazione; Anushka e Roberta
+// sono EXTRA A. e EXTRA R. (come nel planning, dove «Extra A.» e' Anushka).
+const TC_RINOMINA={'Anushka':'EXTRA A.','Roberta':'EXTRA R.'};
+function _tcSistemaPersone(persone){
+  return _tcConAmm(persone.filter(p=>!/^ditta\b/i.test(p.nome)).map(p=>TC_RINOMINA[p.nome]?{nome:TC_RINOMINA[p.nome],rep:'hk'}:p));
+}
+// Turni fissi (QM, 02/12/2026), scritti nelle caselle vuote delle settimane nuove (0=lunedi'):
+// Maddaloni riposo la domenica; Basile 9-17 dal lunedi' al venerdi', 9-14 il sabato, riposo la
+// domenica; Grasso P tutta la settimana e riposo la domenica. Si possono cambiare a mano.
+const TC_FISSI=[['Maddaloni M.',{6:'R'}],['Basile G.',{0:'9-17',1:'9-17',2:'9-17',3:'9-17',4:'9-17',5:'9-14',6:'R'}],['Grasso E.',{0:'P',1:'P',2:'P',3:'P',4:'P',5:'P',6:'R'}]];
+function _tcMettiFissi(l,lun,persone){
+  const g=_tcGiorni(lun),c=_tcCelle(l,lun);let n=0;
+  TC_FISSI.forEach(([nome,gg])=>{
+    const p=(persone||[]).find(x=>_tcStessaPersona(nome,x.nome));if(!p)return;
+    Object.keys(gg).forEach(i=>{if(c[p.nome+'|'+g[i]])return;_tcMettiCella(l,lun,p.nome,g[i],gg[i]);n++;});
+  });
+  return n;
+}
+// Una volta sola per le settimane gia' in bozza (s.v2): Ditta fuori, EXTRA rinominati con le
+// loro caselle, turni fissi nelle caselle vuote.
+function _tcAggiornaSettimana(l,s){
+  const prima=s.persone||[];
+  s.persone=_tcSistemaPersone(prima);
+  const via=new Set(prima.filter(p=>/^ditta\b/i.test(p.nome)).map(p=>p.nome));
+  for(let i=l.length-1;i>=0;i--){const x=l[i];
+    if(x.tipo!=='cella'||x.lun!==s.lun)continue;
+    if(via.has(x.nome))l.splice(i,1);
+    else if(TC_RINOMINA[x.nome]){const nn=TC_RINOMINA[x.nome];l.splice(i,1);_tcMettiCella(l,s.lun,nn,x.giorno,x.v);}
+  }
+  _tcMettiFissi(l,s.lun,s.persone);
+  s.v2=1;s.amm=1;s.ts=Date.now();
 }
 // Aggiunge l'Amministrazione (TC_AMM) se manca: chi e' gia' scritto (anche «Grasso Elena») non si duplica.
 function _tcConAmm(persone){
@@ -20885,11 +20950,12 @@ function _tcMettiCella(l,lun,nome,g,v){
 }
 function _tcNuovaSettimana(l,lun,persone,richieste){
   if(l.some(x=>x.id==='s|'+lun))return false;
-  l.push({id:'s|'+lun,tipo:'sett',lun,persone,amm:1,ts:Date.now()});
+  l.push({id:'s|'+lun,tipo:'sett',lun,persone,amm:1,v2:1,ts:Date.now()});
   Object.keys(richieste||{}).forEach(k=>{
     const c=richieste[k].codice;if(!c)return;
     const i=k.lastIndexOf('|');_tcMettiCella(l,lun,k.slice(0,i),k.slice(i+1),c);
   });
+  _tcMettiFissi(l,lun,persone);
   return true;
 }
 // Copia i turni di un'altra settimana nelle celle VUOTE (le richieste gia' scritte restano).
@@ -20897,7 +20963,7 @@ function _tcNuovaSettimana(l,lun,persone,richieste){
 function _tcCopiaDa(l,lun,da){
   const src=_tcCelle(l,da),dst=_tcCelle(l,lun),gS=_tcGiorni(da),gD=_tcGiorni(lun);let n=0;
   Object.keys(src).forEach(k=>{
-    if(/RICHIEST/.test(src[k]))return;
+    if(/RICHIEST/.test(src[k])||k[0]==='~')return;
     const i=k.lastIndexOf('|'),nome=k.slice(0,i),pos=gS.indexOf(k.slice(i+1));if(pos<0)return;
     if(dst[nome+'|'+gD[pos]])return;
     _tcMettiCella(l,lun,nome,gD[pos],src[k]);n++;
@@ -21018,8 +21084,9 @@ function tcRender(){
     h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie delle Preferenze già scritte.</div></div>`;
     box.innerHTML=h;return;
   }
-  const s=sett.find(x=>x.lun===_tcSett),giorni=_tcGiorni(_tcSett),celle=_tcCelle(l,_tcSett);
-  if(!s.amm){s.persone=_tcConAmm(s.persone||[]);s.amm=1;s.ts=Date.now();_tcScrivi(l,true);}
+  const s=sett.find(x=>x.lun===_tcSett),giorni=_tcGiorni(_tcSett);
+  if(!s.v2){_tcAggiornaSettimana(l,s);_tcScrivi(l,true);}
+  const celle=_tcCelle(l,_tcSett);
   let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone);}catch(e){}
   const oggi=_tcIso(new Date());
   let r=0;
@@ -21028,9 +21095,9 @@ function tcRender(){
     const rr=r++;
     return `<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><span>${_esc(nome)}</span><button class="tc-x" onclick="tcTogliPersona(this.dataset.n)" data-n="${_esc(nome)}" title="Togli dalla settimana">×</button></th>${giorni.map((g,c)=>{
       const v=celle[nome+'|'+g]||'',q=req[nome+'|'+g],t=_tcTipo(v);
-      const mm=(mrep[rp]||{})[g]||[],tt=_tcTitolo(q&&q.testo,mm);
+      const mm=_tcMaiRosa(nome)?[]:(mrep[rp]||{})[g]||[],tt=_tcTitolo(q&&q.testo,mm);
       const tit=(tt?' title="'+_esc(tt)+'"':'')+(q?' data-q="'+_esc(q.testo)+'"':'');
-      return `<td data-p="${rp}" data-g="${g}" class="${q?'tc-chiesto':''}${g===oggi?' tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)"></td>`;
+      return `<td${_tcMaiRosa(nome)?'':` data-p="${rp}"`} data-g="${g}" class="${q?'tc-chiesto':''}${g===oggi?' tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)"></td>`;
     }).join('')}</tr>`;
   };
   const gruppi=_tcPerReparto(s.persone);
@@ -21038,7 +21105,8 @@ function tcRender(){
   // Ricevimento senza intestazione, come nel modello; gli altri reparti con la fascia grigia
   // (QM 02/12/2026: niente «+ persona» nelle fasce, un solo «+ Persona» fra le azioni).
   gruppi.forEach(gr=>{
-    if(gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td colspan="8">${_esc(gr.l)}</td></tr>`;
+    if(gr.k==='hk'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td>${_esc(gr.l)}</td>${giorni.map(g=>`<td class="tc-hk-g" data-g="${g}">${_tcHkPulsanti(_tcHkInfo(celle,s.persone,g),g)}</td>`).join('')}</tr>`;
+    else if(gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td colspan="8">${_esc(gr.l)}</td></tr>`;
     gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n),gr.k);});
   });
   const nReq=Object.keys(req).length;
@@ -21162,8 +21230,8 @@ async function tcScaricaExcel(){
   const l=_tcLeggi(),tutte=_tcSettimane(l),scelte=new Set(_tcExcel||tutte.map(s=>s.lun));
   const sett=tutte.filter(s=>scelte.has(s.lun));
   if(!sett.length){cqAvviso('Nessuna settimana scelta','Spunta almeno una settimana accanto a «Nell\'Excel».');return;}
-  const buchi=sett.map(x=>{const g=_tcGiorni(x.lun),m=_tcMancanti(_tcCelle(l,x.lun),x.persone,g);
-    const n=g.reduce((a,d)=>a+m[d].length,0);return n?_tcDdMm(x.lun)+': '+n:'';}).filter(Boolean);
+  const buchi=sett.map(x=>{const g=_tcGiorni(x.lun),m=_tcMancantiRep(_tcCelle(l,x.lun),x.persone,g);
+    const n=Object.keys(m).reduce((a,r)=>a+g.reduce((b,d)=>b+m[r][d].length,0),0);return n?_tcDdMm(x.lun)+': '+n:'';}).filter(Boolean);
   if(buchi.length&&!(await cqConferma('Mancano presenze fondamentali','Settimane con presenze fondamentali non assegnate — '+buchi.join(' · ')+'. Scarico l\'Excel lo stesso?',{ok:'Scarica lo stesso'})))return;
   const byte=_tcXlsx(sett,l);
   const nome='Turnazione '+_tcDdMm(sett[0].lun).replace('/','-')+(sett.length>1?' – '+_tcDdMm(_tcPiu(sett[sett.length-1].lun,6)).replace('/','-'):' – '+_tcDdMm(_tcPiu(sett[0].lun,6)).replace('/','-'))+'.xlsx';
