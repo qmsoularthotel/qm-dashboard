@@ -847,7 +847,8 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   contano **solo** i riposi e i riposi richiesti (`_tcRiposo`: R, RIPOSO, R RICHIESTO, RIPOSO
   RICHIESTO — QM, 02/12/2026); **non** contano i recuperi (RECUPERO RIPOSO, R RECUPERO, REC RIP,
   RIP.REC., P RIP SPOST…), né ferie e malattia. Per questo non si usa `turniNormalizza`, che per le
-  statistiche li chiama tutti riposo. Ci sono **anche Maddaloni e Presta** (QM, 02/12/2026: la prima
+  statistiche li chiama tutti riposo. I **notturni** (`TURNI_NOTTURNI`: D'Andrea, Grieco, Abdelrahim) fanno **sempre 2 riposi**, fuori dal
+  giro (QM, 02/12/2026). Ci sono **anche Maddaloni e Presta** (QM, 02/12/2026: la prima
   versione li escludeva); la R fissa della domenica di Maddaloni conta come riposo. Solo un avviso:
   l'Excel si scarica comunque.
 - **Archivio dal 1 giugno, in sola lettura** (QM, 02/12/2026: «importa in crea turnazione tutti i

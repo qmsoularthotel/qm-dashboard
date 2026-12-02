@@ -20884,14 +20884,16 @@ function _tcRiposiFo(persone,celle,giorni,prima){
     let pv=null;
     if(prima){const ks=Object.keys(prima),k=ks.find(n=>n===p.nome)||ks.find(n=>_tcStessaPersona(p.nome,n));
       pv=k?prima[k].filter(_tcRiposo).length:null;}
-    const serve=pv===1?2:1,messi=giorni.filter(g=>_tcRiposo(celle[p.nome+'|'+g])).length;
-    out[p.nome]={prima:pv,serve,messi,restano:serve-messi};
+    // I notturni (TURNI_NOTTURNI) fanno sempre due riposi (QM, 02/12/2026): fuori dal giro 1-2-1.
+    const nott=TURNI_NOTTURNI.some(n=>_tcStessaPersona(n,p.nome));
+    const serve=nott||pv===1?2:1,messi=giorni.filter(g=>_tcRiposo(celle[p.nome+'|'+g])).length;
+    out[p.nome]={prima:pv,serve,messi,restano:serve-messi,nott};
   });
   return out;
 }
 function _tcRipHtml(x){
   if(!x)return '';
-  const pr=x.prima==null?'settimana prima non trovata (o non era in turno): 1 riposo':`settimana prima ${x.prima} ripos${x.prima===1?'o':'i'}: questa settimana ${x.serve}`;
+  const pr=x.nott?'notturno: sempre 2 riposi':x.prima==null?'settimana prima non trovata (o non era in turno): 1 riposo':`settimana prima ${x.prima} ripos${x.prima===1?'o':'i'}: questa settimana ${x.serve}`;
   const tit=`${pr} · inseriti ${x.messi}`+(x.restano>0?` · ne ${x.restano===1?'manca':'mancano'} ${x.restano}`:x.restano<0?` · ${-x.restano} in più`:'');
   const cl=x.restano>0?'':x.restano<0?' tc-rip-piu':' tc-rip-ok';
   // Il numero e' quello dei riposi DOVUTI nella settimana (QM, 02/12/2026: Maddaloni con la R fissa

@@ -5837,9 +5837,12 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('…con 1 inserito ne manca 1',                  r['Rossi A.'].restano, 1);
     ok('2 riposi prima → 1 questa settimana',         r['Verdi B.'].serve, 1);
     ok('0 riposi prima → 1',                          r['Neri C.'].serve, 1);
+    const N=[{nome:'Grieco V.',rep:'fo'}];
+    ok('notturno: sempre 2, anche dopo 1 riposo',     _tcRiposiFo(N,{},G,{'Grieco V.':['R','','','','','','R']})['Grieco V.'].serve, 2);
+    ok('notturno: sempre 2, anche senza settimana prima', _tcRiposiFo(N,{},G,null)['Grieco V.'].serve, 2);
     ok('solo Ricevimento',                            'Gialli D.' in r, false);
     ok('anche Presta (e Maddaloni) nel giro 1-2-1',   'Presta P.' in r, true);
-    ok('settimana prima mancante: null, serve 1',     JSON.stringify(_tcRiposiFo(P,{},G,null)['Rossi A.']), '{"prima":null,"serve":1,"messi":0,"restano":1}');
+    ok('settimana prima mancante: null, serve 1',     JSON.stringify(_tcRiposiFo(P,{},G,null)['Rossi A.']), '{"prima":null,"serve":1,"messi":0,"restano":1,"nott":false}');
     // senza bozza: dal turno caricato (anche con date come oggetti Date) o dall'archivio
     const wd={giorni:[{date:new Date('2026-12-01T12:00:00'),shifts:{'Rossi Anna':'R'}},{date:'2026-12-02T11:00:00.000Z',shifts:{'Rossi Anna':'AC'}}]};
     const pw=_tcSettPrima([],lun,wd,{});
