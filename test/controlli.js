@@ -5785,3 +5785,55 @@ sez('Pannello App: contatore degli Avvisi a pezzi');
     ok('due pezzi col puntino in mezzo', el.innerHTML, '<span class="mac-p">1 attivo</span><span class="mac-sep"> · </span><span class="mac-p">1 programmato</span>');
   }finally{document.getElementById=ge;_bkfBanner=bb;}
 })();
+
+// Crea Turnazione (02/12/2026, prova in Compass). Nomi inventati dove non servono quelli dell'organico.
+sez('Crea Turnazione: bozza, richieste, copia, Excel');
+(function(){
+  ok('salvataggio con la fusione a tre',             /_qmElencoSalva\(TC_KEY/.test(String(_tcScrivi))&&!/kvSet\(/.test(String(_tcScrivi)), true);
+  ok('fra gli elenchi condivisi',                    QM_ELENCHI_CONDIVISI.hasOwnProperty('qm_turni_bozze'), true);
+  ok('nel backup',                                   qmBackupChiavi(1).indexOf('qm_turni_bozze')>=0, true);
+  ok('non e\' una chiave bg_ (senza PIN)',            /^bg_/.test(TC_KEY), false);
+  ok('cambiando vista il salvataggio si anticipa',   /_tcAnticipa\(\)/.test(String(setView)), true);
+  // Nomi delle richieste scritti per esteso
+  ok('«Rossi Anna» e\' Rossi A.',                     _tcStessaPersona('Rossi A.','Rossi Anna'), true);
+  ok('anche al contrario e in minuscolo',            _tcStessaPersona('Rossi A.','anna rossi'), true);
+  ok('iniziale diversa: no',                         _tcStessaPersona('Rossi A.','Rossi Bruno'), false);
+  ok('senza iniziale basta il nome',                 _tcStessaPersona('Anushka','Anushka'), true);
+  var P=[{nome:'Rossi A.',rep:'fo'},{nome:'Verdi B.',rep:'bkf'}];
+  var R=_tcRichieste([{nome:'Rossi Anna',preferenza:'Riposo',giornoRichiesto:'08/12/2026'},{nome:'Verdi Bice',preferenza:'Ferie',giornoRichiesto:'10/12/2026'},
+                      {nome:'Rossi Anna',preferenza:'Chiusura',giornoRichiesto:'11/12/2026'},{nome:'Rossi Anna',preferenza:'Riposo',giornoRichiesto:'20/12/2026'}],'2026-12-07',P);
+  ok('riposo → RIPOSO RICHIESTO',                    R['Rossi A.|2026-12-08'].codice, 'RIPOSO RICHIESTO');
+  ok('ferie → RICHIESTA FERIE',                      R['Verdi B.|2026-12-10'].codice, 'RICHIESTA FERIE');
+  ok('chiusura: solo nota, nessun codice',           R['Rossi A.|2026-12-11'].codice, '');
+  ok('fuori settimana: niente',                      !!R['Rossi A.|2026-12-20'], false);
+  var L=[];
+  ok('settimana nuova con le richieste scritte',     _tcNuovaSettimana(L,'2026-12-07',P,R)&&JSON.stringify(_tcCelle(L,'2026-12-07')), '{"Rossi A.|2026-12-08":"RIPOSO RICHIESTO","Verdi B.|2026-12-10":"RICHIESTA FERIE"}');
+  ok('non si crea due volte',                        _tcNuovaSettimana(L,'2026-12-07',P,{}), false);
+  _tcMettiCella(L,'2026-12-07','Rossi A.','2026-12-07','p');
+  ok('il codice si scrive maiuscolo',                _tcCelle(L,'2026-12-07')['Rossi A.|2026-12-07'], 'P');
+  _tcMettiCella(L,'2026-12-07','Rossi A.','2026-12-07','');
+  ok('casella svuotata: il record si toglie',        L.some(function(x){return x.id==='c|2026-12-07|Rossi A.|2026-12-07';}), false);
+  _tcMettiCella(L,'2026-12-07','Rossi A.','2026-12-09','AC');
+  _tcNuovaSettimana(L,'2026-12-14',P,{});_tcMettiCella(L,'2026-12-14','Rossi A.','2026-12-16','CC');
+  var n=_tcCopiaDa(L,'2026-12-14','2026-12-07'),C2=_tcCelle(L,'2026-12-14');
+  ok('le richieste non si copiano',                  !C2['Rossi A.|2026-12-15']&&!C2['Verdi B.|2026-12-17'], true);
+  ok('le caselle gia\' scritte restano',             C2['Rossi A.|2026-12-16'], 'CC');
+  ok('copiate solo le vuote',                        n, 0);
+  _tcMettiCella(L,'2026-12-07','Rossi A.','2026-12-10','NC');_tcCopiaDa(L,'2026-12-14','2026-12-07');
+  ok('un turno vero si copia',                       _tcCelle(L,'2026-12-14')['Rossi A.|2026-12-17'], 'NC');
+  ok('rosso per riposi e richieste',                 [_tcTipo('R'),_tcTipo('RIPOSO RICHIESTO'),_tcTipo('FERIE'),_tcTipo('RICHIESTA FERIE'),_tcTipo('P')].join(), 'riposo,riposo,ferie,ferie,');
+  // Excel: righe come il modello e file che si apre (zip con i fogli giusti)
+  var s=_tcSettimane(L)[0];
+  var r=_tcRigheSettimana(s,_tcCelle(L,s.lun));
+  ok('intestazione PERSONA e giorni',                r[0].celle.join('|'), 'PERSONA|LUN\n07/12|MAR\n08/12|MER\n09/12|GIO\n10/12|VEN\n11/12|SAB\n12/12|DOM\n13/12');
+  ok('il breakfast parte con la riga spessa',        r.filter(function(x){return x.celle[0]==='Verdi B.';})[0].sep, true);
+  var x=_tcFoglioXml(r);
+  // Verdi e' la prima del breakfast: rosso grassetto (5) con la riga spessa sopra (+7) = 12.
+  ok('ferie in rosso grassetto, riga spessa',        /<c r="E\d+" s="12" t="inlineStr"><is><t xml:space="preserve">RICHIESTA FERIE/.test(x), true);
+  ok('un turno normale non e\' rosso',               /<c r="D\d+" s="3" t="inlineStr"><is><t xml:space="preserve">AC/.test(x), true);
+  ok('testi protetti nell\'XML',                      _tcX('A<b>&"'), 'A&lt;b&gt;&amp;&quot;');
+  var z=_tcXlsx(_tcSettimane(L),L),txt=new TextDecoder().decode(z);
+  ok('un foglio per settimana',                      (txt.match(/<sheet name="/g)||[]).length, 2);
+  ok('nomi dei fogli senza barre',                   /<sheet name="07\.12 - 13\.12"/.test(txt), true);
+  ok('e\' uno zip (PK)',                              z[0]===0x50&&z[1]===0x4b, true);
+})();

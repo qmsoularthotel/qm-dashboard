@@ -1251,8 +1251,8 @@ function resetTurni(){weekData=null;activeDay=0;ucSetState('turno','','Non caric
   try{localStorage.removeItem('qm_ts_turnoTs');}catch(e){}
   try{kvSet('qm_weekData',null).catch(()=>{});}catch(e){}document.getElementById('loadedInfo').classList.remove('visible');document.getElementById('weekNavWrap').style.display='none';document.getElementById('btnReload').style.display='none';const ts=document.getElementById('turnoTs');if(ts){ts.textContent='';ts.classList.remove('visible');}updateStaffPanelHeader();_setStaffAreaHTML(`<div class="ov-empty"><div class="ov-empty-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="ov-empty-text">Nessun turno caricato</div><div class="ov-empty-sub">Carica uno screenshot o PDF del planning dalla sidebar</div></div>`);}
 // §§ NAVIGAZIONE VISTE (setView, pageTitles, toggleRecGroup)
-const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Preferenze Turnazione','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Reso Biancheria',biancheria:'Consumo Biancheria','conteggio-biancheria':'Conteggio Biancheria',giacenza:'Giacenza Biancheria'};
-const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
+const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Preferenze Turnazione','turni-crea':'Crea Turnazione (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Reso Biancheria',biancheria:'Consumo Biancheria','conteggio-biancheria':'Conteggio Biancheria',giacenza:'Giacenza Biancheria'};
+const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
 // §§ HKP OPERATIVE — Google Sheets (hkpLoad, hkpRenderAll, hkpRenderContent, hkpTab, hkpSave, hkpRestore)
 // Operativa HKP: solo SoulArt. Art Resort è stato rimosso (17/08/2026) — non più
 // necessario, quindi via anche la scelta della struttura dal menu.
@@ -2430,7 +2430,7 @@ function toggleBkfGroup(){
   document.getElementById('bkfGroupToggle').classList.toggle('open',bkfGroupOpen);
   document.getElementById('bkfGroupItems').classList.toggle('open',bkfGroupOpen);
 }
-function setView(id,navEl){closeMobileSidebar();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+id).classList.add('active');document.getElementById('pageTitle').textContent=pageTitles[id]||id;const bc=document.getElementById('breadcrumb');if(bc)bc.textContent=breadcrumbs[id]||'';const kpis=document.getElementById('topbar-kpis');if(kpis)kpis.style.display=id==='overview'?'flex':'none';if(navEl){document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));navEl.classList.add('active');}
+function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+id).classList.add('active');document.getElementById('pageTitle').textContent=pageTitles[id]||id;const bc=document.getElementById('breadcrumb');if(bc)bc.textContent=breadcrumbs[id]||'';const kpis=document.getElementById('topbar-kpis');if(kpis)kpis.style.display=id==='overview'?'flex':'none';if(navEl){document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));navEl.classList.add('active');}
   if(id==='room-division'&&pianoData&&pianoData.giorni){try{renderRoomDivision(pianoNavIdx!==null?pianoNavIdx:Math.max(0,pianoGetGiornoIdx()));}catch(e){}}
   if(id==='bkfsheet'||id==='bkfsheetar'){if(!bkfGroupOpen){bkfGroupOpen=true;document.getElementById('bkfGroupToggle').classList.add('open');document.getElementById('bkfGroupItems').classList.add('open');}}
   if(id.startsWith('recensioni-')&&!id.startsWith('recensioni-exp-')){if(!recGroupOpen){recGroupOpen=true;document.getElementById('recGroupToggle').classList.add('open');document.getElementById('recGroupItems').classList.add('open');}}
@@ -2443,6 +2443,7 @@ function setView(id,navEl){closeMobileSidebar();document.querySelectorAll('.view
   if(id==='spese'){try{ddtRenderSpese();if(_ddtTab==='spese')ddtRenderList();}catch(e){}
     _qmElencoAggiorna(DDT_KEY,[],()=>{try{ddtRenderSpese();if(_ddtTab==='spese')ddtRenderList();}catch(e){}});}
   if(id==='turni-pref'){try{turniPrefRender();turniPrefMarkAllSeen();}catch(e){}}
+  if(id==='turni-crea'){try{tcLoad();}catch(e){}}
   if(id==='controllo-mattino'){try{cmLoad();}catch(e){}}
   if(id==='resi-biancheria'){try{resiLoad();}catch(e){}}
   if(id==='biancheria'){try{biaLoad();}catch(e){}}
@@ -5821,7 +5822,7 @@ const QM_BACKUP_FISSE=['qm_bkf_intolleranze','qm_presenze_cascione',
   'qm_rev_sent','qm_rev_calib',
   'qm_tp_seen_until','qm_app_status','qm_customDate',
   // Bilanciamento: spostamenti segnati come fatti nel PMS e partenze del mese (27/09/2026).
-  'qm_hk_fatte','qm_hk_mese','qm_agenda',
+  'qm_hk_fatte','qm_hk_mese','qm_agenda','qm_turni_bozze',
 ];
 /** Tutte le chiavi da salvare. `giorni` = quanti giorni indietro per gli archivi datati. */
 function qmBackupChiavi(giorni){
@@ -19626,7 +19627,7 @@ async function _qmElencoAggiorna(key,vuoto,dopo){
   if(r.diverso&&c.val!=null)_qmElencoSalva(key,vuoto,dopo);
   return r.cambiato;
 }
-const QM_ELENCHI_CONDIVISI={qm_ddt:[],qm_inv_moves_sa:[],qm_inv_moves_ar:[],qm_inv_catalog_sa:{},qm_inv_catalog_ar:{},qm_inv_orders:[],qm_rev_sent:{},qm_hk_fatte:[],qm_hk_mese:{},qm_agenda:[],qm_bkf_intolleranze:[]};
+const QM_ELENCHI_CONDIVISI={qm_ddt:[],qm_inv_moves_sa:[],qm_inv_moves_ar:[],qm_inv_catalog_sa:{},qm_inv_catalog_ar:{},qm_inv_orders:[],qm_rev_sent:{},qm_hk_fatte:[],qm_hk_mese:{},qm_agenda:[],qm_bkf_intolleranze:[],qm_turni_bozze:[]};
 
 // ── Salvataggio sicuro degli archivi a elenchi ──────────────────────────────
 // DVR, Consumo Biancheria e Reso Biancheria hanno tutti la stessa forma: un oggetto le cui
@@ -19909,6 +19910,7 @@ function _qmRidisegnaVista(id){
     else if(id==='inventario')invRender();
     else if(id==='spese'){ddtRenderSpese();if(_ddtTab==='spese')ddtRenderList();}
     else if(id==='turni-pref')turniPrefRender();
+    else if(id==='turni-crea'){if(!_qmOccupato())tcRender();}
     else if(id==='controllo-mattino')cmLoad();
     else if(id==='resi-biancheria')resiLoad();
     else if(id==='biancheria'||id==='conteggio-biancheria')biaLoad();
@@ -20727,3 +20729,387 @@ function agLoad(){
 }
 try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&_qmVistaAttiva()==='agenda')_qmElencoAggiorna(AG_KEY,[],()=>_agDopoFusione());});}catch(e){}
 try{setTimeout(_agBadge,0);}catch(e){}
+
+// §§ CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass)
+// 02/12/2026, QM: «dobbiamo dare al Front Office Manager in OPS di fare la turnazione; l'output
+// deve essere un foglio Excel come il modello; mettilo in una pagina provvisoria su Compass dove
+// possiamo lavorarci prima di passarlo su OPS». Scelta B: griglia con le richieste delle
+// Preferenze gia' scritte; niente calcoli di copertura (li fa il FOM a occhio); tutti i reparti;
+// Excel con piu' settimane, un foglio per settimana. «Pubblica» (la bozza diventa il turno di
+// Compass) non c'e' ancora: il QM non ha deciso.
+// Dati: `qm_turni_bozze`, elenco scritto da piu' postazioni → SEMPRE fusione a tre
+// (_qmElencoSalva). Un record per settimana (le persone, in ordine) e uno per CELLA, cosi' due
+// postazioni che scrivono celle diverse non si pestano. NON una chiave bg_*: quelle le legge
+// chiunque abbia il codice del PC della Galleria, senza PIN; passando a OPS si andra' dal Worker
+// dietro il PIN della Gestione Turnazione, come l'archivio dei turni.
+//   {id:'s|AAAA-MM-GG', tipo:'sett', lun, persone:[{nome,rep}], ts}
+//   {id:'c|lun|nome|giorno', tipo:'cella', lun, nome, giorno, v, ts}
+const TC_KEY='qm_turni_bozze';
+const TC_REPARTI=[['fo','Ricevimento'],['hk','Housekeeping e altri'],['bkf','Breakfast'],['mt','Manutenzione']];
+const TC_CODICI=['P','AC','AG','CC','CG','NC','NG','R','FERIE','RIPOSO RICHIESTO','RICHIESTA FERIE','SOUL','SOUL N.','PR/MS','BKF SOUL','BKF GALL','200','9-17','9-14','INT GALL 9/17','INT CAR 9/17'];
+const TC_GIORNI=['LUN','MAR','MER','GIO','VEN','SAB','DOM'];
+let _tcSett=null;          // lunedi' della settimana aperta
+let _tcExcel=null;         // settimane scelte per l'Excel (null = tutte)
+let _tcTimer=null;         // salvataggio in attesa
+function _tcIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function _tcDa(iso){return new Date(iso+'T12:00:00');}
+function _tcPiu(iso,n){const d=_tcDa(iso);d.setDate(d.getDate()+n);return _tcIso(d);}
+function _tcLunedi(iso){const d=_tcDa(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return _tcIso(d);}
+function _tcGiorni(lun){const o=[];for(let i=0;i<7;i++)o.push(_tcPiu(lun,i));return o;}
+function _tcDdMm(iso){return iso.slice(8,10)+'/'+iso.slice(5,7);}
+function _tcIdCella(lun,nome,g){return 'c|'+lun+'|'+nome+'|'+g;}
+function _tcLeggi(){const v=_qmLocale(TC_KEY,[]);return Array.isArray(v)?v.filter(x=>x&&x.id):[];}
+function _tcSettimane(l){return (l||_tcLeggi()).filter(x=>x.tipo==='sett').sort((a,b)=>a.lun<b.lun?-1:1);}
+function _tcCelle(l,lun){const o={};(l||_tcLeggi()).forEach(x=>{if(x.tipo==='cella'&&x.lun===lun&&x.v)o[x.nome+'|'+x.giorno]=x.v;});return o;}
+// Riposi, ferie e richieste in rosso (come la Turnazione corrente); ferie e richiesta ferie anche in grassetto.
+function _tcTipo(v){
+  const u=String(v||'').trim().toUpperCase();if(!u)return '';
+  if(u.includes('FERIE'))return 'ferie';
+  if(u==='R'||u.includes('RIPOSO')||u.includes('RICHIEST')||u.includes('MALATTIA')||u.includes('RECUPER'))return 'riposo';
+  return '';
+}
+// Reparto di un nome: dall'organico (DEPTS), altrimenti dai gruppi della Turnazione corrente;
+// chi non c'e' da nessuna parte (un extra nuovo) va in Housekeeping, come nella tabella di oggi.
+function _tcReparto(nome){
+  for(const k of ['fo','bkf','mt','hk'])if(DEPTS[k]&&DEPTS[k].members.indexOf(nome)>=0)return k;
+  const g=_turniGruppoAltri(nome);return g===1?'bkf':g===2?'mt':'hk';
+}
+// Persone di partenza di una settimana nuova: quelle della bozza precedente; senza, quelle
+// dell'ultimo turno caricato, nell'ordine della Turnazione corrente. Chi e' uscito no.
+function _tcPersoneIniziali(l,lun,wd){
+  const prec=_tcSettimane(l).filter(s=>s.lun<lun).pop();
+  if(prec&&prec.persone&&prec.persone.length)return prec.persone.map(p=>({nome:p.nome,rep:p.rep}));
+  const tutti={};
+  ((wd&&wd.giorni)||[]).forEach(g=>Object.keys(g.shifts||{}).forEach(n=>{tutti[n]=1;}));
+  let nomi=Object.keys(tutti).filter(n=>!STAFF_CESSATI[n]);
+  if(!nomi.length)nomi=ALL_STAFF.filter(n=>!STAFF_CESSATI[n]&&!/^extra\b/i.test(n));
+  const fo=turniOrdina(nomi.filter(n=>_tcReparto(n)==='fo'));
+  const altri=turniOrdinaAltri(nomi.filter(n=>_tcReparto(n)!=='fo'));
+  return fo.concat(altri).map(n=>({nome:n,rep:_tcReparto(n)}));
+}
+// Le persone della settimana raccolte per reparto, nell'ordine di TC_REPARTI.
+function _tcPerReparto(persone){return TC_REPARTI.map(([k,l])=>({k,l,nomi:(persone||[]).filter(p=>p.rep===k).map(p=>p.nome)}));}
+// ── Richieste dalle Preferenze Turnazione (_tpData: {nome, reparto, preferenza, giornoRichiesto}) ──
+// Il nome della richiesta e' scritto per esteso («Rossi Anna», «anna rossi»), quello del turno
+// abbreviato («Rossi A.»): si riconosce dal cognome e, se c'e', dall'iniziale. Puro.
+function _tcStessaPersona(nomeTurno,nomeRichiesta){
+  const pul=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z' ]+/g,' ').split(/\s+/).filter(Boolean);
+  const t=pul(nomeTurno),r=pul(nomeRichiesta);if(!t.length||!r.length)return false;
+  const cognome=t[0],iniz=t.length>1&&t[t.length-1].length===1?t[t.length-1]:'';
+  const i=r.indexOf(cognome);if(i<0)return false;
+  if(!iniz)return true;
+  return r.some((w,j)=>j!==i&&w[0]===iniz);
+}
+// Richieste che cadono nella settimana: {'nome|giorno':{codice, testo}}. Ferie → RICHIESTA FERIE,
+// riposo → RIPOSO RICHIESTO; le altre (apertura, chiusura…) si vedono solo come nota.
+function _tcRichieste(dati,lun,persone){
+  const out={},giorni=_tcGiorni(lun);
+  (dati||[]).forEach(r=>{
+    const m=String(_tpFmtDate(r&&r.giornoRichiesto)).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return;
+    const g=m[3]+'-'+m[2]+'-'+m[1];if(giorni.indexOf(g)<0)return;
+    const p=(persone||[]).find(x=>_tcStessaPersona(x.nome,r.nome));if(!p)return;
+    const u=String(r.preferenza||'').toUpperCase();
+    const codice=u.includes('FERIE')?'RICHIESTA FERIE':u.includes('RIPOSO')?'RIPOSO RICHIESTO':'';
+    out[p.nome+'|'+g]={codice,testo:String(r.preferenza||'')+(r.motivazione?' · '+r.motivazione:'')};
+  });
+  return out;
+}
+// ── Scrittura ──
+function _tcScrivi(l,subito){
+  try{localStorage.setItem(TC_KEY,JSON.stringify(l));}catch(e){}
+  clearTimeout(_tcTimer);
+  const via=()=>{_tcTimer=null;_qmElencoSalva(TC_KEY,[],()=>_tcDopoFusione());};
+  if(subito)via();else _tcTimer=setTimeout(via,900);
+}
+// Un salvataggio in attesa non si annulla, si anticipa (cambiando settimana o vista).
+function _tcAnticipa(){if(_tcTimer){clearTimeout(_tcTimer);_tcTimer=null;_qmElencoSalva(TC_KEY,[],()=>_tcDopoFusione());}}
+function _tcDopoFusione(){if(_qmVistaAttiva()==='turni-crea'&&!_qmOccupato())tcRender();}
+// Una cella: vuota = il record si toglie (nella fusione a tre e' una cancellazione).
+function _tcMettiCella(l,lun,nome,g,v){
+  const id=_tcIdCella(lun,nome,g),val=String(v||'').trim().toUpperCase().slice(0,30);
+  const i=l.findIndex(x=>x.id===id);
+  if(!val){if(i>=0)l.splice(i,1);return;}
+  const r={id,tipo:'cella',lun,nome,giorno:g,v:val,ts:Date.now()};
+  if(i>=0){if(l[i].v===val)return;l[i]=r;}else l.push(r);
+}
+function _tcNuovaSettimana(l,lun,persone,richieste){
+  if(l.some(x=>x.id==='s|'+lun))return false;
+  l.push({id:'s|'+lun,tipo:'sett',lun,persone,ts:Date.now()});
+  Object.keys(richieste||{}).forEach(k=>{
+    const c=richieste[k].codice;if(!c)return;
+    const i=k.lastIndexOf('|');_tcMettiCella(l,lun,k.slice(0,i),k.slice(i+1),c);
+  });
+  return true;
+}
+// Copia i turni di un'altra settimana nelle celle VUOTE (le richieste gia' scritte restano).
+// Le RICHIESTE della settimana copiata no: valgono per il loro giorno, non si ripetono.
+function _tcCopiaDa(l,lun,da){
+  const src=_tcCelle(l,da),dst=_tcCelle(l,lun),gS=_tcGiorni(da),gD=_tcGiorni(lun);let n=0;
+  Object.keys(src).forEach(k=>{
+    if(/RICHIEST/.test(src[k]))return;
+    const i=k.lastIndexOf('|'),nome=k.slice(0,i),pos=gS.indexOf(k.slice(i+1));if(pos<0)return;
+    if(dst[nome+'|'+gD[pos]])return;
+    _tcMettiCella(l,lun,nome,gD[pos],src[k]);n++;
+  });
+  return n;
+}
+// ── Azioni ──
+function tcApri(lun){_tcAnticipa();_tcSett=lun;tcRender();}
+async function tcNuova(){
+  const l=_tcLeggi(),s=_tcSettimane(l);
+  const oggi=_tcIso(new Date());
+  const lun=s.length?_tcPiu(s[s.length-1].lun,7):_tcPiu(_tcLunedi(oggi),7);
+  const persone=_tcPersoneIniziali(l,lun,weekData);
+  let req={};try{req=_tcRichieste(_tpData,lun,persone);}catch(e){}
+  _tcNuovaSettimana(l,lun,persone,req);
+  _tcScrivi(l,true);_tcSett=lun;tcRender();
+}
+async function tcElimina(){
+  if(!_tcSett)return;
+  if(!await cqConferma('Eliminare la bozza della settimana?',`La settimana dal <strong>${_tcDdMm(_tcSett)}</strong> e tutti i suoi turni spariscono dalla bozza. L'Excel già scaricato non cambia.`,{ok:'Elimina'}))return;
+  const lun=_tcSett;
+  _tcScrivi(_tcLeggi().filter(x=>x.lun!==lun),true);
+  const s=_tcSettimane();_tcSett=s.length?s[s.length-1].lun:null;tcRender();
+}
+async function tcCopiaPrecedente(){
+  if(!_tcSett)return;
+  const l=_tcLeggi(),da=_tcPiu(_tcSett,-7);
+  if(!l.some(x=>x.id==='s|'+da)){await cqAvviso('Niente da copiare','La settimana prima non è nella bozza.');return;}
+  const n=_tcCopiaDa(l,_tcSett,da);
+  _tcScrivi(l,true);tcRender();
+  if(!n)cqAvviso('Niente da copiare','Le caselle erano già tutte scritte, oppure la settimana prima è vuota.');
+}
+function tcInserisciRichieste(){
+  if(!_tcSett)return;
+  const l=_tcLeggi(),s=l.find(x=>x.id==='s|'+_tcSett);if(!s)return;
+  const req=_tcRichieste(_tpData,_tcSett,s.persone),celle=_tcCelle(l,_tcSett);let n=0;
+  Object.keys(req).forEach(k=>{if(!req[k].codice||celle[k])return;const i=k.lastIndexOf('|');_tcMettiCella(l,_tcSett,k.slice(0,i),k.slice(i+1),req[k].codice);n++;});
+  _tcScrivi(l,true);tcRender();
+  cqAvviso(n?'Richieste inserite':'Nessuna richiesta da inserire',n?`${n} ${n===1?'casella scritta':'caselle scritte'} con le richieste di riposo e ferie.`:'Le richieste di riposo e ferie di questa settimana sono già nelle caselle (o non ce ne sono). Le caselle già scritte non si toccano.');
+}
+async function tcAggiungiPersona(rep){
+  const nome=await cqChiedi('Aggiungi una persona',`Reparto: <strong>${_esc((TC_REPARTI.find(r=>r[0]===rep)||[])[1]||'')}</strong>. Scrivi il nome come nel planning (es. «Rossi A.»).`,{etichetta:'Nome',segnaposto:'Cognome e iniziale'},{ok:'Aggiungi'});
+  const n=String(nome||'').trim().replace(/\s+/g,' ').slice(0,40);if(!n)return;
+  const l=_tcLeggi(),s=l.find(x=>x.id==='s|'+_tcSett);if(!s)return;
+  if(s.persone.some(p=>p.nome.toLowerCase()===n.toLowerCase())){cqAvviso('Già presente',_esc(n)+' è già nella settimana.');return;}
+  // In fondo al suo reparto
+  let i=-1;s.persone.forEach((p,j)=>{if(p.rep===rep)i=j;});
+  if(i<0){const ord=TC_REPARTI.map(r=>r[0]);i=-1;s.persone.forEach((p,j)=>{if(ord.indexOf(p.rep)<ord.indexOf(rep))i=j;});}
+  s.persone.splice(i+1,0,{nome:n,rep});s.ts=Date.now();
+  _tcScrivi(l,true);tcRender();
+}
+async function tcTogliPersona(nome){
+  const l=_tcLeggi(),s=l.find(x=>x.id==='s|'+_tcSett);if(!s)return;
+  const celle=l.filter(x=>x.tipo==='cella'&&x.lun===_tcSett&&x.nome===nome);
+  if(!await cqConferma('Togliere dalla settimana?',`<strong>${_esc(nome)}</strong> esce da questa settimana${celle.length?' con i suoi '+celle.length+' turni':''}. Le altre settimane non cambiano.`,{ok:'Togli'}))return;
+  s.persone=s.persone.filter(p=>p.nome!==nome);s.ts=Date.now();
+  _tcScrivi(l.filter(x=>!(x.tipo==='cella'&&x.lun===_tcSett&&x.nome===nome)),true);tcRender();
+}
+// Una casella cambiata: si salva questa e basta, senza ridisegnare (non sotto le dita).
+function tcCella(el){
+  const v=String(el.value||'').trim().toUpperCase();
+  if(el.value!==v&&document.activeElement!==el)el.value=v;
+  const l=_tcLeggi();_tcMettiCella(l,_tcSett,el.dataset.n,el.dataset.g,v);_tcScrivi(l);
+  const t=_tcTipo(v);el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');
+}
+// Frecce come in Excel: su e giu' sempre, destra e sinistra quando il cursore e' al bordo; Invio scende.
+function tcTasto(ev,el){
+  const k=ev.key;let dr=0,dc=0;
+  if(k==='ArrowUp')dr=-1;else if(k==='ArrowDown'||k==='Enter')dr=1;
+  else if(k==='ArrowLeft'&&el.selectionStart===0&&el.selectionEnd===0)dc=-1;
+  else if(k==='ArrowRight'&&el.selectionStart===el.value.length)dc=1;
+  else return;
+  const r=+el.dataset.r+dr,c=+el.dataset.c+dc;
+  const dest=document.querySelector(`.tc-cella[data-r="${r}"][data-c="${c}"]`);
+  if(dest){ev.preventDefault();tcCella(el);dest.focus();try{dest.select();}catch(e){}}
+}
+function tcExcelScelta(lun,on){
+  const tutte=_tcSettimane().map(s=>s.lun);
+  const sel=new Set(_tcExcel||tutte);if(on)sel.add(lun);else sel.delete(lun);
+  _tcExcel=tutte.filter(x=>sel.has(x));
+}
+// ── Disegno ──
+function tcRender(){
+  const box=document.getElementById('turni-crea-content');if(!box)return;
+  const l=_tcLeggi(),sett=_tcSettimane(l);
+  if(_tcSett&&!sett.some(s=>s.lun===_tcSett))_tcSett=null;
+  if(!_tcSett&&sett.length){
+    const prossima=_tcPiu(_tcLunedi(_tcIso(new Date())),7);
+    _tcSett=(sett.find(s=>s.lun>=prossima)||sett[sett.length-1]).lun;
+  }
+  const chip=s=>`<button class="tc-chip${s.lun===_tcSett?' on':''}" onclick="tcApri('${s.lun}')">${_tcDdMm(s.lun)} – ${_tcDdMm(_tcPiu(s.lun,6))}</button>`;
+  let h=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimane in bozza</span>
+      <span class="tc-prova">Pagina di prova · solo Compass</span></div>
+    <div class="tc-barra">${sett.map(chip).join('')}<button class="tc-chip tc-chip-nuova" onclick="tcNuova()">+ Nuova settimana</button></div>`;
+  if(sett.length){
+    const scelte=new Set(_tcExcel||sett.map(s=>s.lun));
+    h+=`<div class="tc-excel"><span class="tc-excel-t">Nell'Excel:</span>${sett.map(s=>`<label class="tc-excel-s"><input type="checkbox" ${scelte.has(s.lun)?'checked':''} onchange="tcExcelScelta('${s.lun}',this.checked)">${_tcDdMm(s.lun)}</label>`).join('')}
+      <button class="miniapp-btn miniapp-btn-primario tc-scarica" onclick="tcScaricaExcel()">Scarica Excel</button></div>`;
+  }
+  h+='</div>';
+  if(!_tcSett){
+    h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie delle Preferenze già scritte.</div></div>`;
+    box.innerHTML=h;return;
+  }
+  const s=sett.find(x=>x.lun===_tcSett),giorni=_tcGiorni(_tcSett),celle=_tcCelle(l,_tcSett);
+  let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone);}catch(e){}
+  const oggi=_tcIso(new Date());
+  let r=0;
+  const riga=(nome,sep)=>{
+    const rr=r++;
+    return `<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><span>${_esc(nome)}</span><button class="tc-x" onclick="tcTogliPersona(this.dataset.n)" data-n="${_esc(nome)}" title="Togli dalla settimana">×</button></th>${giorni.map((g,c)=>{
+      const v=celle[nome+'|'+g]||'',q=req[nome+'|'+g],t=_tcTipo(v);
+      const tit=q?' title="Richiesta: '+_esc(q.testo)+'"':'';
+      return `<td class="${q?'tc-chiesto':''}${g===oggi?' tc-oggi':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" list="tcCodici" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)"></td>`;
+    }).join('')}</tr>`;
+  };
+  const gruppi=_tcPerReparto(s.persone);
+  let corpo='';
+  // Ricevimento senza intestazione, come nel modello; «Housekeeping e altri» con la fascia;
+  // Breakfast e Manutenzione con una fascia leggera (nell'Excel diventano la riga piu' spessa).
+  gruppi.forEach(gr=>{
+    if(gr.k!=='fo')corpo+=`<tr class="tc-sez${gr.k==='hk'?'':' tc-sez-lieve'}"><td colspan="8">${_esc(gr.l)}<button class="tc-piu" onclick="tcAggiungiPersona('${gr.k}')">+ persona</button></td></tr>`;
+    gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n));});
+    if(gr.k==='fo')corpo+=`<tr class="tc-sez tc-sez-lieve"><td colspan="8"><button class="tc-piu tc-piu-solo" onclick="tcAggiungiPersona('fo')">+ persona in Ricevimento</button></td></tr>`;
+  });
+  const nReq=Object.keys(req).length;
+  h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
+      <div class="tc-azioni"><button class="miniapp-btn" onclick="tcCopiaPrecedente()">Copia la settimana prima</button><button class="miniapp-btn" onclick="tcInserisciRichieste()">Inserisci richieste${nReq?' ('+nReq+')':''}</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
+    <div class="tc-nota">Scrivi il codice in ogni casella (la tendina propone quelli del planning); frecce e Invio per spostarsi. Le caselle con il bordo rosso hanno una richiesta dalle Preferenze: passaci sopra per leggerla. Si salva da solo.</div>
+    <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Persona</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span></th>`).join('')}</tr></thead>
+    <tbody>${corpo}</tbody></table></div>
+    <datalist id="tcCodici">${TC_CODICI.map(c=>`<option value="${_esc(c)}">`).join('')}</datalist></div>`;
+  box.innerHTML=h;
+}
+function tcLoad(){tcRender();_qmElencoAggiorna(TC_KEY,[],()=>_tcDopoFusione());}
+try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&_qmVistaAttiva()==='turni-crea')_qmElencoAggiorna(TC_KEY,[],()=>_tcDopoFusione());else if(document.visibilityState==='hidden')_tcAnticipa();});}catch(e){}
+
+// ── Excel (.xlsx) da zero, senza librerie da internet: un foglio per settimana ──
+// Uno .xlsx e' uno zip di file XML. Zip senza compressione (come _gpZip di Compass OPS):
+// Excel, Numbers e Google Fogli lo aprono come qualunque altro.
+const _tcCrcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function _tcCrc(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=_tcCrcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function _tcZip(files){
+  const enc=new TextEncoder(),parti=[],centr=[];let off=0;
+  for(const nome of Object.keys(files)){
+    const nb=enc.encode(nome),d=typeof files[nome]==='string'?enc.encode(files[nome]):files[nome],crc=_tcCrc(d);
+    const h=new Uint8Array(30+nb.length),v=new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);
+    v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,nb.length,true);h.set(nb,30);
+    const c=new Uint8Array(46+nb.length),w=new DataView(c.buffer);
+    w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x800,true);
+    w.setUint32(16,crc,true);w.setUint32(20,d.length,true);w.setUint32(24,d.length,true);w.setUint16(28,nb.length,true);w.setUint32(42,off,true);c.set(nb,46);
+    parti.push(h,d);centr.push(c);off+=h.length+d.length;
+  }
+  const cd=centr.reduce((t,c)=>t+c.length,0),e=new Uint8Array(22),x=new DataView(e.buffer);
+  x.setUint32(0,0x06054b50,true);x.setUint16(8,centr.length,true);x.setUint16(10,centr.length,true);x.setUint32(12,cd,true);x.setUint32(16,off,true);
+  const tutto=parti.concat(centr,[e]),out=new Uint8Array(tutto.reduce((t,a)=>t+a.length,0));let p=0;
+  tutto.forEach(a=>{out.set(a,p);p+=a.length;});
+  return out;
+}
+function _tcX(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');}
+function _tcCol(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+// Stili del foglio, nell'ordine di cellXfs: 0 normale · 1 intestazione · 2 nome · 3 turno ·
+// 4 turno rosso · 5 turno rosso grassetto · 6 riga di sezione. +7 = stessa cosa con la riga
+// piu' spessa sopra (inizio di un gruppo, come nella Turnazione corrente).
+const TC_XLSX_STILI=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="5"><font><sz val="11"/><color rgb="FF1C3A5E"/><name val="Calibri"/></font><font><b/><sz val="9"/><color rgb="FF6B7280"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1C3A5E"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FFC62828"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFC62828"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border><border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="medium"><color rgb="FF9CA3AF"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="14">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="2" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+// Righe di una settimana, come le disegna il foglio: [{tipo:'testa'|'sez'|'riga', celle:[testi], sep}]. Pura.
+function _tcRigheSettimana(s,celle){
+  const giorni=_tcGiorni(s.lun),out=[];
+  out.push({tipo:'testa',celle:['PERSONA'].concat(giorni.map((g,i)=>TC_GIORNI[i]+'\n'+_tcDdMm(g)))});
+  _tcPerReparto(s.persone).forEach(gr=>{
+    if(!gr.nomi.length)return;
+    if(gr.k==='hk')out.push({tipo:'sez',celle:['HOUSEKEEPING E ALTRI']});
+    gr.nomi.forEach((n,i)=>out.push({tipo:'riga',celle:[n].concat(giorni.map(g=>celle[n+'|'+g]||'')),
+      sep:(gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n))||(i===0&&(gr.k==='bkf'||gr.k==='mt'))}));
+  });
+  return out;
+}
+function _tcFoglioXml(righe){
+  const cella=(ref,testo,st)=>testo===''?`<c r="${ref}" s="${st}"/>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${_tcX(testo)}</t></is></c>`;
+  const rows=righe.map((r,i)=>{
+    const n=i+1,piu=r.sep?7:0;
+    if(r.tipo==='testa')return `<row r="${n}" ht="30" customHeight="1">${r.celle.map((t,c)=>cella(_tcCol(c)+n,t,1)).join('')}</row>`;
+    if(r.tipo==='sez')return `<row r="${n}" ht="20" customHeight="1">${cella('A'+n,r.celle[0],6)}${[1,2,3,4,5,6,7].map(c=>cella(_tcCol(c)+n,'',6)).join('')}</row>`;
+    return `<row r="${n}" ht="20" customHeight="1">${r.celle.map((t,c)=>{
+      if(c===0)return cella('A'+n,t,2+piu);
+      const ti=_tcTipo(t);return cella(_tcCol(c)+n,t,(ti==='ferie'?5:ti==='riposo'?4:3)+piu);
+    }).join('')}</row>`;
+  }).join('');
+  const unite=righe.map((r,i)=>r.tipo==='sez'?`<mergeCell ref="A${i+1}:H${i+1}"/>`:'').filter(Boolean);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/>
+<cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="8" width="17" customWidth="1"/></cols>
+<sheetData>${rows}</sheetData>
+${unite.length?`<mergeCells count="${unite.length}">${unite.join('')}</mergeCells>`:''}
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>
+</worksheet>`;
+}
+// Il file intero: un foglio per settimana, nominato «07.12 – 13.12». Restituisce i byte. Pura
+// (la data di creazione a parte).
+function _tcXlsx(settimane,l){
+  const fogli=settimane.map(s=>({nome:_tcDdMm(s.lun).replace('/','.')+' - '+_tcDdMm(_tcPiu(s.lun,6)).replace('/','.'),xml:_tcFoglioXml(_tcRigheSettimana(s,_tcCelle(l,s.lun)))}));
+  const f={};
+  f['[Content_Types].xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${fogli.map((x,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+  f['_rels/.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  f['xl/workbook.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${fogli.map((x,i)=>`<sheet name="${_tcX(x.nome)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`;
+  f['xl/_rels/workbook.xml.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${fogli.map((x,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${fogli.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  f['xl/styles.xml']=TC_XLSX_STILI;
+  fogli.forEach((x,i)=>{f['xl/worksheets/sheet'+(i+1)+'.xml']=x.xml;});
+  return _tcZip(f);
+}
+async function tcScaricaExcel(){
+  _tcAnticipa();
+  const l=_tcLeggi(),tutte=_tcSettimane(l),scelte=new Set(_tcExcel||tutte.map(s=>s.lun));
+  const sett=tutte.filter(s=>scelte.has(s.lun));
+  if(!sett.length){cqAvviso('Nessuna settimana scelta','Spunta almeno una settimana accanto a «Nell\'Excel».');return;}
+  const byte=_tcXlsx(sett,l);
+  const nome='Turnazione '+_tcDdMm(sett[0].lun).replace('/','-')+(sett.length>1?' – '+_tcDdMm(_tcPiu(sett[sett.length-1].lun,6)).replace('/','-'):' – '+_tcDdMm(_tcPiu(sett[0].lun,6)).replace('/','-'))+'.xlsx';
+  const url=URL.createObjectURL(new Blob([byte],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a=document.createElement('a');a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+// ── Bollino «NEW» sulle voci nuove del menu (02/12/2026, come in Compass OPS) ──
+// Resta 5 giorni e poi sparisce da solo: data-nuovo-fino e' il primo giorno SENZA bollino
+// (sentinella in esegui.sh: mai oltre oggi+5). Prima voce di Compass ad averlo: Crea Turnazione.
+function _qmNuovoVisibile(fino,oggi){
+  const m=String(fino||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return false;
+  const d=oggi||new Date();
+  return d<new Date(+m[1],+m[2]-1,+m[3]);
+}
+function _qmBolliniNuovi(){
+  try{document.querySelectorAll('.nav-badge[data-nuovo-fino]').forEach(b=>{b.style.display=_qmNuovoVisibile(b.dataset.nuovoFino)?'':'none';});}catch(e){}
+}
+try{setTimeout(_qmBolliniNuovi,0);}catch(e){}

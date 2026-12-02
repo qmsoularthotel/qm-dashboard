@@ -708,3 +708,43 @@ come 2000 + le ultime due cifre (0026 → 2026). La vecchia lettura sta in `_tpF
 tutte le date delle preferenze (giorno richiesto e data dell'invio). Il foglio non si tocca.
 Controlli in `test/controlli.js` e `test/galleria.js` (copia identica); sabotaggio (anno lasciato
 com'è) → 3 controlli falliscono.
+
+## Crea Turnazione (02/12/2026, QM) — pagina di prova in Compass
+
+Il QM: «dobbiamo dare al Front Office Manager in OPS di fare la turnazione; l'output deve essere un
+foglio Excel come il modello; mettilo in una pagina provvisoria su Compass dove possiamo lavorarci
+prima di passarlo su OPS». Fra tre proposte ha scelto la **B** (griglia con le richieste delle
+Preferenze già scritte); il FOM fa la turnazione di **tutti i reparti**; codici confermati;
+**niente calcoli di copertura** (si guarda a occhio); Excel con **più settimane**; «Pubblica» (la
+bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**. Per ora la pagina
+è **solo in Compass** (QM: «per adesso la pagina creala solo su compass»).
+
+- **Dove**: menu Reception › **Crea Turnazione** (bollino NEW fino al 06/12), vista `turni-crea`,
+  `§§ CREA TURNAZIONE` in app.js, stile `.tc-*`.
+- **Settimane**: «+ Nuova settimana» crea la settimana dopo l'ultima in bozza (la prima volta: la
+  settimana prossima). Persone di partenza: quelle della bozza precedente; senza, quelle dell'ultimo
+  turno caricato nell'ordine della Turnazione corrente (`turniOrdina`, `turniOrdinaAltri`), senza i
+  cessati. Reparto da `DEPTS`, poi dai gruppi della Turnazione corrente, altrimenti Housekeeping.
+  «+ persona» per reparto (`cqChiedi`), × per toglierla dalla sola settimana (con conferma).
+- **Richieste**: dalle Preferenze (`_tpData`). Il nome per esteso («Rossi Anna», anche al
+  contrario) si riconosce dal cognome e dall'iniziale (`_tcStessaPersona`). Riposo → **RIPOSO
+  RICHIESTO**, ferie → **RICHIESTA FERIE**, scritti alla creazione della settimana; le altre
+  (apertura, chiusura) solo come nota. Le caselle con una richiesta hanno la cornice rossa e la
+  richiesta nel suggerimento. «Inserisci richieste» riscrive solo le caselle vuote.
+- **Caselle**: si scrive il codice (tendina con `TC_CODICI`, ma si può scrivere altro), maiuscolo;
+  frecce e Invio come in Excel. Si salva da solo, senza ridisegnare sotto le dita; il salvataggio
+  in attesa si **anticipa** cambiando settimana, vista o scheda.
+- **Copia la settimana prima**: solo nelle caselle vuote, **senza le richieste** (valgono per il loro giorno).
+- **Dati**: `qm_turni_bozze`, elenco con fusione a tre (`QM_ELENCHI_CONDIVISI`, backup). Un
+  record per settimana (persone in ordine) e uno **per casella**, così due postazioni che
+  scrivono caselle diverse non si pestano. **Non** una chiave `bg_*`: quelle le legge chiunque
+  abbia il codice del PC della Galleria, senza PIN. Passando a OPS la bozza andrà letta e scritta
+  dal Worker dietro il PIN della Gestione Turnazione, come l'archivio dei turni (da fare).
+- **Excel** (`_tcXlsx`): costruito da zero sul computer, senza librerie da internet (zip senza
+  compressione come `_gpZip` di Compass OPS). Un foglio per settimana spuntata («07.12 - 13.12»):
+  intestazione PERSONA + LUN 07/12…, Ricevimento, fascia HOUSEKEEPING E ALTRI, Breakfast e
+  Manutenzione con la riga più spessa sopra, linea più spessa dopo Presta; R e richieste in rosso,
+  FERIE e RICHIESTA FERIE in rosso grassetto; prima riga e prima colonna bloccate, A4 orizzontale
+  in una pagina. Verificato aprendolo con openpyxl e LibreOffice.
+- Controlli in `test/controlli.js` («Crea Turnazione»), provati con sei sabotaggi.
+

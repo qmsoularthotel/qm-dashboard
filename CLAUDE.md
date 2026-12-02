@@ -195,7 +195,7 @@ quelle già provate e scartate.
 ## §§ Section Map (app.js)
 
 Si rigenera con `grep -n "// §§" app.js | sed 's|// §§||'`. Un controllo in `test/esegui.sh`
-verifica che ogni sezione compaia qui. Rigenerata il 29/11/2026 — 20062 righe.
+verifica che ogni sezione compaia qui. Rigenerata il 02/12/2026 — 21115 righe.
 
 | Riga | Sezione |
 |------|---------|
@@ -207,43 +207,44 @@ verifica che ogni sezione compaia qui. Rigenerata il 29/11/2026 — 20062 righe.
 | 1253 | NAVIGAZIONE VISTE (setView, pageTitles, toggleRecGroup) |
 | 1256 | HKP OPERATIVE — Google Sheets (hkpLoad, hkpRenderAll, hkpRenderContent, hkpTab, hkpSave, hkpRestore) |
 | 1272 | HKP NATIVE — griglia nativa (Camere / Aree Comuni / Fondi & Lavaggi) |
-| 2463 | DVR — SCADENZE SICUREZZA & COMPLIANCE |
-| 2520 | MOBILE SIDEBAR |
-| 2863 | MINI APP — PANNELLO DI CONTROLLO (stato colorato per app standalone, mosaico) |
-| 4980 | ROOM DIVISION — Suddivisione cameriere, vista settimanale carico pesato e |
-| 5313 | UTILITÀ — FORMATTAZIONE DATE & TIMESTAMP (fmtNow, fmtUploadTs, setUploadTs) |
-| 5353 | BACKUP ARCHIVIO — l'unica copia che esiste fuori dal cloud |
-| 5868 | STORAGE & SYNC KV (setSyncStatus, kvSet, kvGet, LS, syncFromCloud) |
-| 6464 | OVERVIEW — TOGGLE PREVIEW PANELS (toggleOccupazionePreview, togglePulPreview, toggleBkfPreview) |
-| 6495 | OVERVIEW — AVVIO DELLA TOPBAR (KPI, pannello staff) |
-| 6502 | SIDEBAR — OROLOGIO & DATA (toggleDatePopup, saveDate, updateDateDisplay) |
-| 6538 | OVERVIEW — RENDER PRINCIPALE + INIT + POLLING 30s (refreshOverviewForDate, renderArriviData, syncFromCloud) |
-| 6896 | RECENSIONI — SCORE TREND MODAL (openScoreTrend) |
-| 6979 | OVERVIEW — RECENSIONI NO-REPLY (ovUpdateRevNoreply) |
-| 7097 | BKF SHEET — ANALISI AI (bkfSheetAnalyze, bkfSheetSync, bkfSheetAR*) |
-| 7419 | REPORT PULIZIE — PUL (handlePulFile, pulParseText, renderPulData, renderPulDay, updateKpiFromPulizie) |
-| 7597 | RECENSIONI — SCORING & INIT UPLOAD (weightedAvgF1, revHandleFile init per tutti gli hotel) |
-| 7728 | RECENSIONI — LOGICA (revParseCsv, revRenderCatTrend, revRenderExpiring, revRenderStats, revRenderList, revGenerateReply) |
-| 8096 | RECENSIONI BOOKING — PUNTEGGIO A FASCE ANNUALI + VERIFICA SUL PUNTEGGIO REALE |
-| 9032 | REPORT PASTI — BKF (handleBkfFile, bkfParseText, renderBkfData, renderBkfDay, renderOvBkfChart) |
-| 9273 | HOUSEKEEPING — HKP UPLOAD & DATI (handleHkFile, hkParseText, hkSetLoaded, resetSoulData/BoutData) |
-| 9352 | PIANO SETTIMANA — UPLOAD & PARSER (handlePianoFile, parsePianoItems, pianoSetLoaded) |
-| 9569 | BKF — GRUPPI, NOTE & GRAFICI (bkfLoadOps, bkfAddGroup, bkfRenderGroups, bkfRenderChart, updateKpiFromBkf) |
-| 9961 | REGISTRATION CARDS — RC (handleRCFile, rcParseGuests, rcRenderCards) |
-| 10254 | MODAL — CATEGORIE TREND (openCatModal, closeCatModal) |
-| 10353 | ARRIVI GIORNALIERI — UPLOAD & RENDER (handleArriviFile, resetArrivi, arriviUpdateKpi, detectStruttura, renderArriviModal) |
-| 10355 | COLAZIONE BOOKING.COM — snapshot ospiti per camera (nome/origine/trattamento/checkout) |
-| 11008 | INVENTARIO DETERSIVI |
-| 11625 | INVENTARIO — ORDINI |
-| 12132 | PREFERENZE TURNI |
-| 12625 | CONTROLLO MATTINO (cmLoad, cmRender) |
-| 12960 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
-| 13292 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
-| 14721 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
-| 15239 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
-| 17777 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
-| 18458 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
-| 18913 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
-| 19010 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
-| 19500 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
-| 19693 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
+| 2475 | DVR — SCADENZE SICUREZZA & COMPLIANCE |
+| 2555 | MOBILE SIDEBAR |
+| 3002 | MINI APP — PANNELLO DI CONTROLLO (stato colorato per app standalone, mosaico) |
+| 5422 | ROOM DIVISION — Suddivisione cameriere, vista settimanale carico pesato e |
+| 5756 | UTILITÀ — FORMATTAZIONE DATE & TIMESTAMP (fmtNow, fmtUploadTs, setUploadTs) |
+| 5796 | BACKUP ARCHIVIO — l'unica copia che esiste fuori dal cloud |
+| 6311 | STORAGE & SYNC KV (setSyncStatus, kvSet, kvGet, LS, syncFromCloud) |
+| 6907 | OVERVIEW — TOGGLE PREVIEW PANELS (toggleOccupazionePreview, togglePulPreview, toggleBkfPreview) |
+| 6938 | OVERVIEW — AVVIO DELLA TOPBAR (KPI, pannello staff) |
+| 6945 | SIDEBAR — OROLOGIO & DATA (toggleDatePopup, saveDate, updateDateDisplay) |
+| 6981 | OVERVIEW — RENDER PRINCIPALE + INIT + POLLING 30s (refreshOverviewForDate, renderArriviData, syncFromCloud) |
+| 7339 | RECENSIONI — SCORE TREND MODAL (openScoreTrend) |
+| 7422 | OVERVIEW — RECENSIONI NO-REPLY (ovUpdateRevNoreply) |
+| 7540 | BKF SHEET — ANALISI AI (bkfSheetAnalyze, bkfSheetSync, bkfSheetAR*) |
+| 7862 | REPORT PULIZIE — PUL (handlePulFile, pulParseText, renderPulData, renderPulDay, updateKpiFromPulizie) |
+| 8040 | RECENSIONI — SCORING & INIT UPLOAD (weightedAvgF1, revHandleFile init per tutti gli hotel) |
+| 8171 | RECENSIONI — LOGICA (revParseCsv, revRenderCatTrend, revRenderExpiring, revRenderStats, revRenderList, revGenerateReply) |
+| 8539 | RECENSIONI BOOKING — PUNTEGGIO A FASCE ANNUALI + VERIFICA SUL PUNTEGGIO REALE |
+| 9475 | REPORT PASTI — BKF (handleBkfFile, bkfParseText, renderBkfData, renderBkfDay, renderOvBkfChart) |
+| 9716 | HOUSEKEEPING — HKP UPLOAD & DATI (handleHkFile, hkParseText, hkSetLoaded, resetSoulData/BoutData) |
+| 9795 | PIANO SETTIMANA — UPLOAD & PARSER (handlePianoFile, parsePianoItems, pianoSetLoaded) |
+| 10015 | BKF — GRUPPI, NOTE & GRAFICI (bkfLoadOps, bkfAddGroup, bkfRenderGroups, bkfRenderChart, updateKpiFromBkf) |
+| 10407 | REGISTRATION CARDS — RC (handleRCFile, rcParseGuests, rcRenderCards) |
+| 10700 | MODAL — CATEGORIE TREND (openCatModal, closeCatModal) |
+| 10799 | ARRIVI GIORNALIERI — UPLOAD & RENDER (handleArriviFile, resetArrivi, arriviUpdateKpi, detectStruttura, renderArriviModal) |
+| 10801 | COLAZIONE BOOKING.COM — snapshot ospiti per camera (nome/origine/trattamento/checkout) |
+| 11482 | INVENTARIO DETERSIVI |
+| 12099 | INVENTARIO — ORDINI |
+| 12606 | PREFERENZE TURNI |
+| 13132 | CONTROLLO MATTINO (cmLoad, cmRender) |
+| 13467 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
+| 13799 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
+| 15228 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
+| 15746 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
+| 18284 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
+| 18965 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
+| 19420 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
+| 19517 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
+| 20008 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
+| 20201 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
+| 20733 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
