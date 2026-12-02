@@ -746,13 +746,23 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   Manutenzione con la riga più spessa sopra, linea più spessa dopo Presta; R e richieste in rosso,
   FERIE e RICHIESTA FERIE in rosso grassetto; prima riga e prima colonna bloccate, A4 orizzontale
   in una pagina. Verificato aprendolo con openpyxl e LibreOffice.
-- **Presenze fondamentali** (QM, 02/12/2026: «non devono mai mancare»): `TC_FONDAMENTALI` = AG, CG,
-  AC, CC, NG, NC, SOUL, SOUL N., BKF GALL, BKF SOUL. Ognuna deve comparire almeno una volta ogni
+- **Turni obbligatori** (QM, 02/12/2026: «non devono mai mancare»): `TC_FONDAMENTALI` = AG, CG,
+  AC, CC, NG, NC, SOUL, SOUL N., BKF GALL, BKF SOUL. Ognuno deve comparire almeno una volta ogni
   giorno fra le persone della settimana (`_tcMancanti`; maiuscole, punti e spazi non contano, quindi
-  «soul n» vale SOUL N., ma SOUL N. non copre SOUL). Riga **«Mancano»** in fondo alla griglia con le
-  etichette rosse di ogni giorno, fascia di riepilogo sopra; si aggiornano scrivendo, senza
-  ridisegnare (`_tcAggiornaMancanti`). Scaricando l'Excel con dei buchi si chiede prima
-  (`cqConferma`, «Scarica lo stesso»). È un controllo di presenza, non il calcolo della copertura
-  che il QM aveva chiesto di lasciare manuale.
+  «soul n» vale SOUL N., ma SOUL N. non copre SOUL). Le **caselle vuote sono rosate** (`td.tc-vuota`):
+  qualunque codice, anche R, P o un intermedio, spegne il rosa. Sopra la griglia l'**avviso** dice
+  giorno per giorno quali turni obbligatori mancano (`_tcAvvisoHtml`), verde quando non manca niente;
+  si aggiorna scrivendo, senza ridisegnare (`_tcAggiornaMancanti`). La prima versione aveva una
+  riga «Mancano» in fondo: tolta su richiesta del QM lo stesso giorno. Scaricando l'Excel con dei
+  buchi si chiede prima (`cqConferma`, «Scarica lo stesso»). È un controllo di presenza, non il
+  calcolo della copertura che il QM aveva chiesto di lasciare manuale.
+- **Reparti** (QM, 02/12/2026): Ricevimento (senza fascia, come nel modello), Housekeeping (non più
+  «Housekeeping e altri», anche nell'Excel), Breakfast, Manutenzione, **Amministrazione** — tutte
+  con la fascia grigia e senza pulsanti. Un solo **«+ Persona»** fra le azioni chiede nome e
+  reparto (vuoto = quello dell'organico; `_tcRepartoDaTesto`). Amministrazione = `TC_AMM`
+  (Grasso E., che nel turno caricato è messa da parte in `g.esclusi`): c'è sempre nelle settimane
+  nuove (`_tcConAmm`) ed è stata aggiunta una volta sola alle settimane già in bozza (`s.amm`),
+  così se il FOM la toglie con × non ricompare. Nell'Excel ha la riga spessa sopra come Breakfast
+  e Manutenzione.
 - Controlli in `test/controlli.js` («Crea Turnazione»), provati con sabotaggi (sei, più quattro per le presenze fondamentali).
 

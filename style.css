@@ -1734,15 +1734,11 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .tc-cella.tc-ferie{color:var(--red);font-weight:700;}
 .tc-tab td.tc-chiesto{box-shadow:inset 0 0 0 1px var(--red);}
 .tc-sez td{text-align:left;padding:6px 9px;background:var(--surface2);font-size:var(--fs-xxs);text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:700;border-left:none;}
-.tc-sez-lieve td{background:none;color:var(--text-dim);}
-.tc-piu{border:none;background:none;color:var(--accent);font:inherit;font-size:var(--fs-xxs);font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;margin-left:10px;padding:0;}
-.tc-piu-solo{margin-left:0;}
 .tc-avviso{margin:0 14px 10px;padding:8px 12px;border-radius:6px;font-size:var(--fs-xs);background:var(--red-bg);color:var(--red);font-weight:600;}
 .tc-avviso-ok{background:var(--green-bg);color:var(--green);}
-.tc-tab tfoot .tc-manca>*{border-top:2px solid var(--border);vertical-align:top;}
-.tc-tab tfoot .tc-nome{color:var(--red);}
-.tc-manca-g{padding:5px 3px;}
-.tc-manca-c{display:inline-block;margin:1px;padding:1px 5px;border-radius:4px;background:var(--red-bg);color:var(--red);font-size:var(--fs-xxs);font-weight:700;white-space:nowrap;}
-.tc-ok{color:var(--green);font-weight:700;}
+.tc-avviso-g{display:block;margin-top:3px;font-weight:400;}
+.tc-avviso-g b{font-weight:700;}
+.tc-tab td.tc-vuota{background:var(--red-bg);}
+.tc-tab td.tc-vuota.tc-oggi:not(.tc-chiesto){background:var(--red-bg);box-shadow:inset 0 0 0 1px var(--gold);}
 /* Bollino NEW nel menu di Compass (02/12/2026, come in Compass OPS) */
 .nav-badge[data-nuovo-fino]{font-size:9px;padding:1px 5px;font-weight:700;letter-spacing:.04em;line-height:14px;}

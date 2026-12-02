@@ -5804,7 +5804,23 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     const pieno={};TC_FONDAMENTALI.forEach((c,i)=>{pers.push({nome:'P'+i});pieno['P'+i+'|'+g[0]]=c;});
     ok('tutte assegnate: nessuna manca',             _tcMancanti(pieno,pers,[g[0]])[g[0]].length, 0);
     ok('niente tendina dei codici',                  /datalist|list="tcCodici"/.test(String(tcRender)), false);
-    ok('la riga Mancano si aggiorna scrivendo',      /_tcAggiornaMancanti\(\)/.test(String(tcCella)), true);
+    ok('l\'avviso si aggiorna scrivendo',            /_tcAggiornaMancanti\(\)/.test(String(tcCella)), true);
+    // QM 02/12/2026: caselle vuote rosate (qualunque codice, anche R o P, le spegne), niente riga Mancano
+    ok('casella vuota: rosata',                      /v\?'':' tc-vuota'/.test(String(tcRender)), true);
+    ok('scrivendo il rosa si spegne',                /toggle\('tc-vuota',!v\)/.test(String(tcCella)), true);
+    ok('niente riga Mancano in fondo',               /tfoot|tc-manca"/.test(String(tcRender)), false);
+    const av=_tcAvvisoHtml({'2026-12-07':['NG','BKF SOUL'],'2026-12-08':[]},['2026-12-07','2026-12-08']);
+    ok('avviso: dice giorno e turni mancanti',       /NG, BKF SOUL/.test(av)&&/07\/12/.test(av)&&!/08\/12/.test(av), true);
+    ok('avviso: tutto assegnato, verde',             /tc-avviso-ok/.test(_tcAvvisoHtml({'2026-12-07':[]},['2026-12-07'])), true);
+    // Reparti: niente «+ persona» nelle fasce, Housekeeping senza «e altri», Amministrazione per Grasso E.
+    ok('niente + persona nelle fasce',               /tcAggiungiPersona\('/.test(String(tcRender)), false);
+    ok('Housekeeping senza «e altri»',               JSON.stringify(TC_REPARTI).indexOf('altri'), -1);
+    ok('Excel: HOUSEKEEPING senza «E ALTRI»',        /E ALTRI/.test(String(_tcRigheSettimana)), false);
+    ok('Grasso E. e\' Amministrazione',               _tcReparto('Grasso E.'), 'amm');
+    const ca=_tcConAmm([{nome:'Rossi A.',rep:'fo'}]);
+    ok('Amministrazione aggiunta se manca',          ca.map(x=>x.nome+'/'+x.rep).join(','), 'Rossi A./fo,Grasso E./amm');
+    ok('«Grasso Elena» non si duplica',               _tcConAmm([{nome:'Grasso Elena',rep:'hk'}]).map(x=>x.nome+'/'+x.rep).join(','), 'Grasso Elena/amm');
+    ok('reparto scritto a parole',                   ['ric','House','colazione','manut','amm','boh'].map(t=>_tcRepartoDaTesto(t,'X')).join(','), 'fo,hk,bkf,mt,amm,');
     ok('Excel con buchi: si chiede prima',           /_tcMancanti\(/.test(String(tcScaricaExcel))&&/buchi\.length&&!\(await cqConferma\(/.test(String(tcScaricaExcel)), true);
   })();
   ok('salvataggio con la fusione a tre',             /_qmElencoSalva\(TC_KEY/.test(String(_tcScrivi))&&!/kvSet\(/.test(String(_tcScrivi)), true);
