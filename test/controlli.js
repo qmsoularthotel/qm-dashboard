@@ -5813,6 +5813,8 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
   })();
   // Preferenze in tempo reale (QM, 02/12/2026)
   ok('Preferenze rilette ogni 20 secondi con la pagina aperta', TC_PREF_OGNI_MS<=20000, true);
+  ok('schede larghe quanto la tabella del turno',     /_tcStringi\(\)/.test(String(_tcAdatta))&&/box\.style\.maxWidth=Math\.ceil\(/.test(String(_tcStringi)), true);
+  ok('senza settimana: schede a tutta larghezza',     /if\(!t\|\|!pan\)\{box\.style\.maxWidth='';return;\}/.test(String(_tcStringi))&&/_tcStringi\(\)/.test(String(tcRender)), true);
   ok('pulsante «Aggiorna preferenze» nella bozza',    /onclick="tcAggiornaPref\(\)"/.test(String(tcRender)), true);
   ok('il pulsante rilegge davvero il foglio',          /await turniPrefLoad\(\)/.test(String(tcAggiornaPref)), true);
   ok('foglio che non risponde: lo dice',               /if\(!ok\)try\{cqAvviso\(/.test(String(tcAggiornaPref)), true);

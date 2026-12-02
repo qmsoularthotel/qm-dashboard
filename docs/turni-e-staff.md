@@ -882,6 +882,11 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   velocizzare»): `tcAggiornaPref` rilegge subito il foglio; il pulsante dice «Aggiorno…», poi
   «✓ Aggiornate» per 2,5 s; passandoci sopra l'ora dell'ultima lettura (`_tpLetteAlle`). Se il foglio
   non risponde lo dice con `cqAvviso` (`turniPrefLoad` ora restituisce `true`/`false`).
+- **Schede larghe quanto la tabella** (QM, 02/12/2026: «riduci scheda fino al limite della tabella
+  del turno»): `_tcStringi` (chiamata da `_tcAdatta`, quindi dopo ogni disegno e ogni casella scritta)
+  dà a `#turni-crea-content` come `max-width` la larghezza della tabella più i suoi margini nel
+  pannello; le due schede (bozze e settimana) finiscono lì. Su schermo più stretto vale lo schermo e la
+  tabella scorre in `.tc-tw`. Senza settimana aperta torna a tutta larghezza.
 - **Archivio dal 1 giugno, in sola lettura** (QM, 02/12/2026: «importa in crea turnazione tutti i
   turni dal 1 giugno come in turnazione corrente»). Sotto le bozze, la riga «Turnazione corrente dal
   1 giugno · sola lettura» elenca, **raggruppate per mese** (QM, 02/12/2026: una fila di mesi

@@ -21268,6 +21268,20 @@ function _tcAdatta(){
   const st=getComputedStyle(tutte[0]);cx.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
   const w=Math.ceil(Math.max(cx.measureText('LUN 07/12').width,...tutte.map(x=>cx.measureText(String(x.value||'').toUpperCase()).width)))+18;
   tutte.forEach(x=>{x.style.width=w+'px';});
+  _tcStringi();
+}
+// Schede larghe quanto la tabella del turno (QM, 02/12/2026: «riduci scheda fino al limite della
+// tabella del turno»). La pagina prende come larghezza massima quella della tabella piu' i margini
+// del suo pannello; su uno schermo piu' stretto vale lo schermo (la tabella scorre dentro .tc-tw).
+// Senza tabella (nessuna settimana) torna a tutta larghezza.
+function _tcStringi(){
+  const box=document.getElementById('turni-crea-content');if(!box)return;
+  const t=box.querySelector('.tc-tab'),pan=t&&t.closest('.panel');
+  if(!t||!pan){box.style.maxWidth='';return;}
+  const rt=t.getBoundingClientRect(),rp=pan.getBoundingClientRect();if(!rt.width)return;
+  // larghezza vera della tabella (anche se ora scorre) + lo stesso margine a sinistra e a destra
+  const lato=Math.max(0,rt.left-rp.left);
+  box.style.maxWidth=Math.ceil(Math.max(t.scrollWidth,rt.width)+2*lato)+2+'px';
 }
 function tcCella(el){
   const v=String(el.value||'').trim().toUpperCase();
@@ -21361,7 +21375,7 @@ function tcRender(){
   if(_tcArch){box.innerHTML=h+_tcArchHtml(l,_tcArch,ar[_tcArch]);try{_tcAdatta();}catch(e){}return;}
   if(!_tcSett){
     h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie delle Preferenze già scritte.</div></div>`;
-    box.innerHTML=h;return;
+    box.innerHTML=h;try{_tcStringi();}catch(e){}return;
   }
   const s=sett.find(x=>x.lun===_tcSett),giorni=_tcGiorni(_tcSett);
   if(!s.v2){_tcAggiornaSettimana(l,s);_tcScrivi(l,true);}
