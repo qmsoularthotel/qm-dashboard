@@ -431,6 +431,12 @@ Sotto Colazioni / Room Only, con la scritta «Tocca le card per più info», tre
   anche da Compass (Overview, sotto «Ospiti BB Booking.com», `_bkfIntHtml`): la chiave è in
   `QM_ELENCHI_CONDIVISI` e nella sincronizzazione, così le due parti si fondono. Sono nella
   copia di sicurezza. Niente allergie, per scelta del QM.
+  **Anche le camere in check out** (02/12/2026, QM: «anche se in checkout fanno colazione»): la
+  scelta della camera (`bkIntAggiungi` nell'app, `_bkfIntCamere` in Compass) escludeva chi aveva
+  `tipo` «partenza», quindi l'intolleranza di chi parte oggi non si poteva segnare. Ora chi è già
+  partito lo toglie solo la data (checkout prima di oggi); chi parte oggi si sceglie e la voce
+  vale fino a oggi. Nella card **In check out** le camere con un'intolleranza portano 📝.
+  Controlli in `test/controlli.js` e, per l'app, in `test/esegui.sh`.
 - **Booking.com** (si chiamava «Ospiti Booking.com»): la lista che prima era un riquadro a sé (solo colazione inclusa),
   con le persone per camera e 📝 sulle camere che hanno un'intolleranza.
 - Il riquadro «Domani» è stato tolto: domani si legge nel grafico.

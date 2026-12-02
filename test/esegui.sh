@@ -115,6 +115,12 @@ if ! grep -q "_qmElencoSalva(BKF_INT_KEY" breakfast.html || ! grep -q "_qmElenco
   echo "  NO  breakfast.html: le intolleranze non passano più dalla fusione a tre"
   BKF_KO=1
 fi
+# Intolleranze (02/12/2026, QM: «anche se in checkout fanno colazione»): chi e' in check out
+# oggi si deve poter scegliere, e la sua chip in «In check out» porta il segno.
+if grep -qF "if(r.tipo==='partenza')return;" breakfast.html || ! grep -qF "📝</span>':''}<small>" breakfast.html; then
+  echo "  NO  breakfast.html: le intolleranze escludono di nuovo le camere in check out"
+  BKF_KO=1
+fi
 if ! grep -q "include i room only" breakfast.html; then
   echo "  NO  breakfast.html: «In check out» non dice più che include i room only"
   BKF_KO=1

@@ -11032,11 +11032,15 @@ function _bkfIntOrdina(a,b){
   if(ga!==gb)return ga-gb;
   return (parseInt(String(a.camera||'').replace(/\D/g,''))||0)-(parseInt(String(b.camera||'').replace(/\D/g,''))||0);
 }
-// Camere in casa (o in arrivo) con la data di checkout dell'ospite.
+// Camere in casa (o in arrivo) con la data di checkout dell'ospite. ANCHE quelle in check out
+// oggi (02/12/2026, QM: «anche se in checkout fanno colazione»): prima `tipo==='partenza'` le
+// escludeva e la loro intolleranza non si poteva segnare. Chi e' gia' partito lo toglie la
+// data (checkout prima di oggi), non il tipo: con lo snapshot di ieri «partenza» = partiti ieri.
+// Copia in breakfast.html (bkIntAggiungi): stessa regola.
 function _bkfIntCamere(){
   const oggi=new Date();oggi.setHours(0,0,0,0);const v={};
   Object.values(BKF_ROOM_INFO||{}).flat().forEach(r=>{
-    if(!r||!r.camera||r.tipo==='partenza')return;
+    if(!r||!r.camera)return;
     const co=_bkfParseShortDate(r.checkout);
     if(co&&co<oggi)return;
     v[r.camera+'|'+(r.nome||'')]={camera:r.camera,nome:r.nome||'',fino:co?_bkfIntIso(co):''};

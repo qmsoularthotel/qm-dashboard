@@ -519,7 +519,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-11-30.7';
+const QM_APP_BUILD='2026-12-02.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -907,7 +907,7 @@ function renderDay(){
       <div class="bk-tre">${card('co',coCop,coTit)}${card('int',intCop,'Intolleranze')}${card('bk',bkCop,'Booking.com')}</div>`;
     if(ap==='co'){
       html+=`<div class="pan bk-det"><div class="pan-head"><span class="pan-t">${coTit}</span><span class="pan-s bk-ps">include i room only</span></div>`+
-        (coRows.length?`<div class="bk-chips">${coRows.map(r=>`<span class="bk-chip">${_bkEsc(_bkCam(r.camera))}<small>${pax(r)||''}</small></span>`).join('')}</div>`
+        (coRows.length?`<div class="bk-chips">${coRows.map(r=>`<span class="bk-chip">${_bkEsc(_bkCam(r.camera))}${intCam.has(r.camera)?' <span title="ha un\'intolleranza">📝</span>':''}<small>${pax(r)||''}</small></span>`).join('')}</div>`
           :`<div class="bk-r" style="color:var(--text-dim);">Nessuno in check out ${isToday?'oggi':'domani'}.</div>`)+`</div>`;
     }else if(ap==='int'){
       html+=`<div class="pan bk-det"><div class="pan-head"><span class="pan-t">Intolleranze</span><button class="bk-add" onclick="bkIntAggiungi()">+ Aggiungi</button></div>`+
@@ -1129,13 +1129,14 @@ function _bkIntScrivi(lista){
 }
 function bkIntAggiungi(){
   const oggi=new Date();oggi.setHours(0,0,0,0);
-  // camere in casa (o in arrivo) con la loro data di checkout
+  // camere in casa (o in arrivo) con la loro data di checkout, ANCHE quelle in check out oggi
+  // (02/12/2026, QM: «anche se in checkout fanno colazione»). Chi e' gia' partito lo toglie la
+  // data, non il tipo. Stessa regola di _bkfIntCamere in app.js.
   const viste={};
   _bkStanze().forEach(r=>{
     if(!r||!r.camera)return;
     const co=_bkShortDate(r.checkout);
     if(co&&co<oggi)return;
-    if(r.tipo==='partenza')return;
     viste[r.camera+'|'+(r.nome||'')]={camera:r.camera,nome:r.nome||'',fino:co?_bkIso(co):''};
   });
   const camere=Object.values(viste).sort(_bkOrdina);

@@ -5043,9 +5043,12 @@ sez('Intolleranze anche da Compass (22/11/2026)');
   BKF_ROOM_INFO = {
     '206': [{ camera: '206', nome: 'Bianchi Luca', checkout: dd(2), tipo: 'fermata' }],
     'Art 3': [{ camera: 'Art 3', nome: 'Verdi Sara', checkout: dd(1), tipo: 'arrivo' }],
-    'Art 4': [{ camera: 'Art 4', nome: 'Neri Paolo', checkout: dd(0), tipo: 'partenza' }]
+    'Art 4': [{ camera: 'Art 4', nome: 'Neri Paolo', checkout: dd(0), tipo: 'partenza' }],
+    'Art 5': [{ camera: 'Art 5', nome: 'Gialli Ugo', checkout: dd(-1), tipo: 'partenza' }]
   };
-  ok('si sceglie fra le camere in casa, non quelle in partenza', _bkfIntCamere().map(function (c) { return c.camera; }).join(), '206,Art 3');
+  // 02/12/2026, QM: «anche se in checkout fanno colazione» — chi parte oggi si sceglie.
+  ok('si sceglie anche chi e\' in check out oggi', _bkfIntCamere().map(function (c) { return c.camera; }).join(), '206,Art 3,Art 4');
+  ok('chi e\' in check out vale fino a oggi',       _bkfIntCamere().filter(function (c) { return c.camera === 'Art 4'; })[0].fino, _bkfIntIso((function(){var d=new Date();d.setHours(0,0,0,0);return d;})()));
   BKF_ROOM_INFO = prima;
 })();
 
