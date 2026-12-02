@@ -21152,15 +21152,24 @@ function _tcArchivio(arch,wd){
   return out;
 }
 function _tcArchOra(){try{return _tcArchivio(_agArch(),weekData);}catch(e){return {};}}
-function tcApriArch(lun){_tcAnticipa();_tcArch=lun;tcRender();}
+function tcApriArch(lun){_tcAnticipa();_tcArch=lun;_tcArchMese=lun.slice(0,7);tcRender();}
 const TC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
-// Barra dell'archivio: le settimane che non sono gia' in bozza, divise per mese.
+// Barra dell'archivio: le settimane che non sono gia' in bozza, RAGGRUPPATE PER MESE (QM,
+// 02/12/2026): una fila di mesi; toccando un mese si aprono sotto le sue settimane (toccandolo di
+// nuovo si chiude). Il mese di una settimana e' quello del suo lunedi'. Aperta una settimana, resta
+// aperto il suo mese.
+let _tcArchMese=null;
+function tcArchMese(m){_tcArchMese=_tcArchMese===m?null:m;tcRender();}
 function _tcArchBarra(ar,bozze){
   const lun=Object.keys(ar).filter(x=>!bozze.has(x)).sort();if(!lun.length)return '';
-  let h='',mese='';
-  lun.forEach(x=>{const m=x.slice(0,7);if(m!==mese){mese=m;h+=`<span class="tc-arch-mese">${TC_MESI[+m.slice(5,7)-1]}</span>`;}
-    h+=`<button class="tc-chip tc-chip-arch${x===_tcArch?' on':''}" onclick="tcApriArch('${x}')">${_tcDdMm(x)} – ${_tcDdMm(_tcPiu(x,6))}</button>`;});
-  return `<div class="tc-arch-t">Turnazione corrente dal 1 giugno · sola lettura</div><div class="tc-barra tc-arch-barra">${h}</div>`;
+  const mesi=[...new Set(lun.map(x=>x.slice(0,7)))];
+  if(_tcArchMese&&mesi.indexOf(_tcArchMese)<0)_tcArchMese=null;
+  const nomeMese=m=>TC_MESI[+m.slice(5,7)-1]+(m.slice(0,4)!==String(new Date().getFullYear())?' '+m.slice(0,4):'');
+  let h=`<div class="tc-barra tc-arch-mesi">${mesi.map(m=>{const n=lun.filter(x=>x.slice(0,7)===m).length;
+    return `<button class="tc-chip tc-chip-mese${m===_tcArchMese?' on':''}" onclick="tcArchMese('${m}')">${nomeMese(m)} <span class="tc-chip-n">${n}</span></button>`;}).join('')}</div>`;
+  if(_tcArchMese)h+=`<div class="tc-barra tc-arch-barra">${lun.filter(x=>x.slice(0,7)===_tcArchMese).map(x=>
+    `<button class="tc-chip tc-chip-arch${x===_tcArch?' on':''}" onclick="tcApriArch('${x}')">${_tcDdMm(x)} – ${_tcDdMm(_tcPiu(x,6))}</button>`).join('')}</div>`;
+  return `<div class="tc-arch-t">Turnazione corrente dal 1 giugno · sola lettura</div>${h}`;
 }
 // Griglia di una settimana d'archivio: stesse righe e reparti della bozza, caselle non scrivibili.
 function _tcArchHtml(l,lun,w){

@@ -884,7 +884,9 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   non risponde lo dice con `cqAvviso` (`turniPrefLoad` ora restituisce `true`/`false`).
 - **Archivio dal 1 giugno, in sola lettura** (QM, 02/12/2026: «importa in crea turnazione tutti i
   turni dal 1 giugno come in turnazione corrente»). Sotto le bozze, la riga «Turnazione corrente dal
-  1 giugno · sola lettura» elenca per mese (`.tc-arch-mese`) le settimane dell'archivio dei planning
+  1 giugno · sola lettura» elenca, **raggruppate per mese** (QM, 02/12/2026: una fila di mesi
+  `.tc-chip-mese` col numero di settimane; toccando un mese si aprono sotto le sue settimane, di nuovo
+  si chiude; stato `_tcArchMese`, aperto da solo sul mese della settimana aperta), le settimane dell'archivio dei planning
   (`turniStoricoLeggi` via `_agArch`) più il turno caricato ora (`weekData`, che vince per i suoi
   giorni): `_tcArchivio(arch,wd)` → `{lun:{nome:[7]}}`, da `TC_ARCH_DAL` = 2026-06-01, con i messi da
   parte (`g.esclusi`, Grasso), senza la Ditta, Anushka/Roberta → EXTRA A./R. Le settimane già in bozza
