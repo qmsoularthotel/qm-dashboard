@@ -111,6 +111,13 @@ Lavorare in modo economico, sempre:
 - **Risposte corte**: dire cosa è cambiato e cosa resta da decidere, senza ripetere ciò che il QM già sa.
 - Se la conversazione si allunga molto, suggerire al QM `/compact` o una sessione nuova (`/clear`).
 
+**Sonnet o Opus (QM, 02/12/2026)**: si lavora di norma con Sonnet; il QM cambia modello con `/model`
+(da qui non si può). Claude avvisa con una riga fissa che inizia con **«⚠️ Passa a Opus»** + il
+motivo in una frase, quando: sta per toccare il motore delle regole di Crea turnazione (vincoli,
+riposi, copertura, incastri); la stessa correzione è fallita due volte; un controllo di
+`test/controlli.js` fallisce senza causa chiara; la scelta di progetto è costosa da cambiare.
+Finito il pezzo difficile, avvisa con **«✅ Puoi tornare a Sonnet»**. Senza questi segnali si resta dov'è.
+
 ## Regole che non si rompono
 
 Ognuna è nata da un incidente vero; il racconto completo è nel file indicato.
