@@ -746,16 +746,18 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   Manutenzione con la riga più spessa sopra, linea più spessa dopo Presta; R e richieste in rosso,
   FERIE e RICHIESTA FERIE in rosso grassetto; prima riga e prima colonna bloccate, A4 orizzontale
   in una pagina. Verificato aprendolo con openpyxl e LibreOffice.
-- **Turni obbligatori** (QM, 02/12/2026: «non devono mai mancare»): `TC_FONDAMENTALI` = AG, CG,
-  AC, CC, NG, NC, SOUL, SOUL N., BKF GALL, BKF SOUL. Ognuno deve comparire almeno una volta ogni
-  giorno fra le persone della settimana (`_tcMancanti`; maiuscole, punti e spazi non contano, quindi
-  «soul n» vale SOUL N., ma SOUL N. non copre SOUL). Le **caselle vuote sono rosate** (`td.tc-vuota`):
-  qualunque codice, anche R, P o un intermedio, spegne il rosa. Sopra la griglia l'**avviso** dice
-  giorno per giorno quali turni obbligatori mancano (`_tcAvvisoHtml`), verde quando non manca niente;
-  si aggiorna scrivendo, senza ridisegnare (`_tcAggiornaMancanti`). La prima versione aveva una
-  riga «Mancano» in fondo: tolta su richiesta del QM lo stesso giorno. Scaricando l'Excel con dei
-  buchi si chiede prima (`cqConferma`, «Scarica lo stesso»). È un controllo di presenza, non il
-  calcolo della copertura che il QM aveva chiesto di lasciare manuale.
+- **Turni obbligatori** (QM, 02/12/2026: «non devono mai mancare»), per reparto (`TC_FOND_REP`):
+  Ricevimento AG, CG, AC, CC, NG, NC · Housekeeping SOUL, SOUL N. · Breakfast BKF GALL, BKF SOUL
+  (`TC_FONDAMENTALI` è lo stesso elenco tutto insieme, per l'avviso dell'Excel). La **colonna di un
+  giorno dentro il blocco del reparto resta rosata** (`td.tc-manca`) finché quel giorno mancano i
+  suoi obbligatori; passandoci sopra si legge quali (`_tcTitolo`). Il codice vale chiunque lo abbia
+  nella settimana (`_tcMancantiRep`; maiuscole, punti e spazi non contano: «soul n» vale SOUL N.,
+  ma SOUL N. non copre SOUL). Manutenzione e Amministrazione non si colorano mai. Si aggiorna
+  scrivendo, senza ridisegnare (`_tcAggiornaMancanti`). Scaricando l'Excel con dei buchi si chiede
+  prima (`cqConferma`, «Scarica lo stesso»). Storia dello stesso giorno: prima una riga «Mancano»
+  in fondo, poi caselle vuote rosate con un avviso a elenco sopra la griglia; il QM ha tolto
+  entrambi e scelto la colonna per reparto. È un controllo di presenza, non il calcolo della
+  copertura che il QM aveva chiesto di lasciare manuale.
 - **Reparti** (QM, 02/12/2026): Ricevimento (senza fascia, come nel modello), Housekeeping (non più
   «Housekeeping e altri», anche nell'Excel), Breakfast, Manutenzione, **Amministrazione** — tutte
   con la fascia grigia e senza pulsanti. Un solo **«+ Persona»** fra le azioni chiede nome e

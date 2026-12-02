@@ -5805,13 +5805,23 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('tutte assegnate: nessuna manca',             _tcMancanti(pieno,pers,[g[0]])[g[0]].length, 0);
     ok('niente tendina dei codici',                  /datalist|list="tcCodici"/.test(String(tcRender)), false);
     ok('l\'avviso si aggiorna scrivendo',            /_tcAggiornaMancanti\(\)/.test(String(tcCella)), true);
-    // QM 02/12/2026: caselle vuote rosate (qualunque codice, anche R o P, le spegne), niente riga Mancano
-    ok('casella vuota: rosata',                      /v\?'':' tc-vuota'/.test(String(tcRender)), true);
-    ok('scrivendo il rosa si spegne',                /toggle\('tc-vuota',!v\)/.test(String(tcCella)), true);
-    ok('niente riga Mancano in fondo',               /tfoot|tc-manca"/.test(String(tcRender)), false);
-    const av=_tcAvvisoHtml({'2026-12-07':['NG','BKF SOUL'],'2026-12-08':[]},['2026-12-07','2026-12-08']);
-    ok('avviso: dice giorno e turni mancanti',       /NG, BKF SOUL/.test(av)&&/07\/12/.test(av)&&!/08\/12/.test(av), true);
-    ok('avviso: tutto assegnato, verde',             /tc-avviso-ok/.test(_tcAvvisoHtml({'2026-12-07':[]},['2026-12-07'])), true);
+    // QM 02/12/2026: niente avviso a parte; la colonna del reparto resta rosata finche' mancano i suoi obbligatori
+    ok('obbligatori per reparto = gli stessi 10',    Object.values(TC_FOND_REP).flat().sort().join(), TC_FONDAMENTALI.slice().sort().join());
+    const gg=['2026-12-07','2026-12-08'],pp=[{nome:'Rossi A.',rep:'fo'},{nome:'Verdi B.',rep:'hk'},{nome:'Neri C.',rep:'bkf'}];
+    const cc={'Rossi A.|2026-12-07':'AG','Verdi B.|2026-12-07':'soul','Neri C.|2026-12-07':'BKF GALL','Verdi B.|2026-12-08':'SOUL N.','Neri C.|2026-12-08':'BKF SOUL'};
+    ['CG','AC','CC','NG','NC'].forEach((c,k)=>{pp.push({nome:'F'+k,rep:'fo'});cc['F'+k+'|2026-12-07']=c;});
+    const mr=_tcMancantiRep(cc,pp,gg);
+    ok('Ricevimento lunedi\' completo: niente rosa',  mr.fo['2026-12-07'].length, 0);
+    ok('Housekeeping lunedi\': manca SOUL N.',        mr.hk['2026-12-07'].join(), 'SOUL N.');
+    ok('Breakfast lunedi\': manca BKF SOUL',          mr.bkf['2026-12-07'].join(), 'BKF SOUL');
+    ok('Breakfast martedi\': manca BKF GALL',         mr.bkf['2026-12-08'].join(), 'BKF GALL');
+    ok('Ricevimento martedi\': mancano tutti e 6',    mr.fo['2026-12-08'].length, 6);
+    ok('Manutenzione e Amministrazione: mai rosa',   mr.mt===undefined&&mr.amm===undefined, true);
+    ok('la colonna rosata e\' quella del reparto',    /tc-manca/.test(String(tcRender))&&/mrep\[rp\]/.test(String(tcRender)), true);
+    ok('scrivendo il rosa si riaccende o si spegne',  /toggle\('tc-manca',mm\.length>0\)/.test(String(_tcAggiornaMancanti)), true);
+    ok('niente avviso sopra la griglia',             /tc-avviso|_tcAvvisoHtml/.test(String(tcRender)), false);
+    ok('passandoci sopra: cosa manca',               _tcTitolo('','x'.length?['NG']:[]), 'Turni obbligatori mancanti: NG');
+    ok('richiesta e mancanti insieme',               _tcTitolo('Riposo',['NG','NC']), 'Richiesta: Riposo — Turni obbligatori mancanti: NG, NC');
     // Reparti: niente «+ persona» nelle fasce, Housekeeping senza «e altri», Amministrazione per Grasso E.
     ok('niente + persona nelle fasce',               /tcAggiungiPersona\('/.test(String(tcRender)), false);
     ok('Housekeeping senza «e altri»',               JSON.stringify(TC_REPARTI).indexOf('altri'), -1);
