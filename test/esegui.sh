@@ -115,6 +115,12 @@ if ! grep -q "_qmElencoSalva(BKF_INT_KEY" breakfast.html || ! grep -q "_qmElenco
   echo "  NO  breakfast.html: le intolleranze non passano più dalla fusione a tre"
   BKF_KO=1
 fi
+# Crea Turnazione (02/12/2026, QM: «non usare il grassetto per le richieste»): la scritta che
+# lampeggia non e' in grassetto, nemmeno per FERIE RICHIESTE (la regola viene dopo .tc-ferie).
+if ! grep -qF ".tc-cella.tc-lampeggia{font-weight:400;" style.css || [ "$(grep -n '^\.tc-cella\.tc-lampeggia{' style.css | cut -d: -f1)" -lt "$(grep -n '^\.tc-cella\.tc-ferie{' style.css | cut -d: -f1)" ]; then
+  echo "  NO  style.css: le richieste di Crea Turnazione tornano in grassetto"
+  BKF_KO=1
+fi
 # Intolleranze (02/12/2026, QM: «anche se in checkout fanno colazione»): chi e' in check out
 # oggi si deve poter scegliere, e la sua chip in «In check out» porta il segno.
 if grep -qF "if(r.tipo==='partenza')return;" breakfast.html || ! grep -qF "📝</span>':''}<small>" breakfast.html; then

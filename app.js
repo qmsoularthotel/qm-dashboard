@@ -21069,11 +21069,18 @@ async function tcTogliPersona(nome){
   _tcScrivi(l.filter(x=>!(x.tipo==='cella'&&x.lun===_tcSett&&x.nome===nome)),true);tcRender();
 }
 // Una casella cambiata: si salva questa e basta, senza ridisegnare (non sotto le dita).
+// Larghezza di una colonna della griglia, in ch: il codice piu' lungo (maiuscolo, quindi un po'
+// piu' largo del ch), almeno 4 caratteri. Pura.
+function _tcLargCol(valori){
+  const n=Math.max(4,...(valori||[]).map(v=>String(v||'').length));
+  return Math.ceil(n*1.2)+1;
+}
 function tcCella(el){
   const v=String(el.value||'').trim().toUpperCase();
   if(el.value!==v&&document.activeElement!==el)el.value=v;
   const l=_tcLeggi();_tcMettiCella(l,_tcSett,el.dataset.n,el.dataset.g,v);_tcScrivi(l);
   const t=_tcTipo(v);el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');el.classList.toggle('tc-lampeggia',_tcRichiesto(v));
+  try{const col=[...document.querySelectorAll(`.tc-cella[data-c="${el.dataset.c}"]`)],w=_tcLargCol(col.map(x=>x.value))+'ch';col.forEach(x=>{x.style.width=w;});}catch(e){}
   try{_tcAggiornaMancanti();}catch(e){}
 }
 // Frecce come in Excel: su e giu' sempre, destra e sinistra quando il cursore e' al bordo; Invio scende.
@@ -21123,6 +21130,7 @@ function tcRender(){
   const oggi=_tcIso(new Date());
   let r=0;
   const mrep=_tcMancantiRep(celle,s.persone,giorni);
+  const larg=giorni.map(g=>_tcLargCol(s.persone.map(p=>celle[p.nome+'|'+g])));
   const riga=(nome,sep,rp)=>{
     const rr=r++;
     return `<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><span>${_esc(nome)}</span><button class="tc-x" onclick="tcTogliPersona(this.dataset.n)" data-n="${_esc(nome)}" title="Togli dalla settimana">×</button></th>${giorni.map((g,c)=>{
@@ -21130,7 +21138,7 @@ function tcRender(){
       const mm=_tcMaiRosa(nome)?[]:(mrep[rp]||{})[g]||[],tt=_tcTitolo(q&&q.testo,mm);
       const tit=(tt?' title="'+_esc(tt)+'"':'')+(q?' data-q="'+_esc(q.testo)+'"':'');
       const scelte=q&&q.scelte.length>1?`<div class="tc-scelte">${q.scelte.map(x=>`<span class="tc-scelta">${_esc(x.codice||x.testo)}<button class="tc-rifiuta" data-k="${_esc(x.ids.join('\n'))}" data-n="${_esc(nome)}" data-g="${g}" data-t="${_esc(x.testo)}" onclick="tcRifiuta(this)" title="Rifiuta questa richiesta">×</button></span>`).join('')}</div>`:'';
-      return `<td${_tcMaiRosa(nome)?'':` data-p="${rp}"`} data-g="${g}" class="${g===oggi?'tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}${_tcRichiesto(v)?' tc-lampeggia':''}" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)">${scelte}</td>`;
+      return `<td${_tcMaiRosa(nome)?'':` data-p="${rp}"`} data-g="${g}" class="${g===oggi?'tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}${_tcRichiesto(v)?' tc-lampeggia':''}" style="width:${larg[c]}ch" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)">${scelte}</td>`;
     }).join('')}</tr>`;
   };
   const gruppi=_tcPerReparto(s.persone);
@@ -21146,7 +21154,7 @@ function tcRender(){
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
       <div class="tc-azioni"><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn" onclick="tcInserisciRichieste()">Inserisci richieste${nReq?' ('+nReq+')':''}</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
     <div class="tc-nota">Scrivi il codice in ogni casella; frecce e Invio per spostarsi. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): passaci sopra per vedere quali. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
-    <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Persona</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span></th>`).join('')}</tr></thead>
+    <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
   box.innerHTML=h;
 }
@@ -21208,7 +21216,7 @@ const TC_XLSX_STILI=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 // Righe di una settimana, come le disegna il foglio: [{tipo:'testa'|'sez'|'riga', celle:[testi], sep}]. Pura.
 function _tcRigheSettimana(s,celle){
   const giorni=_tcGiorni(s.lun),out=[];
-  out.push({tipo:'testa',celle:['PERSONA'].concat(giorni.map((g,i)=>TC_GIORNI[i]+'\n'+_tcDdMm(g)))});
+  out.push({tipo:'testa',celle:['RICEVIMENTO'].concat(giorni.map((g,i)=>TC_GIORNI[i]+'\n'+_tcDdMm(g)))});
   _tcPerReparto(s.persone).forEach(gr=>{
     if(!gr.nomi.length)return;
     if(gr.k==='hk')out.push({tipo:'sez',celle:['HOUSEKEEPING']});
@@ -21216,6 +21224,14 @@ function _tcRigheSettimana(s,celle){
       sep:(gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n))||(i===0&&(gr.k==='bkf'||gr.k==='mt'||gr.k==='amm'))}));
   });
   return out;
+}
+// Larghezza delle colonne dell'Excel sul contenuto (QM, 02/12/2026): il testo piu' lungo della
+// colonna (le intestazioni a capo contano per la riga piu' lunga) piu' un margine. Pura.
+function _tcLarghezze(righe){
+  const w=[0,0,0,0,0,0,0,0];
+  righe.forEach(r=>{if(r.tipo==='sez')return;r.celle.forEach((t,c)=>{
+    const n=Math.max(...String(t||'').split('\n').map(x=>x.length));if(n>w[c])w[c]=n;});});
+  return w.map((n,c)=>Math.round((Math.max(n,c?5:10)*1.15+3)*10)/10);
 }
 function _tcFoglioXml(righe){
   const cella=(ref,testo,st)=>testo===''?`<c r="${ref}" s="${st}"/>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${_tcX(testo)}</t></is></c>`;
@@ -21225,7 +21241,7 @@ function _tcFoglioXml(righe){
     if(r.tipo==='sez')return `<row r="${n}" ht="20" customHeight="1">${cella('A'+n,r.celle[0],6)}${[1,2,3,4,5,6,7].map(c=>cella(_tcCol(c)+n,'',6)).join('')}</row>`;
     return `<row r="${n}" ht="20" customHeight="1">${r.celle.map((t,c)=>{
       if(c===0)return cella('A'+n,t,2+piu);
-      const ti=_tcTipo(t);return cella(_tcCol(c)+n,t,(ti==='ferie'?5:ti==='riposo'?4:3)+piu);
+      const ti=_tcTipo(t);return cella(_tcCol(c)+n,t,(ti==='ferie'&&!_tcRichiesto(t)?5:ti?4:3)+piu);
     }).join('')}</row>`;
   }).join('');
   const unite=righe.map((r,i)=>r.tipo==='sez'?`<mergeCell ref="A${i+1}:H${i+1}"/>`:'').filter(Boolean);
@@ -21234,7 +21250,7 @@ function _tcFoglioXml(righe){
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
 <sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="20"/>
-<cols><col min="1" max="1" width="22" customWidth="1"/><col min="2" max="8" width="17" customWidth="1"/></cols>
+<cols>${_tcLarghezze(righe).map((w,c)=>`<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join('')}</cols>
 <sheetData>${rows}</sheetData>
 ${unite.length?`<mergeCells count="${unite.length}">${unite.join('')}</mergeCells>`:''}
 <pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>

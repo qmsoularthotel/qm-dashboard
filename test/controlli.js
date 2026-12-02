@@ -5923,11 +5923,21 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
   // Excel: righe come il modello e file che si apre (zip con i fogli giusti)
   var s=_tcSettimane(L)[0];
   var r=_tcRigheSettimana(s,_tcCelle(L,s.lun));
-  ok('intestazione PERSONA e giorni',                r[0].celle.join('|'), 'PERSONA|LUN\n07/12|MAR\n08/12|MER\n09/12|GIO\n10/12|VEN\n11/12|SAB\n12/12|DOM\n13/12');
+  ok('intestazione RICEVIMENTO e giorni',            r[0].celle.join('|'), 'RICEVIMENTO|LUN\n07/12|MAR\n08/12|MER\n09/12|GIO\n10/12|VEN\n11/12|SAB\n12/12|DOM\n13/12');
   ok('il breakfast parte con la riga spessa',        r.filter(function(x){return x.celle[0]==='Verdi B.';})[0].sep, true);
   var x=_tcFoglioXml(r);
-  // Verdi e' la prima del breakfast: rosso grassetto (5) con la riga spessa sopra (+7) = 12.
-  ok('ferie in rosso grassetto, riga spessa',        /<c r="E\d+" s="12" t="inlineStr"><is><t xml:space="preserve">FERIE RICHIESTE/.test(x), true);
+  // Verdi e' la prima del breakfast: richiesta in rosso SENZA grassetto (4) con la riga spessa sopra (+7) = 11.
+  ok('ferie richieste: rosso, niente grassetto',     /<c r="E\d+" s="11" t="inlineStr"><is><t xml:space="preserve">FERIE RICHIESTE/.test(x), true);
+  ok('FERIE vere: rosso grassetto',                  /s="5" t="inlineStr"><is><t xml:space="preserve">FERIE</.test(_tcFoglioXml([{tipo:'riga',celle:['Verdi B.','FERIE','','','','','','']}])), true);
+  ok('intestazione della pagina: Ricevimento',       /<th class="tc-nome">Ricevimento<\/th>/.test(String(tcRender)), true);
+  // Colonne larghe quanto il contenuto
+  var lg=_tcLarghezze([{tipo:'testa',celle:['RICEVIMENTO','LUN\n07/12','MAR\n08/12','','','','','']},{tipo:'sez',celle:['HOUSEKEEPING E UNA FASCIA LUNGHISSIMA']},{tipo:'riga',celle:['Rossi A.','APERTURA RICHIESTA','P','','','','','']}]);
+  ok('Excel: colonna larga per il testo lungo',      lg[1]>lg[2]&&lg[1]>=20, true);
+  ok('Excel: colonna corta per P',                   lg[2]<10, true);
+  ok('Excel: la fascia non allarga la prima colonna', lg[0]<20, true);
+  ok('Excel: larghezze nel foglio',                  new RegExp('<col min="2" max="2" width="'+lg[1]+'"').test(_tcFoglioXml([{tipo:'testa',celle:['RICEVIMENTO','LUN\n07/12','MAR\n08/12','','','','','']},{tipo:'riga',celle:['Rossi A.','APERTURA RICHIESTA','P','','','','','']}])), true);
+  ok('pagina: colonna larga quanto il codice',       [_tcLargCol(['P','']),_tcLargCol(['APERTURA RICHIESTA','P'])].join(), '6,23');
+  ok('pagina: si allarga scrivendo',                 /_tcLargCol\(col\.map/.test(String(tcCella)), true);
   ok('un turno normale non e\' rosso',               /<c r="D\d+" s="3" t="inlineStr"><is><t xml:space="preserve">AC/.test(x), true);
   ok('testi protetti nell\'XML',                      _tcX('A<b>&"'), 'A&lt;b&gt;&amp;&quot;');
   var z=_tcXlsx(_tcSettimane(L),L),txt=new TextDecoder().decode(z);

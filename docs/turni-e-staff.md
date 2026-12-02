@@ -779,6 +779,15 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   una richiesta sola e la casella è vuota, si scrive quella. In **Preferenze Turnazione** di Compass
   la richiesta rifiutata è barrata con «RIFIUTATA» (`_tcRifiutata` in `turniPrefRender`). Non nella
   copia della Galleria in Compass OPS (OPS per ora non si tocca) e non nel foglio Google.
+- **Ritocchi** (QM, 02/12/2026): la prima colonna si intitola **«Ricevimento»** (pagina ed Excel:
+  il primo blocco è il ricevimento, senza fascia). **Colonne larghe quanto il contenuto**: nella
+  pagina la tabella è `width:auto` e ogni casella ha la larghezza della colonna in `ch`, dal codice
+  più lungo (`_tcLargCol`, ricalcolata scrivendo in `tcCella`); nell'Excel `<cols>` da
+  `_tcLarghezze` (le fasce unite non contano). Le **richieste non sono in grassetto**, nemmeno
+  FERIE RICHIESTE (pagina `.tc-lampeggia{font-weight:400}` dopo `.tc-ferie`, sentinella in
+  `esegui.sh`; Excel rosso normale): il grassetto resta alle FERIE vere. «no EXTRA» rende bianca la
+  colonna Housekeeping come «no PR/MS» (verificato in Chrome: con tutte e due le deroghe e SOUL,
+  SOUL N. la colonna è bianca; con una sola resta rosa se manca l'altra).
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).
