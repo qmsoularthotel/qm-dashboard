@@ -866,6 +866,18 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   **solo** con le Preferenze appena lette dal foglio (`_tpFresco`, acceso in `turniPrefLoad` solo se
   la risposta ha davvero l'elenco `richieste`): con la copia locale o un errore di rete non si
   svuota niente.
+- **Preferenze in tempo reale** (QM, 02/12/2026: «crea turnazione deve sempre essere sincronizzato
+  in tempo reale con preferenze turnazione»). Aprendo la pagina le Preferenze si rileggono subito
+  (`tcLoad` → `turniPrefLoad`); con la pagina aperta ogni **20 secondi** (`TC_PREF_OGNI_MS`, tramite
+  `_qmPolling`: ferma a scheda nascosta e dopo 30 minuti senza nessuno; è il foglio Google, non il KV,
+  quindi nessuna lettura in più sul piano gratuito); in più c'è il giro generale di Compass ogni 60 s.
+  `turniPrefLoad` confronta l'elenco con l'ultimo letto (`_tpUltimo`): se è uguale non tocca niente.
+  Se è cambiato: senza nessuno nelle caselle ridisegna (`tcRender`); se il FOM ha il cursore in una
+  casella (`_qmOccupato`, quasi sempre in questa pagina) aggiorna **solo le caselle che cambiano**
+  (`_tcRichiesteDalVivo`: scrive le richieste nuove, toglie le ritirate, aggiorna valore, colori,
+  lampeggio, rosato e avvisi; la casella col cursore non si tocca). Se cambiano le scelte con la ×
+  serve la griglia intera: `_tcRidisegnaDopo`, eseguito appena il cursore lascia le caselle
+  (`focusout`).
 - **Archivio dal 1 giugno, in sola lettura** (QM, 02/12/2026: «importa in crea turnazione tutti i
   turni dal 1 giugno come in turnazione corrente»). Sotto le bozze, la riga «Turnazione corrente dal
   1 giugno · sola lettura» elenca per mese (`.tc-arch-mese`) le settimane dell'archivio dei planning

@@ -12606,7 +12606,8 @@ function invOrdersPrint(){
 // §§ PREFERENZE TURNI
 const TURNI_PREF_URL='https://script.google.com/macros/s/AKfycbzCbHxJbSfxg8X49w2JlfI9xo3HqhDiOa6E_0SDstdrvpQTQfqd2euaGp1oIK3zo0CA/exec';
 let _tpData=[];
-let _tpFresco=false;   // true quando _tpData viene dal foglio in questa sessione (non dalla copia locale)
+let _tpFresco=false;
+let _tpUltimo='';     // l'ultimo elenco letto dal foglio, per accorgersi se e' cambiato   // true quando _tpData viene dal foglio in questa sessione (non dalla copia locale)
 let _tpFilter='tutti';
 let _tpFilterNome='';
 let _tpCalYear=new Date().getFullYear();
@@ -12645,11 +12646,15 @@ async function turniPrefLoad(){
     // Elenco arrivato davvero dal foglio (non dalla copia locale): solo allora Crea Turnazione
     // puo' togliere dalle bozze le richieste ritirate (_tcTogliRitirate).
     if(Array.isArray(json.richieste))_tpFresco=true;
+    let _tpUguali=false;try{const f=JSON.stringify(richieste);_tpUguali=f===_tpUltimo;_tpUltimo=f;}catch(e){}
     try{localStorage.setItem('qm_turni_pref',JSON.stringify(richieste));}catch(e){}
     turniPrefUpdateBadge();
     const view=document.getElementById('view-turni-pref');
     if(view&&view.classList.contains('active'))turniPrefRender();
-    try{if(_qmVistaAttiva()==='turni-crea'&&!_qmOccupato())tcRender();}catch(e){}
+    // Crea Turnazione sempre allineata alle Preferenze (QM, 02/12/2026): se nulla e' cambiato non
+    // si tocca niente; se il FOM sta lavorando in una casella si aggiornano solo le caselle che
+    // cambiano (non si ridisegna sotto le dita), altrimenti si ridisegna tutto.
+    try{if(_qmVistaAttiva()==='turni-crea'&&!_tpUguali){if(_qmOccupato())_tcRichiesteDalVivo();else tcRender();}}catch(e){}
   }catch(e){console.warn('turniPrefLoad error',e);}
 }
 
@@ -21322,6 +21327,7 @@ function tcExcelScelta(lun,on){
 // ── Disegno ──
 function tcRender(){
   const box=document.getElementById('turni-crea-content');if(!box)return;
+  _tcRidisegnaDopo=false;
   const l=_tcLeggi(),sett=_tcSettimane(l);
   if(_tcSett&&!sett.some(s=>s.lun===_tcSett))_tcSett=null;
   if(!_tcSett&&sett.length){
@@ -21384,7 +21390,42 @@ function tcRender(){
   box.innerHTML=h;
   try{_tcAdatta();}catch(e){}
 }
-function tcLoad(){tcRender();_qmElencoAggiorna(TC_KEY,[],()=>_tcDopoFusione());}
+function tcLoad(){tcRender();_qmElencoAggiorna(TC_KEY,[],()=>_tcDopoFusione());try{turniPrefLoad();}catch(e){}}
+// Preferenze in tempo reale (QM, 02/12/2026: «crea turnazione deve sempre essere sincronizzato in
+// tempo reale con preferenze turnazione»): con la pagina aperta le Preferenze si rileggono ogni
+// 20 secondi (il foglio Google, non il cloud KV: nessuna lettura in piu' sul piano gratuito).
+// Passa da _qmPolling: si ferma a scheda nascosta e dopo 30 minuti senza nessuno.
+const TC_PREF_OGNI_MS=20000;
+try{_qmPolling(async()=>{if(_qmVistaAttiva()==='turni-crea')await turniPrefLoad();},TC_PREF_OGNI_MS);}catch(e){}
+// Aggiornamento senza ridisegnare (il FOM sta scrivendo): si scrivono nella bozza le richieste
+// nuove e si tolgono le ritirate, poi si aggiornano solo le caselle cambiate. La casella in cui
+// c'e' il cursore non si tocca. Se cambiano le scelte con la × (piu' richieste nello stesso
+// giorno) serve la griglia intera: si ridisegna appena il FOM esce dalle caselle.
+let _tcRidisegnaDopo=false;
+function _tcRichiesteDalVivo(){
+  if(!_tcSett||_tcArch)return;
+  const l=_tcLeggi(),s=_tcSettimane(l).find(x=>x.lun===_tcSett);if(!s)return;
+  let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l));}catch(e){return;}
+  let cambiato=false;
+  if(_tpFresco&&_tcTogliRitirate(l,_tcSett,_tpData,s.persone,req))cambiato=true;
+  if(_tcAutoRichieste(l,_tcSett,req))cambiato=true;
+  if(cambiato)_tcScrivi(l);
+  const celle=_tcCelle(l,_tcSett),att=document.activeElement;
+  document.querySelectorAll('.tc-tab input.tc-cella[data-n][data-g]').forEach(el=>{
+    const k=el.dataset.n+'|'+el.dataset.g,v=celle[k]||'',q=req[k],td=el.parentNode;
+    const scelteOra=q&&q.scelte.length>1?q.scelte.map(x=>x.codice||x.testo).join('/'):'';
+    const scelteDom=[...td.querySelectorAll('.tc-scelta')].map(x=>x.firstChild?x.firstChild.textContent:'').join('/');
+    if(scelteOra!==scelteDom)_tcRidisegnaDopo=true;
+    if(q)td.dataset.q=q.testo;else delete td.dataset.q;
+    if(el===att||el.value===v)return;
+    el.value=v;const t=_tcTipo(v);
+    el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');el.classList.toggle('tc-lampeggia',_tcRichiesto(v));
+  });
+  try{_tcAdatta();}catch(e){}
+  try{_tcAggiornaMancanti();}catch(e){}
+}
+// Appena il cursore lascia le caselle, il ridisegno rimasto in sospeso.
+try{document.addEventListener('focusout',()=>{setTimeout(()=>{if(_tcRidisegnaDopo&&_qmVistaAttiva()==='turni-crea'&&!_qmOccupato()){_tcRidisegnaDopo=false;tcRender();}},0);});}catch(e){}
 try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&_qmVistaAttiva()==='turni-crea')_qmElencoAggiorna(TC_KEY,[],()=>_tcDopoFusione());else if(document.visibilityState==='hidden')_tcAnticipa();});}catch(e){}
 
 // ── Excel (.xlsx) da zero, senza librerie da internet: un foglio per settimana ──

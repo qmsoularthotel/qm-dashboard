@@ -5811,6 +5811,13 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('solo con le Preferenze lette dal foglio',       /_tpFresco&&_tcTogliRitirate\(/.test(String(tcRender)), true);
     ok('il foglio accende _tpFresco solo se l\'elenco c\'e\'', /if\(Array\.isArray\(json\.richieste\)\)_tpFresco=true/.test(String(turniPrefLoad)), true);
   })();
+  // Preferenze in tempo reale (QM, 02/12/2026)
+  ok('Preferenze rilette ogni 20 secondi con la pagina aperta', TC_PREF_OGNI_MS<=20000, true);
+  ok('aprendo la pagina si rileggono subito',          /turniPrefLoad\(\)/.test(String(tcLoad)), true);
+  ok('se il FOM scrive: solo le caselle, non tutta la griglia', /if\(_qmOccupato\(\)\)_tcRichiesteDalVivo\(\);else tcRender\(\);/.test(String(turniPrefLoad)), true);
+  ok('se nulla e\' cambiato non si tocca niente',      /!_tpUguali/.test(String(turniPrefLoad)), true);
+  ok('la casella col cursore non si tocca',            /if\(el===att\|\|el\.value===v\)return;/.test(String(_tcRichiesteDalVivo)), true);
+  ok('dal vivo: anche le richieste ritirate',          /_tcTogliRitirate\(/.test(String(_tcRichiesteDalVivo))&&/_tcAutoRichieste\(/.test(String(_tcRichiesteDalVivo)), true);
   // Archivio dei turni dal 1 giugno in sola lettura (QM, 02/12/2026)
   (function(){
     const g=(data,sh,es)=>Object.assign({data,shifts:sh},es?{esclusi:es}:{});
