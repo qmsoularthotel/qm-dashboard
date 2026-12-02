@@ -20852,12 +20852,13 @@ function _tcAggiornaMancanti(){
 // Accanto al nome un numerino: quanti riposi restano da inserire questa settimana. Si guarda la
 // settimana prima: nella bozza se c'e', altrimenti nel turno caricato (weekData) o nell'archivio
 // dei turni. Un riposo la settimana prima → 2; altrimenti (2 o piu', o nessuno per ferie) → 1.
-// Maddaloni e Presta no (come per il rosa).
-// Un riposo come lo riconoscono le statistiche dei turni (turniNormalizza: R, R RICHIESTO,
-// RIPOSO RICHIESTO, RECUPERO RIPOSO, REC RIP, RIP.REC., P RIP SPOST…). Ferie e malattia no.
+// Anche Maddaloni e Presta (QM, 02/12/2026): la R fissa della domenica di Maddaloni conta.
+// Nel giro 1-2-1 contano SOLO i riposi e i riposi richiesti (QM, 02/12/2026): R, RIPOSO,
+// R RICHIESTO, RIPOSO RICHIESTO. Non contano i recuperi (RECUPERO RIPOSO, R RECUPERO, REC RIP,
+// RIP.REC., P RIP SPOST…), ne' ferie e malattia.
 function _tcRiposo(v){
-  try{const r=turniNormalizza(v);return !!r&&r.tipo==='riposo';}catch(e){}
-  return /^R\b|^RIPOSO\b/.test(String(v||'').trim().toUpperCase());
+  const u=String(v||'').replace(/[​-‍⁠﻿]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+  return /^(R|RIPOSO)( RICHIEST[OA])?$/.test(u);
 }
 // Turni della settimana prima per nome: {nome:[7 valori]}, oppure null se non si trova. Pura sui dati.
 function _tcSettPrima(l,lun,wd,arch){
@@ -20879,7 +20880,7 @@ function _tcSettPrima(l,lun,wd,arch){
 // {nome:{prima, serve, messi, restano}} per il Ricevimento. prima=null se la settimana prima non c'e'.
 function _tcRiposiFo(persone,celle,giorni,prima){
   const out={};
-  (persone||[]).filter(p=>p.rep==='fo'&&!_tcMaiRosa(p.nome)).forEach(p=>{
+  (persone||[]).filter(p=>p.rep==='fo').forEach(p=>{
     let pv=null;
     if(prima){const ks=Object.keys(prima),k=ks.find(n=>n===p.nome)||ks.find(n=>_tcStessaPersona(p.nome,n));
       pv=k?prima[k].filter(_tcRiposo).length:null;}

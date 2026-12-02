@@ -5793,7 +5793,8 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
   (function(){
     ok('R e\' riposo',                                _tcRiposo('R'), true);
     ok('RIPOSO RICHIESTO e\' riposo',                 _tcRiposo('riposo richiesto'), true);
-    ok('RECUPERO RIPOSO e RIP.REC. sono riposi',      _tcRiposo('RECUPERO RIPOSO')&&_tcRiposo('RIP.REC. DEL 11/07'), true);
+    ok('R RICHIESTO e RIPOSO sono riposi',             _tcRiposo('R RICHIESTO')&&_tcRiposo(' riposo '), true);
+    ok('i recuperi non contano nel giro 1-2-1',       ['RECUPERO RIPOSO','R RECUPERO 23/08','REC RIP','RIP.REC. DEL 11/07','P RIP SPOST AL 18/7'].some(_tcRiposo), false);
     ok('FERIE non e\' riposo',                         _tcRiposo('FERIE'), false);
     ok('MALATTIA non e\' riposo',                      _tcRiposo('MALATTIA'), false);
     ok('AC e RG non sono riposi',                     _tcRiposo('AC')||_tcRiposo('RG'), false);
@@ -5814,7 +5815,7 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('2 riposi prima → 1 questa settimana',         r['Verdi B.'].serve, 1);
     ok('0 riposi prima → 1',                          r['Neri C.'].serve, 1);
     ok('solo Ricevimento',                            'Gialli D.' in r, false);
-    ok('Presta escluso (mai rosa)',                   'Presta P.' in r, false);
+    ok('anche Presta (e Maddaloni) nel giro 1-2-1',   'Presta P.' in r, true);
     ok('settimana prima mancante: null, serve 1',     JSON.stringify(_tcRiposiFo(P,{},G,null)['Rossi A.']), '{"prima":null,"serve":1,"messi":0,"restano":1}');
     // senza bozza: dal turno caricato (anche con date come oggetti Date) o dall'archivio
     const wd={giorni:[{date:new Date('2026-12-01T12:00:00'),shifts:{'Rossi Anna':'R'}},{date:'2026-12-02T11:00:00.000Z',shifts:{'Rossi Anna':'AC'}}]};

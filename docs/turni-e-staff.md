@@ -840,11 +840,13 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   caso (2 o più, oppure 0 per ferie/malattia, oppure settimana prima non trovata) → **1**. La
   settimana prima si cerca (`_tcSettPrima`) nella **bozza** di Crea Turnazione, se c'è; altrimenti nel
   **turno caricato** (`weekData`, date anche come oggetti `Date`) o nell'**archivio dei turni**
-  (`_agArch`); i nomi lunghi del planning si riconoscono con `_tcStessaPersona`. È riposo quello che
-  le statistiche dei turni chiamano riposo (`_tcRiposo` → `turniNormalizza`: R, RIPOSO RICHIESTO,
-  RECUPERO RIPOSO, REC RIP, RIP.REC., P RIP SPOST…); ferie e malattia **non** contano. Esclusi
-  Maddaloni e Presta (`TC_MAI_ROSA`), che hanno turni fissi. Solo un avviso: l'Excel si scarica
-  comunque.
+  (`_agArch`); i nomi lunghi del planning si riconoscono con `_tcStessaPersona`. Nel giro 1-2-1
+  contano **solo** i riposi e i riposi richiesti (`_tcRiposo`: R, RIPOSO, R RICHIESTO, RIPOSO
+  RICHIESTO — QM, 02/12/2026); **non** contano i recuperi (RECUPERO RIPOSO, R RECUPERO, REC RIP,
+  RIP.REC., P RIP SPOST…), né ferie e malattia. Per questo non si usa `turniNormalizza`, che per le
+  statistiche li chiama tutti riposo. Ci sono **anche Maddaloni e Presta** (QM, 02/12/2026: la prima
+  versione li escludeva); la R fissa della domenica di Maddaloni conta come riposo. Solo un avviso:
+  l'Excel si scarica comunque.
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).
