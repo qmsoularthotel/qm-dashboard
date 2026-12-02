@@ -1683,3 +1683,12 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .content.pag-strettissima .inv5-cornice{padding:14px 12px;}
 .content.pag-strettissima .inv5-passi{grid-template-columns:1fr;}
 .content.pag-strettissima .inv5-t{font-size:19px;}
+/* Pannello App a meta' schermo (02/12/2026, QM: «a meta' schermo non si adatta»): la tabella
+   delle app sbordava e i pulsanti Avvisi / Copia link / Apri finivano fuori dal riquadro.
+   Finestra stretta: i pulsanti uno sotto l'altro, nome e «Chi la usa» vanno a capo. Sotto i
+   700px «Chi la usa» si toglie, come su smartphone (e' solo un'etichetta). */
+.content.pag-stretta .ms-tab .miniapp-azioni{flex-direction:column;align-items:stretch;gap:6px;}
+.content.pag-stretta .ms-tab .miniapp-azioni .miniapp-btn{justify-content:center;text-align:center;white-space:nowrap;}
+.content.pag-stretta .ms-tab .ms-app,.content.pag-stretta .ms-tab .ms-chi{white-space:normal;}
+.content.pag-stretta .ms-tab th,.content.pag-stretta .ms-tab td{padding-left:8px;padding-right:8px;}
+.content.pag-strettissima .ms-tab th:nth-child(2),.content.pag-strettissima .ms-tab td:nth-child(2){display:none;}

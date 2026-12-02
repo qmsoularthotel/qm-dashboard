@@ -326,3 +326,7 @@ SIDEBAR`) misura `.content` con un `ResizeObserver` e mette **`.pag-stretta`** s
   `position:fixed` disegnate dentro (ordini, schede DVR) non coprirebbero più la pagina.
 - Controlli in `test/controlli.js` (DVR, «finestra a meta' schermo») e sentinella in `esegui.sh`.
 Le altre pagine non sono state toccate: se una si schiaccia, si aggiunge la sua regola `.pag-stretta`.
+- **Pannello App** (02/12/2026, QM: «a metà schermo non si adatta»): la tabella `.ms-tab` sbordava e i
+  pulsanti Avvisi / Copia link / Apri finivano fuori dal riquadro. Con `.pag-stretta` i pulsanti
+  vanno uno sotto l'altro e nome e «Chi la usa» vanno a capo; con `.pag-strettissima` «Chi la usa»
+  si toglie, come su smartphone. Provata in Chrome a 880, 1000, 1150 e 1300px: niente più sbordo.
