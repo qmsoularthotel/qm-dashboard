@@ -5706,3 +5706,19 @@ sez('Bilanciamento Camere: giorni e settimana insieme (29/11/2026)');
         return Math.abs(g.aC[0] - g.aC[1]) <= Math.max(Math.abs(g.daC[0] - g.daC[1]), 2) + 1e-9; }); }), true);
   } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; }
 })();
+
+// Pannello App: aprendo gli Avvisi della Breakfast la pagina ci scorre (02/12/2026, QM).
+sez('Pannello App: aprendo gli Avvisi la pagina scorre fino a loro');
+(function(){
+  var corpo={hidden:true,scrolled:null,scrollIntoView:function(o){this.scrolled=o;}},tasto={setAttribute:function(){}};
+  var ge=document.getElementById,st=setTimeout,ba=_bkfBannerAltezzaTutte;
+  document.getElementById=function(id){return id==='miniapp-avvisi-corpo'?corpo:id==='miniapp-avvisi-tasto'?tasto:null;};
+  setTimeout=function(f){f();};_bkfBannerAltezzaTutte=function(){};
+  try{
+    miniappToggleAvvisi();
+    ok('aperti: si vedono',                          corpo.hidden, false);
+    ok('e la pagina scorre fino agli avvisi',        !!corpo.scrolled&&corpo.scrolled.block, 'start');
+    corpo.scrolled=null;miniappToggleAvvisi();
+    ok('chiusi: la pagina resta dov\'e\'',            corpo.scrolled, null);
+  }finally{document.getElementById=ge;setTimeout=st;_bkfBannerAltezzaTutte=ba;}
+})();

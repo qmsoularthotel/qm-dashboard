@@ -3412,6 +3412,10 @@ function miniappToggleAvvisi(){
   corpo.hidden=!apri;
   tasto.setAttribute('aria-expanded',apri?'true':'false');
   if(apri)_bkfBannerAltezzaTutte();   // a tendina chiusa scrollHeight e' 0: l'altezza si puo' misurare solo ora
+  // Aperti, gli avvisi stanno sotto la tabella delle app, fuori dalla vista: la pagina ci
+  // scorre da sola (02/12/2026, QM: «quando clicco su avvisi la pagina deve scorrere su avvisi»).
+  // Scorre .content, non la finestra: scrollIntoView muove il contenitore giusto.
+  if(apri)setTimeout(()=>{try{corpo.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}},30);
 }
 // Quanti avvisi sono accesi si deve vedere a scheda CHIUSA: altrimenti si dimentica di
 // averne lasciato uno attivo e chi apre l'app se lo ritrova davanti per giorni. Conta
