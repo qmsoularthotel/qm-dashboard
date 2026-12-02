@@ -5789,6 +5789,24 @@ sez('Pannello App: contatore degli Avvisi a pezzi');
 // Crea Turnazione (02/12/2026, prova in Compass). Nomi inventati dove non servono quelli dell'organico.
 sez('Crea Turnazione: bozza, richieste, copia, Excel');
 (function(){
+  // Presenze fondamentali (QM, 02/12/2026): mai mancare; niente tendina
+  (function(){
+    const g=['2026-12-07','2026-12-08'],pers=[{nome:'Rossi A.'},{nome:'Bianchi C.'},{nome:'Neri D.'}];
+    const tutte={};TC_FONDAMENTALI.forEach((c,i)=>{tutte[(i%2?'Rossi A.':'Bianchi C.')+'|'+g[0]]='x';});
+    const celle={'Rossi A.|2026-12-07':'AG','Bianchi C.|2026-12-07':'soul n','Neri D.|2026-12-07':'BKF GALL','Rossi A.|2026-12-08':'R','Fuori E.|2026-12-08':'AC'};
+    const m=_tcMancanti(celle,pers,g);
+    ok('fondamentali: sono 10',                      TC_FONDAMENTALI.length, 10);
+    ok('AG presente non manca',                      m['2026-12-07'].indexOf('AG'), -1);
+    ok('«soul n» vale SOUL N.',                       m['2026-12-07'].indexOf('SOUL N.'), -1);
+    ok('SOUL N. non copre SOUL',                     m['2026-12-07'].indexOf('SOUL')>=0, true);
+    ok('mancano le altre 7 il lunedi\'',             m['2026-12-07'].length, 7);
+    ok('chi non e\' nella settimana non conta',      m['2026-12-08'].length, 10);
+    const pieno={};TC_FONDAMENTALI.forEach((c,i)=>{pers.push({nome:'P'+i});pieno['P'+i+'|'+g[0]]=c;});
+    ok('tutte assegnate: nessuna manca',             _tcMancanti(pieno,pers,[g[0]])[g[0]].length, 0);
+    ok('niente tendina dei codici',                  /datalist|list="tcCodici"/.test(String(tcRender)), false);
+    ok('la riga Mancano si aggiorna scrivendo',      /_tcAggiornaMancanti\(\)/.test(String(tcCella)), true);
+    ok('Excel con buchi: si chiede prima',           /_tcMancanti\(/.test(String(tcScaricaExcel))&&/buchi\.length&&!\(await cqConferma\(/.test(String(tcScaricaExcel)), true);
+  })();
   ok('salvataggio con la fusione a tre',             /_qmElencoSalva\(TC_KEY/.test(String(_tcScrivi))&&!/kvSet\(/.test(String(_tcScrivi)), true);
   ok('fra gli elenchi condivisi',                    QM_ELENCHI_CONDIVISI.hasOwnProperty('qm_turni_bozze'), true);
   ok('nel backup',                                   qmBackupChiavi(1).indexOf('qm_turni_bozze')>=0, true);

@@ -731,7 +731,7 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   RICHIESTO**, ferie → **RICHIESTA FERIE**, scritti alla creazione della settimana; le altre
   (apertura, chiusura) solo come nota. Le caselle con una richiesta hanno la cornice rossa e la
   richiesta nel suggerimento. «Inserisci richieste» riscrive solo le caselle vuote.
-- **Caselle**: si scrive il codice (tendina con `TC_CODICI`, ma si può scrivere altro), maiuscolo;
+- **Caselle**: si scrive il codice a mano (la tendina è stata tolta su richiesta del QM, «non necessaria»), maiuscolo;
   frecce e Invio come in Excel. Si salva da solo, senza ridisegnare sotto le dita; il salvataggio
   in attesa si **anticipa** cambiando settimana, vista o scheda.
 - **Copia la settimana prima**: solo nelle caselle vuote, **senza le richieste** (valgono per il loro giorno).
@@ -746,5 +746,13 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   Manutenzione con la riga più spessa sopra, linea più spessa dopo Presta; R e richieste in rosso,
   FERIE e RICHIESTA FERIE in rosso grassetto; prima riga e prima colonna bloccate, A4 orizzontale
   in una pagina. Verificato aprendolo con openpyxl e LibreOffice.
-- Controlli in `test/controlli.js` («Crea Turnazione»), provati con sei sabotaggi.
+- **Presenze fondamentali** (QM, 02/12/2026: «non devono mai mancare»): `TC_FONDAMENTALI` = AG, CG,
+  AC, CC, NG, NC, SOUL, SOUL N., BKF GALL, BKF SOUL. Ognuna deve comparire almeno una volta ogni
+  giorno fra le persone della settimana (`_tcMancanti`; maiuscole, punti e spazi non contano, quindi
+  «soul n» vale SOUL N., ma SOUL N. non copre SOUL). Riga **«Mancano»** in fondo alla griglia con le
+  etichette rosse di ogni giorno, fascia di riepilogo sopra; si aggiornano scrivendo, senza
+  ridisegnare (`_tcAggiornaMancanti`). Scaricando l'Excel con dei buchi si chiede prima
+  (`cqConferma`, «Scarica lo stesso»). È un controllo di presenza, non il calcolo della copertura
+  che il QM aveva chiesto di lasciare manuale.
+- Controlli in `test/controlli.js` («Crea Turnazione»), provati con sabotaggi (sei, più quattro per le presenze fondamentali).
 

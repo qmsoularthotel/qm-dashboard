@@ -20746,6 +20746,35 @@ try{setTimeout(_agBadge,0);}catch(e){}
 //   {id:'c|lun|nome|giorno', tipo:'cella', lun, nome, giorno, v, ts}
 const TC_KEY='qm_turni_bozze';
 const TC_REPARTI=[['fo','Ricevimento'],['hk','Housekeeping e altri'],['bkf','Breakfast'],['mt','Manutenzione']];
+// Presenze fondamentali (QM, 02/12/2026): ogni giorno ognuna deve comparire almeno una volta.
+const TC_FONDAMENTALI=['AG','CG','AC','CC','NG','NC','SOUL','SOUL N.','BKF GALL','BKF SOUL'];
+const _tcNorm=v=>String(v||'').toUpperCase().replace(/[.\s]/g,'');
+// Per ogni giorno, le presenze fondamentali che non compaiono in nessuna casella delle persone della settimana.
+function _tcMancanti(celle,persone,giorni){
+  const out={};
+  giorni.forEach(g=>{
+    const ci=new Set(persone.map(p=>_tcNorm(celle[p.nome+'|'+g])));
+    out[g]=TC_FONDAMENTALI.filter(c=>!ci.has(_tcNorm(c)));
+  });
+  return out;
+}
+function _tcMancantiHtml(m,giorni){
+  const tot=giorni.reduce((a,g)=>a+m[g].length,0);
+  const celle=giorni.map(g=>`<td class="tc-manca-g" data-g="${g}">${m[g].length?m[g].map(c=>`<span class="tc-manca-c">${_esc(c)}</span>`).join(''):'<span class="tc-ok">✓</span>'}</td>`).join('');
+  return {tot,riga:`<tr class="tc-manca"><th class="tc-nome">Mancano</th>${celle}</tr>`};
+}
+// Aggiorna solo la riga «Mancano» e il riepilogo, senza ridisegnare la griglia (non sotto le dita).
+function _tcAggiornaMancanti(){
+  const tb=document.querySelector('.tc-tab tfoot');if(!tb||!_tcSett)return;
+  const l=_tcLeggi(),s=_tcSettimane(l).find(x=>x.lun===_tcSett);if(!s)return;
+  const giorni=_tcGiorni(_tcSett),x=_tcMancantiHtml(_tcMancanti(_tcCelle(l,_tcSett),s.persone,giorni),giorni);
+  tb.innerHTML=x.riga;
+  const r=document.getElementById('tc-manca-riep');if(r)r.outerHTML=_tcRiepHtml(x.tot);
+}
+function _tcRiepHtml(tot){
+  return tot?`<div class="tc-avviso" id="tc-manca-riep">⚠ Mancano <b>${tot}</b> presenze fondamentali in settimana (riga «Mancano» in fondo).</div>`
+    :`<div class="tc-avviso tc-avviso-ok" id="tc-manca-riep">✓ Tutte le presenze fondamentali coperte ogni giorno.</div>`;
+}
 const TC_CODICI=['P','AC','AG','CC','CG','NC','NG','R','FERIE','RIPOSO RICHIESTO','RICHIESTA FERIE','SOUL','SOUL N.','PR/MS','BKF SOUL','BKF GALL','200','9-17','9-14','INT GALL 9/17','INT CAR 9/17'];
 const TC_GIORNI=['LUN','MAR','MER','GIO','VEN','SAB','DOM'];
 let _tcSett=null;          // lunedi' della settimana aperta
@@ -20911,6 +20940,7 @@ function tcCella(el){
   if(el.value!==v&&document.activeElement!==el)el.value=v;
   const l=_tcLeggi();_tcMettiCella(l,_tcSett,el.dataset.n,el.dataset.g,v);_tcScrivi(l);
   const t=_tcTipo(v);el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');
+  try{_tcAggiornaMancanti();}catch(e){}
 }
 // Frecce come in Excel: su e giu' sempre, destra e sinistra quando il cursore e' al bordo; Invio scende.
 function tcTasto(ev,el){
@@ -20960,7 +20990,7 @@ function tcRender(){
     return `<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><span>${_esc(nome)}</span><button class="tc-x" onclick="tcTogliPersona(this.dataset.n)" data-n="${_esc(nome)}" title="Togli dalla settimana">×</button></th>${giorni.map((g,c)=>{
       const v=celle[nome+'|'+g]||'',q=req[nome+'|'+g],t=_tcTipo(v);
       const tit=q?' title="Richiesta: '+_esc(q.testo)+'"':'';
-      return `<td class="${q?'tc-chiesto':''}${g===oggi?' tc-oggi':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" list="tcCodici" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)"></td>`;
+      return `<td class="${q?'tc-chiesto':''}${g===oggi?' tc-oggi':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)"></td>`;
     }).join('')}</tr>`;
   };
   const gruppi=_tcPerReparto(s.persone);
@@ -20973,12 +21003,13 @@ function tcRender(){
     if(gr.k==='fo')corpo+=`<tr class="tc-sez tc-sez-lieve"><td colspan="8"><button class="tc-piu tc-piu-solo" onclick="tcAggiungiPersona('fo')">+ persona in Ricevimento</button></td></tr>`;
   });
   const nReq=Object.keys(req).length;
+  const manca=_tcMancantiHtml(_tcMancanti(celle,s.persone,giorni),giorni);
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
       <div class="tc-azioni"><button class="miniapp-btn" onclick="tcCopiaPrecedente()">Copia la settimana prima</button><button class="miniapp-btn" onclick="tcInserisciRichieste()">Inserisci richieste${nReq?' ('+nReq+')':''}</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
-    <div class="tc-nota">Scrivi il codice in ogni casella (la tendina propone quelli del planning); frecce e Invio per spostarsi. Le caselle con il bordo rosso hanno una richiesta dalle Preferenze: passaci sopra per leggerla. Si salva da solo.</div>
+    <div class="tc-nota">Scrivi il codice in ogni casella; frecce e Invio per spostarsi. In fondo, giorno per giorno, le presenze fondamentali (${TC_FONDAMENTALI.join(', ')}) che non sono ancora assegnate. Le caselle con il bordo rosso hanno una richiesta dalle Preferenze: passaci sopra per leggerla. Si salva da solo.</div>
+    ${_tcRiepHtml(manca.tot)}
     <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Persona</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span></th>`).join('')}</tr></thead>
-    <tbody>${corpo}</tbody></table></div>
-    <datalist id="tcCodici">${TC_CODICI.map(c=>`<option value="${_esc(c)}">`).join('')}</datalist></div>`;
+    <tbody>${corpo}</tbody><tfoot>${manca.riga}</tfoot></table></div></div>`;
   box.innerHTML=h;
 }
 function tcLoad(){tcRender();_qmElencoAggiorna(TC_KEY,[],()=>_tcDopoFusione());}
@@ -21094,6 +21125,9 @@ async function tcScaricaExcel(){
   const l=_tcLeggi(),tutte=_tcSettimane(l),scelte=new Set(_tcExcel||tutte.map(s=>s.lun));
   const sett=tutte.filter(s=>scelte.has(s.lun));
   if(!sett.length){cqAvviso('Nessuna settimana scelta','Spunta almeno una settimana accanto a «Nell\'Excel».');return;}
+  const buchi=sett.map(x=>{const g=_tcGiorni(x.lun),m=_tcMancanti(_tcCelle(l,x.lun),x.persone,g);
+    const n=g.reduce((a,d)=>a+m[d].length,0);return n?_tcDdMm(x.lun)+': '+n:'';}).filter(Boolean);
+  if(buchi.length&&!(await cqConferma('Mancano presenze fondamentali','Settimane con presenze fondamentali non assegnate — '+buchi.join(' · ')+'. Scarico l\'Excel lo stesso?',{ok:'Scarica lo stesso'})))return;
   const byte=_tcXlsx(sett,l);
   const nome='Turnazione '+_tcDdMm(sett[0].lun).replace('/','-')+(sett.length>1?' – '+_tcDdMm(_tcPiu(sett[sett.length-1].lun,6)).replace('/','-'):' – '+_tcDdMm(_tcPiu(sett[0].lun,6)).replace('/','-'))+'.xlsx';
   const url=URL.createObjectURL(new Blob([byte],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
