@@ -101,6 +101,16 @@ L'utente è il Quality Manager: scrive in italiano, non legge il codice, lavora 
 8. Chiudendo un lavoro: aggiornare il file di `docs/` della parte toccata (e questa pagina solo
    se cambia una regola generale). La mappa `§§` qui sotto si **rigenera**, non si ritocca.
 
+## Consumo dell'utilizzo di Claude (richiesta del QM, 02/12/2026)
+
+Lavorare in modo economico, sempre:
+- **Niente sotto-agenti** (`Agent`) se il QM non li chiede: ripartono da zero e costano molto di più.
+- **Leggere solo ciò che serve**: `app.js` ha oltre 20.000 righe, mai leggerlo per intero; prima `Grep` mirato (mappa `§§`), poi `Read` con `offset`/`limit`.
+- **Niente esplorazioni a tappeto**: se la richiesta è vaga, una domanda breve costa meno di mezzo progetto letto.
+- **`bash test/esegui.sh` una volta sola**, a fine lavoro, non a ogni modifica.
+- **Risposte corte**: dire cosa è cambiato e cosa resta da decidere, senza ripetere ciò che il QM già sa.
+- Se la conversazione si allunga molto, suggerire al QM `/compact` o una sessione nuova (`/clear`).
+
 ## Regole che non si rompono
 
 Ognuna è nata da un incidente vero; il racconto completo è nel file indicato.
