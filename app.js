@@ -13035,6 +13035,7 @@ function turniPrefRender(){
 
   // Riga singola richiesta — estratta per essere riusata sia nella vista raggruppata
   // per mese (nessun giorno selezionato) sia nella vista piatta (giorno selezionato).
+  let rif=new Set();try{rif=_tcRifiuti();}catch(e){}
   const rowHtml=r=>{
     const isNew=seenUntil ? (r.ts&&r.ts>seenUntil) : false;
     const d=new Date(r.ts);
@@ -13046,7 +13047,7 @@ function turniPrefRender(){
           <span style="font-size:var(--fs-xs);font-weight:700;">${_esc(r.nome)}</span>
           <span style="font-size:var(--fs-xxs);color:var(--text-dim);background:var(--bg);padding:1px 7px;border-radius:4px;">${_esc(r.reparto)}</span>
         </div>
-        <div style="font-size:var(--fs-xs);font-weight:700;color:${prefColor(r.preferenza)};margin-bottom:3px;">${_esc(r.preferenza)}</div>
+        <div style="font-size:var(--fs-xs);font-weight:700;color:${prefColor(r.preferenza)};margin-bottom:3px;">${_tcRifiutata(r,rif)?`<s>${_esc(r.preferenza)}</s> <span class="tp-rifiutata">RIFIUTATA</span>`:_esc(r.preferenza)}</div>
         <div style="display:flex;gap:12px;font-size:var(--fs-xxs);color:var(--text-muted);">
           <span style="display:inline-flex;align-items:center;gap:5px;">${_ovIcona('calendario',1)}Per il <b>${_esc(_tpFmtDate(r.giornoRichiesto))}</b></span>
           <span>Richiesta: ${_esc(_tpFmtDate(r.dataRichiesta))}</span>
@@ -20822,7 +20823,7 @@ function _tcAggiornaMancanti(){
     const t=_tcTitolo(td.dataset.q,mm);if(t)td.title=t;else td.removeAttribute('title');
   });
 }
-const TC_CODICI=['P','AC','AG','CC','CG','NC','NG','R','FERIE','RIPOSO RICHIESTO','RICHIESTA FERIE','SOUL','SOUL N.','PR/MS','BKF SOUL','BKF GALL','200','9-17','9-14','INT GALL 9/17','INT CAR 9/17'];
+const TC_CODICI=['P','AC','AG','CC','CG','NC','NG','R','FERIE','RIPOSO RICHIESTO','FERIE RICHIESTE','SOUL','SOUL N.','PR/MS','BKF SOUL','BKF GALL','200','9-17','9-14','INT GALL 9/17','INT CAR 9/17'];
 const TC_GIORNI=['LUN','MAR','MER','GIO','VEN','SAB','DOM'];
 let _tcSett=null;          // lunedi' della settimana aperta
 let _tcExcel=null;         // settimane scelte per l'Excel (null = tutte)
@@ -20837,11 +20838,12 @@ function _tcIdCella(lun,nome,g){return 'c|'+lun+'|'+nome+'|'+g;}
 function _tcLeggi(){const v=_qmLocale(TC_KEY,[]);return Array.isArray(v)?v.filter(x=>x&&x.id):[];}
 function _tcSettimane(l){return (l||_tcLeggi()).filter(x=>x.tipo==='sett').sort((a,b)=>a.lun<b.lun?-1:1);}
 function _tcCelle(l,lun){const o={};(l||_tcLeggi()).forEach(x=>{if(x.tipo==='cella'&&x.lun===lun&&x.v)o[x.nome+'|'+x.giorno]=x.v;});return o;}
-// Riposi, ferie e richieste in rosso (come la Turnazione corrente); ferie e richiesta ferie anche in grassetto.
+// Riposi e ferie in rosso (come la Turnazione corrente), ferie anche in grassetto. Una richiesta di
+// turno («APERTURA RICHIESTA») non e' un riposo: si riconosce perche' lampeggia (_tcRichiesto).
 function _tcTipo(v){
   const u=String(v||'').trim().toUpperCase();if(!u)return '';
   if(u.includes('FERIE'))return 'ferie';
-  if(u==='R'||u.includes('RIPOSO')||u.includes('RICHIEST')||u.includes('MALATTIA')||u.includes('RECUPER'))return 'riposo';
+  if(u==='R'||/^R\b/.test(u)||u.includes('RIPOSO')||u.includes('MALATTIA')||u.includes('RECUPER'))return 'riposo';
   return '';
 }
 // Reparto di un nome: dall'organico (DEPTS), altrimenti dai gruppi della Turnazione corrente;
@@ -20872,8 +20874,8 @@ function _tcSistemaPersone(persone){
 }
 // Turni fissi (QM, 02/12/2026), scritti nelle caselle vuote delle settimane nuove (0=lunedi'):
 // Maddaloni riposo la domenica; Basile 9-17 dal lunedi' al venerdi', 9-14 il sabato, riposo la
-// domenica; Grasso P tutta la settimana e riposo la domenica. Si possono cambiare a mano.
-const TC_FISSI=[['Maddaloni M.',{6:'R'}],['Basile G.',{0:'9-17',1:'9-17',2:'9-17',3:'9-17',4:'9-17',5:'9-14',6:'R'}],['Grasso E.',{0:'P',1:'P',2:'P',3:'P',4:'P',5:'P',6:'R'}]];
+// domenica; Grasso P dal lunedi' al venerdi', riposo sabato e domenica (QM, 02/12/2026). Si possono cambiare a mano.
+const TC_FISSI=[['Maddaloni M.',{6:'R'}],['Basile G.',{0:'9-17',1:'9-17',2:'9-17',3:'9-17',4:'9-17',5:'9-14',6:'R'}],['Grasso E.',{0:'P',1:'P',2:'P',3:'P',4:'P',5:'R',6:'R'}]];
 function _tcMettiFissi(l,lun,persone){
   const g=_tcGiorni(lun),c=_tcCelle(l,lun);let n=0;
   TC_FISSI.forEach(([nome,gg])=>{
@@ -20896,6 +20898,14 @@ function _tcAggiornaSettimana(l,s){
   _tcMettiFissi(l,s.lun,s.persone);
   s.v2=1;s.amm=1;s.ts=Date.now();
 }
+// Una volta sola (s.v3, 02/12/2026): Grasso a riposo anche il sabato (se c'era la P dei fissi) e
+// la vecchia «RICHIESTA FERIE» diventa «FERIE RICHIESTE».
+function _tcAggiornaV3(l,s){
+  const g=_tcGiorni(s.lun),c=_tcCelle(l,s.lun);
+  (s.persone||[]).forEach(p=>{if(_tcStessaPersona('Grasso E.',p.nome)&&c[p.nome+'|'+g[5]]==='P')_tcMettiCella(l,s.lun,p.nome,g[5],'R');});
+  Object.keys(c).forEach(k=>{if(c[k]==='RICHIESTA FERIE'){const i=k.lastIndexOf('|');_tcMettiCella(l,s.lun,k.slice(0,i),k.slice(i+1),'FERIE RICHIESTE');}});
+  s.v3=1;s.ts=Date.now();
+}
 // Aggiunge l'Amministrazione (TC_AMM) se manca: chi e' gia' scritto (anche «Grasso Elena») non si duplica.
 function _tcConAmm(persone){
   const p=persone.slice();
@@ -20916,18 +20926,47 @@ function _tcStessaPersona(nomeTurno,nomeRichiesta){
   if(!iniz)return true;
   return r.some((w,j)=>j!==i&&w[0]===iniz);
 }
-// Richieste che cadono nella settimana: {'nome|giorno':{codice, testo}}. Ferie → RICHIESTA FERIE,
-// riposo → RIPOSO RICHIESTO; le altre (apertura, chiusura…) si vedono solo come nota.
-function _tcRichieste(dati,lun,persone){
+// Codice di una richiesta (QM, 02/12/2026): la parola RICHIESTO sempre in seconda posizione,
+// accordata: RIPOSO RICHIESTO, FERIE RICHIESTE, APERTURA RICHIESTA, CHIUSURA RICHIESTA. La
+// malattia non e' una richiesta: resta MALATTIA. Puro.
+function _tcCodiceRichiesta(pref){
+  const u=String(pref||'').trim().replace(/\s+/g,' ').toUpperCase().replace(/^RECEPTION\s+/,'');
+  if(!u)return '';
+  if(/FERIE/.test(u))return 'FERIE RICHIESTE';
+  if(/RIPOSO/.test(u))return 'RIPOSO RICHIESTO';
+  if(/MALATTIA/.test(u))return 'MALATTIA';
+  const w=/APERTURA/.test(u)?'APERTURA':/CHIUSURA/.test(u)?'CHIUSURA':u.split(' ')[0];
+  return w+' '+(/O$/.test(w)?'RICHIESTO':'RICHIESTA');
+}
+function _tcRichiesto(v){return /^\S+\s+RICHIEST[OAIE]\b/.test(String(v||'').toUpperCase());}
+// Identita' di una richiesta delle Preferenze, per segnarla rifiutata (stessa in Preferenze Turnazione).
+function _tcReqId(r){
+  return [_tpFmtDate(r&&r.giornoRichiesto),String(r&&r.nome||'').trim().toLowerCase(),String(r&&r.preferenza||'').trim().toUpperCase(),String(r&&r.ts||'')].join('|');
+}
+// Rifiuti: record {id:'x|<reqid>', tipo:'rifiuto', reqid, ts} nello stesso elenco della bozza
+// (senza lun: restano anche eliminando la settimana).
+function _tcRifiuti(l){const o=new Set();(l||_tcLeggi()).forEach(x=>{if(x.tipo==='rifiuto'&&x.reqid)o.add(x.reqid);});return o;}
+function _tcRifiutata(r,rif){try{return (rif||_tcRifiuti()).has(_tcReqId(r));}catch(e){return false;}}
+// Richieste che cadono nella settimana, senza le rifiutate: {'nome|giorno':{codice, testo, scelte}}.
+// scelte = una voce per codice diverso, con gli id delle richieste. Con una sola scelta il codice
+// e' quello; con piu' scelte il codice e' vuoto e il FOM rifiuta con la × quelle che non accoglie.
+function _tcRichieste(dati,lun,persone,rif){
   const out={},giorni=_tcGiorni(lun);
   (dati||[]).forEach(r=>{
     const m=String(_tpFmtDate(r&&r.giornoRichiesto)).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return;
     const g=m[3]+'-'+m[2]+'-'+m[1];if(giorni.indexOf(g)<0)return;
+    if(rif&&rif.has(_tcReqId(r)))return;
     const p=(persone||[]).find(x=>_tcStessaPersona(x.nome,r.nome));if(!p)return;
-    const u=String(r.preferenza||'').toUpperCase();
-    const codice=u.includes('FERIE')?'RICHIESTA FERIE':u.includes('RIPOSO')?'RIPOSO RICHIESTO':'';
-    out[p.nome+'|'+g]={codice,testo:String(r.preferenza||'')+(r.motivazione?' · '+r.motivazione:'')};
+    const codice=_tcCodiceRichiesta(r.preferenza),k=p.nome+'|'+g;
+    const testo=String(r.preferenza||'')+(r.motivazione?' · '+r.motivazione:'');
+    const o=out[k]=out[k]||{scelte:[]};
+    let sc=o.scelte.find(x=>x.codice===codice);
+    if(!sc){sc={codice,testo,ids:[]};o.scelte.push(sc);}
+    sc.ids.push(_tcReqId(r));
   });
+  Object.keys(out).forEach(k=>{const o=out[k];
+    o.codice=o.scelte.length===1?o.scelte[0].codice:'';
+    o.testo=o.scelte.map(x=>x.testo).join(' / ');});
   return out;
 }
 // ── Scrittura ──
@@ -20950,25 +20989,13 @@ function _tcMettiCella(l,lun,nome,g,v){
 }
 function _tcNuovaSettimana(l,lun,persone,richieste){
   if(l.some(x=>x.id==='s|'+lun))return false;
-  l.push({id:'s|'+lun,tipo:'sett',lun,persone,amm:1,v2:1,ts:Date.now()});
+  l.push({id:'s|'+lun,tipo:'sett',lun,persone,amm:1,v2:1,v3:1,ts:Date.now()});
   Object.keys(richieste||{}).forEach(k=>{
     const c=richieste[k].codice;if(!c)return;
     const i=k.lastIndexOf('|');_tcMettiCella(l,lun,k.slice(0,i),k.slice(i+1),c);
   });
   _tcMettiFissi(l,lun,persone);
   return true;
-}
-// Copia i turni di un'altra settimana nelle celle VUOTE (le richieste gia' scritte restano).
-// Le RICHIESTE della settimana copiata no: valgono per il loro giorno, non si ripetono.
-function _tcCopiaDa(l,lun,da){
-  const src=_tcCelle(l,da),dst=_tcCelle(l,lun),gS=_tcGiorni(da),gD=_tcGiorni(lun);let n=0;
-  Object.keys(src).forEach(k=>{
-    if(/RICHIEST/.test(src[k])||k[0]==='~')return;
-    const i=k.lastIndexOf('|'),nome=k.slice(0,i),pos=gS.indexOf(k.slice(i+1));if(pos<0)return;
-    if(dst[nome+'|'+gD[pos]])return;
-    _tcMettiCella(l,lun,nome,gD[pos],src[k]);n++;
-  });
-  return n;
 }
 // ── Azioni ──
 function tcApri(lun){_tcAnticipa();_tcSett=lun;tcRender();}
@@ -20977,7 +21004,7 @@ async function tcNuova(){
   const oggi=_tcIso(new Date());
   const lun=s.length?_tcPiu(s[s.length-1].lun,7):_tcPiu(_tcLunedi(oggi),7);
   const persone=_tcPersoneIniziali(l,lun,weekData);
-  let req={};try{req=_tcRichieste(_tpData,lun,persone);}catch(e){}
+  let req={};try{req=_tcRichieste(_tpData,lun,persone,_tcRifiuti(l));}catch(e){}
   _tcNuovaSettimana(l,lun,persone,req);
   _tcScrivi(l,true);_tcSett=lun;tcRender();
 }
@@ -20988,21 +21015,25 @@ async function tcElimina(){
   _tcScrivi(_tcLeggi().filter(x=>x.lun!==lun),true);
   const s=_tcSettimane();_tcSett=s.length?s[s.length-1].lun:null;tcRender();
 }
-async function tcCopiaPrecedente(){
-  if(!_tcSett)return;
-  const l=_tcLeggi(),da=_tcPiu(_tcSett,-7);
-  if(!l.some(x=>x.id==='s|'+da)){await cqAvviso('Niente da copiare','La settimana prima non è nella bozza.');return;}
-  const n=_tcCopiaDa(l,_tcSett,da);
-  _tcScrivi(l,true);tcRender();
-  if(!n)cqAvviso('Niente da copiare','Le caselle erano già tutte scritte, oppure la settimana prima è vuota.');
-}
 function tcInserisciRichieste(){
   if(!_tcSett)return;
   const l=_tcLeggi(),s=l.find(x=>x.id==='s|'+_tcSett);if(!s)return;
-  const req=_tcRichieste(_tpData,_tcSett,s.persone),celle=_tcCelle(l,_tcSett);let n=0;
+  const req=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l)),celle=_tcCelle(l,_tcSett);let n=0;
   Object.keys(req).forEach(k=>{if(!req[k].codice||celle[k])return;const i=k.lastIndexOf('|');_tcMettiCella(l,_tcSett,k.slice(0,i),k.slice(i+1),req[k].codice);n++;});
   _tcScrivi(l,true);tcRender();
-  cqAvviso(n?'Richieste inserite':'Nessuna richiesta da inserire',n?`${n} ${n===1?'casella scritta':'caselle scritte'} con le richieste di riposo e ferie.`:'Le richieste di riposo e ferie di questa settimana sono già nelle caselle (o non ce ne sono). Le caselle già scritte non si toccano.');
+  cqAvviso(n?'Richieste inserite':'Nessuna richiesta da inserire',n?`${n} ${n===1?'casella scritta':'caselle scritte'} con le richieste delle Preferenze.`:'Le richieste di questa settimana sono già nelle caselle (o non ce ne sono). Le caselle già scritte non si toccano; dove ci sono più richieste per lo stesso giorno scegli tu con la ×.');
+}
+// Rifiuta una richiesta fra piu' richieste dello stesso giorno: resta segnata rifiutata anche in
+// Preferenze Turnazione; se ne resta una sola e la casella e' vuota, si scrive quella.
+async function tcRifiuta(b){
+  const ids=String(b.dataset.k||'').split('\n').filter(Boolean),nome=b.dataset.n,g=b.dataset.g;if(!ids.length)return;
+  if(!await cqConferma('Rifiutare la richiesta?',`<strong>${_esc(nome)}</strong>, ${_esc(_tcDdMm(g))}: «${_esc(b.dataset.t)}». Risulterà rifiutata anche in Preferenze Turnazione.`,{ok:'Rifiuta'}))return;
+  _tcAnticipa();
+  const l=_tcLeggi(),s=l.find(x=>x.id==='s|'+_tcSett);if(!s)return;
+  ids.forEach(id=>{if(!l.some(x=>x.id==='x|'+id))l.push({id:'x|'+id,tipo:'rifiuto',reqid:id,ts:Date.now()});});
+  const q=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l))[nome+'|'+g];
+  if(q&&q.codice&&!_tcCelle(l,_tcSett)[nome+'|'+g])_tcMettiCella(l,_tcSett,nome,g,q.codice);
+  _tcScrivi(l,true);tcRender();
 }
 // Reparto scritto a parole («ric», «house», «colazione», «amm»…); vuoto → quello che Compass gia' conosce.
 function _tcRepartoDaTesto(t,nome){
@@ -21042,7 +21073,7 @@ function tcCella(el){
   const v=String(el.value||'').trim().toUpperCase();
   if(el.value!==v&&document.activeElement!==el)el.value=v;
   const l=_tcLeggi();_tcMettiCella(l,_tcSett,el.dataset.n,el.dataset.g,v);_tcScrivi(l);
-  const t=_tcTipo(v);el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');
+  const t=_tcTipo(v);el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');el.classList.toggle('tc-lampeggia',_tcRichiesto(v));
   try{_tcAggiornaMancanti();}catch(e){}
 }
 // Frecce come in Excel: su e giu' sempre, destra e sinistra quando il cursore e' al bordo; Invio scende.
@@ -21086,8 +21117,9 @@ function tcRender(){
   }
   const s=sett.find(x=>x.lun===_tcSett),giorni=_tcGiorni(_tcSett);
   if(!s.v2){_tcAggiornaSettimana(l,s);_tcScrivi(l,true);}
+  if(!s.v3){_tcAggiornaV3(l,s);_tcScrivi(l,true);}
   const celle=_tcCelle(l,_tcSett);
-  let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone);}catch(e){}
+  let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l));}catch(e){}
   const oggi=_tcIso(new Date());
   let r=0;
   const mrep=_tcMancantiRep(celle,s.persone,giorni);
@@ -21097,7 +21129,8 @@ function tcRender(){
       const v=celle[nome+'|'+g]||'',q=req[nome+'|'+g],t=_tcTipo(v);
       const mm=_tcMaiRosa(nome)?[]:(mrep[rp]||{})[g]||[],tt=_tcTitolo(q&&q.testo,mm);
       const tit=(tt?' title="'+_esc(tt)+'"':'')+(q?' data-q="'+_esc(q.testo)+'"':'');
-      return `<td${_tcMaiRosa(nome)?'':` data-p="${rp}"`} data-g="${g}" class="${q?'tc-chiesto':''}${g===oggi?' tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)"></td>`;
+      const scelte=q&&q.scelte.length>1?`<div class="tc-scelte">${q.scelte.map(x=>`<span class="tc-scelta">${_esc(x.codice||x.testo)}<button class="tc-rifiuta" data-k="${_esc(x.ids.join('\n'))}" data-n="${_esc(nome)}" data-g="${g}" data-t="${_esc(x.testo)}" onclick="tcRifiuta(this)" title="Rifiuta questa richiesta">×</button></span>`).join('')}</div>`:'';
+      return `<td${_tcMaiRosa(nome)?'':` data-p="${rp}"`} data-g="${g}" class="${g===oggi?'tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}${_tcRichiesto(v)?' tc-lampeggia':''}" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)">${scelte}</td>`;
     }).join('')}</tr>`;
   };
   const gruppi=_tcPerReparto(s.persone);
@@ -21109,10 +21142,10 @@ function tcRender(){
     else if(gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td colspan="8">${_esc(gr.l)}</td></tr>`;
     gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n),gr.k);});
   });
-  const nReq=Object.keys(req).length;
+  const nReq=Object.keys(req).filter(k=>req[k].codice).length;
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
-      <div class="tc-azioni"><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn" onclick="tcCopiaPrecedente()">Copia la settimana prima</button><button class="miniapp-btn" onclick="tcInserisciRichieste()">Inserisci richieste${nReq?' ('+nReq+')':''}</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
-    <div class="tc-nota">Scrivi il codice in ogni casella; frecce e Invio per spostarsi. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): passaci sopra per vedere quali. Le caselle con il bordo rosso hanno una richiesta dalle Preferenze: passaci sopra per leggerla. Si salva da solo.</div>
+      <div class="tc-azioni"><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn" onclick="tcInserisciRichieste()">Inserisci richieste${nReq?' ('+nReq+')':''}</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
+    <div class="tc-nota">Scrivi il codice in ogni casella; frecce e Invio per spostarsi. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): passaci sopra per vedere quali. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
     <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Persona</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
   box.innerHTML=h;

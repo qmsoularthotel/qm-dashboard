@@ -734,7 +734,7 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
 - **Caselle**: si scrive il codice a mano (la tendina è stata tolta su richiesta del QM, «non necessaria»), maiuscolo;
   frecce e Invio come in Excel. Si salva da solo, senza ridisegnare sotto le dita; il salvataggio
   in attesa si **anticipa** cambiando settimana, vista o scheda.
-- **Copia la settimana prima**: solo nelle caselle vuote, **senza le richieste** (valgono per il loro giorno).
+- ~~Copia la settimana prima~~: tolta il 02/12/2026 (vedi sotto).
 - **Dati**: `qm_turni_bozze`, elenco con fusione a tre (`QM_ELENCHI_CONDIVISI`, backup). Un
   record per settimana (persone in ordine) e uno **per casella**, così due postazioni che
   scrivono caselle diverse non si pestano. **Non** una chiave `bg_*`: quelle le legge chiunque
@@ -766,12 +766,28 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   serve. Le deroghe sono caselle speciali `~prms|giorno` / `~extra|giorno` nello stesso elenco (non
   sono persone: non vanno nell'Excel e «Copia la settimana prima» non le copia). `_tcHkInfo`,
   `_tcHkPulsanti`, `tcDeroga`.
+- **Richieste, terza versione** (QM, 02/12/2026): la parola RICHIESTO è **sempre in seconda
+  posizione**, accordata (`_tcCodiceRichiesta`): RIPOSO RICHIESTO, **FERIE RICHIESTE** (prima
+  «RICHIESTA FERIE»), APERTURA RICHIESTA, CHIUSURA RICHIESTA; malattia resta MALATTIA. Ora **ogni**
+  richiesta va nella casella, non solo riposi e ferie. Niente più cornice rossa: la **scritta
+  lampeggia sempre** (`.tc-lampeggia`, `_tcRichiesto`). `_tcTipo` non tratta più «richiesto» come
+  riposo (AC RICHIESTO o APERTURA RICHIESTA non sono rossi). **Più richieste nello stesso giorno**
+  (`_tcRichieste` → `scelte`, la stessa richiesta scritta due volte è una scelta sola): la casella
+  resta vuota e sotto compaiono le scelte con la **×** (`tcRifiuta`, con conferma). Il rifiuto è un
+  record `{id:'x|<reqid>', tipo:'rifiuto', reqid}` nello stesso elenco `qm_turni_bozze` (senza
+  `lun`: resta anche eliminando la settimana); `_tcReqId` = giorno, nome, preferenza, ts. Se resta
+  una richiesta sola e la casella è vuota, si scrive quella. In **Preferenze Turnazione** di Compass
+  la richiesta rifiutata è barrata con «RIFIUTATA» (`_tcRifiutata` in `turniPrefRender`). Non nella
+  copia della Galleria in Compass OPS (OPS per ora non si tocca) e non nel foglio Google.
+- **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
+- **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
+  volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).
 - **Righe mai rosa**: Maddaloni e Presta (`TC_MAI_ROSA`), come Manutenzione e Amministrazione.
 - **Persone**: la **Ditta** non entra nella turnazione; **Anushka e Roberta** sono **EXTRA A.** e
   **EXTRA R.** (`TC_RINOMINA`, come nel planning). `_tcSistemaPersone`.
 - **Turni fissi** (`TC_FISSI`, scritti nelle caselle vuote delle settimane nuove, modificabili a
   mano): Maddaloni R la domenica; Basile 9-17 lun–ven, 9-14 il sabato, R la domenica; Grasso P
-  lun–sab, R la domenica. Le settimane già in bozza sono state aggiornate una volta sola (`s.v2`,
+  lun–ven, R sabato e domenica. Le settimane già in bozza sono state aggiornate una volta sola (`s.v2`,
   `_tcAggiornaSettimana`: Ditta tolta con le sue caselle, EXTRA rinominati con le loro, fissi).
 - **Reparti** (QM, 02/12/2026): Ricevimento (senza fascia, come nel modello), Housekeeping (non più
   «Housekeeping e altri», anche nell'Excel), Breakfast, Manutenzione, **Amministrazione** — tutte
