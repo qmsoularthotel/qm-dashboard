@@ -519,7 +519,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-02.1';
+const QM_APP_BUILD='2026-12-02.2';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -895,7 +895,12 @@ function renderDay(){
     const coRows=tutte.filter(r=>_bkfInCheckout(r,targetDay,snapGiorno)).sort(_bkOrdina);
     const coCop=coRows.reduce((a,r)=>a+pax(r),0);
     const tIso=targetDay?_bkIso(targetDay):_bkIso(today);
-    const intRows=_bkIntolleranze().filter(x=>x.fino>=tIso).sort(_bkOrdina);
+    // Solo nei giorni in cui l'ospite fa colazione (02/12/2026, QM): dal giorno DOPO il
+    // check-in fino al check-out compreso. Il giorno del check-in non conta; chi e' stato
+    // appena segnato si vede sotto, spento, «da domani», cosi' si sa che e' salvato.
+    const intValide=_bkIntolleranze().filter(x=>x.fino>=tIso).sort(_bkOrdina);
+    const intRows=intValide.filter(x=>_bkIntDal(x)<=tIso);
+    const intDopo=intValide.filter(x=>_bkIntDal(x)>tIso);
     const intCop=intRows.reduce((a,x)=>a+(parseInt(x.pax,10)||1),0);
     const intCam=new Set(intRows.map(x=>x.camera));
     const bkCop=bkRows.reduce((a,r)=>a+pax(r),0);
@@ -912,7 +917,8 @@ function renderDay(){
     }else if(ap==='int'){
       html+=`<div class="pan bk-det"><div class="pan-head"><span class="pan-t">Intolleranze</span><button class="bk-add" onclick="bkIntAggiungi()">+ Aggiungi</button></div>`+
         (intRows.length?intRows.map(x=>`<div class="bk-r"><span class="bk-cam">${_bkEsc(_bkCam(x.camera))}</span><span class="bk-nome">${_bkEsc(x.testo)}<small class="bk-sm">${parseInt(x.pax,10)||1} ${(parseInt(x.pax,10)||1)===1?'persona':'persone'} · fino al ${_bkIsoBreve(x.fino)}</small></span><button class="bk-x" onclick="bkIntTogli('${_bkEsc(x.id)}')" aria-label="Togli">×</button></div>`).join('')
-          :`<div class="bk-r" style="color:var(--text-dim);">Nessuna intolleranza segnata. Tocca «+ Aggiungi».</div>`)+`</div>`;
+          :`<div class="bk-r" style="color:var(--text-dim);">${intDopo.length?'Nessuna intolleranza a colazione questo giorno.':'Nessuna intolleranza segnata. Tocca «+ Aggiungi».'}</div>`)+
+        intDopo.map(x=>`<div class="bk-r" style="opacity:.55;"><span class="bk-cam">${_bkEsc(_bkCam(x.camera))}</span><span class="bk-nome">${_bkEsc(x.testo)}<small class="bk-sm">a colazione dal ${_bkIsoBreve(_bkIntDal(x))} al ${_bkIsoBreve(x.fino)} · giorno del check-in</small></span><button class="bk-x" onclick="bkIntTogli('${_bkEsc(x.id)}')" aria-label="Togli">×</button></div>`).join('')+`</div>`;
     }else if(ap==='bk'){
       html+=`<div class="pan bk-det"><div class="pan-head"><span class="pan-t">Booking.com</span><span class="pan-s bk-ps">${bkCop} coperti · ${camere(bkRows.length)}</span></div>`;
       if(isToday&&bkfRoomAmbiguous){
@@ -1121,6 +1127,20 @@ function _bkIsoBreve(iso){const p=String(iso||'').split('-');return p.length===3
 // scritto con la fusione a tre (_qmElencoSalva) perché lo scrivono più dispositivi.
 // Ognuna vale fino al checkout dell'ospite di quella camera, poi sparisce da sola.
 const BKF_INT_KEY='qm_bkf_intolleranze';
+// Primo giorno di colazione di un'intolleranza (02/12/2026, QM): il giorno dopo il check-in.
+// Le voci nuove lo portano (`dal`); per quelle scritte prima si ricava dalla prenotazione
+// della stessa camera con lo stesso check-out. Senza: vale subito, come prima. Copia di
+// _bkfIntDal in app.js.
+function _bkIntDal(x){
+  if(!x)return '';
+  let dal=x.dal||'';
+  if(!dal){
+    const r=_bkStanze().find(r=>r.camera===x.camera&&(()=>{const co=_bkShortDate(r.checkout);return co&&_bkIso(co)===x.fino;})());
+    const ci=r&&_bkShortDate(r.checkin);
+    if(ci){ci.setDate(ci.getDate()+1);dal=_bkIso(ci);}
+  }
+  return dal&&(!x.fino||dal<=x.fino)?dal:'';   // un anno letto male non la nasconde per sempre
+}
 function _bkIntolleranze(){try{const v=JSON.parse(localStorage.getItem(BKF_INT_KEY)||'[]');return Array.isArray(v)?v:[];}catch(e){return [];}}
 function _bkIntScrivi(lista){
   try{localStorage.setItem(BKF_INT_KEY,JSON.stringify(lista));}catch(e){}
@@ -1137,7 +1157,8 @@ function bkIntAggiungi(){
     if(!r||!r.camera)return;
     const co=_bkShortDate(r.checkout);
     if(co&&co<oggi)return;
-    viste[r.camera+'|'+(r.nome||'')]={camera:r.camera,nome:r.nome||'',fino:co?_bkIso(co):''};
+    const ci=_bkShortDate(r.checkin);if(ci)ci.setDate(ci.getDate()+1);
+    viste[r.camera+'|'+(r.nome||'')]={camera:r.camera,nome:r.nome||'',fino:co?_bkIso(co):'',dal:ci?_bkIso(ci):''};
   });
   const camere=Object.values(viste).sort(_bkOrdina);
   const ov=document.createElement('div');ov.className='bk-ov';
@@ -1159,7 +1180,7 @@ function bkIntAggiungi(){
     const fino=c.fino||_bkIso(d1);
     const sette=new Date(oggi);sette.setDate(sette.getDate()-7);
     const lista=_bkIntolleranze().filter(x=>x.fino>=_bkIso(sette));   // le scadute da più di 7 giorni si tolgono
-    lista.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),camera:c.camera,testo:tx,pax,fino,ts:Date.now()});
+    lista.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),camera:c.camera,testo:tx,pax,fino,dal:(c.dal&&c.dal<=fino)?c.dal:'',ts:Date.now()});
     chiudi();_bkCardAperta='int';
     _bkIntScrivi(lista);
   };

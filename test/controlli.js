@@ -5052,6 +5052,33 @@ sez('Intolleranze anche da Compass (22/11/2026)');
   BKF_ROOM_INFO = prima;
 })();
 
+// 02/12/2026, QM: «il giorno del check-in inutile segnalare l'intolleranza, solo nei giorni in
+// cui fanno colazione, incluso il giorno del check-out». Nomi inventati.
+sez('Intolleranze: solo nei giorni di colazione (non il check-in, si il check-out)');
+(function () {
+  var prima = localStorage.getItem('qm_bkf_intolleranze'), ri = BKF_ROOM_INFO;
+  BKF_ROOM_INFO = { '207': [{ camera: '207', nome: 'Rosa Elena', checkin: '10/12/2026', checkout: '12/12/2026', tipo: 'arrivo' }] };
+  localStorage.setItem('qm_bkf_intolleranze', JSON.stringify([
+    { id: 'n1', camera: 'Art 2', testo: 'Senza glutine', pax: 1, fino: '2026-12-12', dal: '2026-12-11' },
+    { id: 'v1', camera: '207', testo: 'Lattosio', pax: 2, fino: '2026-12-12' }]));
+  try {
+    ok('la voce nuova porta il suo primo giorno',     _bkfIntDal({ dal: '2026-12-11', fino: '2026-12-12' }), '2026-12-11');
+    ok('la vecchia lo prende dalla prenotazione',     _bkfIntDal({ camera: '207', fino: '2026-12-12' }), '2026-12-11');
+    ok('senza prenotazione: vale subito, come prima', _bkfIntDal({ camera: '999', fino: '2026-12-12' }), '');
+    ok('un inizio dopo la fine non la nasconde',      _bkfIntDal({ dal: '2027-12-11', fino: '2026-12-12' }), '');
+    var ci = _bkfIntHtml(new Date(2026, 11, 10, 12)), mezzo = _bkfIntHtml(new Date(2026, 11, 11, 12)), co = _bkfIntHtml(new Date(2026, 11, 12, 12));
+    ok('giorno del check-in: non conta',              /· 0 coperti/.test(ci), true);
+    ok('giorno del check-in: si vede spenta, «check-in»', /opacity:\.55[\s\S]*Lattosio[\s\S]*a colazione dal 11\/12 al 12\/12 · giorno del check-in/.test(ci), true);
+    ok('il giorno dopo: tutte e due a colazione',     /· 3 coperti/.test(mezzo) && !/opacity:\.55/.test(mezzo), true);
+    ok('giorno del check-out: ancora a colazione',    /· 3 coperti/.test(co), true);
+    var cam = _bkfIntCamere().filter(function (c) { return c.camera === '207'; })[0];
+    ok('scegliendo la camera si salva il primo giorno', cam && cam.dal, '2026-12-11');
+  } finally {
+    BKF_ROOM_INFO = ri;
+    if (prima == null) localStorage.removeItem('qm_bkf_intolleranze'); else localStorage.setItem('qm_bkf_intolleranze', prima);
+  }
+})();
+
 sez('San Liborio mai nella colazione (22/11/2026)');
 ok('Compass non lo mette nello snapshot della colazione', /if\(\/LIB\/i\.test\(c\)\)return;/.test(String(bkfRoomInfoBuild)), true);
 

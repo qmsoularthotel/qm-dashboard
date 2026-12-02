@@ -121,6 +121,11 @@ if grep -qF "if(r.tipo==='partenza')return;" breakfast.html || ! grep -qF "📝<
   echo "  NO  breakfast.html: le intolleranze escludono di nuovo le camere in check out"
   BKF_KO=1
 fi
+# ...e contano solo nei giorni di colazione: non il giorno del check-in (02/12/2026, QM).
+if ! grep -qF "intValide.filter(x=>_bkIntDal(x)<=tIso)" breakfast.html || ! grep -qF "dal:(c.dal&&c.dal<=fino)?c.dal:''" breakfast.html; then
+  echo "  NO  breakfast.html: le intolleranze contano di nuovo il giorno del check-in"
+  BKF_KO=1
+fi
 if ! grep -q "include i room only" breakfast.html; then
   echo "  NO  breakfast.html: «In check out» non dice più che include i room only"
   BKF_KO=1

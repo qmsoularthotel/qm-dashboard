@@ -11043,13 +11043,31 @@ function _bkfIntCamere(){
     if(!r||!r.camera)return;
     const co=_bkfParseShortDate(r.checkout);
     if(co&&co<oggi)return;
-    v[r.camera+'|'+(r.nome||'')]={camera:r.camera,nome:r.nome||'',fino:co?_bkfIntIso(co):''};
+    const ci=_bkfParseShortDate(r.checkin);let dal='';
+    if(ci){const d=new Date(ci.getTime());d.setDate(d.getDate()+1);dal=_bkfIntIso(d);}
+    v[r.camera+'|'+(r.nome||'')]={camera:r.camera,nome:r.nome||'',fino:co?_bkfIntIso(co):'',dal};
   });
   return Object.values(v).sort(_bkfIntOrdina);
 }
+// Primo giorno di colazione (02/12/2026, QM: «il giorno del check-in inutile segnalare
+// l'intolleranza, solo nei giorni in cui fanno colazione, incluso il check-out»): il giorno
+// dopo il check-in. Le voci nuove portano `dal`; per le vecchie si ricava dalla prenotazione
+// della stessa camera con lo stesso check-out. Copia di _bkIntDal in breakfast.html.
+function _bkfIntDal(x){
+  if(!x)return '';
+  let dal=x.dal||'';
+  if(!dal){
+    const r=Object.values(BKF_ROOM_INFO||{}).flat().find(r=>r&&r.camera===x.camera&&(()=>{const co=_bkfParseShortDate(r.checkout);return co&&_bkfIntIso(co)===x.fino;})());
+    const ci=r&&_bkfParseShortDate(r.checkin);
+    if(ci){const d=new Date(ci.getTime());d.setDate(d.getDate()+1);dal=_bkfIntIso(d);}
+  }
+  return dal&&(!x.fino||dal<=x.fino)?dal:'';
+}
 function _bkfIntHtml(target){
   const t=_bkfIntIso(target);
-  const righe=_bkfIntLeggi().filter(x=>String(x.fino||'')>=t).sort(_bkfIntOrdina);
+  const valide=_bkfIntLeggi().filter(x=>String(x.fino||'')>=t).sort(_bkfIntOrdina);
+  const righe=valide.filter(x=>_bkfIntDal(x)<=t);
+  const dopo=valide.filter(x=>_bkfIntDal(x)>t);   // check-in quel giorno: a colazione da domani
   const cop=righe.reduce((a,x)=>a+(parseInt(x.pax,10)||1),0);
   const fmt=iso=>{const p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]:'';};
   const camere=_bkfIntCamere();
@@ -11074,7 +11092,13 @@ function _bkfIntHtml(target){
       <span style="flex:1;font-size:13px;color:var(--text);word-break:break-word;">${_esc(x.testo)}</span>
       <span style="font-size:11px;color:var(--text-dim);white-space:nowrap;">${parseInt(x.pax,10)||1} pers. · fino al ${fmt(x.fino)}</span>
       <button onclick="bkfIntTogli('${_esc(x.id)}')" title="Togli" style="background:none;border:0;color:var(--text-muted);font-size:17px;cursor:pointer;line-height:1;padding:0 2px;">×</button>
-    </div>`).join(''):`<div style="color:var(--text-dim);font-size:12.5px;">Nessuna intolleranza segnata.</div>`;
+    </div>`).join(''):`<div style="color:var(--text-dim);font-size:12.5px;">${dopo.length?'Nessuna intolleranza a colazione questo giorno.':'Nessuna intolleranza segnata.'}</div>`;
+  h+=dopo.map(x=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--border-light);opacity:.55;">
+      <span style="font-size:13px;font-weight:700;color:var(--accent);min-width:44px;">${_esc(x.camera)}</span>
+      <span style="flex:1;font-size:13px;color:var(--text);word-break:break-word;">${_esc(x.testo)}</span>
+      <span style="font-size:11px;color:var(--text-dim);white-space:nowrap;">a colazione dal ${fmt(_bkfIntDal(x))} al ${fmt(x.fino)} · giorno del check-in</span>
+      <button onclick="bkfIntTogli('${_esc(x.id)}')" title="Togli" style="background:none;border:0;color:var(--text-muted);font-size:17px;cursor:pointer;line-height:1;padding:0 2px;">×</button>
+    </div>`).join('');
   return h+'</div>';
 }
 function bkfIntForm(on){
@@ -11097,7 +11121,7 @@ function bkfIntSalva(){
   const d1=new Date(oggi);d1.setDate(d1.getDate()+1);
   const sette=new Date(oggi);sette.setDate(sette.getDate()-7);
   const lista=_bkfIntLeggi().filter(x=>String(x.fino||'')>=_bkfIntIso(sette));   // scadute da più di 7 giorni: via
-  lista.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),camera:c.camera,testo:tx.trim(),pax,fino:c.fino||_bkfIntIso(d1),ts:Date.now()});
+  lista.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),camera:c.camera,testo:tx.trim(),pax,fino:c.fino||_bkfIntIso(d1),dal:(c.dal&&(!c.fino||c.dal<=c.fino))?c.dal:'',ts:Date.now()});
   _bkfIntForm=false;
   try{document.activeElement&&document.activeElement.blur();}catch(e){}
   _bkfIntScrivi(lista);
