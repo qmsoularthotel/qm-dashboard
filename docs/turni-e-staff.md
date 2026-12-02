@@ -810,6 +810,12 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   Housekeeping e Breakfast (`.tc-sez-g`, `_tcSezG`, con i pulsanti «no PR/MS»/«no EXTRA») e per il
   Ricevimento nell'intestazione del giorno (`.tc-testa-m`). Si aggiorna scrivendo. Serve anche al
   telefono, dove non si può passare col mouse. L'EXTRA mancante si scrive solo «EXTRA».
+- **«no EXTRA» rende bianca la colonna Housekeeping, sempre** (QM, 02/12/2026: «capita che una sola
+  hkp faccia sia SOUL che SOUL N. e quindi l'extra non serve»): con «no EXTRA» acceso quel giorno
+  Housekeeping non ha nessun obbligo (nemmeno SOUL, SOUL N. o PR/MS). Il pulsante compare quando la
+  colonna è rosa per qualunque motivo (EXTRA, SOUL/SOUL N., PR/MS: `soulManca` in `_tcHkInfo`) e
+  resta finché è acceso, per poterlo annullare. Sostituisce le due regole precedenti dello stesso
+  giorno («serve anche SOUL», «basta anche senza PR/MS»).
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).

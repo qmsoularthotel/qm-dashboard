@@ -20778,7 +20778,8 @@ function _tcHkInfo(celle,persone,g){
   const assente=persone.some(p=>TC_HK_ASSENZA.some(n=>_tcStessaPersona(n,p.nome))&&!!_tcTipo(celle[p.nome+'|'+g]));
   const extraOk=persone.some(p=>/^extra\s/i.test(p.nome)&&p.rep==='hk'&&celle[p.nome+'|'+g]&&!_tcTipo(celle[p.nome+'|'+g]));
   return {prmsManca:!ci.has(_tcNorm('PR/MS')),prmsNo:!!celle['~prms|'+g],
-          extraServe:assente&&!extraOk,extraNo:!!celle['~extra|'+g]};
+          extraServe:assente&&!extraOk,extraNo:!!celle['~extra|'+g],
+          soulManca:!ci.has(_tcNorm('SOUL'))||!ci.has(_tcNorm('SOUL N.'))};
 }
 // {reparto:{giorno:[codici mancanti]}}; il codice vale chiunque lo abbia nella settimana. Puro.
 function _tcMancantiRep(celle,persone,giorni){
@@ -20787,9 +20788,11 @@ function _tcMancantiRep(celle,persone,giorni){
     const ci=new Set(persone.map(p=>_tcNorm(celle[p.nome+'|'+g])));
     out[r][g]=TC_FOND_REP[r].filter(c=>!ci.has(_tcNorm(c)));
     if(r==='hk'){const h=_tcHkInfo(celle,persone,g);
-      // «no EXTRA» basta da solo (QM, 02/12/2026): quel giorno la colonna e' bianca anche senza PR/MS.
-      if(h.prmsManca&&!h.prmsNo&&!h.extraNo)out[r][g].push('PR/MS');
-      if(h.extraServe&&!h.extraNo)out[r][g].push('EXTRA');}
+      // «no EXTRA» basta da solo (QM, 02/12/2026): quel giorno la colonna Housekeeping e' bianca,
+      // qualunque cosa manchi. Capita che una sola cameriera faccia SOUL e SOUL N. insieme.
+      if(h.extraNo){out[r][g]=[];return;}
+      if(h.prmsManca&&!h.prmsNo)out[r][g].push('PR/MS');
+      if(h.extraServe)out[r][g].push('EXTRA');}
   });});
   return out;
 }
@@ -20801,7 +20804,9 @@ function _tcHkPulsanti(h,g){
   const b=(k,on,lab,tit)=>`<button class="tc-deroga${on?' on':''}" onclick="tcDeroga('${g}','${k}')" title="${_esc(tit)}">${on?'✓ ':''}${lab}</button>`;
   let x='';
   if(h.prmsManca)x+=b('prms',h.prmsNo,'no PR/MS',h.prmsNo?'Deciso: nessuno a PR/MS. Tocca per annullare.':'Tocca se volutamente nessuno andrà a PR/MS');
-  if(h.extraServe||h.extraNo)x+=b('extra',h.extraNo,'no EXTRA',h.extraNo?'Deciso: niente EXTRA. Tocca per annullare.':'Matarese o Cavaliere a riposo: tocca se l\'EXTRA non serve');
+  // «no EXTRA» c'e' quando la colonna e' rosa per l'EXTRA, per SOUL/SOUL N. (una cameriera puo' farli
+  // tutti e due) o per PR/MS, e resta finche' e' acceso per poterlo annullare.
+  if(h.extraNo||h.extraServe||h.soulManca||(h.prmsManca&&!h.prmsNo))x+=b('extra',h.extraNo,'no EXTRA',h.extraNo?'Deciso: niente EXTRA, la colonna è a posto. Tocca per annullare.':'Tocca se l\'EXTRA non serve: la colonna Housekeeping di questo giorno diventa bianca');
   return x;
 }
 function tcDeroga(g,k){
