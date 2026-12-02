@@ -20779,7 +20779,8 @@ function _tcHkInfo(celle,persone,g){
   const extraOk=persone.some(p=>/^extra\s/i.test(p.nome)&&p.rep==='hk'&&celle[p.nome+'|'+g]&&!_tcTipo(celle[p.nome+'|'+g]));
   return {prmsManca:!ci.has(_tcNorm('PR/MS')),prmsNo:!!celle['~prms|'+g],
           extraServe:assente&&!extraOk,extraNo:!!celle['~extra|'+g],
-          soulManca:!ci.has(_tcNorm('SOUL'))||!ci.has(_tcNorm('SOUL N.'))};
+          soulManca:!ci.has(_tcNorm('SOUL'))||!ci.has(_tcNorm('SOUL N.')),
+          soulUno:ci.has(_tcNorm('SOUL'))!==ci.has(_tcNorm('SOUL N.'))};
 }
 // {reparto:{giorno:[codici mancanti]}}; il codice vale chiunque lo abbia nella settimana. Puro.
 function _tcMancantiRep(celle,persone,giorni){
@@ -20803,10 +20804,12 @@ function _tcMaiRosa(nome){return TC_MAI_ROSA.some(n=>_tcStessaPersona(n,nome));}
 function _tcHkPulsanti(h,g){
   const b=(k,on,lab,tit)=>`<button class="tc-deroga${on?' on':''}" onclick="tcDeroga('${g}','${k}')" title="${_esc(tit)}">${on?'✓ ':''}${lab}</button>`;
   let x='';
-  if(h.prmsManca)x+=b('prms',h.prmsNo,'no PR/MS',h.prmsNo?'Deciso: nessuno a PR/MS. Tocca per annullare.':'Tocca se volutamente nessuno andrà a PR/MS');
-  // «no EXTRA» c'e' quando la colonna e' rosa per l'EXTRA, per SOUL/SOUL N. (una cameriera puo' farli
-  // tutti e due) o per PR/MS, e resta finche' e' acceso per poterlo annullare.
-  if(h.extraNo||h.extraServe||h.soulManca||(h.prmsManca&&!h.prmsNo))x+=b('extra',h.extraNo,'no EXTRA',h.extraNo?'Deciso: niente EXTRA, la colonna è a posto. Tocca per annullare.':'Tocca se l\'EXTRA non serve: la colonna Housekeeping di questo giorno diventa bianca');
+  // Solo se servono (QM, 02/12/2026): a giorno vuoto non c'e' niente da decidere.
+  // «no PR/MS»: SOUL e SOUL N. ci sono e manca solo PR/MS.
+  if(h.prmsNo||(h.prmsManca&&!h.soulManca))x+=b('prms',h.prmsNo,'no PR/MS',h.prmsNo?'Deciso: nessuno a PR/MS. Tocca per annullare.':'Tocca se volutamente nessuno andrà a PR/MS');
+  // «no EXTRA»: serve un EXTRA (Matarese o Cavaliere a riposo) oppure c'e' solo uno fra SOUL e
+  // SOUL N. (una cameriera fa tutti e due). Acceso, ciascuno resta per poterlo annullare.
+  if(h.extraNo||h.extraServe||h.soulUno)x+=b('extra',h.extraNo,'no EXTRA',h.extraNo?'Deciso: niente EXTRA, la colonna è a posto. Tocca per annullare.':'Tocca se l\'EXTRA non serve: la colonna Housekeeping di questo giorno diventa bianca');
   return x;
 }
 function tcDeroga(g,k){

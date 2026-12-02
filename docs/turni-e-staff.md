@@ -819,6 +819,11 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   Nella fascia Housekeeping la scritta «manca …» **non** si mostra quando «no EXTRA» o «no PR/MS»
   sono accesi (verdi): il FOM ha già deciso per quel giorno (QM, 02/12/2026, dopo aver provato
   per pochi minuti a tenerla come promemoria).
+- **Pulsanti solo se servono** (QM, 02/12/2026, con una foto: tutti i giorni vuoti avevano i due
+  pulsanti). «no PR/MS» compare quando SOUL e SOUL N. ci sono e manca solo PR/MS; «no EXTRA» quando
+  serve un EXTRA (Matarese o Cavaliere a riposo) o quando c'è uno solo fra SOUL e SOUL N.
+  (`soulUno`: una cameriera fa tutti e due). A giorno vuoto nessun pulsante. Acceso, ciascuno resta
+  per poterlo annullare.
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).
