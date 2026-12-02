@@ -148,6 +148,13 @@ leggere; si ferma ma in silenzio; non si riprende più dopo la pausa): 2, 1 e 1 
 Ogni prova parte da un contatore nuovo: la guardia anti-raffica di `_qmPolling` blocca i giri
 troppo ravvicinati, e i controlli girano tutti dentro lo stesso millisecondo.
 
+**Giro dei 10 minuti di Breakfast e Housekeeper (02/12/2026)**: `loadAll` (4-5 letture a giro)
+girava anche a scheda nascosta, cioè anche di notte su telefoni e PC lasciati aperti. Ora parte
+solo a scheda visibile, e al ritorno in primo piano rilegge subito se sono passati più di 10
+minuti (`_bkfUltimoCarico` / `_hkUltimoCarico`): una copia visibile non resta mai vecchia.
+Sentinella in `test/esegui.sh` contro un `setInterval(loadAll` nudo. `_gbGiro` di Compass OPS
+aveva già la guardia.
+
 **Il tetto più stretto è quello delle scritture: 1.000 al giorno**, contro 100.000 letture.
 Il polling non scrive mai, quindi non c'è stato problema finora, ma un giro Culligan lungo
 (`_persist()` a ogni tocco) ci si avvicina. Se un domani

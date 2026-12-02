@@ -592,6 +592,16 @@ if ! grep -qF "sessionStorage.getItem('bg_splash')" compass-ops.html; then
   echo "              automatico, che non e' una riapertura."
   BKF_KO=1
 fi
+# Consumo KV (02/12/2026): il giro dei 10 minuti di Breakfast e Housekeeper rilegge il cloud
+# solo a scheda visibile. Un `setInterval(loadAll,` nudo tornerebbe a leggere anche di notte.
+for _pag in breakfast.html housekeeper.html; do
+  if grep -qE "setInterval\(loadAll" "$_pag" || ! grep -qF "document.visibilityState==='visible')loadAll()" "$_pag"; then
+    echo ""
+    echo "  ERRORE      $_pag rilegge il cloud anche a scheda nascosta (setInterval(loadAll...))."
+    echo "              Il giro dei 10 minuti deve stare dietro document.visibilityState."
+    BKF_KO=1
+  fi
+done
 for _c in "QM_APP_BUILD=" "function qmCheckVersione(" "setInterval(qmCheckVersione"; do
   if ! grep -qF "$_c" compass-ops.html; then
     echo ""

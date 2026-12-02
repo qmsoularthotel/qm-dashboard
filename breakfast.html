@@ -526,7 +526,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-02.3';
+const QM_APP_BUILD='2026-12-02.4';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1256,7 +1256,9 @@ function bkfMergeHistory(){
   if(_historyFromKV)qmKvSet(BKF_HIST_KEY,json).catch(()=>{});
 }
 
+let _bkfUltimoCarico=Date.now();
 async function loadAll(){
+  _bkfUltimoCarico=Date.now();
   qmCampanellaCarica();   // ogni 10 minuti, con i dati: un avviso nuovo fa lampeggiare la campanella
   document.getElementById('mainContent').innerHTML=`<div class="loading"><div class="spinner"></div>Caricamento...</div>`;
   _historyFromKV=false;
@@ -1321,7 +1323,10 @@ try{
 }catch(e){}
 
 loadAll();
-setInterval(loadAll,10*60*1000);
+// Consumo KV: il giro dei 10 minuti parte solo a scheda visibile; tornando in primo piano
+// dopo più di 10 minuti si rilegge subito, così una copia visibile non resta mai vecchia.
+setInterval(()=>{if(document.visibilityState==='visible')loadAll();},10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-_bkfUltimoCarico>10*60*1000)loadAll();});
 // Riaprendo l'app (che sul telefono spesso era solo in sottofondo, quindi senza ricaricare)
 // il giorno scelto scade come all'apertura: se sono passati 15 minuti si torna a oggi.
 document.addEventListener('visibilitychange',()=>{
