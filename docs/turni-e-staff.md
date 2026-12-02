@@ -833,9 +833,12 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
 - **Riposi del Ricevimento** (QM, 02/12/2026: «per il ricevimento che ha fatto un solo riposo una
   settimana, nella settimana successiva dovrà fare due riposi. solo per ricevimento»): accanto a ogni
   nome del Ricevimento un numerino (`.tc-rip` dentro `.tc-rip-box[data-rip]`) dice quanti riposi
-  restano da inserire: rosso col numero, **✓** verde quando il conto torna (`.tc-rip-ok`), arancio
-  «+1» se ce n'è uno in più (`.tc-rip-piu`); passandoci sopra si legge il conto («settimana prima
-  1 riposo: questa settimana 2 · inseriti 1 · ne manca 1»). Si aggiorna scrivendo
+  **deve fare** quella persona nella settimana (1 o 2): rosso finché non sono tutti inseriti, verde
+  quando il conto torna (`.tc-rip-ok`), arancio se ce n'è uno in più (`.tc-rip-piu`); passandoci sopra
+  si legge il conto («settimana prima 1 riposo: questa settimana 2 · inseriti 1 · ne manca 1»).
+  Prima mostrava quanti ne *restavano*: Maddaloni, con la R fissa della domenica già scritta, aveva
+  «1» invece di 2 e il QM lo ha letto, giustamente, come un conto sbagliato (02/12/2026, verificato
+  sul backup: settimana 30/11–6/12 una sola R, il sabato). Si aggiorna scrivendo
   (`_tcAggiornaMancanti`). Regola (`_tcRiposiFo`): **1 riposo la settimana prima → 2**; in ogni altro
   caso (2 o più, oppure 0 per ferie/malattia, oppure settimana prima non trovata) → **1**. La
   settimana prima si cerca (`_tcSettPrima`) nella **bozza** di Crea Turnazione, se c'è; altrimenti nel

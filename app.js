@@ -20894,7 +20894,10 @@ function _tcRipHtml(x){
   const pr=x.prima==null?'settimana prima non trovata (o non era in turno): 1 riposo':`settimana prima ${x.prima} ripos${x.prima===1?'o':'i'}: questa settimana ${x.serve}`;
   const tit=`${pr} · inseriti ${x.messi}`+(x.restano>0?` · ne ${x.restano===1?'manca':'mancano'} ${x.restano}`:x.restano<0?` · ${-x.restano} in più`:'');
   const cl=x.restano>0?'':x.restano<0?' tc-rip-piu':' tc-rip-ok';
-  return `<span class="tc-rip${cl}" title="${_esc(tit)}">${x.restano>0?x.restano:x.restano<0?'+'+(-x.restano):'✓'}</span>`;
+  // Il numero e' quello dei riposi DOVUTI nella settimana (QM, 02/12/2026: Maddaloni con la R fissa
+  // della domenica gia' scritta mostrava «1», cioe' quanti ne mancavano, e sembrava un conto sbagliato).
+  // Il colore dice a che punto si e': rosso mancano, verde ci sono, arancio uno in piu'.
+  return `<span class="tc-rip${cl}" title="${_esc(tit)}">${x.serve}</span>`;
 }
 function _tcRiposiOra(l,s,celle){try{return _tcRiposiFo(s.persone,celle,_tcGiorni(_tcSett),_tcSettPrima(l,_tcSett,weekData,_agArch()));}catch(e){return {};}}
 const TC_CODICI=['P','AC','AG','CC','CG','NC','NG','R','FERIE','RIPOSO RICHIESTO','FERIE RICHIESTE','SOUL','SOUL N.','PR/MS','BKF SOUL','BKF GALL','200','9-17','9-14','INT GALL 9/17','INT CAR 9/17'];
@@ -21342,7 +21345,7 @@ function tcRender(){
   });
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
       <div class="tc-azioni"><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
-    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Il numerino rosso accanto ai nomi del Ricevimento dice quanti riposi restano da inserire (chi la settimana prima ne ha fatto uno solo, questa ne fa due); diventa ✓ verde quando ci sono. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
+    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Il numerino accanto ai nomi del Ricevimento dice quanti riposi deve fare ciascuno questa settimana (chi la settimana prima ne ha fatto uno solo, questa ne fa due): rosso finché non sono tutti inseriti, verde quando ci sono, arancio se ce n'è uno in più; passandoci sopra si legge il conto. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
     <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span><span class="tc-testa-m" data-mp="fo" data-g="${g}">${_tcMancaHtml(mrep.fo[g])}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
   box.innerHTML=h;
