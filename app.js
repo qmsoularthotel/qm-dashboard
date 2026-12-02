@@ -20282,6 +20282,55 @@ function _agTurnoPill(tu){
     ?`<span class="ag-turno ag-turno-riposo" title="Il tuo turno">${_esc(tu.testo)}</span>`
     :`<span class="ag-turno" title="Il tuo turno">Turno ${_esc(tu.testo)}</span>`;
 }
+// Impegni fissi (02/12/2026, QM: «lunedi', mercoledi' e venerdi': distinte Raimondo; tutti i
+// giorni consumi Raimondo; nei giorni in cui sono di riposo queste voci non metterle»).
+// NON si scrivono in anticipo nel cloud: il turno di una settimana futura arriva dopo, e un
+// impegno gia' scritto restava sul giorno diventato di riposo. Si calcolano a ogni disegno
+// (`_agVista`), con un id fisso per giorno ('agf-<chiave>-<giorno>'): diventano un impegno vero
+// solo quando lo si tocca (spunta, modifica, sposta, trascina — `_agMaterializza`). Eliminato,
+// resta una lapide `tolto:true` (con fatto:true, cosi' una postazione con l'app.js vecchia lo
+// vede spuntato e non da fare), altrimenti ricomparirebbe al disegno dopo.
+// Giorni: 0 = lunedi' … 6 = domenica. Riposo, ferie, malattia: niente. Turno non ancora noto: si mettono.
+const AG_FISSI=[
+  {k:'distinte',testo:'Distinte Raimondo',giorni:[0,2,4]},
+  {k:'consumi',testo:'Consumi Raimondo',giorni:[0,1,2,3,4,5,6]}
+];
+const AG_FISSI_DAL='2026-12-02';   // nessun impegno fisso prima della richiesta: niente «in ritardo» inventati
+function _agFissoId(k,iso){return 'agf-'+k+'-'+iso;}
+function _agFissoDaId(id){
+  const m=/^agf-([a-z]+)-(\d{4}-\d\d-\d\d)$/.exec(String(id||''));if(!m)return null;
+  const f=AG_FISSI.find(x=>x.k===m[1]);if(!f)return null;
+  return{id:String(id),giorno:m[2],testo:f.testo,ora:'',fatto:false,ts:0,fisso:f.k};
+}
+// Gli impegni fissi di un giorno che non sono ancora nell'elenco (ne' veri ne' lapidi).
+function _agFissiDel(iso,ids,wd,arch){
+  if(iso<AG_FISSI_DAL||!/^\d{4}-\d\d-\d\d$/.test(iso))return [];
+  const tu=_agTurnoQM(iso,wd,arch);
+  if(tu&&tu.riposo)return [];
+  const g=(_agDaIso(iso).getDay()+6)%7;
+  return AG_FISSI.filter(f=>f.giorni.indexOf(g)>=0&&!ids.has(_agFissoId(f.k,iso)))
+    .map(f=>Object.assign(_agFissoDaId(_agFissoId(f.k,iso)),{virtuale:true}));
+}
+// L'elenco come si vede: senza lapidi, con gli impegni fissi da AG_FISSI_DAL fino a `fino`.
+function _agVista(lista,fino,wd,arch){
+  const ids=new Set(lista.map(t=>t.id));
+  const out=lista.filter(t=>!t.tolto);
+  if(fino>=AG_FISSI_DAL)for(let iso=AG_FISSI_DAL;iso<=fino;iso=_agPiuGiorni(iso,1))out.push(..._agFissiDel(iso,ids,wd,arch));
+  return out;
+}
+// Fin dove servono gli impegni fissi: questa settimana e la prossima, o la settimana mostrata.
+function _agFino(oggi){
+  const a=_agPiuGiorni(_agLunediDi(oggi),13),b=_agLunedi?_agPiuGiorni(_agLunedi,6):a;
+  return a>b?a:b;
+}
+function _agArch(){try{return turniStoricoLeggi();}catch(e){return {};}}
+function _agLeggiVista(){return _agVista(_agLeggi(),_agFino(_agOggi()),weekData,_agArch());}
+// Un impegno fisso toccato per la prima volta entra nell'elenco vero. Pura sulla lista.
+function _agMaterializza(l,id){
+  let t=l.find(x=>x.id===id);if(t)return t;
+  t=_agFissoDaId(id);if(!t)return null;
+  t.ts=Date.now();l.push(t);return t;
+}
 function _agEtichettaLunga(iso){const d=_agDaIso(iso);return _AG_GIORNI[(d.getDay()+6)%7].slice(0,3).toLowerCase()+' '+d.getDate()+' '+_AG_MESI[d.getMonth()];}
 function _agNuovoId(){return 'ag'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 // Scrive in locale e fa partire la fusione col cloud. Il ridisegno lo fa chi chiama.
@@ -20296,14 +20345,14 @@ function _agDopoFusione(){
   if(_qmVistaAttiva()==='agenda'&&!_qmOccupato()&&!_agDrag&&!_agMenuAperto)agRender();
 }
 function _agCambia(id,fn){
-  const l=_agLeggi();const t=l.find(x=>x.id===id);if(!t)return;
+  const l=_agLeggi();const t=_agMaterializza(l,id);if(!t)return;
   fn(t);t.ts=t.ts||Date.now();_agScrivi(l);agRender();
 }
 // Badge nel menu: impegni di oggi ancora da fare + rimasti indietro.
 function _agBadge(){
   try{
     const b=document.getElementById('agendaBadge');if(!b)return;
-    const l=_agLeggi(),oggi=_agOggi();
+    const oggi=_agOggi(),l=_agVista(_agLeggi(),oggi,weekData,_agArch());
     const n=l.filter(t=>!t.fatto&&t.giorno<=oggi).length;
     b.textContent=n;b.style.display=n?'':'none';
   }catch(e){}
@@ -20365,8 +20414,8 @@ function agRender(){
   const oggi=_agOggi();
   const lun=_agLunedi||_agLunediDi(oggi);
   const giorni=_agSettimana(lun);
-  const lista=_agLeggi();
-  let _arch={};try{_arch=turniStoricoLeggi();}catch(e){}
+  const _arch=_agArch();
+  const lista=_agVista(_agLeggi(),_agFino(oggi),weekData,_arch);
   const sett=lista.filter(t=>t.giorno>=giorni[0]&&t.giorno<=giorni[6]);
   const fatti=sett.filter(t=>t.fatto).length;
   const fattiSenza=lista.filter(t=>t.fatto&&_agSenzaData(t)).length;
@@ -20437,12 +20486,12 @@ function _agTesta(lista,oggi,giorni,questa,fatti,nSett,fattiSenza,arch,titoloSet
   // Tre riquadri: in ritardo, la settimana mostrata, la settimana prossima.
   const ritardo=_agArretrati(lista,oggi).filter(t=>!_agSenzaData(t));
   const lunP=_agPiuGiorni(_agLunediDi(oggi),7),domP=_agPiuGiorni(lunP,6);
-  const prox=lista.filter(t=>!t.fatto&&t.giorno>=lunP&&t.giorno<=domP);
+  const prox=lista.filter(t=>!t.fatto&&!t.fisso&&t.giorno>=lunP&&t.giorno<=domP);   // i fissi ci sono sempre: non dicono niente
   const passo=(n,t,x)=>`<div class="inv5-passo"><span class="inv5-pn${t==='In ritardo'&&n?' ag5-rosso':''}">${n}</span><div><div class="inv5-pt">${_esc(t)}</div><div class="inv5-ps">${_esc(x)}</div></div></div>`;
   const passi=`<div class="inv5-passi">
     ${passo(ritardo.length,'In ritardo',ritardo.length?'il più vecchio: '+_agEtichettaLunga(ritardo[0].giorno)+' · resta rosso nel suo giorno':'niente rimasto indietro')}
     ${passo(fatti,questa?'Fatti questa settimana':'Fatti nella settimana',nSett?'su '+nSett+' in programma · '+titoloSett:'niente in programma · '+titoloSett)}
-    ${passo(prox.length,'Settimana prossima',prox.length?(prox.length===1?'1 impegno già in programma':prox.length+' impegni già in programma'):'ancora niente in programma')}
+    ${passo(prox.length,'Settimana prossima',(prox.length?(prox.length===1?'1 impegno già in programma':prox.length+' impegni già in programma'):'ancora niente in programma')+' · esclusi i fissi')}
   </div>`;
   return `<div class="inv5-cornice ag5"><div class="inv5-hero"><div><div class="inv5-k">${_esc(k)}</div><div class="inv5-t">${_esc(titolo)}</div></div>${nav}</div>
     <div class="inv5-griglia ag5-griglia">${grande}${lato}</div>${passi}`;
@@ -20480,7 +20529,9 @@ function agAggiungi(iso){
 function agSpunta(id){_agCambia(id,t=>{t.fatto=!t.fatto;});}
 function agElimina(id){
   if(_agModifica===id)_agModifica=null;
-  const l=_agLeggi().filter(x=>x.id!==id);_agScrivi(l);agRender();
+  const l=_agLeggi();
+  if(_agFissoDaId(id)){const t=_agMaterializza(l,id);t.tolto=true;t.fatto=true;t.ts=Date.now();delete t.pos;_agScrivi(l);agRender();return;}
+  _agScrivi(l.filter(x=>x.id!==id));agRender();
 }
 // La freccia chiede DOVE spostare (14/11/2026): "a oggi" / "al giorno dopo" non andava bene.
 // Si sceglie fra i giorni di questa settimana e della prossima; se l'impegno era previsto
@@ -20502,7 +20553,7 @@ function _agScelta(t,oggi){
   return h;
 }
 function agScegliGiorno(id){
-  const t=_agLeggi().find(x=>x.id===id);if(!t)return;
+  const t=_agLeggiVista().find(x=>x.id===id);if(!t)return;
   cqAvviso(_agSenzaData(t)?'In quale giorno?':'Spostare a quale giorno?',_agScelta(t,_agOggi()),{ok:'Annulla'});
 }
 function agSpostaA(id,iso){
@@ -20521,10 +20572,12 @@ function agSalvaModifica(id){
 }
 async function agTogliFatti(){
   const lun=_agLunedi||_agLunediDi(_agOggi());const g=_agSettimana(lun);
-  const l=_agLeggi();const via=l.filter(t=>t.fatto&&((t.giorno>=g[0]&&t.giorno<=g[6])||_agSenzaData(t)));
+  const l=_agLeggi();const via=l.filter(t=>t.fatto&&!t.tolto&&((t.giorno>=g[0]&&t.giorno<=g[6])||_agSenzaData(t)));
   if(!via.length)return;
   if(!await cqConferma('Togliere gli impegni fatti?',`<strong>${via.length}</strong> ${via.length===1?'impegno spuntato sparirà':'impegni spuntati spariranno'} da questa settimana${l.some(t=>t.fatto&&_agSenzaData(t))?' e da «Da pianificare»':''}.`,{ok:'Togli'}))return;
-  const ids=new Set(via.map(t=>t.id));_agScrivi(l.filter(t=>!ids.has(t.id)));agRender();
+  // Un fisso tolto resta come lapide: senza, al disegno dopo ricomparirebbe da fare.
+  via.forEach(t=>{if(_agFissoDaId(t.id)){t.tolto=true;delete t.pos;}});
+  const ids=new Set(via.filter(t=>!t.tolto).map(t=>t.id));_agScrivi(l.filter(t=>!ids.has(t.id)));agRender();
 }
 // ── Menu ⋯ ──
 function agMenu(ev,id){
@@ -20567,7 +20620,7 @@ function _agSegnaMeta(x,y){
   const riga=el.closest('.ag-task[data-id]');
   if(riga&&riga.dataset.id!==_agDrag.id&&!riga.classList.contains('ag-fatto')){
     const r=riga.getBoundingClientRect();
-    _agDrag.primaDi=_agDoveCade(_agLeggi(),_agDrag.id,_agDrag.iso,riga.dataset.id,y>r.top+r.height/2);
+    _agDrag.primaDi=_agDoveCade(_agLeggiVista(),_agDrag.id,_agDrag.iso,riga.dataset.id,y>r.top+r.height/2);
   }
   const segno=_agDrag.primaDi?day.querySelector('.ag-task[data-id="'+CSS.escape(_agDrag.primaDi)+'"]'):null;
   if(segno)segno.classList.add('ag-drop-prima');else day.classList.add('ag-drop');
@@ -20591,6 +20644,10 @@ function _agFineTrascina(annulla){
   if(d.riga)d.riga.classList.remove('ag-trascinato');
   if(annulla||!d.mosso||!d.iso)return;
   const l=_agLeggi();
+  // Gli impegni fissi del giorno d'arrivo (e quello trascinato) entrano nell'elenco vero:
+  // la fila li comprende, quindi devono avere un posto anche loro.
+  _agMaterializza(l,d.id);
+  _agVista(l,_agFino(_agOggi()),weekData,_agArch()).filter(t=>t.virtuale&&t.giorno===d.iso).forEach(t=>_agMaterializza(l,t.id));
   if(_agTrascinaFine(l,d.id,d.iso,d.primaDi,_agOggi()))_agScrivi(l);
   agRender();
 }

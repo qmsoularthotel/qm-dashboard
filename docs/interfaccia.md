@@ -287,6 +287,31 @@ che `agRender` chiude dopo la settimana.
 - Controlli in `test/controlli.js` («Agenda nella composizione della Registration Cards»).
 
 
+## Agenda: impegni fissi (02/12/2026, QM)
+
+Il QM: «lunedì, mercoledì e venerdì: distinte Raimondo; tutti i giorni consumi Raimondo; nei
+giorni in cui sono di riposo queste voci non metterle». `AG_FISSI` in app.js: **Distinte
+Raimondo** lun/mer/ven, **Consumi Raimondo** ogni giorno, da `AG_FISSI_DAL` (02/12/2026: prima
+niente, per non inventare ritardi). Per cambiarli o aggiungerne si tocca solo `AG_FISSI`
+(`giorni`: 0 = lunedì … 6 = domenica).
+- **Non si scrivono in anticipo** nel cloud: il turno di una settimana futura arriva dopo, e un
+  impegno già scritto resterebbe sul giorno diventato di riposo. Si **calcolano a ogni disegno**
+  (`_agVista` / `_agFissiDel`) con un id fisso per giorno (`agf-<chiave>-<giorno>`) e diventano un
+  impegno vero di `qm_agenda` solo quando li si tocca (spunta, modifica, sposta, trascina:
+  `_agMaterializza`). Nessuna scrittura in più finché non si fa niente.
+- **Riposo**: il giorno in cui `_agTurnoQM` dice riposo, ferie o malattia (o il planning c'è ma
+  senza il mio nome) non compaiono. Turno non ancora caricato: compaiono. Un fisso già spuntato
+  resta anche se poi il giorno diventa di riposo.
+- **Eliminato** (o tolto con «Togli i fatti») resta una **lapide** `tolto:true, fatto:true`:
+  senza, ricomparirebbe al disegno dopo. `_agVista` non la mostra; una postazione con l'app.js
+  vecchia la vede come un impegno spuntato.
+- Non spuntati, restano **in ritardo** nel loro giorno come gli altri e contano nel badge.
+  Il riquadro «Settimana prossima» non li conta (ci sarebbero sempre).
+- Controlli in `test/controlli.js` («impegni fissi»), provati con quattro sabotaggi (riposo
+  ignorato, giorni sbagliati, eliminazione senza lapide, spunta senza materializzare). I vecchi
+  controlli che contano gli impegni di oggi spengono `AG_FISSI` per il tempo del controllo.
+
+
 ## Finestre affiancate (01/12/2026, QM: «lavoro spesso su finestre affiancate»)
 
 Le `@media` guardano lo **schermo**: con la finestra a metà schermo il menu resta e la pagina è
