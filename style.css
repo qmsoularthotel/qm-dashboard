@@ -1719,6 +1719,7 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .tc-excel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 14px;border-top:1px solid var(--border-light);font-size:var(--fs-xs);}
 .tc-excel-t{font-weight:700;color:var(--text-muted);}
 .tc-excel-s{display:inline-flex;align-items:center;gap:5px;color:var(--text);cursor:pointer;}
+.tc-excel-s input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;margin:0;cursor:pointer;}
 .tc-excel .tc-scarica{flex:0 0 auto;margin-left:auto;padding:6px 14px;}
 .tc-vuoto{padding:16px 14px;font-size:var(--fs-sm);color:var(--text-muted);line-height:1.5;}
 .tc-azioni{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;}
