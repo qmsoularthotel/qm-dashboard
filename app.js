@@ -21136,7 +21136,7 @@ function _tcArchHtml(l,lun,w){
   const persone=_tcSistemaPersone(turniOrdina(nomi.filter(n=>_tcReparto(n)==='fo')).concat(turniOrdinaAltri(nomi.filter(n=>_tcReparto(n)!=='fo'))).map(n=>({nome:n,rep:_tcReparto(n)})));
   const celle={};persone.forEach(p=>{(w[p.nome]||[]).forEach((v,i)=>{if(v)celle[p.nome+'|'+giorni[i]]=v;});});
   let rip={};try{rip=_tcRiposiFo(persone,celle,giorni,_tcSettPrima(l,lun,weekData,_agArch()));}catch(e){}
-  const riga=(nome,sep)=>`<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><span class="tc-rip-box">${_tcRipHtml(rip[nome])}</span>${_tcNomeHtml(nome)}</th>${giorni.map(g=>{
+  const riga=(nome,sep)=>`<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><div class="tc-nome-r"><span class="tc-nome-n">${_tcNomeHtml(nome)}</span><span class="tc-rip-box">${_tcRipHtml(rip[nome])}</span></div></th>${giorni.map(g=>{
     const v=celle[nome+'|'+g]||'',t=_tcTipo(v);
     return `<td class="${g===oggi?'tc-oggi':''}"><input class="tc-cella tc-cella-sola${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" value="${_esc(v)}" readonly tabindex="-1"></td>`;}).join('')}</tr>`;
   let corpo='';
@@ -21334,7 +21334,7 @@ function tcRender(){
   const largUna=_tcLargCol(s.persone.flatMap(p=>giorni.map(g=>celle[p.nome+'|'+g]))),larg=giorni.map(()=>largUna);
   const riga=(nome,sep,rp)=>{
     const rr=r++;
-    return `<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><span class="tc-rip-box" data-rip="${_esc(nome)}">${_tcRipHtml(rip[nome])}</span>${_tcNomeHtml(nome)}<button class="tc-x" onclick="tcTogliPersona(this.dataset.n)" data-n="${_esc(nome)}" title="Togli dalla settimana">×</button></th>${giorni.map((g,c)=>{
+    return `<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><div class="tc-nome-r"><span class="tc-nome-n">${_tcNomeHtml(nome)}<button class="tc-x" onclick="tcTogliPersona(this.dataset.n)" data-n="${_esc(nome)}" title="Togli dalla settimana">×</button></span><span class="tc-rip-box" data-rip="${_esc(nome)}">${_tcRipHtml(rip[nome])}</span></div></th>${giorni.map((g,c)=>{
       const v=celle[nome+'|'+g]||'',q=req[nome+'|'+g],t=_tcTipo(v);
       const mm=_tcMaiRosa(nome)?[]:(mrep[rp]||{})[g]||[],tt=_tcTitolo(q&&q.testo,mm);
       const tit=(tt?' title="'+_esc(tt)+'"':'')+(q?' data-q="'+_esc(q.testo)+'"':'');

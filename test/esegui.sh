@@ -121,6 +121,12 @@ if ! grep -qF ".tc-cella.tc-lampeggia{font-weight:400;" style.css || [ "$(grep -
   echo "  NO  style.css: le richieste di Crea Turnazione tornano in grassetto"
   BKF_KO=1
 fi
+# Crea Turnazione (02/12/2026): i pallini dei riposi stanno in fila col nome (flex). Col float, in
+# Safari la colonna non si allargava e i pallini finivano sopra i nomi.
+if ! grep -qF ".tc-nome-r{display:flex;" style.css || grep -E '^\.tc-(rip-box|nome-r|nome-n)\{[^}]*float' style.css >/dev/null; then
+  echo "  NO  style.css: i pallini dei riposi di Crea Turnazione non sono in fila col nome"
+  BKF_KO=1
+fi
 # Intolleranze (02/12/2026, QM: «anche se in checkout fanno colazione»): chi e' in check out
 # oggi si deve poter scegliere, e la sua chip in «In check out» porta il segno.
 if grep -qF "if(r.tipo==='partenza')return;" breakfast.html || ! grep -qF "📝</span>':''}<small>" breakfast.html; then

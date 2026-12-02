@@ -5857,6 +5857,7 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('pallini: uno in piu\' col +',                    pal({prima:2,serve:1,messi:2,restano:-1}), 'si,piu');
     ok('il conto si legge passandoci sopra',            /title="settimana prima 1 riposo: questa settimana 2 · inseriti 1 · ne manca 1"/.test(_tcRipHtml({prima:1,serve:2,messi:1,restano:1})), true);
     ok('«notte» accanto ai notturni',                   /tc-nott/.test(_tcNomeHtml('Grieco V.'))&&!/tc-nott/.test(_tcNomeHtml('Rossi A.')), true);
+    ok('pallini in fila col nome, senza float (Safari li sovrapponeva)', /tc-nome-r"><span class="tc-nome-n">/.test(String(tcRender))&&/tc-nome-r"><span class="tc-nome-n">/.test(String(_tcArchHtml)), true);
     ok('legenda dei pallini nelle due griglie',         /TC_RIP_LEGENDA/.test(String(tcRender))&&/TC_RIP_LEGENDA/.test(String(_tcArchHtml)), true);
     ok('il numerino e\' accanto al nome',              /tc-rip-box" data-rip=/.test(String(tcRender)), true);
     ok('il numerino si aggiorna scrivendo',           /rip=_tcRiposiOra\(l,s,celle\)[\s\S]*tc-rip-box\[data-rip\][\s\S]*_tcRipHtml\(rip\[/.test(String(_tcAggiornaMancanti)), true);
