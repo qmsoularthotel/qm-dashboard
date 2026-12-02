@@ -5813,6 +5813,10 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
   })();
   // Preferenze in tempo reale (QM, 02/12/2026)
   ok('Preferenze rilette ogni 20 secondi con la pagina aperta', TC_PREF_OGNI_MS<=20000, true);
+  ok('pulsante «Aggiorna preferenze» nella bozza',    /onclick="tcAggiornaPref\(\)"/.test(String(tcRender)), true);
+  ok('il pulsante rilegge davvero il foglio',          /await turniPrefLoad\(\)/.test(String(tcAggiornaPref)), true);
+  ok('foglio che non risponde: lo dice',               /if\(!ok\)try\{cqAvviso\(/.test(String(tcAggiornaPref)), true);
+  ok('turniPrefLoad dice se e\' riuscita',             /return Array\.isArray\(json\.richieste\);/.test(String(turniPrefLoad))&&/return false;\}/.test(String(turniPrefLoad)), true);
   ok('aprendo la pagina si rileggono subito',          /turniPrefLoad\(\)/.test(String(tcLoad)), true);
   ok('se il FOM scrive: solo le caselle, non tutta la griglia', /if\(_qmOccupato\(\)\)_tcRichiesteDalVivo\(\);else tcRender\(\);/.test(String(turniPrefLoad)), true);
   ok('se nulla e\' cambiato non si tocca niente',      /!_tpUguali/.test(String(turniPrefLoad)), true);

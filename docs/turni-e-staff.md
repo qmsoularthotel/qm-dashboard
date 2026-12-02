@@ -878,6 +878,10 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   lampeggio, rosato e avvisi; la casella col cursore non si tocca). Se cambiano le scelte con la ×
   serve la griglia intera: `_tcRidisegnaDopo`, eseguito appena il cursore lascia le caselle
   (`focusout`).
+  Pulsante **«↻ Aggiorna preferenze»** fra le azioni della settimana (QM, 02/12/2026, «per
+  velocizzare»): `tcAggiornaPref` rilegge subito il foglio; il pulsante dice «Aggiorno…», poi
+  «✓ Aggiornate» per 2,5 s; passandoci sopra l'ora dell'ultima lettura (`_tpLetteAlle`). Se il foglio
+  non risponde lo dice con `cqAvviso` (`turniPrefLoad` ora restituisce `true`/`false`).
 - **Archivio dal 1 giugno, in sola lettura** (QM, 02/12/2026: «importa in crea turnazione tutti i
   turni dal 1 giugno come in turnazione corrente»). Sotto le bozze, la riga «Turnazione corrente dal
   1 giugno · sola lettura» elenca per mese (`.tc-arch-mese`) le settimane dell'archivio dei planning

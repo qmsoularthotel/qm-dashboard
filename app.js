@@ -12607,7 +12607,8 @@ function invOrdersPrint(){
 const TURNI_PREF_URL='https://script.google.com/macros/s/AKfycbzCbHxJbSfxg8X49w2JlfI9xo3HqhDiOa6E_0SDstdrvpQTQfqd2euaGp1oIK3zo0CA/exec';
 let _tpData=[];
 let _tpFresco=false;
-let _tpUltimo='';     // l'ultimo elenco letto dal foglio, per accorgersi se e' cambiato   // true quando _tpData viene dal foglio in questa sessione (non dalla copia locale)
+let _tpUltimo='';
+let _tpLetteAlle=0;   // quando le Preferenze sono state lette dal foglio l'ultima volta     // l'ultimo elenco letto dal foglio, per accorgersi se e' cambiato   // true quando _tpData viene dal foglio in questa sessione (non dalla copia locale)
 let _tpFilter='tutti';
 let _tpFilterNome='';
 let _tpCalYear=new Date().getFullYear();
@@ -12655,7 +12656,9 @@ async function turniPrefLoad(){
     // si tocca niente; se il FOM sta lavorando in una casella si aggiornano solo le caselle che
     // cambiano (non si ridisegna sotto le dita), altrimenti si ridisegna tutto.
     try{if(_qmVistaAttiva()==='turni-crea'&&!_tpUguali){if(_qmOccupato())_tcRichiesteDalVivo();else tcRender();}}catch(e){}
-  }catch(e){console.warn('turniPrefLoad error',e);}
+    if(Array.isArray(json.richieste))_tpLetteAlle=Date.now();
+    return Array.isArray(json.richieste);
+  }catch(e){console.warn('turniPrefLoad error',e);return false;}
 }
 
 function turniPrefRestore(){
@@ -21383,7 +21386,7 @@ function tcRender(){
     gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n),gr.k);});
   });
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
-      <div class="tc-azioni"><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
+      <div class="tc-azioni"><button class="miniapp-btn" id="tcPrefBtn" onclick="tcAggiornaPref()" title="${_tcPrefTitolo()}">↻ Aggiorna preferenze</button><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
     <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
     ${TC_RIP_LEGENDA}<div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span><span class="tc-testa-m" data-mp="fo" data-g="${g}">${_tcMancaHtml(mrep.fo[g])}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
@@ -21402,6 +21405,22 @@ try{_qmPolling(async()=>{if(_qmVistaAttiva()==='turni-crea')await turniPrefLoad(
 // c'e' il cursore non si tocca. Se cambiano le scelte con la × (piu' richieste nello stesso
 // giorno) serve la griglia intera: si ridisegna appena il FOM esce dalle caselle.
 let _tcRidisegnaDopo=false;
+// Pulsante «Aggiorna preferenze» (QM, 02/12/2026: «per velocizzare»): rilegge subito il foglio
+// senza aspettare i 20 secondi. Dice com'e' andata sul pulsante stesso; se il foglio non risponde
+// lo dice con cqAvviso (mai in silenzio).
+function _tcPrefTitolo(){return _tpLetteAlle?'Preferenze lette alle '+new Date(_tpLetteAlle).toLocaleTimeString('it-IT'):'Rilegge subito le Preferenze Turnazione';}
+let _tcPrefInCorso=false;
+async function tcAggiornaPref(){
+  if(_tcPrefInCorso)return;_tcPrefInCorso=true;
+  const tasto=()=>document.getElementById('tcPrefBtn');
+  let b=tasto();if(b){b.disabled=true;b.textContent='Aggiorno…';}
+  let ok=false;try{ok=await turniPrefLoad();}catch(e){}
+  _tcPrefInCorso=false;
+  b=tasto();
+  if(b){b.disabled=false;b.title=_tcPrefTitolo();b.textContent=ok?'✓ Aggiornate':'↻ Aggiorna preferenze';
+    if(ok)setTimeout(()=>{const x=tasto();if(x&&x.textContent==='✓ Aggiornate')x.textContent='↻ Aggiorna preferenze';},2500);}
+  if(!ok)try{cqAvviso('Le Preferenze Turnazione non rispondono: controlla la connessione e riprova. Nella bozza restano le ultime lette'+(_tpLetteAlle?' (alle '+new Date(_tpLetteAlle).toLocaleTimeString('it-IT').slice(0,5)+')':'')+'.');}catch(e){}
+}
 function _tcRichiesteDalVivo(){
   if(!_tcSett||_tcArch)return;
   const l=_tcLeggi(),s=_tcSettimane(l).find(x=>x.lun===_tcSett);if(!s)return;
