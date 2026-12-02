@@ -20823,8 +20823,12 @@ function _tcTitolo(q,manca){
 // Housekeeping restava rosa con «no EXTRA» — mancava SOUL, e si leggeva solo passando col mouse).
 // Ricevimento nell'intestazione dei giorni, gli altri reparti nella loro fascia grigia.
 function _tcMancaHtml(mm){return mm&&mm.length?`<span class="tc-manca-t">manca ${mm.map(_esc).join(', ')}</span>`:'';}
+// Con «no EXTRA» la colonna Housekeeping e' bianca, ma la scritta «manca …» resta lo stesso,
+// come promemoria (QM, 02/12/2026: «lascia comunque manca… sulle intestazioni»).
 function _tcSezG(rep,g,celle,persone,m){
-  return (rep==='hk'?_tcHkPulsanti(_tcHkInfo(celle,persone,g),g):'')+_tcMancaHtml((m[rep]||{})[g]);
+  let mm=(m[rep]||{})[g];
+  if(rep==='hk'&&celle['~extra|'+g]){const c=Object.assign({},celle);delete c['~extra|'+g];mm=_tcMancantiRep(c,persone,[g]).hk[g];}
+  return (rep==='hk'?_tcHkPulsanti(_tcHkInfo(celle,persone,g),g):'')+_tcMancaHtml(mm);
 }
 function _tcAggiornaMancanti(){
   if(!_tcSett)return;
