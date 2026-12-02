@@ -824,6 +824,12 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   serve un EXTRA (Matarese o Cavaliere a riposo) o quando c'è uno solo fra SOUL e SOUL N.
   (`soulUno`: una cameriera fa tutti e due). A giorno vuoto nessun pulsante. Acceso, ciascuno resta
   per poterlo annullare.
+- **Colonne dei giorni tutte uguali, senza «manca»** (QM, 02/12/2026): sopra le colonne rosate
+  restano solo i codici («AG, CG, NC»). I sette giorni hanno la stessa larghezza, quella del codice
+  più lungo della settimana, misurata col carattere vero (`_tcAdatta`, canvas, dopo il disegno e a
+  ogni casella scritta; la stima in `ch` di `_tcLargCol` resta solo come partenza). Nell'Excel i
+  giorni hanno tutti la larghezza del più largo (`_tcLarghezze`). Le scelte con la × vanno a capo
+  invece di allargare la colonna.
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).

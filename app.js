@@ -20825,7 +20825,7 @@ function _tcTitolo(q,manca){
 // Cosa manca, scritto in chiaro sopra la colonna rosata (02/12/2026: il QM non trovava perche'
 // Housekeeping restava rosa con «no EXTRA» — mancava SOUL, e si leggeva solo passando col mouse).
 // Ricevimento nell'intestazione dei giorni, gli altri reparti nella loro fascia grigia.
-function _tcMancaHtml(mm){return mm&&mm.length?`<span class="tc-manca-t">manca ${mm.map(_esc).join(', ')}</span>`:'';}
+function _tcMancaHtml(mm){return mm&&mm.length?`<span class="tc-manca-t">${mm.map(_esc).join(', ')}</span>`:'';}
 // Housekeeping: con «no EXTRA» o «no PR/MS» acceso (verde) la scritta «manca …» non si mostra:
 // il FOM ha gia' deciso per quel giorno (QM, 02/12/2026).
 function _tcSezG(rep,g,celle,persone,m){
@@ -21095,18 +21095,29 @@ async function tcTogliPersona(nome){
   _tcScrivi(l.filter(x=>!(x.tipo==='cella'&&x.lun===_tcSett&&x.nome===nome)),true);tcRender();
 }
 // Una casella cambiata: si salva questa e basta, senza ridisegnare (non sotto le dita).
-// Larghezza di una colonna della griglia, in ch: il codice piu' lungo (maiuscolo, quindi un po'
+// Larghezza delle colonne dei giorni (tutte uguali), in ch: il codice piu' lungo (maiuscolo, quindi un po'
 // piu' largo del ch), almeno 4 caratteri. Pura.
 function _tcLargCol(valori){
   const n=Math.max(4,...(valori||[]).map(v=>String(v||'').length));
   return Math.ceil(n*1.2)+1;
+}
+// Misura vera (02/12/2026): la stima in ch dava colonne troppo larghe e la tabella usciva dallo
+// schermo. Si misura il codice piu' lungo col carattere della casella e si da' a tutti i giorni la
+// stessa larghezza; senza canvas resta la stima in ch scritta nel disegno.
+let _tcTela=null;
+function _tcAdatta(){
+  const tutte=[...document.querySelectorAll('.tc-cella')];if(!tutte.length)return;
+  _tcTela=_tcTela||document.createElement('canvas');const cx=_tcTela.getContext('2d');if(!cx)return;
+  const st=getComputedStyle(tutte[0]);cx.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+  const w=Math.ceil(Math.max(cx.measureText('LUN 07/12').width,...tutte.map(x=>cx.measureText(String(x.value||'').toUpperCase()).width)))+18;
+  tutte.forEach(x=>{x.style.width=w+'px';});
 }
 function tcCella(el){
   const v=String(el.value||'').trim().toUpperCase();
   if(el.value!==v&&document.activeElement!==el)el.value=v;
   const l=_tcLeggi();_tcMettiCella(l,_tcSett,el.dataset.n,el.dataset.g,v);_tcScrivi(l);
   const t=_tcTipo(v);el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');el.classList.toggle('tc-lampeggia',_tcRichiesto(v));
-  try{const col=[...document.querySelectorAll(`.tc-cella[data-c="${el.dataset.c}"]`)],w=_tcLargCol(col.map(x=>x.value))+'ch';col.forEach(x=>{x.style.width=w;});}catch(e){}
+  try{_tcAdatta();}catch(e){}
   try{_tcAggiornaMancanti();}catch(e){}
 }
 // Caselle come in Excel (QM, 02/12/2026). Selezione: la casella attiva (_tcSelA, l'ancora) e
@@ -21200,7 +21211,8 @@ function tcRender(){
   const oggi=_tcIso(new Date());
   let r=0;
   const mrep=_tcMancantiRep(celle,s.persone,giorni);
-  const larg=giorni.map(g=>_tcLargCol(s.persone.map(p=>celle[p.nome+'|'+g])));
+  // Colonne dei giorni tutte uguali (QM, 02/12/2026), larghe quanto il codice piu' lungo della settimana.
+  const largUna=_tcLargCol(s.persone.flatMap(p=>giorni.map(g=>celle[p.nome+'|'+g]))),larg=giorni.map(()=>largUna);
   const riga=(nome,sep,rp)=>{
     const rr=r++;
     return `<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><span>${_esc(nome)}</span><button class="tc-x" onclick="tcTogliPersona(this.dataset.n)" data-n="${_esc(nome)}" title="Togli dalla settimana">×</button></th>${giorni.map((g,c)=>{
@@ -21226,6 +21238,7 @@ function tcRender(){
     <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span><span class="tc-testa-m" data-mp="fo" data-g="${g}">${_tcMancaHtml(mrep.fo[g])}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
   box.innerHTML=h;
+  try{_tcAdatta();}catch(e){}
 }
 function tcLoad(){tcRender();_qmElencoAggiorna(TC_KEY,[],()=>_tcDopoFusione());}
 try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&_qmVistaAttiva()==='turni-crea')_qmElencoAggiorna(TC_KEY,[],()=>_tcDopoFusione());else if(document.visibilityState==='hidden')_tcAnticipa();});}catch(e){}
@@ -21300,7 +21313,9 @@ function _tcLarghezze(righe){
   const w=[0,0,0,0,0,0,0,0];
   righe.forEach(r=>{if(r.tipo==='sez')return;r.celle.forEach((t,c)=>{
     const n=Math.max(...String(t||'').split('\n').map(x=>x.length));if(n>w[c])w[c]=n;});});
-  return w.map((n,c)=>Math.round((Math.max(n,c?5:10)*1.15+3)*10)/10);
+  // Giorni tutti della stessa larghezza (QM, 02/12/2026): quella del piu' largo.
+  const g=Math.max(...w.slice(1));
+  return w.map((n,c)=>Math.round((Math.max(c?g:n,c?5:10)*1.15+3)*10)/10);
 }
 function _tcFoglioXml(righe){
   const cella=(ref,testo,st)=>testo===''?`<c r="${ref}" s="${st}"/>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${_tcX(testo)}</t></is></c>`;
