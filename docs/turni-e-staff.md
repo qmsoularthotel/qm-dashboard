@@ -816,8 +816,9 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   colonna è rosa per qualunque motivo (EXTRA, SOUL/SOUL N., PR/MS: `soulManca` in `_tcHkInfo`) e
   resta finché è acceso, per poterlo annullare. Sostituisce le due regole precedenti dello stesso
   giorno («serve anche SOUL», «basta anche senza PR/MS»).
-  La scritta «manca …» nella fascia resta anche con «no EXTRA», come promemoria (QM: «lascia
-  comunque manca… sulle intestazioni»): la colonna è bianca ma si legge cosa non c'è.
+  Nella fascia Housekeeping la scritta «manca …» **non** si mostra quando «no EXTRA» o «no PR/MS»
+  sono accesi (verdi): il FOM ha già deciso per quel giorno (QM, 02/12/2026, dopo aver provato
+  per pochi minuti a tenerla come promemoria).
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).
