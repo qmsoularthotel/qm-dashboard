@@ -5789,6 +5789,46 @@ sez('Pannello App: contatore degli Avvisi a pezzi');
 // Crea Turnazione (02/12/2026, prova in Compass). Nomi inventati dove non servono quelli dell'organico.
 sez('Crea Turnazione: bozza, richieste, copia, Excel');
 (function(){
+  // Riposi del Ricevimento (QM, 02/12/2026): un solo riposo una settimana → due nella successiva
+  (function(){
+    ok('R e\' riposo',                                _tcRiposo('R'), true);
+    ok('RIPOSO RICHIESTO e\' riposo',                 _tcRiposo('riposo richiesto'), true);
+    ok('RECUPERO RIPOSO e RIP.REC. sono riposi',      _tcRiposo('RECUPERO RIPOSO')&&_tcRiposo('RIP.REC. DEL 11/07'), true);
+    ok('FERIE non e\' riposo',                         _tcRiposo('FERIE'), false);
+    ok('MALATTIA non e\' riposo',                      _tcRiposo('MALATTIA'), false);
+    ok('AC e RG non sono riposi',                     _tcRiposo('AC')||_tcRiposo('RG'), false);
+    const lp='2026-11-30',lun='2026-12-07',G=_tcGiorni(lun);
+    const P=[{nome:'Rossi A.',rep:'fo'},{nome:'Verdi B.',rep:'fo'},{nome:'Neri C.',rep:'fo'},{nome:'Gialli D.',rep:'hk'},{nome:'Presta P.',rep:'fo'}];
+    const L=[{id:'s|'+lp,tipo:'sett',lun:lp,persone:P.slice(0,3)},
+      {tipo:'cella',lun:lp,nome:'Rossi A.',giorno:'2026-12-02',v:'R'},
+      {tipo:'cella',lun:lp,nome:'Verdi B.',giorno:'2026-11-30',v:'R'},{tipo:'cella',lun:lp,nome:'Verdi B.',giorno:'2026-12-03',v:'RIPOSO RICHIESTO'},
+      {tipo:'cella',lun:lp,nome:'~extra',giorno:'2026-12-03',v:'R'},
+      {tipo:'cella',lun:'2026-11-23',nome:'Neri C.',giorno:'2026-11-24',v:'R'}];
+    const pr=_tcSettPrima(L,lun,null,{});
+    ok('settimana prima dalla bozza: Rossi 1 riposo', pr['Rossi A.'].filter(_tcRiposo).length, 1);
+    ok('settimana prima: Neri c\'era, 0 riposi',      pr['Neri C.'].filter(_tcRiposo).length, 0);
+    ok('le deroghe ~ non sono persone',               '~extra' in pr, false);
+    const r=_tcRiposiFo(P,{['Rossi A.|'+G[1]]:'R'},G,pr);
+    ok('1 riposo prima → 2 questa settimana',        r['Rossi A.'].serve, 2);
+    ok('…con 1 inserito ne manca 1',                  r['Rossi A.'].restano, 1);
+    ok('2 riposi prima → 1 questa settimana',         r['Verdi B.'].serve, 1);
+    ok('0 riposi prima → 1',                          r['Neri C.'].serve, 1);
+    ok('solo Ricevimento',                            'Gialli D.' in r, false);
+    ok('Presta escluso (mai rosa)',                   'Presta P.' in r, false);
+    ok('settimana prima mancante: null, serve 1',     JSON.stringify(_tcRiposiFo(P,{},G,null)['Rossi A.']), '{"prima":null,"serve":1,"messi":0,"restano":1}');
+    // senza bozza: dal turno caricato (anche con date come oggetti Date) o dall'archivio
+    const wd={giorni:[{date:new Date('2026-12-01T12:00:00'),shifts:{'Rossi Anna':'R'}},{date:'2026-12-02T11:00:00.000Z',shifts:{'Rossi Anna':'AC'}}]};
+    const pw=_tcSettPrima([],lun,wd,{});
+    ok('turno caricato: trovato, nome lungo riconosciuto', _tcRiposiFo(P,{},G,pw)['Rossi A.'].serve, 2);
+    const ar={x:{giorni:[{data:'2026-12-01',shifts:{'Rossi Anna':'R'}},{data:'2026-12-04',shifts:{'Rossi Anna':'R'}}]}};
+    ok('archivio dei turni: 2 riposi → 1',            _tcRiposiFo(P,{},G,_tcSettPrima([],lun,null,ar))['Rossi A.'].serve, 1);
+    ok('archivio di un\'altra settimana: non trovata', _tcSettPrima([],lun,null,{x:{giorni:[{data:'2026-11-20',shifts:{'Rossi Anna':'R'}}]}}), null);
+    ok('numerino: quanti ne restano',                 /tc-rip"[^>]*>2</.test(_tcRipHtml({prima:1,serve:2,messi:0,restano:2})), true);
+    ok('numerino: ✓ verde se il conto torna',         /tc-rip tc-rip-ok"[^>]*>✓</.test(_tcRipHtml({prima:1,serve:2,messi:2,restano:0})), true);
+    ok('numerino: +1 se ce ne sono troppi',           /tc-rip-piu"[^>]*>\+1</.test(_tcRipHtml({prima:2,serve:1,messi:2,restano:-1})), true);
+    ok('il numerino e\' accanto al nome',              /tc-rip-box" data-rip=/.test(String(tcRender)), true);
+    ok('il numerino si aggiorna scrivendo',           /rip=_tcRiposiOra\(l,s,celle\)[\s\S]*tc-rip-box\[data-rip\][\s\S]*_tcRipHtml\(rip\[/.test(String(_tcAggiornaMancanti)), true);
+  })();
   // Presenze fondamentali (QM, 02/12/2026): mai mancare; niente tendina
   (function(){
     const g=['2026-12-07','2026-12-08'],pers=[{nome:'Rossi A.'},{nome:'Bianchi C.'},{nome:'Neri D.'}];

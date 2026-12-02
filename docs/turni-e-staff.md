@@ -830,6 +830,21 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   ogni casella scritta; la stima in `ch` di `_tcLargCol` resta solo come partenza). Nell'Excel i
   giorni hanno tutti la larghezza del più largo (`_tcLarghezze`). Le scelte con la × vanno a capo
   invece di allargare la colonna.
+- **Riposi del Ricevimento** (QM, 02/12/2026: «per il ricevimento che ha fatto un solo riposo una
+  settimana, nella settimana successiva dovrà fare due riposi. solo per ricevimento»): accanto a ogni
+  nome del Ricevimento un numerino (`.tc-rip` dentro `.tc-rip-box[data-rip]`) dice quanti riposi
+  restano da inserire: rosso col numero, **✓** verde quando il conto torna (`.tc-rip-ok`), arancio
+  «+1» se ce n'è uno in più (`.tc-rip-piu`); passandoci sopra si legge il conto («settimana prima
+  1 riposo: questa settimana 2 · inseriti 1 · ne manca 1»). Si aggiorna scrivendo
+  (`_tcAggiornaMancanti`). Regola (`_tcRiposiFo`): **1 riposo la settimana prima → 2**; in ogni altro
+  caso (2 o più, oppure 0 per ferie/malattia, oppure settimana prima non trovata) → **1**. La
+  settimana prima si cerca (`_tcSettPrima`) nella **bozza** di Crea Turnazione, se c'è; altrimenti nel
+  **turno caricato** (`weekData`, date anche come oggetti `Date`) o nell'**archivio dei turni**
+  (`_agArch`); i nomi lunghi del planning si riconoscono con `_tcStessaPersona`. È riposo quello che
+  le statistiche dei turni chiamano riposo (`_tcRiposo` → `turniNormalizza`: R, RIPOSO RICHIESTO,
+  RECUPERO RIPOSO, REC RIP, RIP.REC., P RIP SPOST…); ferie e malattia **non** contano. Esclusi
+  Maddaloni e Presta (`TC_MAI_ROSA`), che hanno turni fissi. Solo un avviso: l'Excel si scarica
+  comunque.
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).
