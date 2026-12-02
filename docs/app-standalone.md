@@ -446,6 +446,11 @@ Sotto Colazioni / Room Only, con la scritta «Tocca le card per più info», tre
   letto male, si ignora). Il giorno del check-in la voce **non conta** nei coperti né mette il
   📝, ma si vede in fondo al dettaglio, spenta, «a colazione dal … al … · giorno del
   check-in», così chi l'ha appena segnata sa che è salvata e la può togliere.
+  **La card lampeggia** (02/12/2026, QM: «quando c'è un'intolleranza il bordo della card
+  interessata lampeggia»): se nel giorno mostrato c'è almeno un'intolleranza a colazione, la
+  card Intolleranze prende `.bk-allerta`: bordo rosso che pulsa (`@keyframes bkAllerta`, 1,2 s;
+  il bordo spesso è un'ombra interna, la card non cambia misura). Il giorno del check-in non
+  lampeggia (l'intolleranza non conta). Con «riduci movimento» del telefono resta rosso fisso.
 - **Booking.com** (si chiamava «Ospiti Booking.com»): la lista che prima era un riquadro a sé (solo colazione inclusa),
   con le persone per camera e 📝 sulle camere che hanno un'intolleranza.
 - Il riquadro «Domani» è stato tolto: domani si legge nel grafico.

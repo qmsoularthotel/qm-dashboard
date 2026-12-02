@@ -128,6 +128,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .bk-ct{font-size:13px;font-weight:600;color:var(--text);line-height:1.25;margin:6px 0 8px;min-height:29px;display:flex;align-items:center;}
 .bk-go{align-self:stretch;margin:auto -6px 0;border-top:1px solid var(--border);font-size:12px;font-weight:700;color:var(--accent);padding:7px 0;}
 .bk-c.on{border-color:var(--accent);}
+/* Card con un'intolleranza a colazione quel giorno (02/12/2026, QM: «quando c'e' una
+   intolleranza il bordo della card interessata lampeggia»): bordo rosso che pulsa. Il bordo
+   piu' spesso e' un'ombra interna, cosi' la card non cambia misura. Chi ha chiesto meno
+   movimento al telefono lo vede rosso fisso. */
+@keyframes bkAllerta{0%,100%{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red),0 0 0 3px rgba(198,40,40,.18);}50%{border-color:var(--border);box-shadow:inset 0 0 0 2px transparent,0 0 0 3px transparent;}}
+.bk-c.bk-allerta{border-color:var(--red);animation:bkAllerta 1.2s ease-in-out infinite;}
+@media (prefers-reduced-motion:reduce){.bk-c.bk-allerta{animation:none;box-shadow:inset 0 0 0 2px var(--red);}}
 .bk-c.on .bk-go{background:var(--accent);color:#fff;border-top-color:var(--accent);}
 .bk-ps{color:var(--text-dim);font-size:11px;}
 /* pills in colonne uguali: righe allineate a tutta larghezza */
@@ -519,7 +526,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-02.2';
+const QM_APP_BUILD='2026-12-02.3';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -906,10 +913,10 @@ function renderDay(){
     const bkCop=bkRows.reduce((a,r)=>a+pax(r),0);
     const camere=n=>n+(n===1?' camera':' camere');
     const ap=_bkCardAperta;
-    const card=(id,n,tit)=>`<button class="bk-c${ap===id?' on':''}" onclick="bkCard('${id}')"><span class="bk-cn">${n}</span>${ap===id?'<span class="bk-cs">coperti</span>':''}<span class="bk-ct">${tit}</span><span class="bk-go">${ap===id?'Chiudi ▴':'Apri ▾'}</span></button>`;
+    const card=(id,n,tit,allerta)=>`<button class="bk-c${ap===id?' on':''}${allerta?' bk-allerta':''}" onclick="bkCard('${id}')"><span class="bk-cn">${n}</span>${ap===id?'<span class="bk-cs">coperti</span>':''}<span class="bk-ct">${tit}</span><span class="bk-go">${ap===id?'Chiudi ▴':'Apri ▾'}</span></button>`;
     const coTit='In check out';
     html+=`<div class="bk-hint">Tocca le card per più info</div>
-      <div class="bk-tre">${card('co',coCop,coTit)}${card('int',intCop,'Intolleranze')}${card('bk',bkCop,'Booking.com')}</div>`;
+      <div class="bk-tre">${card('co',coCop,coTit)}${card('int',intCop,'Intolleranze',intRows.length>0)}${card('bk',bkCop,'Booking.com')}</div>`;
     if(ap==='co'){
       html+=`<div class="pan bk-det"><div class="pan-head"><span class="pan-t">${coTit}</span><span class="pan-s bk-ps">include i room only</span></div>`+
         (coRows.length?`<div class="bk-chips">${coRows.map(r=>`<span class="bk-chip">${_bkEsc(_bkCam(r.camera))}${intCam.has(r.camera)?' <span title="ha un\'intolleranza">📝</span>':''}<small>${pax(r)||''}</small></span>`).join('')}</div>`

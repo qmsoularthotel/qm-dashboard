@@ -121,6 +121,11 @@ if grep -qF "if(r.tipo==='partenza')return;" breakfast.html || ! grep -qF "📝<
   echo "  NO  breakfast.html: le intolleranze escludono di nuovo le camere in check out"
   BKF_KO=1
 fi
+# La card Intolleranze lampeggia quando quel giorno c'e' un'intolleranza (02/12/2026, QM).
+if ! grep -qF "card('int',intCop,'Intolleranze',intRows.length>0)" breakfast.html || ! grep -qF ".bk-c.bk-allerta{border-color:var(--red);animation:bkAllerta" breakfast.html; then
+  echo "  NO  breakfast.html: la card Intolleranze non lampeggia piu'"
+  BKF_KO=1
+fi
 # ...e contano solo nei giorni di colazione: non il giorno del check-in (02/12/2026, QM).
 if ! grep -qF "intValide.filter(x=>_bkIntDal(x)<=tIso)" breakfast.html || ! grep -qF "dal:(c.dal&&c.dal<=fino)?c.dal:''" breakfast.html; then
   echo "  NO  breakfast.html: le intolleranze contano di nuovo il giorno del check-in"
