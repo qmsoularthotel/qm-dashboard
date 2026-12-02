@@ -21084,7 +21084,60 @@ function _tcNuovaSettimana(l,lun,persone,richieste){
   return true;
 }
 // ── Azioni ──
-function tcApri(lun){_tcAnticipa();_tcSett=lun;tcRender();}
+function tcApri(lun){_tcAnticipa();_tcSett=lun;_tcArch=null;tcRender();}
+// ── Archivio dei turni dal 1 giugno (QM, 02/12/2026: «importa in crea turnazione tutti i turni
+// dal 1 giugno come in turnazione corrente») ──
+// Le settimane della Turnazione corrente (archivio dei planning caricati + il turno caricato ora)
+// si vedono qui in SOLA LETTURA, accanto alle bozze. Non si copiano nell'elenco delle bozze: sono
+// gia' sul cloud (qm_turni_storico) e qualche migliaio di caselle in qm_turni_bozze appesantirebbe
+// ogni salvataggio. Servono a vedere lo storico e al conto dei riposi 1-2-1 (_tcSettPrima le legge).
+const TC_ARCH_DAL='2026-06-01';
+let _tcArch=null;           // lunedi' della settimana d'archivio aperta (null = si guarda la bozza)
+// {lun:{nome:[7 valori]}} dal 1 giugno. Pura sui dati: arch = turniStoricoLeggi(), wd = weekData.
+function _tcArchivio(arch,wd){
+  const out={};
+  const metti=(iso,g)=>{
+    if(!iso||iso<TC_ARCH_DAL||!g)return;
+    const lun=_tcLunedi(iso),p=(_tcDa(iso).getDay()+6)%7,w=out[lun]||(out[lun]={});
+    const sh=Object.assign({},g.esclusi||{},g.shifts||{});
+    Object.keys(sh).forEach(n=>{const nn=TC_RINOMINA[n]||n;if(/^ditta\b/i.test(nn))return;(w[nn]=w[nn]||['','','','','','',''])[p]=String(sh[n]||'');});
+  };
+  Object.keys(arch||{}).forEach(k=>{const v=arch[k];(v&&Array.isArray(v.giorni)?v.giorni:[]).forEach(g=>{if(g)metti(g.data,g);});});
+  // il turno caricato ora vince sull'archivio per i suoi giorni
+  try{const v=turniVoceStorico(wd);if(v)v.giorni.forEach(g=>metti(g.data,g));}catch(e){}
+  Object.keys(out).forEach(lun=>{const w=out[lun];Object.keys(w).forEach(n=>{if(!w[n].some(x=>x.trim()))delete w[n];});if(!Object.keys(w).length)delete out[lun];});
+  return out;
+}
+function _tcArchOra(){try{return _tcArchivio(_agArch(),weekData);}catch(e){return {};}}
+function tcApriArch(lun){_tcAnticipa();_tcArch=lun;tcRender();}
+const TC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+// Barra dell'archivio: le settimane che non sono gia' in bozza, divise per mese.
+function _tcArchBarra(ar,bozze){
+  const lun=Object.keys(ar).filter(x=>!bozze.has(x)).sort();if(!lun.length)return '';
+  let h='',mese='';
+  lun.forEach(x=>{const m=x.slice(0,7);if(m!==mese){mese=m;h+=`<span class="tc-arch-mese">${TC_MESI[+m.slice(5,7)-1]}</span>`;}
+    h+=`<button class="tc-chip tc-chip-arch${x===_tcArch?' on':''}" onclick="tcApriArch('${x}')">${_tcDdMm(x)} – ${_tcDdMm(_tcPiu(x,6))}</button>`;});
+  return `<div class="tc-arch-t">Turnazione corrente dal 1 giugno · sola lettura</div><div class="tc-barra tc-arch-barra">${h}</div>`;
+}
+// Griglia di una settimana d'archivio: stesse righe e reparti della bozza, caselle non scrivibili.
+function _tcArchHtml(l,lun,w){
+  const giorni=_tcGiorni(lun),oggi=_tcIso(new Date()),nomi=Object.keys(w);
+  const persone=_tcSistemaPersone(turniOrdina(nomi.filter(n=>_tcReparto(n)==='fo')).concat(turniOrdinaAltri(nomi.filter(n=>_tcReparto(n)!=='fo'))).map(n=>({nome:n,rep:_tcReparto(n)})));
+  const celle={};persone.forEach(p=>{(w[p.nome]||[]).forEach((v,i)=>{if(v)celle[p.nome+'|'+giorni[i]]=v;});});
+  let rip={};try{rip=_tcRiposiFo(persone,celle,giorni,_tcSettPrima(l,lun,weekData,_agArch()));}catch(e){}
+  const riga=(nome,sep)=>`<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><span>${_esc(nome)}</span><span class="tc-rip-box">${_tcRipHtml(rip[nome])}</span></th>${giorni.map(g=>{
+    const v=celle[nome+'|'+g]||'',t=_tcTipo(v);
+    return `<td class="${g===oggi?'tc-oggi':''}"><input class="tc-cella tc-cella-sola${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" value="${_esc(v)}" readonly tabindex="-1"></td>`;}).join('')}</tr>`;
+  let corpo='';
+  _tcPerReparto(persone).forEach(gr=>{
+    if(gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td colspan="8">${_esc(gr.l)}</td></tr>`;
+    gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n));});
+  });
+  return `<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(lun)} – ${_tcDdMm(giorni[6])} · Turnazione corrente</span><span class="tc-prova">Sola lettura</span></div>
+    <div class="tc-nota">Turni presi dalla Turnazione corrente (planning caricati). Qui non si cambiano: per correggerli si ricarica il planning in Turnazione. Il numerino accanto ai nomi del Ricevimento mostra il giro dei riposi 1-2-1 di quella settimana.</div>
+    <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map((g,i)=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[i]}<span>${_tcDdMm(g)}</span></th>`).join('')}</tr></thead>
+    <tbody>${corpo}</tbody></table></div></div>`;
+}
 async function tcNuova(){
   const l=_tcLeggi(),s=_tcSettimane(l);
   const oggi=_tcIso(new Date());
@@ -21240,7 +21293,9 @@ function tcRender(){
     const prossima=_tcPiu(_tcLunedi(_tcIso(new Date())),7);
     _tcSett=(sett.find(s=>s.lun>=prossima)||sett[sett.length-1]).lun;
   }
-  const chip=s=>`<button class="tc-chip${s.lun===_tcSett?' on':''}" onclick="tcApri('${s.lun}')">${_tcDdMm(s.lun)} – ${_tcDdMm(_tcPiu(s.lun,6))}</button>`;
+  const ar=_tcArchOra(),bozze=new Set(sett.map(s=>s.lun));
+  if(_tcArch&&(!ar[_tcArch]||bozze.has(_tcArch)))_tcArch=null;
+  const chip=s=>`<button class="tc-chip${s.lun===_tcSett&&!_tcArch?' on':''}" onclick="tcApri('${s.lun}')">${_tcDdMm(s.lun)} – ${_tcDdMm(_tcPiu(s.lun,6))}</button>`;
   let h=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimane in bozza</span>
       <span class="tc-prova">Pagina di prova · solo Compass</span></div>
     <div class="tc-barra">${sett.map(chip).join('')}<button class="tc-chip tc-chip-nuova" onclick="tcNuova()">+ Nuova settimana</button></div>`;
@@ -21249,7 +21304,8 @@ function tcRender(){
     h+=`<div class="tc-excel"><span class="tc-excel-t">Nell'Excel:</span>${sett.map(s=>`<label class="tc-excel-s"><input type="checkbox" ${scelte.has(s.lun)?'checked':''} onchange="tcExcelScelta('${s.lun}',this.checked)">${_tcDdMm(s.lun)}</label>`).join('')}
       <button class="miniapp-btn miniapp-btn-primario tc-scarica" onclick="tcScaricaExcel()">Scarica Excel</button></div>`;
   }
-  h+='</div>';
+  h+=_tcArchBarra(ar,bozze)+'</div>';
+  if(_tcArch){box.innerHTML=h+_tcArchHtml(l,_tcArch,ar[_tcArch]);try{_tcAdatta();}catch(e){}return;}
   if(!_tcSett){
     h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie delle Preferenze già scritte.</div></div>`;
     box.innerHTML=h;return;

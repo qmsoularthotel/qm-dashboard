@@ -5789,6 +5789,29 @@ sez('Pannello App: contatore degli Avvisi a pezzi');
 // Crea Turnazione (02/12/2026, prova in Compass). Nomi inventati dove non servono quelli dell'organico.
 sez('Crea Turnazione: bozza, richieste, copia, Excel');
 (function(){
+  // Archivio dei turni dal 1 giugno in sola lettura (QM, 02/12/2026)
+  (function(){
+    const g=(data,sh,es)=>Object.assign({data,shifts:sh},es?{esclusi:es}:{});
+    const arch={
+      a:{giorni:[g('2026-05-31',{'Rossi A.':'R'}),g('2026-06-01',{'Rossi A.':'AG','Ditta B':'X','Anushka':'SOUL'},{'Neri C.':'P'}),g('2026-06-07',{'Rossi A.':'R'})]},
+      b:{giorni:[g('2026-11-30',{'Rossi A.':'CG','Vuoto Z.':''})]}};
+    const ar=_tcArchivio(arch,null);
+    ok('archivio: dal 1 giugno, maggio fuori',         Object.keys(ar).sort().join(), '2026-06-01,2026-11-30');
+    ok('archivio: giorno al suo posto (domenica)',     ar['2026-06-01']['Rossi A.'].join(','), 'AG,,,,,,R');
+    ok('archivio: la Ditta resta fuori',               'Ditta B' in ar['2026-06-01'], false);
+    ok('archivio: Anushka e\' EXTRA A.',                ar['2026-06-01']['EXTRA A.'][0], 'SOUL');
+    ok('archivio: i messi da parte ci sono (Grasso)',  ar['2026-06-01']['Neri C.'][0], 'P');
+    ok('archivio: chi non ha turni non c\'e\'',          'Vuoto Z.' in ar['2026-11-30'], false);
+    const wd={giorni:[{date:new Date('2026-11-30T12:00:00'),shifts:{'Rossi A.':'NC'}}]};
+    ok('il turno caricato vince sull\'archivio',        _tcArchivio(arch,wd)['2026-11-30']['Rossi A.'][0], 'NC');
+    const bar=_tcArchBarra(ar,new Set(['2026-11-30']));
+    ok('barra: la settimana gia\' in bozza non si ripete', /30\/11/.test(bar), false);
+    ok('barra: divisa per mese',                       /tc-arch-mese">Giugno</.test(bar), true);
+    ok('settimana d\'archivio: caselle non scrivibili', /readonly tabindex="-1"/.test(String(_tcArchHtml)) && !/onchange/.test(String(_tcArchHtml)), true);
+    ok('settimana d\'archivio: numerino dei riposi',    /_tcRiposiFo\(persone,celle,giorni,_tcSettPrima\(/.test(String(_tcArchHtml)), true);
+    ok('tcRender apre l\'archivio se scelto',           /if\(_tcArch\)\{box\.innerHTML=h\+_tcArchHtml\(/.test(String(tcRender)), true);
+    ok('aprendo una bozza si lascia l\'archivio',       /_tcArch=null/.test(String(tcApri)), true);
+  })();
   // Riposi del Ricevimento (QM, 02/12/2026): un solo riposo una settimana → due nella successiva
   (function(){
     ok('R e\' riposo',                                _tcRiposo('R'), true);

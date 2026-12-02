@@ -847,6 +847,17 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   statistiche li chiama tutti riposo. Ci sono **anche Maddaloni e Presta** (QM, 02/12/2026: la prima
   versione li escludeva); la R fissa della domenica di Maddaloni conta come riposo. Solo un avviso:
   l'Excel si scarica comunque.
+- **Archivio dal 1 giugno, in sola lettura** (QM, 02/12/2026: «importa in crea turnazione tutti i
+  turni dal 1 giugno come in turnazione corrente»). Sotto le bozze, la riga «Turnazione corrente dal
+  1 giugno · sola lettura» elenca per mese (`.tc-arch-mese`) le settimane dell'archivio dei planning
+  (`turniStoricoLeggi` via `_agArch`) più il turno caricato ora (`weekData`, che vince per i suoi
+  giorni): `_tcArchivio(arch,wd)` → `{lun:{nome:[7]}}`, da `TC_ARCH_DAL` = 2026-06-01, con i messi da
+  parte (`g.esclusi`, Grasso), senza la Ditta, Anushka/Roberta → EXTRA A./R. Le settimane già in bozza
+  non si ripetono. Toccandone una (`tcApriArch`, stato `_tcArch`) si vede la griglia con gli stessi
+  reparti e il numerino dei riposi 1-2-1 di quella settimana, caselle `readonly`
+  (`.tc-cella-sola`); `tcApri` torna alle bozze. **Non si copiano** in `qm_turni_bozze`, di proposito:
+  sono già sul cloud (`qm_turni_storico`) e qualche migliaio di caselle in più renderebbe pesante ogni
+  salvataggio delle bozze. Per correggerle si ricarica il planning in Turnazione.
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).
