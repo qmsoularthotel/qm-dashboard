@@ -1731,9 +1731,9 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .tc-tab thead th span{display:block;font-weight:400;color:var(--text-dim);}
 .tc-tab .tc-nome{text-align:left;padding:5px 9px;font-weight:600;white-space:nowrap;border-left:none;border-right:2px solid var(--border);color:var(--text);}
 .tc-tab .tc-nome span{vertical-align:middle;}
-.tc-nome-r{display:flex;align-items:center;gap:12px;}
+.tc-nome-r{display:flex;align-items:center;gap:12px;margin-right:-3px;}
 .tc-nome-n{flex:0 0 auto;white-space:nowrap;}
-.tc-rip-box{margin-left:auto;flex:0 0 auto;display:inline-flex;gap:3px;min-width:54px;}
+.tc-rip-box{margin-left:auto;flex:0 0 auto;display:inline-flex;justify-content:flex-end;gap:3px;}
 .tc-rip-d{display:inline-flex;gap:3px;cursor:default;}
 .tc-rip{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;font-style:normal;font-size:9px;font-weight:700;line-height:1;box-sizing:border-box;vertical-align:middle;}
 .tc-rip-si{background:var(--green);color:#fff;}

@@ -834,7 +834,7 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   settimana, nella settimana successiva dovrà fare due riposi. solo per ricevimento»): accanto a ogni
   nome del Ricevimento **un pallino per ogni riposo dovuto** nella settimana (proposta B scelta dal QM,
   02/12/2026), incolonnati a destra della colonna dei nomi (riga `.tc-nome-r` in flex, nome `.tc-nome-n`, pallini
-  `.tc-rip-box[data-rip]` con `margin-left:auto`; il primo tentativo con `float:right` in Safari non
+  `.tc-rip-box[data-rip]` con `margin-left:auto`, allineati al bordo destro, QM 02/12/2026; il primo tentativo con `float:right` in Safari non
   allargava la colonna e i pallini finivano sopra i nomi, 02/12/2026):
   verde pieno «R» se inserito (`.tc-rip-si`), tratteggiato rosso se da inserire (`.tc-rip-no`), «+»
   arancio per ognuno in più (`.tc-rip-piu`). Sopra la griglia la legenda (`TC_RIP_LEGENDA`,
