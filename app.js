@@ -20789,7 +20789,7 @@ function _tcMancantiRep(celle,persone,giorni){
     if(r==='hk'){const h=_tcHkInfo(celle,persone,g);
       // «no EXTRA» basta da solo (QM, 02/12/2026): quel giorno la colonna e' bianca anche senza PR/MS.
       if(h.prmsManca&&!h.prmsNo&&!h.extraNo)out[r][g].push('PR/MS');
-      if(h.extraServe&&!h.extraNo)out[r][g].push('EXTRA (Matarese o Cavaliere a riposo)');}
+      if(h.extraServe&&!h.extraNo)out[r][g].push('EXTRA');}
   });});
   return out;
 }
@@ -20814,11 +20814,19 @@ function _tcTitolo(q,manca){
   return t.join(' — ');
 }
 // Riaccende o spegne il rosa delle colonne, senza ridisegnare la griglia (non sotto le dita).
+// Cosa manca, scritto in chiaro sopra la colonna rosata (02/12/2026: il QM non trovava perche'
+// Housekeeping restava rosa con «no EXTRA» — mancava SOUL, e si leggeva solo passando col mouse).
+// Ricevimento nell'intestazione dei giorni, gli altri reparti nella loro fascia grigia.
+function _tcMancaHtml(mm){return mm&&mm.length?`<span class="tc-manca-t">manca ${mm.map(_esc).join(', ')}</span>`:'';}
+function _tcSezG(rep,g,celle,persone,m){
+  return (rep==='hk'?_tcHkPulsanti(_tcHkInfo(celle,persone,g),g):'')+_tcMancaHtml((m[rep]||{})[g]);
+}
 function _tcAggiornaMancanti(){
   if(!_tcSett)return;
   const l=_tcLeggi(),s=_tcSettimane(l).find(x=>x.lun===_tcSett);if(!s)return;
   const celle=_tcCelle(l,_tcSett),m=_tcMancantiRep(celle,s.persone,_tcGiorni(_tcSett));
-  document.querySelectorAll('.tc-hk-g[data-g]').forEach(td=>{td.innerHTML=_tcHkPulsanti(_tcHkInfo(celle,s.persone,td.dataset.g),td.dataset.g);});
+  document.querySelectorAll('.tc-sez-g[data-g]').forEach(td=>{td.innerHTML=_tcSezG(td.dataset.mp,td.dataset.g,celle,s.persone,m);});
+  document.querySelectorAll('.tc-testa-m[data-g]').forEach(x=>{x.innerHTML=_tcMancaHtml((m[x.dataset.mp]||{})[x.dataset.g]);});
   document.querySelectorAll('.tc-tab td[data-p]').forEach(td=>{
     const mm=(m[td.dataset.p]||{})[td.dataset.g]||[];
     td.classList.toggle('tc-manca',mm.length>0);
@@ -21196,14 +21204,14 @@ function tcRender(){
   // Ricevimento senza intestazione, come nel modello; gli altri reparti con la fascia grigia
   // (QM 02/12/2026: niente «+ persona» nelle fasce, un solo «+ Persona» fra le azioni).
   gruppi.forEach(gr=>{
-    if(gr.k==='hk'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td>${_esc(gr.l)}</td>${giorni.map(g=>`<td class="tc-hk-g" data-g="${g}">${_tcHkPulsanti(_tcHkInfo(celle,s.persone,g),g)}</td>`).join('')}</tr>`;
+    if(TC_FOND_REP[gr.k]&&gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td>${_esc(gr.l)}</td>${giorni.map(g=>`<td class="tc-sez-g" data-mp="${gr.k}" data-g="${g}">${_tcSezG(gr.k,g,celle,s.persone,mrep)}</td>`).join('')}</tr>`;
     else if(gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td colspan="8">${_esc(gr.l)}</td></tr>`;
     gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n),gr.k);});
   });
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
       <div class="tc-azioni"><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
-    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): passaci sopra per vedere quali. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
-    <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span></th>`).join('')}</tr></thead>
+    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
+    <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span><span class="tc-testa-m" data-mp="fo" data-g="${g}">${_tcMancaHtml(mrep.fo[g])}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
   box.innerHTML=h;
 }

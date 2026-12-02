@@ -1739,7 +1739,9 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .tc-rifiuta{border:none;background:var(--red-bg);color:var(--red);border-radius:50%;width:16px;height:16px;line-height:14px;padding:0;font-size:13px;cursor:pointer;flex:0 0 auto;}
 .tp-rifiutata{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:4px;background:var(--red-bg);color:var(--red);font-size:9px;font-weight:700;letter-spacing:.04em;vertical-align:middle;}
 .tc-sez td{text-align:left;padding:6px 9px;background:var(--surface2);font-size:var(--fs-xxs);text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:700;border-left:none;}
-.tc-sez td.tc-hk-g{text-align:center;padding:3px 2px;border-left:1px solid var(--border-light);}
+.tc-sez td.tc-sez-g{text-align:center;padding:3px 2px;border-left:1px solid var(--border-light);}
+.tc-manca-t{display:block;width:0;min-width:100%;margin:2px auto 0;font-size:10px;line-height:1.25;font-weight:600;color:var(--red);text-transform:none;letter-spacing:0;white-space:normal;}
+.tc-tab thead th .tc-testa-m,.tc-tab thead th .tc-manca-t{color:var(--red);font-weight:600;}
 .tc-deroga{border:1px dashed var(--text-dim);background:var(--surface);color:var(--text-muted);border-radius:5px;padding:1px 6px;margin:1px;font:inherit;font-size:var(--fs-xxs);font-weight:700;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;}
 .tc-deroga.on{border-style:solid;border-color:var(--green);color:var(--green);background:var(--green-bg);}
 .tc-tab td.tc-manca{background:var(--red-bg);}

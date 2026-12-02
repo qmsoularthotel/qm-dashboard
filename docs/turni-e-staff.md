@@ -804,6 +804,12 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
     tutte le caselle selezionate. Il QM aveva scritto «cancellare il contenuto con enter», ma
     Invio serve anche a scendere: si cancella con Canc (sul Mac il tasto «delete»), da chiarire
     col QM se vuole davvero Invio.
+- **Cosa manca, in chiaro** (02/12/2026): il QM segnalava «non risolto» con Housekeeping rosa e
+  «✓ no EXTRA» premuto: la regola funzionava, mancava **SOUL**, ma si leggeva solo passando col
+  mouse. Ora sopra ogni colonna rosata c'è «manca …» in rosso (`_tcMancaHtml`): nella fascia di
+  Housekeeping e Breakfast (`.tc-sez-g`, `_tcSezG`, con i pulsanti «no PR/MS»/«no EXTRA») e per il
+  Ricevimento nell'intestazione del giorno (`.tc-testa-m`). Si aggiorna scrivendo. Serve anche al
+  telefono, dove non si può passare col mouse. L'EXTRA mancante si scrive solo «EXTRA».
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).

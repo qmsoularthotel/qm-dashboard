@@ -5863,6 +5863,13 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     })();
     ok('settimana nuova: fissi scritti',            /_tcMettiFissi\(/.test(String(_tcNuovaSettimana)), true);
     ok('scrivendo il rosa si riaccende o si spegne',  /toggle\('tc-manca',mm\.length>0\)/.test(String(_tcAggiornaMancanti)), true);
+    // Cosa manca scritto in chiaro sopra la colonna (02/12/2026: «no EXTRA» e colonna ancora rosa per SOUL)
+    ok('«manca …» scritto in chiaro',                _tcMancaHtml(['SOUL']), '<span class="tc-manca-t">manca SOUL</span>');
+    ok('niente da dire: niente scritta',             _tcMancaHtml([])+_tcMancaHtml(undefined), '');
+    ok('Ricevimento: nell\'intestazione dei giorni',  /tc-testa-m" data-mp="fo"/.test(String(tcRender)), true);
+    ok('Housekeeping e Breakfast: nella loro fascia',  /TC_FOND_REP\[gr\.k\]&&gr\.k!=='fo'/.test(String(tcRender))&&/tc-sez-g/.test(String(tcRender)), true);
+    ok('Housekeeping: pulsanti e scritta insieme',   /no PR\/MS[\s\S]*manca SOUL/.test(_tcSezG('hk','2026-12-07',{},[],{hk:{'2026-12-07':['SOUL']}})), true);
+    ok('scrivendo si aggiorna la scritta',           /tc-testa-m/.test(String(_tcAggiornaMancanti))&&/_tcSezG\(/.test(String(_tcAggiornaMancanti)), true);
     ok('niente avviso sopra la griglia',             /tc-avviso|_tcAvvisoHtml/.test(String(tcRender)), false);
     ok('passandoci sopra: cosa manca',               _tcTitolo('','x'.length?['NG']:[]), 'Turni obbligatori mancanti: NG');
     ok('richiesta e mancanti insieme',               _tcTitolo('Riposo',['NG','NC']), 'Richiesta: Riposo — Turni obbligatori mancanti: NG, NC');
