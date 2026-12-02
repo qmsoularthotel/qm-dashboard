@@ -328,6 +328,7 @@ SIDEBAR`) misura `.content` con un `ResizeObserver` e mette **`.pag-stretta`** s
 Le altre pagine non sono state toccate: se una si schiaccia, si aggiunge la sua regola `.pag-stretta`.
 - **Pannello App** (02/12/2026, QM: «a metà schermo non si adatta»): la tabella `.ms-tab` sbordava e i
   pulsanti Avvisi / Copia link / Apri finivano fuori dal riquadro. Con `.pag-stretta` i pulsanti
-  vanno uno sotto l'altro (alla loro misura, allineati a destra: allargati a tutta la colonna erano
-  «troppo grandi», QM) e nome e «Chi la usa» vanno a capo; con `.pag-strettissima` «Chi la usa»
+  vanno uno sotto l'altro (in una colonna stretta di 112px, tutti della stessa larghezza, testo al
+  centro, contatore degli Avvisi sotto la parola. Scartati: allargati a tutta la colonna, «troppo
+  grandi»; alla loro misura allineati a destra, «incolonna meglio», QM) e nome e «Chi la usa» vanno a capo; con `.pag-strettissima` «Chi la usa»
   si toglie, come su smartphone. Provata in Chrome a 880, 1000, 1150 e 1300px: niente più sbordo.
