@@ -5832,6 +5832,8 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
       ok('Matarese in ferie, EXTRA R. al lavoro: bianco', hk({['Matarese A.|'+g]:'FERIE',['Verdi B.|'+g]:'SOUL',['EXTRA R.|'+g]:'SOUL N.',['~prms|'+g]:'NO'}), '');
       ok('EXTRA A. con un turno: bianco',             hk(Object.assign({},rip,{['EXTRA A.|'+g]:'200'})), '');
       ok('EXTRA A. a riposo non conta',               /EXTRA/.test(hk(Object.assign({},rip,{['EXTRA A.|'+g]:'R'}))), true);
+      ok('«no EXTRA» basta da solo, anche senza PR/MS', hk(Object.assign({},base,{['Cavaliere L.|'+g]:'R',['~extra|'+g]:'NO'})), '');
+      ok('«no PR/MS» da solo non toglie l\'EXTRA',      /EXTRA/.test(hk(Object.assign({},base,{['Cavaliere L.|'+g]:'R',['~prms|'+g]:'NO'}))), true);
       ok('«no EXTRA» del FOM: bianco',                hk(Object.assign({},rip,{['~extra|'+g]:'NO'})), '');
       ok('nessuno a riposo: EXTRA non serve',         _tcHkInfo(base,P,g).extraServe, false);
       ok('pulsante «no PR/MS» solo se manca PR/MS',   [_tcHkPulsanti(_tcHkInfo(base,P,g),g).indexOf('no PR/MS')>=0,_tcHkPulsanti(_tcHkInfo(Object.assign({},base,{['Verdi B.|'+g]:'PR/MS'}),P,g),g).indexOf('no PR/MS')>=0].join(), 'true,false');
@@ -5907,7 +5909,27 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
   ok('rifiutata anche in Preferenze',                [_tcRifiutata(DUE[1],_tcRifiuti(LR)),_tcRifiutata(DUE[0],_tcRifiuti(LR))].join(), 'true,false');
   ok('Preferenze: la riga dice RIFIUTATA',           /_tcRifiutata\(r,rif\)/.test(String(turniPrefRender))&&/RIFIUTATA/.test(String(turniPrefRender)), true);
   ok('la × solo con piu\' richieste',                /q&&q\.scelte\.length>1\?/.test(String(tcRender)), true);
-  ok('il rifiuto si salva e scrive quella rimasta',  /tipo:'rifiuto'/.test(String(tcRifiuta))&&/_tcMettiCella\(/.test(String(tcRifiuta)), true);
+  ok('il rifiuto si salva e scrive quella rimasta',  /tipo:'rifiuto'/.test(String(tcRifiuta))&&/_tcAutoRichieste\(/.test(String(tcRifiuta)), true);
+  // Richieste inserite in automatico, una volta sola
+  (function(){
+    var PP=[{nome:'Rossi A.',rep:'fo'}],L2=[{id:'s|2026-12-07',tipo:'sett',lun:'2026-12-07',persone:PP}];
+    var RQ=[{nome:'Rossi Anna',preferenza:'Riposo',giornoRichiesto:'08/12/2026',ts:'a1'}];
+    var q=_tcRichieste(RQ,'2026-12-07',PP);
+    ok('richiesta nuova: scritta da sola',          [_tcAutoRichieste(L2,'2026-12-07',q),_tcCelle(L2,'2026-12-07')['Rossi A.|2026-12-08']].join(), '1,RIPOSO RICHIESTO');
+    _tcMettiCella(L2,'2026-12-07','Rossi A.','2026-12-08','');
+    ok('svuotata dal FOM: non torna',               [_tcAutoRichieste(L2,'2026-12-07',q),_tcCelle(L2,'2026-12-07')['Rossi A.|2026-12-08']||''].join(), '0,');
+    var L3=[{id:'s|2026-12-07',tipo:'sett',lun:'2026-12-07',persone:PP}];_tcMettiCella(L3,'2026-12-07','Rossi A.','2026-12-08','AC');
+    ok('casella gia\' scritta: non si tocca',        [_tcAutoRichieste(L3,'2026-12-07',q),_tcCelle(L3,'2026-12-07')['Rossi A.|2026-12-08']].join(), '1,AC');
+    var q2=_tcRichieste(RQ.concat([{nome:'Rossi Anna',preferenza:'Apertura',giornoRichiesto:'08/12/2026',ts:'a2'}]),'2026-12-07',PP),L4=[{id:'s|2026-12-07',tipo:'sett',lun:'2026-12-07',persone:PP}];
+    ok('piu\' richieste: niente finche\' non si sceglie', [_tcAutoRichieste(L4,'2026-12-07',q2),_tcCelle(L4,'2026-12-07')['Rossi A.|2026-12-08']||''].join(), '0,');
+    ok('in automatico anche aprendo la settimana',   /_tcAutoRichieste\(l,_tcSett,req\)/.test(String(tcRender)), true);
+    ok('niente pulsante Inserisci richieste',        typeof tcInserisciRichieste==='undefined'&&!/Inserisci richieste/.test(String(tcRender)), true);
+  })();
+  // Caselle come in Excel: frecce sempre, Invio scende, Canc svuota la selezione
+  ok('frecce: destra e sinistra sempre',            /el\.selectionStart===0&&el\.selectionEnd===0\)dc/.test(String(tcTasto)), false);
+  ok('Invio scende, Maiusc+Invio sale',              /k==='Enter'\)dr=ev\.shiftKey\?-1:1/.test(String(tcTasto)), true);
+  ok('Canc svuota tutte le selezionate',             /k==='Delete'\|\|k==='Backspace'/.test(String(tcTasto))&&/_tcSelezionate\(\)/.test(String(tcTasto)), true);
+  ok('selezione con Maiusc, trascinando',            /onmousedown="tcGiu\(event,this\)" onmouseover="tcSopra\(this\)"/.test(String(tcRender)), true);
   ok('niente pulsante Copia la settimana prima',    typeof tcCopiaPrecedente==='undefined'&&!/Copia la settimana/.test(String(tcRender)), true);
   ok('fuori settimana: niente',                      !!R['Rossi A.|2026-12-20'], false);
   var L=[];

@@ -12645,6 +12645,7 @@ async function turniPrefLoad(){
     turniPrefUpdateBadge();
     const view=document.getElementById('view-turni-pref');
     if(view&&view.classList.contains('active'))turniPrefRender();
+    try{if(_qmVistaAttiva()==='turni-crea'&&!_qmOccupato())tcRender();}catch(e){}
   }catch(e){console.warn('turniPrefLoad error',e);}
 }
 
@@ -20786,7 +20787,8 @@ function _tcMancantiRep(celle,persone,giorni){
     const ci=new Set(persone.map(p=>_tcNorm(celle[p.nome+'|'+g])));
     out[r][g]=TC_FOND_REP[r].filter(c=>!ci.has(_tcNorm(c)));
     if(r==='hk'){const h=_tcHkInfo(celle,persone,g);
-      if(h.prmsManca&&!h.prmsNo)out[r][g].push('PR/MS');
+      // «no EXTRA» basta da solo (QM, 02/12/2026): quel giorno la colonna e' bianca anche senza PR/MS.
+      if(h.prmsManca&&!h.prmsNo&&!h.extraNo)out[r][g].push('PR/MS');
       if(h.extraServe&&!h.extraNo)out[r][g].push('EXTRA (Matarese o Cavaliere a riposo)');}
   });});
   return out;
@@ -20987,13 +20989,25 @@ function _tcMettiCella(l,lun,nome,g,v){
   const r={id,tipo:'cella',lun,nome,giorno:g,v:val,ts:Date.now()};
   if(i>=0){if(l[i].v===val)return;l[i]=r;}else l.push(r);
 }
+// Richieste inserite in automatico (QM, 02/12/2026, al posto del pulsante «Inserisci richieste»):
+// ogni richiesta accolta si scrive UNA volta nella sua casella, se e' vuota, e si segna
+// ({id:'i|<reqid>', tipo:'ins'}): se poi il FOM svuota la casella, non torna. Con piu' richieste
+// nello stesso giorno non si scrive niente finche' il FOM non sceglie con la ×.
+function _tcInserite(l){const o=new Set();(l||[]).forEach(x=>{if(x.tipo==='ins'&&x.reqid)o.add(x.reqid);});return o;}
+function _tcAutoRichieste(l,lun,richieste){
+  const ins=_tcInserite(l),celle=_tcCelle(l,lun);let n=0;
+  Object.keys(richieste||{}).forEach(k=>{
+    const q=richieste[k];if(!q.codice)return;
+    const ids=q.scelte[0].ids.filter(id=>!ins.has(id));if(!ids.length)return;
+    if(!celle[k]){const i=k.lastIndexOf('|');_tcMettiCella(l,lun,k.slice(0,i),k.slice(i+1),q.codice);}
+    ids.forEach(id=>l.push({id:'i|'+id,tipo:'ins',reqid:id,ts:Date.now()}));n++;
+  });
+  return n;
+}
 function _tcNuovaSettimana(l,lun,persone,richieste){
   if(l.some(x=>x.id==='s|'+lun))return false;
   l.push({id:'s|'+lun,tipo:'sett',lun,persone,amm:1,v2:1,v3:1,ts:Date.now()});
-  Object.keys(richieste||{}).forEach(k=>{
-    const c=richieste[k].codice;if(!c)return;
-    const i=k.lastIndexOf('|');_tcMettiCella(l,lun,k.slice(0,i),k.slice(i+1),c);
-  });
+  _tcAutoRichieste(l,lun,richieste);
   _tcMettiFissi(l,lun,persone);
   return true;
 }
@@ -21015,14 +21029,6 @@ async function tcElimina(){
   _tcScrivi(_tcLeggi().filter(x=>x.lun!==lun),true);
   const s=_tcSettimane();_tcSett=s.length?s[s.length-1].lun:null;tcRender();
 }
-function tcInserisciRichieste(){
-  if(!_tcSett)return;
-  const l=_tcLeggi(),s=l.find(x=>x.id==='s|'+_tcSett);if(!s)return;
-  const req=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l)),celle=_tcCelle(l,_tcSett);let n=0;
-  Object.keys(req).forEach(k=>{if(!req[k].codice||celle[k])return;const i=k.lastIndexOf('|');_tcMettiCella(l,_tcSett,k.slice(0,i),k.slice(i+1),req[k].codice);n++;});
-  _tcScrivi(l,true);tcRender();
-  cqAvviso(n?'Richieste inserite':'Nessuna richiesta da inserire',n?`${n} ${n===1?'casella scritta':'caselle scritte'} con le richieste delle Preferenze.`:'Le richieste di questa settimana sono già nelle caselle (o non ce ne sono). Le caselle già scritte non si toccano; dove ci sono più richieste per lo stesso giorno scegli tu con la ×.');
-}
 // Rifiuta una richiesta fra piu' richieste dello stesso giorno: resta segnata rifiutata anche in
 // Preferenze Turnazione; se ne resta una sola e la casella e' vuota, si scrive quella.
 async function tcRifiuta(b){
@@ -21032,7 +21038,7 @@ async function tcRifiuta(b){
   const l=_tcLeggi(),s=l.find(x=>x.id==='s|'+_tcSett);if(!s)return;
   ids.forEach(id=>{if(!l.some(x=>x.id==='x|'+id))l.push({id:'x|'+id,tipo:'rifiuto',reqid:id,ts:Date.now()});});
   const q=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l))[nome+'|'+g];
-  if(q&&q.codice&&!_tcCelle(l,_tcSett)[nome+'|'+g])_tcMettiCella(l,_tcSett,nome,g,q.codice);
+  if(q&&q.codice)_tcAutoRichieste(l,_tcSett,{[nome+'|'+g]:q});
   _tcScrivi(l,true);tcRender();
 }
 // Reparto scritto a parole («ric», «house», «colazione», «amm»…); vuoto → quello che Compass gia' conosce.
@@ -21083,16 +21089,59 @@ function tcCella(el){
   try{const col=[...document.querySelectorAll(`.tc-cella[data-c="${el.dataset.c}"]`)],w=_tcLargCol(col.map(x=>x.value))+'ch';col.forEach(x=>{x.style.width=w;});}catch(e){}
   try{_tcAggiornaMancanti();}catch(e){}
 }
-// Frecce come in Excel: su e giu' sempre, destra e sinistra quando il cursore e' al bordo; Invio scende.
+// Caselle come in Excel (QM, 02/12/2026). Selezione: la casella attiva (_tcSelA, l'ancora) e
+// l'altro angolo del rettangolo (_tcSelB), in righe/colonne della griglia (data-r, data-c).
+// Clic = una casella; Maiusc+clic, Maiusc+frecce o trascinando = piu' caselle. Frecce sempre per
+// spostarsi (il testo della casella e' gia' tutto selezionato: scrivendo si sostituisce), Invio
+// scende e Maiusc+Invio sale. Canc o Backspace svuotano tutte le caselle selezionate.
+let _tcSelA=null,_tcSelB=null,_tcTrascina=false,_tcEstendi=false;
+const _tcPos=el=>({r:+el.dataset.r,c:+el.dataset.c});
+function _tcCasella(r,c){return document.querySelector(`.tc-cella[data-r="${r}"][data-c="${c}"]`);}
+function _tcSelezionate(){
+  if(!_tcSelA||!_tcSelB)return [];
+  const r0=Math.min(_tcSelA.r,_tcSelB.r),r1=Math.max(_tcSelA.r,_tcSelB.r),c0=Math.min(_tcSelA.c,_tcSelB.c),c1=Math.max(_tcSelA.c,_tcSelB.c);
+  return [...document.querySelectorAll('.tc-cella')].filter(x=>{const p=_tcPos(x);return p.r>=r0&&p.r<=r1&&p.c>=c0&&p.c<=c1;});
+}
+function _tcDipingi(){
+  const sel=new Set(_tcSelezionate()),piu=sel.size>1;
+  document.querySelectorAll('.tc-cella').forEach(x=>{try{x.parentNode.classList.toggle('tc-sel',piu&&sel.has(x));}catch(e){}});
+}
+function tcFuoco(el){
+  if(!_tcEstendi&&!_tcTrascina){_tcSelA=_tcPos(el);_tcSelB=_tcSelA;}
+  _tcEstendi=false;_tcDipingi();
+  try{el.select();}catch(e){}
+}
+function tcGiu(ev,el){
+  if(ev.shiftKey&&_tcSelA){ev.preventDefault();_tcSelB=_tcPos(el);_tcDipingi();return;}
+  _tcTrascina=true;_tcSelA=_tcPos(el);_tcSelB=_tcSelA;_tcDipingi();
+  // Primo clic su una casella: si entra con tutto il testo selezionato (scrivendo si sostituisce);
+  // un secondo clic sulla casella gia' attiva mette il cursore per correggere.
+  if(document.activeElement!==el){ev.preventDefault();el.focus();}
+}
+function tcSopra(el){if(!_tcTrascina)return;_tcSelB=_tcPos(el);_tcDipingi();}
+try{document.addEventListener('mouseup',()=>{_tcTrascina=false;});}catch(e){}
 function tcTasto(ev,el){
-  const k=ev.key;let dr=0,dc=0;
-  if(k==='ArrowUp')dr=-1;else if(k==='ArrowDown'||k==='Enter')dr=1;
-  else if(k==='ArrowLeft'&&el.selectionStart===0&&el.selectionEnd===0)dc=-1;
-  else if(k==='ArrowRight'&&el.selectionStart===el.value.length)dc=1;
+  const k=ev.key;
+  if(k==='Delete'||k==='Backspace'){
+    const sel=_tcSelezionate();
+    if(sel.length>1||(el.value&&el.selectionStart===0&&el.selectionEnd===el.value.length)){
+      ev.preventDefault();(sel.length?sel:[el]).forEach(x=>{if(x.value){x.value='';tcCella(x);}});
+    }
+    return;
+  }
+  let dr=0,dc=0;
+  if(k==='ArrowUp')dr=-1;else if(k==='ArrowDown')dr=1;else if(k==='ArrowLeft')dc=-1;else if(k==='ArrowRight')dc=1;
+  else if(k==='Enter')dr=ev.shiftKey?-1:1;
   else return;
-  const r=+el.dataset.r+dr,c=+el.dataset.c+dc;
-  const dest=document.querySelector(`.tc-cella[data-r="${r}"][data-c="${c}"]`);
-  if(dest){ev.preventDefault();tcCella(el);dest.focus();try{dest.select();}catch(e){}}
+  ev.preventDefault();
+  if(ev.shiftKey&&k!=='Enter'){
+    // Maiusc+freccia allarga la selezione, la casella attiva resta l'ancora
+    const b=_tcSelB||_tcPos(el),dest=_tcCasella(b.r+dr,b.c+dc);if(!dest)return;
+    _tcSelB=_tcPos(dest);_tcDipingi();return;
+  }
+  const p=_tcPos(el),dest=_tcCasella(p.r+dr,p.c+dc);
+  tcCella(el);
+  if(dest){dest.focus();}
 }
 function tcExcelScelta(lun,on){
   const tutte=_tcSettimane().map(s=>s.lun);
@@ -21125,8 +21174,9 @@ function tcRender(){
   const s=sett.find(x=>x.lun===_tcSett),giorni=_tcGiorni(_tcSett);
   if(!s.v2){_tcAggiornaSettimana(l,s);_tcScrivi(l,true);}
   if(!s.v3){_tcAggiornaV3(l,s);_tcScrivi(l,true);}
-  const celle=_tcCelle(l,_tcSett);
   let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l));}catch(e){}
+  if(_tcAutoRichieste(l,_tcSett,req))_tcScrivi(l,true);
+  const celle=_tcCelle(l,_tcSett);
   const oggi=_tcIso(new Date());
   let r=0;
   const mrep=_tcMancantiRep(celle,s.persone,giorni);
@@ -21138,7 +21188,7 @@ function tcRender(){
       const mm=_tcMaiRosa(nome)?[]:(mrep[rp]||{})[g]||[],tt=_tcTitolo(q&&q.testo,mm);
       const tit=(tt?' title="'+_esc(tt)+'"':'')+(q?' data-q="'+_esc(q.testo)+'"':'');
       const scelte=q&&q.scelte.length>1?`<div class="tc-scelte">${q.scelte.map(x=>`<span class="tc-scelta">${_esc(x.codice||x.testo)}<button class="tc-rifiuta" data-k="${_esc(x.ids.join('\n'))}" data-n="${_esc(nome)}" data-g="${g}" data-t="${_esc(x.testo)}" onclick="tcRifiuta(this)" title="Rifiuta questa richiesta">×</button></span>`).join('')}</div>`:'';
-      return `<td${_tcMaiRosa(nome)?'':` data-p="${rp}"`} data-g="${g}" class="${g===oggi?'tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}${_tcRichiesto(v)?' tc-lampeggia':''}" style="width:${larg[c]}ch" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)">${scelte}</td>`;
+      return `<td${_tcMaiRosa(nome)?'':` data-p="${rp}"`} data-g="${g}" class="${g===oggi?'tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}${_tcRichiesto(v)?' tc-lampeggia':''}" style="width:${larg[c]}ch" value="${_esc(v)}" data-n="${_esc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="tcCella(this)" onkeydown="tcTasto(event,this)" onfocus="tcFuoco(this)" onmousedown="tcGiu(event,this)" onmouseover="tcSopra(this)">${scelte}</td>`;
     }).join('')}</tr>`;
   };
   const gruppi=_tcPerReparto(s.persone);
@@ -21150,10 +21200,9 @@ function tcRender(){
     else if(gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td colspan="8">${_esc(gr.l)}</td></tr>`;
     gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_turniDopoTesta(gr.nomi[i-1],n),gr.k);});
   });
-  const nReq=Object.keys(req).filter(k=>req[k].codice).length;
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
-      <div class="tc-azioni"><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn" onclick="tcInserisciRichieste()">Inserisci richieste${nReq?' ('+nReq+')':''}</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
-    <div class="tc-nota">Scrivi il codice in ogni casella; frecce e Invio per spostarsi. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): passaci sopra per vedere quali. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
+      <div class="tc-azioni"><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
+    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): passaci sopra per vedere quali. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
     <div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
   box.innerHTML=h;

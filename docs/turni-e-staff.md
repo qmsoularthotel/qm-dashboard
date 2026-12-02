@@ -788,6 +788,22 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
   `esegui.sh`; Excel rosso normale): il grassetto resta alle FERIE vere. «no EXTRA» rende bianca la
   colonna Housekeeping come «no PR/MS» (verificato in Chrome: con tutte e due le deroghe e SOUL,
   SOUL N. la colonna è bianca; con una sola resta rosa se manca l'altra).
+- **Quarta tornata** (QM, 02/12/2026):
+  - **«no EXTRA» basta da solo**: quel giorno la colonna Housekeeping è bianca anche senza PR/MS
+    (servono sempre SOUL e SOUL N.). «no PR/MS» invece non toglie l'EXTRA.
+  - **Richieste inserite in automatico**, tolto il pulsante «Inserisci richieste»
+    (`_tcAutoRichieste`, in `tcRender`, alla creazione della settimana, dopo una × e quando
+    arrivano le Preferenze). Ogni richiesta si scrive **una volta sola** nella sua casella se è
+    vuota e si segna con un record `{id:'i|<reqid>', tipo:'ins'}`: se il FOM svuota la casella
+    non torna, e una casella già scritta non si tocca. Con più richieste nello stesso giorno non
+    si scrive niente finché il FOM non sceglie con la ×.
+  - **Caselle come in Excel**: clic = casella attiva con il testo tutto selezionato (scrivendo si
+    sostituisce; un secondo clic mette il cursore per correggere); **frecce sempre** per
+    spostarsi, **Invio scende**, Maiusc+Invio sale; **selezione multipla** con Maiusc+clic,
+    Maiusc+frecce o trascinando (`_tcSelA`/`_tcSelB`, `td.tc-sel`); **Canc o Backspace svuotano**
+    tutte le caselle selezionate. Il QM aveva scritto «cancellare il contenuto con enter», ma
+    Invio serve anche a scendere: si cancella con Canc (sul Mac il tasto «delete»), da chiarire
+    col QM se vuole davvero Invio.
 - **«Copia la settimana prima» tolto** (QM, 02/12/2026), con `_tcCopiaDa`.
 - **Grasso** a riposo anche il **sabato** (`TC_FISSI`); le settimane già in bozza aggiornate una
   volta sola (`s.v3`, `_tcAggiornaV3`: sabato P → R, RICHIESTA FERIE → FERIE RICHIESTE).
