@@ -41,6 +41,19 @@ try {
   // indirect eval: esegue nello scope globale, così le funzioni restano raggiungibili
   const globalEval = eval;
   globalEval(ambiente + '\n' + app + '\n' + worker + '\n' + galleria + '\n' + casi);
+  // La pagina delle Registration Cards della Galleria ha nomi suoi: contesto a parte, stesse ok()/sez().
+  {
+    const vm = require('vm');
+    const h = leggi('registration-galleria.html'), f = h.lastIndexOf('</script>'), i = h.lastIndexOf('<script>', f);
+    const src = h.slice(i + 8, f);
+    const pezzi = [
+      src.slice(src.indexOf('const ROOM_CODES'), src.indexOf('const uploadZone')),
+      src.slice(src.indexOf('function cleanName'), src.indexOf('let guestsData')),
+      src.slice(src.indexOf('// ── Card identica a quella di Compass'), src.indexOf('function closeModal()')),
+    ].join('\n').replace(/^(\s*)(const|let)\s/gm, '$1var ');
+    const ctx = vm.createContext({ ok: globalThis.ok, sez: globalThis.sez, document: {}, modalBody: {}, modalOverlay: {}, modalTitle: {}, modalPrintBtn: {}, printIframe: {}, rcSegnaUso() {}, closeModal() {}, guestsData: [] });
+    vm.runInContext(pezzi + '\n' + leggi('test/registration.js'), ctx);
+  }
   console.log(typeof KO !== 'undefined' && KO > 0 ? 'ESITO:FALLITO' : 'ESITO:OK');
 } catch (e) {
   console.log('\nERRORE DURANTE I CONTROLLI: ' + (e && e.message ? e.message : e));

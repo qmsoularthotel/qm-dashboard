@@ -116,6 +116,19 @@ stessa pagina dello stesso sito: il PDF si legge e si stampa nel riquadro (la st
 dal riquadro e stampa solo le schede), i dati degli ospiti non passano da Compass Ops. Anche
 l'interruttore del Pannello App vale lì dentro. Controlli in `test/galleria.js`.
 
+### Card identica a quella di Compass (03/12/2026, QM)
+La card che si stampa e si vede in anteprima è la **copia meccanica** di quella di Compass (`cardHTML`,
+`PRINT_CSS`, `rcPrintHtml`, `rcAnteprima`: stessi nomi di app.js salvo `rcCardHTML→cardHTML`): sei caselle su
+una riga, basso toner, anno a due cifre, anteprima = pagina A4 di stampa dentro un iframe, stampa dall'iframe
+`#printIframe`. Spariti il vecchio `@media print`, `#printArea` e lo stile `.mp`. Il PDF «Arrivi» ha
+`«101 / AR_GL TRP Cognome Nome 3 BB 3/12 - 5/12 note»` (`parseGuests`): **SB = Santa Brigida**, **AR_* = «Art
+Resort Galleria Umberto»** (nome in testa), il codice dopo è la **tipologia** (TPL/TRP Triple, SUP, DLX, JS).
+Le camere di Santa Brigida si scrivono **SB1, SB5…** (nel PDF 001, 005…). Le righe **«Blocco»** (0 persone)
+non hanno card. **Niente origine**: nel PDF non c'è per tutte (le note la dicono solo a volte) e una card sì e una
+no non va bene (QM). Il vecchio formato di PDF (senza struttura e tipo) si legge ancora (`parseGuestsVecchio`).
+Controlli in `test/registration.js` (contesto a parte in `test/node.js`; il ramo osascript di `esegui.sh` non li
+esegue).
+
 ### Schermata iniziale (24/11/2026)
 
 Approvata dal QM. Sopra il riquadro di caricamento: data di oggi, titolo e le due strutture.

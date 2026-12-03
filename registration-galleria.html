@@ -225,7 +225,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 // confronta l'ETag del proprio file (cambia solo se cambia il contenuto: nessun numero di
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina — che risponde
 // alla domanda che l'ETag non sa porsi: sto gia' eseguendo una copia vecchia?
-const QM_APP_BUILD='2026-11-28.1';
+const QM_APP_BUILD='2026-12-03.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
   try{ if(sessionStorage.getItem('qm_ricaricata'))return; sessionStorage.setItem('qm_ricaricata','1'); }catch(e){}
@@ -480,8 +480,9 @@ function parseGuestsVecchio(text) {
 
 // PDF «Arrivi» del PMS (03/12/2026): «101 / AR_GL TRP Cognome Nome 3 BB 3/12 - 5/12 …note…».
 // SB = Santa Brigida, AR_* = Art Resort; il codice dopo la struttura è la tipologia (TPL, SUP, DLX, JS…).
-// Le righe «Blocco» (0 persone) non sono ospiti: niente card. L'origine si legge nelle note
-// solo quando c'è scritta (VCC EXPEDIA…); altrimenti non si stampa.
+// Le righe «Blocco» (0 persone) non sono ospiti: niente card. L'origine della prenotazione NON si
+// legge (QM, 03/12/2026: nel PDF non c'è per tutte, e una card sì e una no non va bene).
+// Le camere di Santa Brigida si scrivono SB1, SB5… (nel PDF sono 001, 005…).
 function parseGuests(text) {
   let year = new Date().getFullYear();
   const ym = text.match(/arrivi\s*[-–]\s*\d{1,2}\/\d{1,2}\/(\d{4})/i);
@@ -492,15 +493,15 @@ function parseGuests(text) {
   while ((m = pat.exec(norm)) !== null) righe.push({ m, da: m.index, a: m.index + m[0].length });
   if (!righe.length) return parseGuestsVecchio(text);
   const guests = [];
-  righe.forEach((r, i) => {
+  righe.forEach(r => {
     const m = r.m, pax = parseInt(m[5]);
     const nome = _qmNomeUmano(m[4].replace(/\s*\([^)]+\)/g, '').trim());
     if (!nome || nome.length < 2 || !pax || /^blocco\b/i.test(nome)) return;
-    const note = norm.slice(r.a, i + 1 < righe.length ? righe[i + 1].da : norm.length);
-    const origine = /\bEXPEDIA\b/i.test(note) ? 'Expedia' : /\bBOOKING(\.COM)?\b/i.test(note) ? 'Booking.com' : '';
     const st = m[2].toUpperCase();
-    guests.push({ camera: m[1].trim(), nome, pax, trattamento: m[6], checkin: fmtDate(m[7], year), checkout: fmtDate(m[8], year),
-      struttura: st.startsWith('SB') ? 'SB' : st.startsWith('AR') ? 'AR' : '', tipoCamera: m[3], origine });
+    const struttura = st.startsWith('SB') ? 'SB' : st.startsWith('AR') ? 'AR' : '';
+    const camera = struttura === 'SB' ? 'SB' + m[1].trim().replace(/^0+(?=\d)/, '') : m[1].trim();
+    guests.push({ camera, nome, pax, trattamento: m[6], checkin: fmtDate(m[7], year), checkout: fmtDate(m[8], year),
+      struttura, tipoCamera: m[3] });
   });
   return guests;
 }
@@ -573,7 +574,7 @@ function rcRoomTypeLabel(code){
   return RC_ROOM_TYPES[c]||String(code).trim().replace(/^(AS|PC)\s+/i,'');
 }
 
-const RC_HOTELS={AR:{name:'Art Resort'},SB:{name:'Santa Brigida'}};
+const RC_HOTELS={AR:{name:'Art Resort Galleria Umberto'},SB:{name:'Santa Brigida'}};
 // CRSVertical è il canale della prenotazione diretta (QM, 03/12/2026): sulla card si legge così, in due lingue.
 function _rcOrigineTesto(o,bil){
   const s=String(o||'').trim();
