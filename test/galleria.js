@@ -425,7 +425,8 @@ sez('Gestione Biancheria (Galleria): l\'avviso dei dati mancanti segue il calend
   ok('Galleria: già registrata invariata spenta',       _gbPuoRegistrare(true, Q(20), val(20)), false);
   ok('Galleria: già registrata cambiata accesa',        _gbPuoRegistrare(true, Q(20), val(25)), true);
   ok('Galleria: caselle vuote per la consegna nuova',   /att===null\?0:att/.test(String(_gbRenderCore))||!/ric===''/.test(String(_gbRenderCore)), false);
-  ok('Galleria: niente spunta della distinta',          /corrispondono alla distinta|gb-conferma/.test(String(_gbRenderCore)), false);
+  ok('Galleria: voce rossa della distinta solo alla vigilia', /vigilia&&blocchi\.length&&!stampata/.test(String(_gbTesta)), true);
+  ok('Galleria: niente spunta della distinta',         /corrispondono alla distinta|gb-conferma/.test(String(_gbRenderCore)), false);
   ok('Galleria: il pulsante nasce spento',              /id="gb-registra"[^>]*\$\{regOn\?'':'disabled'\}/.test(String(_gbRenderCore)), true);
   ok('Galleria: la casella aggiorna lo stato',          /_gbStatoRegistra\(\)/.test(String(gbAggiornaDelta)), true);
 })();

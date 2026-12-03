@@ -235,7 +235,8 @@ Galleria in Compass OPS. `biaRender` ora mette tutto in `.inv5-cornice.bia5` e i
 - riga oro «STRUTTURA · Biancheria Raimondo · giorno», titolo-verdetto («N cose da fare oggi» /
   «Tutto fatto per oggi»), scelta della struttura a destra (`.bia5-seg`, al posto del selettore);
 - **Cosa fare oggi** (riquadro grande): i passi di sempre (stessa logica, stessi testi) e, col cerchio
-  rosso, cosa ferma la distinta del prossimo passaggio (`_biaDistFerma(_biaDistBlocchi(…))`).
+  rosso, cosa ferma la distinta del prossimo passaggio (`_biaDistFerma(_biaDistBlocchi(…))`) —
+  **solo alla vigilia del passaggio** (QM, 03/12/2026: giovedì non si avvisa della distinta di sabato);
   Tocca una voce → `_biaVai('consumi'|'consegna'|'distinta')` scorre al riquadro (ancore
   `#bia-a-consumi`, `#bia-a-consegna`, `#bia-dist-panel`). «Come funziona il ciclo» sta qui;
 - **Prossimo passaggio di Raimondo** (a destra): tre tappe (consumi fino al giorno prima, stampa la

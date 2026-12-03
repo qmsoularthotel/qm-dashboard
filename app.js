@@ -17358,7 +17358,8 @@ function _biaTesta(oggi,passi,giornoGiro,vigilia){
   // toccarlo passa a quella struttura. p.dist: offre «L'ho già stampata».
   const voci=passi.map((p,i)=>({n:String(i+1),t:p.t,d:p.d+(p.dist&&!p.vai?' <a href="#" onclick="biaSegnaDistintaFatta(event)" class="bia5-link" style="font-size:inherit">L\'ho già stampata</a>':''),vai:p.vai,
     dove:/consumi/i.test(p.t)?'consumi':/portato/i.test(p.t)?'consegna':'distinta'}));
-  if(blocchi.length&&!stampata){
+  // La distinta si segnala solo la vigilia del passaggio (QM, 03/12/2026): prima non serve avvisare.
+  if(vigilia&&blocchi.length&&!stampata){
     const quando=b=>b.date&&b.date.length?b.date.map(x=>{const d=_biaParse(x);return d?(d>oggi?gm(d)+' (non ancora arrivato)':gm(d)):x;}).join(', '):(b.testo||'');
     voci.push({n:'!',rosso:true,dove:'distinta',t:'Distinta di '+gm(prox)+' ancora da completare',
       d:esc(blocchi.map(b=>b.titolo+': '+quando(b)).join(' · ')),u:'Finché manca qualcosa la distinta non si stampa'});

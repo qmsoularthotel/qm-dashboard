@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-02.21';
+const QM_APP_BUILD='2026-12-03.1';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='122-20261202';
+const OPS_V='123-20261203';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -1899,7 +1899,8 @@ function _gbTesta(oggi,passi,giornoGiro,vigilia){
   // toccarlo passa a quella struttura. p.dist: offre «L'ho già stampata».
   const voci=passi.map((p,i)=>({n:String(i+1),t:p.t,d:p.d+(p.dist&&!p.vai?' <a href="#" onclick="gbSegnaDistintaFatta(event)" class="bia5-link" style="font-size:inherit">L\'ho già stampata</a>':''),vai:p.vai,
     dove:/consumi/i.test(p.t)?'consumi':/portato/i.test(p.t)?'consegna':'distinta'}));
-  if(blocchi.length&&!stampata){
+  // La distinta si segnala solo la vigilia del passaggio (QM, 03/12/2026): prima non serve avvisare.
+  if(vigilia&&blocchi.length&&!stampata){
     const quando=b=>b.date&&b.date.length?b.date.map(x=>{const d=_gbParse(x);return d?(d>oggi?gm(d)+' (non ancora arrivato)':gm(d)):x;}).join(', '):(b.testo||'');
     voci.push({n:'!',rosso:true,dove:'distinta',t:'Distinta di '+gm(prox)+' ancora da completare',
       d:esc(blocchi.map(b=>b.titolo+': '+quando(b)).join(' · ')),u:'Finché manca qualcosa la distinta non si stampa'});

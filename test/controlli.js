@@ -3155,7 +3155,8 @@ sez('Biancheria: lo storico segue la struttura della pagina');
 sez('Biancheria: il promemoria della distinta legge il cloud');
 ok('il promemoria chiede le distinte al cloud',      /_biaPromemoriaDalCloud\(\)/.test(String(biaRenderPromemoria)), true);
 ok('al massimo ogni 5 minuti, e solo la vigilia',    /300000/.test(String(_biaPromemoriaDalCloud))&&/_biaVigiliaGiro/.test(String(_biaPromemoriaDalCloud)), true);
-ok('cloud e memoria locale si uniscono',             /Object\.assign\(\{\},_biaDist,/.test(String(_biaDistCarica)), true);
+ok('«Cosa fare oggi»: la voce rossa della distinta solo alla vigilia (03/12/2026)', /vigilia&&blocchi\.length&&!stampata/.test(String(_biaTesta)), true);
+ok('cloud e memoria locale si uniscono',            /Object\.assign\(\{\},_biaDist,/.test(String(_biaDistCarica)), true);
 
 sez('Storico del pulito: i pezzi in piu\' compensano quelli mancanti');
 // 26/09/2026: "mancano 185 pezzi, ma hai considerato i pezzi in piu'?". Il conto era gia'
