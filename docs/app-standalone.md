@@ -356,7 +356,9 @@ riquadro); le regole `.mp` sono sparite da `style.css`. Non rifare uno stile a p
 **Origine** della prenotazione (`_rcOrigine`: dato della card, altrimenti l'arrivo della stessa camera) in un
 **riquadro in evidenza** sopra il nome dell'ospite (`.pc-orig`, bordo nero, maiuscolo, niente fondo: toner).
 `CRSVertical` si legge **«Prenotazione diretta · Direct reservation»** (`_rcOrigineTesto`, anche sulla scheda a
-schermo, lì solo in italiano). Solo Compass:
+schermo, lì solo in italiano). **San Liborio** (`_rcSanLiborio`: struttura SL o camera «LIBORIO»): sotto
+«Camera / Room» si legge «Art Suite San Liborio» (`.pc-room-l`, più piccolo) e la tipologia è sempre
+«Apartment». `Booking.com 2` e simili → sempre «Booking.com». Solo Compass:
 `registration-galleria.html` ha la sua card e non è stata toccata.
 
 ### Registration Cards — "Stampa selezionate" (27/09/2026)

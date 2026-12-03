@@ -239,6 +239,12 @@ var _rcO = rcCardHTML({ camera: 'Art 13', nome: 'Rossi Giulia', pax: 2, trattame
 ok('la card stampata porta l\'origine (03/12/2026)',  /<div class="pc-orig">Booking\.com<\/div>/.test(_rcO), true);
 ok('CRSVertical = prenotazione diretta, in due lingue', /<div class="pc-orig">Prenotazione diretta · Direct reservation<\/div>/.test(rcCardHTML({ camera: '1', nome: 'A', pax: 1, struttura: 'SA', origine: 'CRSVErtical' })), true);
 ok('l\'origine ha un riquadro in evidenza',           /\.pc-orig\{[^}]*border:1\.5px solid[^}]*font-weight:700/.test(PRINT_CSS), true);
+var _rcL = rcCardHTML({ camera: 'LIBORIO', nome: 'Rossi', pax: 2, checkin: '06/11/2026', checkout: '08/11/2026', struttura: 'SL', tipoCamera: 'AS Superior' });
+ok('San Liborio: camera = Art Suite San Liborio',    /pc-room-l">Art Suite<br>San Liborio</.test(_rcL)&&!/>LIBORIO</.test(_rcL), true);
+ok('San Liborio: tipologia Apartment',               />Apartment</.test(_rcL)&&!/>Superior</.test(_rcL), true);
+ok('le altre strutture non cambiano',                /pc-room-l/.test(_rcCard)||/Apartment/.test(_rcCard), false);
+ok('Booking.com 2 / Booking.com, it, = Booking.com',  ['Booking.com 2', 'booking.com', 'Booking.com, it,', 'Booking'].map(function (o) { return _rcOrigineTesto(o, true); }).join('|'), 'Booking.com|Booking.com|Booking.com|Booking.com');
+ok('Expedia resta Expedia',                          _rcOrigineTesto('Expedia', true), 'Expedia');
 ok('senza origine niente riquadro',                  /pc-orig/.test(_rcCard), false);
 ok('l\'origine non entra come codice',              /<b>x<\/b>/.test(rcCardHTML({ camera: '1', nome: 'A', pax: 1, struttura: 'SA', origine: '<b>x</b>' })), false);
 ok('anteprima = documento di stampa (stesso HTML)',  /rcPrintHtml\(\[g\]\)/.test(String(rcAnteprima))&&/rcAnteprima\(g\)/.test(String(rcOpenModal))&&/rcPrintHtml\(cards\)/.test(String(rcOpenPrintDialog)), true);
