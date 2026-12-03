@@ -236,8 +236,10 @@ ok('trattamento in sigla',        /Mezza pensione/.test(_rcCard), false);
 ok('date stampate a due cifre',   /17\/11\/26</.test(_rcCard) && !/2026</.test(_rcCard), true);
 
 var _rcO = rcCardHTML({ camera: 'Art 13', nome: 'Rossi Giulia', pax: 2, trattamento: 'HB', checkin: '06/11/2026', checkout: '17/11/2026', struttura: 'SA', origine: 'Booking.com' });
-ok('la card stampata porta l\'origine (03/12/2026)',  /Check-in [^<]*· Booking\.com</.test(_rcO), true);
-ok('senza origine la riga resta com\'era',           /Check-in [0-9\/]+</.test(_rcCard), true);
+ok('la card stampata porta l\'origine (03/12/2026)',  /<div class="pc-orig">Booking\.com<\/div>/.test(_rcO), true);
+ok('CRSVertical = prenotazione diretta, in due lingue', /<div class="pc-orig">Prenotazione diretta · Direct reservation<\/div>/.test(rcCardHTML({ camera: '1', nome: 'A', pax: 1, struttura: 'SA', origine: 'CRSVErtical' })), true);
+ok('l\'origine ha un riquadro in evidenza',           /\.pc-orig\{[^}]*border:1\.5px solid[^}]*font-weight:700/.test(PRINT_CSS), true);
+ok('senza origine niente riquadro',                  /pc-orig/.test(_rcCard), false);
 ok('l\'origine non entra come codice',              /<b>x<\/b>/.test(rcCardHTML({ camera: '1', nome: 'A', pax: 1, struttura: 'SA', origine: '<b>x</b>' })), false);
 ok('anteprima = documento di stampa (stesso HTML)',  /rcPrintHtml\(\[g\]\)/.test(String(rcAnteprima))&&/rcAnteprima\(g\)/.test(String(rcOpenModal))&&/rcPrintHtml\(cards\)/.test(String(rcOpenPrintDialog)), true);
 ok('anteprima: niente stile \.mp vecchio',          /class="mp"/.test(String(rcOpenModal)+String(rcAnteprima)), false);
