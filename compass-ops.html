@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-03.1';
+const QM_APP_BUILD='2026-12-03.2';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='123-20261203';
+const OPS_V='124-20261203';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -2031,7 +2031,7 @@ function _gbRenderCore(){
         ${_gbFreccia('consumi',-1)}<input type="date" id="gb-cons-data" data-h="${_gbHotel}" value="${consIso}" max="${_gbToIso(_gbFmt(oggi))}" onchange="gbRender()" style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:var(--fs-xs);">${_gbFreccia('consumi',1,consIso>=_gbToIso(_gbFmt(oggi)))}
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;">
-        ${GB_VOCI.map((v,i)=>`<div>
+        ${GB_VOCI.map((v,i)=>`<div style="display:flex;flex-direction:column;justify-content:flex-end;">
           <div style="font-size:var(--fs-xxs);color:var(--text-dim);margin-bottom:3px;">${esc(v)}</div>
           <input type="number" min="0" id="gb-c-${i}" value="${v in rsc?'':(consSel?(Number(consSel.q[v])||0):0)}" ${v in rsc?'placeholder="riscrivi"':''} onfocus="this.select()" style="width:100%;padding:7px 9px;border:${v in rsc?'2px solid var(--red)':'1px solid var(--border)'};border-radius:6px;font-size:var(--fs-sm);text-align:center;">
         </div>`).join('')}

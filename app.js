@@ -17504,7 +17504,7 @@ function biaRender(){
         ${_biaFreccia('consumi',-1)}<input type="date" id="bia-cons-data" data-h="${_biaHotel}" value="${consIso}" max="${_biaToIso(_biaFmt(oggi))}" onchange="biaRender()" style="padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:var(--fs-xs);">${_biaFreccia('consumi',1,consIso>=_biaToIso(_biaFmt(oggi)))}
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;">
-        ${BIA_VOCI.map((v,i)=>`<div>
+        ${BIA_VOCI.map((v,i)=>`<div style="display:flex;flex-direction:column;justify-content:flex-end;">
           <div style="font-size:var(--fs-xxs);color:var(--text-dim);margin-bottom:3px;">${esc(v)}</div>
           <input type="number" min="0" id="bia-c-${i}" value="${v in rsc?'':(consSel?(Number(consSel.q[v])||0):0)}" ${v in rsc?'placeholder="riscrivi"':''} onfocus="this.select()" style="width:100%;padding:7px 9px;border:${v in rsc?'2px solid var(--red)':'1px solid var(--border)'};border-radius:6px;font-size:var(--fs-sm);text-align:center;">
         </div>`).join('')}
