@@ -922,3 +922,9 @@ bozza diventa il turno di Compass, fine degli screenshot) **non ancora deciso**.
 - **Limiti da riprendere col QM** (02/12/2026, «ne parliamo dopo»): rifiuto visibile solo in
   Compass (non in OPS né nel foglio Google), rifiuto non annullabile, telefono, «Pubblica»,
   passaggio a OPS dietro PIN. Elenco completo in `docs/riferimenti.md`, «Da riprendere col QM».
+
+### Excel di Crea turnazione: solo la settimana aperta (03/12/2026)
+QM: «non è necessario scegliere quale inserire in Excel: va sempre quello della settimana su cui si
+lavora». Tolta la riga «Nell'Excel» con le spunte (`_tcExcel`, `tcExcelScelta`, `.tc-excel*`):
+**Scarica Excel** sta ora a destra della riga delle settimane in bozza (`.tc-barra .tc-scarica`) e
+scarica solo `_tcSett`; non compare mentre si guarda un turno archiviato. Il file ha quindi un foglio solo.

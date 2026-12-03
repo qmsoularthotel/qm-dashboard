@@ -6009,6 +6009,8 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('Amministrazione aggiunta se manca',          ca.map(x=>x.nome+'/'+x.rep).join(','), 'Rossi A./fo,Grasso E./amm');
     ok('«Grasso Elena» non si duplica',               _tcConAmm([{nome:'Grasso Elena',rep:'hk'}]).map(x=>x.nome+'/'+x.rep).join(','), 'Grasso Elena/amm');
     ok('reparto scritto a parole',                   ['ric','House','colazione','manut','amm','boh'].map(t=>_tcRepartoDaTesto(t,'X')).join(','), 'fo,hk,bkf,mt,amm,');
+    ok('Excel: sempre la settimana aperta, niente spunte (03/12/2026)', /s\.lun===_tcSett/.test(String(tcScaricaExcel))&&!/_tcExcel|tcExcelScelta/.test(String(tcScaricaExcel)+String(tcRender)), true);
+    ok('Excel: il pulsante sta nella riga delle settimane',   /tc-chip-nuova[\s\S]{0,160}tc-scarica/.test(String(tcRender)), true);
     ok('Excel con buchi: si chiede prima',           /_tcMancantiRep\(/.test(String(tcScaricaExcel))&&/buchi\.length&&!\(await cqConferma\(/.test(String(tcScaricaExcel)), true);
   })();
   ok('salvataggio con la fusione a tre',             /_qmElencoSalva\(TC_KEY/.test(String(_tcScrivi))&&!/kvSet\(/.test(String(_tcScrivi)), true);

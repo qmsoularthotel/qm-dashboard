@@ -20930,7 +20930,6 @@ function _tcRiposiOra(l,s,celle){try{return _tcRiposiFo(s.persone,celle,_tcGiorn
 const TC_CODICI=['P','AC','AG','CC','CG','NC','NG','R','FERIE','RIPOSO RICHIESTO','FERIE RICHIESTE','SOUL','SOUL N.','PR/MS','BKF SOUL','BKF GALL','200','9-17','9-14','INT GALL 9/17','INT CAR 9/17'];
 const TC_GIORNI=['LUN','MAR','MER','GIO','VEN','SAB','DOM'];
 let _tcSett=null;          // lunedi' della settimana aperta
-let _tcExcel=null;         // settimane scelte per l'Excel (null = tutte)
 let _tcTimer=null;         // salvataggio in attesa
 function _tcIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function _tcDa(iso){return new Date(iso+'T12:00:00');}
@@ -21352,11 +21351,6 @@ function tcTasto(ev,el){
   tcCella(el);
   if(dest){dest.focus();}
 }
-function tcExcelScelta(lun,on){
-  const tutte=_tcSettimane().map(s=>s.lun);
-  const sel=new Set(_tcExcel||tutte);if(on)sel.add(lun);else sel.delete(lun);
-  _tcExcel=tutte.filter(x=>sel.has(x));
-}
 // ── Disegno ──
 function tcRender(){
   const box=document.getElementById('turni-crea-content');if(!box)return;
@@ -21372,12 +21366,7 @@ function tcRender(){
   const chip=s=>`<button class="tc-chip${s.lun===_tcSett&&!_tcArch?' on':''}" onclick="tcApri('${s.lun}')">${_tcDdMm(s.lun)} – ${_tcDdMm(_tcPiu(s.lun,6))}</button>`;
   let h=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimane in bozza</span>
       <span class="tc-prova">Pagina di prova · solo Compass</span></div>
-    <div class="tc-barra">${sett.map(chip).join('')}<button class="tc-chip tc-chip-nuova" onclick="tcNuova()">+ Nuova settimana</button></div>`;
-  if(sett.length){
-    const scelte=new Set(_tcExcel||sett.map(s=>s.lun));
-    h+=`<div class="tc-excel"><span class="tc-excel-t">Nell'Excel:</span>${sett.map(s=>`<label class="tc-excel-s"><input type="checkbox" ${scelte.has(s.lun)?'checked':''} onchange="tcExcelScelta('${s.lun}',this.checked)">${_tcDdMm(s.lun)}</label>`).join('')}
-      <button class="miniapp-btn miniapp-btn-primario tc-scarica" onclick="tcScaricaExcel()">Scarica Excel</button></div>`;
-  }
+    <div class="tc-barra">${sett.map(chip).join('')}<button class="tc-chip tc-chip-nuova" onclick="tcNuova()">+ Nuova settimana</button>${_tcSett&&!_tcArch?`<button class="miniapp-btn miniapp-btn-primario tc-scarica" onclick="tcScaricaExcel()">Scarica Excel</button>`:''}</div>`;
   h+=_tcArchBarra(ar,bozze)+'</div>';
   if(_tcArch){box.innerHTML=h+_tcArchHtml(l,_tcArch,ar[_tcArch]);try{_tcAdatta();}catch(e){}return;}
   if(!_tcSett){
@@ -21594,9 +21583,9 @@ function _tcXlsx(settimane,l){
 }
 async function tcScaricaExcel(){
   _tcAnticipa();
-  const l=_tcLeggi(),tutte=_tcSettimane(l),scelte=new Set(_tcExcel||tutte.map(s=>s.lun));
-  const sett=tutte.filter(s=>scelte.has(s.lun));
-  if(!sett.length){cqAvviso('Nessuna settimana scelta','Spunta almeno una settimana accanto a «Nell\'Excel».');return;}
+  // In Excel va sempre la settimana su cui si lavora (QM, 03/12/2026): niente scelta.
+  const l=_tcLeggi(),sett=_tcSettimane(l).filter(s=>s.lun===_tcSett);
+  if(!sett.length){cqAvviso('Nessuna settimana aperta','Apri una settimana in bozza e poi scarica l\'Excel.');return;}
   const buchi=sett.map(x=>{const g=_tcGiorni(x.lun),m=_tcMancantiRep(_tcCelle(l,x.lun),x.persone,g);
     const n=Object.keys(m).reduce((a,r)=>a+g.reduce((b,d)=>b+m[r][d].length,0),0);return n?_tcDdMm(x.lun)+': '+n:'';}).filter(Boolean);
   if(buchi.length&&!(await cqConferma('Mancano presenze fondamentali','Settimane con presenze fondamentali non assegnate — '+buchi.join(' · ')+'. Scarico l\'Excel lo stesso?',{ok:'Scarica lo stesso'})))return;
