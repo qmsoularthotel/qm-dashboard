@@ -3156,6 +3156,7 @@ sez('Biancheria: il promemoria della distinta legge il cloud');
 ok('il promemoria chiede le distinte al cloud',      /_biaPromemoriaDalCloud\(\)/.test(String(biaRenderPromemoria)), true);
 ok('al massimo ogni 5 minuti, e solo la vigilia',    /300000/.test(String(_biaPromemoriaDalCloud))&&/_biaVigiliaGiro/.test(String(_biaPromemoriaDalCloud)), true);
 ok('«Cosa fare oggi»: la voce rossa della distinta solo alla vigilia (03/12/2026)', /vigilia&&blocchi\.length&&!stampata/.test(String(_biaTesta)), true);
+ok('testata: col conteggio a scorrere niente «dall\'inizio del conteggio» ma i pezzi da Raimondo (03/12/2026)', /_biaContaSi\(_biaHotel\)\?\(\(\)=>\{[\s\S]*Pezzi da Raimondo[\s\S]*:passo\(mancanti,'Pezzi non rientrati'/.test(String(_biaTesta)), true);
 ok('cloud e memoria locale si uniscono',            /Object\.assign\(\{\},_biaDist,/.test(String(_biaDistCarica)), true);
 
 sez('Storico del pulito: i pezzi in piu\' compensano quelli mancanti');

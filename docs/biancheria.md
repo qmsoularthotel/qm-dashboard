@@ -1567,6 +1567,12 @@ I contratti del SoulArt sono nei dati (`_bia.dotazione.sa`): matrimoniali 200, s
 200, viso 200, bidet 200, teli 200, scendibagno 80. Il conto parte solo dalla **prima conta**: fino
 ad allora la riga dice *manca una conta*.
 
+**Testata «Cosa fare oggi» (03/12/2026, QM: «fuorviante»)**: il terzo riquadro in basso mostrava ancora
+«Pezzi non rientrati · dall'inizio del conteggio» (1362) anche col conteggio a scorrere. Ora, dove
+`_biaContaSi(h)`, dice **«Pezzi da Raimondo»** (`_biaContaTotali(h).ora`, «secondo la conta del …»;
+«manca una conta» senza conta; «conto fermo al …» se manca «Ha portato»). Il vecchio testo resta solo
+dove vale il vecchio saldo (Galleria, `compass-ops.html`).
+
 Controlli in `test/controlli.js` ("conteggio a scorrere del SoulArt"), verificati con quattro
 sabotaggi (segno della formula, consegna del giorno della conta che scorre, posto vuoto contato
 zero, «Ha portato» mancante che non ferma): tutti colti. Provato nel browser sul backup del 15/11

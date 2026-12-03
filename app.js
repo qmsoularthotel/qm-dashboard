@@ -17402,7 +17402,13 @@ function _biaTesta(oggi,passi,giornoGiro,vigilia){
   const passiH=`<div class="inv5-passi">
     ${passo(bu.consumi.length,'Giorni senza consumi',bu.consumi.length?'il più vecchio: '+bu.consumi[0].slice(0,5):'archivio completo fino a ieri')}
     ${passo(giriMese.length,'Consegne a '+BIA_MESI[oggi.getMonth()].toLowerCase(),giriMese.length?(bu.consegne.length?bu.consegne.length+' da registrare':'tutte registrate')+' · l\'ultima '+gm(ult):(bu.consegne.length?bu.consegne.length+' da registrare':'nessuna ancora'))}
-    ${passo(mancanti,'Pezzi non rientrati',mancanti?'dall\'inizio del conteggio · soprattutto '+(BIA_DOT_PLURALE[peggio[0]]||peggio[0]).toLowerCase()+' ('+peggio[1]+')':'Raimondo ha riportato tutto')}
+    ${_biaContaSi(_biaHotel)?(()=>{
+      // Col conteggio a scorrere il vecchio saldo «dall'inizio» non vale (03/12/2026, QM: fuorviante):
+      // si dice quanti pezzi ha Raimondo secondo l'ultima conta.
+      const ct=_biaContaTotali(_biaHotel);
+      if(!ct.ultima)return passo(0,'Pezzi da Raimondo','manca una conta: il conto parte da lì');
+      return passo(ct.ferma?'–':ct.ora,'Pezzi da Raimondo',ct.ferma?'conto fermo al '+ct.ferma.slice(0,5)+': manca «Ha portato»':'secondo la conta del '+ct.ultima.slice(0,5)+(ct.senza?' · mancano '+ct.senza+' tipologie':''));
+    })():passo(mancanti,'Pezzi non rientrati',mancanti?'dall\'inizio del conteggio · soprattutto '+(BIA_DOT_PLURALE[peggio[0]]||peggio[0]).toLowerCase()+' ('+peggio[1]+')':'Raimondo ha riportato tutto')}
   </div>`;
   const seg=`<div class="bia5-seg">${Object.keys(BIA_HOTELS).map(k=>`<button onclick="biaSetHotel('${k}')" class="${k===_biaHotel?'on':''}">${esc(BIA_HOTELS[k])}</button>`).join('')}</div>`;
   return`<div class="inv5-hero"><div><div class="inv5-k">${esc(BIA_HOTELS[_biaHotel])} · Biancheria Raimondo · ${esc(BIA_GG_NOMI[oggi.getDay()])} ${esc(_biaFmt(oggi).slice(0,5))}</div><div class="inv5-t">${esc(titolo)}</div></div>${seg}</div>
