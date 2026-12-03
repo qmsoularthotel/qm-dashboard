@@ -4959,6 +4959,8 @@ sez('Pannello di Controllo: Da sistemare e scheda Compass OPS (21/11/2026)');
   var tutto = { archivio: arch, settimana: '2026-11-16', consumi: { sa: ['20/11/2026'], bh: ['20/11/2026'], ar: ['20/11/2026'], sb: ['20/11/2026'] }, recensioni: [], dvr: {} };
   var v = function (d, o) { return _msDaSistemare(d, o).map(function (x) { return x.testo; }).join(' | '); };
   ok('sabato senza planning della prossima: in rosso', _msDaSistemare(tutto, sab)[0] && _msDaSistemare(tutto, sab)[0].col + ' ' + /23\/11–29\/11/.test(_msDaSistemare(tutto, sab)[0].testo), 'red true');
+  ok('giovedì e venerdì nemmeno (il turno esce di sabato, 03/12/2026)', v(Object.assign({}, tutto, { consumi: {} }), new Date(2026, 10, 19, 12)) + '|' + v(Object.assign({}, tutto, { consumi: {} }), new Date(2026, 10, 20, 12)), '|');
+  ok('domenica sì, in rosso', _msDaSistemare(tutto, new Date(2026, 10, 22, 12))[0].col, 'red');
   ok('mercoledì non se ne chiede conto',              v(Object.assign({}, tutto, { consumi: {} }), mer), '');
   ok('caricato il planning della prossima: niente',  v(Object.assign({}, tutto, { settimana: '2026-11-23' }), sab), '');
   ok('una settimana mancante in archivio',            /Manca la settimana del 09\/11/.test(v(Object.assign({}, tutto, { archivio: ['2026-11-02', '2026-11-16'], settimana: '2026-11-23' }), sab)), true);

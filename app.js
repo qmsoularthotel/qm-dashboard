@@ -3059,10 +3059,10 @@ function _msDaSistemare(d,oggi){
   const pros=new Date(lun);pros.setDate(lun.getDate()+7);
   const prosFine=new Date(pros);prosFine.setDate(pros.getDate()+6);
   const arch=(d.archivio||[]).slice();
-  // Il planning della settimana dopo arriva di solito a fine settimana: da giovedì se ne
-  // chiede conto, sabato e domenica in rosso.
-  if([4,5,6,0].includes(o.getDay())&&!arch.includes(_msIso(pros))&&d.settimana!==_msIso(pros))
-    out.push({col:[6,0].includes(o.getDay())?'red':'amber',testo:'Planning della settimana prossima ('+_msGm(pros)+'–'+_msGm(prosFine)+') non ancora caricato',modulo:'Turni',vista:'turnazione',azione:'Carica'});
+  // Il planning della settimana dopo esce di sabato (QM, 03/12/2026): prima non serve avvisare.
+  // Sabato e domenica se ne chiede conto, in rosso.
+  if([6,0].includes(o.getDay())&&!arch.includes(_msIso(pros))&&d.settimana!==_msIso(pros))
+    out.push({col:'red',testo:'Planning della settimana prossima ('+_msGm(pros)+'–'+_msGm(prosFine)+') non ancora caricato',modulo:'Turni',vista:'turnazione',azione:'Carica'});
   const chiavi=arch.concat(d.settimana?[d.settimana]:[]);
   const manc=_turniSettimaneMancanti(chiavi,o);
   if(manc.length){const g=s=>s.slice(8,10)+'/'+s.slice(5,7);
