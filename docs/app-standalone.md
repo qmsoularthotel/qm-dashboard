@@ -348,6 +348,15 @@ Ogni toggle ha una didascalia breve **accanto** ("Attiva/disattiva app"), non pi
 
 ---
 
+### Registration Cards — anteprima uguale alla stampa e origine (03/12/2026)
+QM: «l'anteprima non coincide con la stampa reale». Causa: il riquadro usava `.mp` (stile vecchio con
+fascia nera, date in griglia) mentre la stampa usa `PRINT_CSS` (basso toner). Ora `rcPrintHtml(cards)` è
+l'**unico** documento: lo usano `rcOpenPrintDialog` (stampa) e `rcAnteprima(g)` (iframe A4 scalato nel
+riquadro); le regole `.mp` sono sparite da `style.css`. Non rifare uno stile a parte per l'anteprima.
+**Origine** della prenotazione (`_rcOrigine`: dato della card, altrimenti l'arrivo della stessa camera) nella
+riga piccola sotto il nome dell'hotel: «REGISTRATION CARD · CHECK-IN 03/12/26 · BOOKING.COM». Solo Compass:
+`registration-galleria.html` ha la sua card e non è stata toccata.
+
 ### Registration Cards — "Stampa selezionate" (27/09/2026)
 
 In alto, accanto a "Stampa tutte", "Stampa selezionate (N)" ha preso il posto di "Stampa
