@@ -114,6 +114,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .rc5-nome{font-size:15px;font-weight:700;color:var(--text);line-height:1.3;overflow-wrap:break-word;}
 .rc5-r1{font-size:13px;color:var(--text);margin:10px 0 12px;}
 .rc5-f{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;border-top:1px solid var(--border-light);}
+.rc5-r2{font-size:12px;color:var(--text-dim);margin-top:3px;margin-bottom:12px;}
 .rc5-hint{font-size:12px;color:var(--text-dim);}
 .rc5-stampa{font-size:12px;font-weight:600;padding:5px 14px;background:none;color:var(--accent);border:1px solid var(--border);border-radius:8px;cursor:pointer;font-family:inherit;}
 .rc5-stampa:hover{border-color:var(--accent);}
@@ -145,152 +146,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .modal-actions{display:flex;gap:8px;}
 .modal-body{padding:20px;max-height:82vh;overflow-y:auto;background:var(--surface);}
 
-#printArea{display:none;}
 
-/* =====================
-   PRINT — A4 full page
-   ===================== */
-@media print {
-  /* Il foglio è alto 297mm esatti e ha i suoi margini interni (11/13mm). Senza questa
-     regola i margini di stampa del browser si SOMMANO all'altezza, il foglio non entra
-     nell'area stampabile e ogni scheda esce con una SECONDA PAGINA BIANCA dietro — un
-     foglio sprecato per ogni ospite. Difetto presente da sempre, verificato generando il
-     PDF prima e dopo: 2 pagine contro 1. */
-  @page { size: A4; margin: 0; }
-  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body > * { display: none !important; }
-  /* la schermata di manutenzione non va mai in stampa */
-  #printArea { display: block !important; }
-
-  .print-page {
-    width: 210mm;
-    height: 297mm;
-    padding: 11mm 13mm;
-    page-break-after: always;
-    page-break-inside: avoid;
-    font-family: 'Helvetica Neue', Arial, sans-serif;
-    font-size: 10pt;
-    color: #000;
-    background: #fff;
-    display: flex;
-    flex-direction: column;
-  }
-  .print-page:last-child { page-break-after: avoid; }
-
-  /* HEADER */
-  /* FONDO BIANCO, non navy pieno: un blocco pieno alto 15mm su tutta la larghezza e per
-     ogni ospite consuma troppo toner. L'identita' resta nel testo navy e nel filo oro. */
-  .pc-header { background: #fff !important; border: 1.5px solid #1c3a5e; border-bottom: 2.5px solid #c9952f !important; padding: 14px 22px; border-radius: 7px 7px 0 0; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-  .pc-title { font-size: 15pt; font-weight: 700; color: #1c3a5e !important; }
-  .pc-sub { font-size: 8pt; text-transform: uppercase; letter-spacing: .1em; color: #555 !important; margin-top: 3px; }
-  .pc-header-right { text-align: right; }
-  .pc-rlabel { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .1em; color: #555 !important; margin-bottom: 3px; }
-  .pc-room { font-size: 28pt; font-weight: 700; color: #1c3a5e !important; line-height: 1; }
-
-  /* BODY */
-  .pc-body { border: 1.5px solid #1c3a5e; border-top: none; border-radius: 0 0 7px 7px; padding: 16px 20px 16px; flex: 1; display: flex; flex-direction: column; }
-
-  .pc-name { font-size: 24pt; font-weight: 700; color: #000; padding-bottom: 10px; border-bottom: 2px solid #1c3a5e; margin-bottom: 18px; flex-shrink: 0; }
-
-  .pc-dates { display: grid; grid-template-columns: repeat(4,1fr); border: 1.5px solid #1c3a5e; border-radius: 5px; overflow: hidden; margin-bottom: 18px; flex-shrink: 0; }
-  .pc-dc { padding: 11px 13px; border-right: 1px solid #1c3a5e; }
-  .pc-dc:last-child { border-right: none; }
-  .pc-dl { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .08em; color: #555; margin-bottom: 5px; line-height: 1.4; }
-  .pc-dv { font-size: 14pt; font-weight: 700; color: #000; }
-
-  .pc-bilingual { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid #1c3a5e; border-radius: 5px; overflow: hidden; margin-bottom: 18px; flex-shrink: 0; }
-  .pc-lc { padding: 13px 15px; }
-  .pc-lc:first-child { border-right: 1.5px solid #1c3a5e; }
-  .pc-ltag { font-size: 7pt; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: #fff !important; background: #1c3a5e !important; display: inline-block; padding: 2px 8px; border-radius: 3px; margin-bottom: 6px; }
-  .pc-ltitle { font-size: 10.5pt; font-weight: 700; margin-bottom: 7px; }
-  .pc-ltext { font-size: 9pt; color: #222; line-height: 1.65; }
-
-  /* CC SECTION */
-  .pc-cc { border: 1.5px solid #1c3a5e; border-radius: 5px; overflow: hidden; margin-bottom: 18px; flex-shrink: 0; }
-  .pc-cc-head { background: #e3eaf4 !important; padding: 9px 15px; border-bottom: 1.5px solid #1c3a5e; display: flex; align-items: center; justify-content: space-between; }
-  .pc-cc-hlabel { font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #000; }
-  .pc-cc-types { display: flex; gap: 7px; }
-  .pc-cc-type { font-size: 9pt; border: 1.5px solid #1c3a5e; border-radius: 4px; padding: 3px 11px; background: #fff !important; color: #000; }
-  .pc-cc-body { padding: 14px 18px; }
-
-  /* CC NUMBER — 16 singole caselle divise in 4 gruppi con trattino */
-  .pc-cc-row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
-  .pc-fl { font-size: 7.5pt; text-transform: uppercase; letter-spacing: .08em; color: #555; margin-bottom: 7px; line-height: 1.4; }
-
-  /* numero carta: 4 gruppi di 4 caselle */
-  .cc-num-wrap { display: flex; align-items: center; gap: 6px; }
-  .cc-group { display: flex; gap: 3px; }
-  .cc-digit { width: 26px; height: 26px; border: 1.5px solid #1c3a5e; border-radius: 6px; background: #fff !important; display: inline-block; }
-  .cc-dash { font-size: 14pt; font-weight: 700; color: #000; line-height: 26px; padding: 0 1px; }
-
-  /* scadenza: 2 caselle MM + 2 caselle AA */
-  .cc-exp-wrap { display: flex; align-items: center; gap: 3px; }
-  .cc-exp-digit { width: 26px; height: 26px; border: 1.5px solid #1c3a5e; border-radius: 6px; background: #fff !important; display: inline-block; }
-  .cc-slash { font-size: 16pt; font-weight: 700; color: #000; line-height: 26px; padding: 0 3px; }
-
-  .pc-holder { width: 100%; height: 30px; border: 1.5px solid #1c3a5e; border-radius: 6px; display: block; background: #fff !important; }
-
-  /* PRIVACY */
-  .pc-privacy { border: 1.5px solid #1c3a5e; border-radius: 5px; overflow: hidden; margin-bottom: 18px; flex-shrink: 0; }
-  .pc-privacy-head { background: #e3eaf4 !important; padding: 8px 15px; border-bottom: 1.5px solid #1c3a5e; }
-  .pc-privacy-label { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #000; }
-  .pc-privacy-body { display: grid; grid-template-columns: 1fr 1fr; }
-  .pc-pc { padding: 10px 14px; font-size: 8pt; color: #222; line-height: 1.65; }
-  .pc-pc:first-child { border-right: 1.5px solid #1c3a5e; }
-  .pc-pc b { color: #000; }
-
-  /* FIRMA */
-  .pc-sign { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: flex-end; padding-top: 10px; }
-  .pc-sf { display: flex; flex-direction: column; justify-content: flex-end; }
-  .pc-slabel { font-size: 8pt; text-transform: uppercase; letter-spacing: .08em; color: #555; margin-bottom: 48px; line-height: 1.4; }
-  .pc-sline { border-bottom: 1.5px solid #1c3a5e; }
-}
-
-/* ---- MODAL PREVIEW ---- */
-.mp .pc-header { background: #fff; border: 1.5px solid #1c3a5e; border-bottom: 2.5px solid #c9952f; padding: 12px 18px; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: space-between; }
-.mp .pc-title { font-size: 12pt; font-weight: 700; color: #1c3a5e; }
-.mp .pc-sub { font-size: 6.5pt; text-transform: uppercase; letter-spacing: .1em; color: #555; margin-top: 2px; }
-.mp .pc-header-right { text-align: right; }
-.mp .pc-rlabel { font-size: 6pt; text-transform: uppercase; color: #555; margin-bottom: 2px; }
-.mp .pc-room { font-size: 20pt; font-weight: 700; color: #1c3a5e; line-height: 1; }
-.mp .pc-body { border: 1.5px solid #1c3a5e; border-top: none; border-radius: 0 0 6px 6px; padding: 12px 15px 14px; }
-.mp .pc-name { font-size: 16pt; font-weight: 700; padding-bottom: 8px; border-bottom: 1.5px solid #1c3a5e; margin-bottom: 12px; }
-.mp .pc-dates { display: grid; grid-template-columns: repeat(4,1fr); border: 1.5px solid #1c3a5e; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
-.mp .pc-dc { padding: 7px 9px; border-right: 1px solid #1c3a5e; }
-.mp .pc-dc:last-child { border-right: none; }
-.mp .pc-dl { font-size: 6pt; text-transform: uppercase; letter-spacing: .07em; color: #555; margin-bottom: 3px; line-height: 1.4; }
-.mp .pc-dv { font-size: 11pt; font-weight: 700; }
-.mp .pc-bilingual { display: grid; grid-template-columns: 1fr 1fr; border: 1.5px solid #1c3a5e; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
-.mp .pc-lc { padding: 9px 11px; }
-.mp .pc-lc:first-child { border-right: 1.5px solid #1c3a5e; }
-.mp .pc-ltag { font-size: 6.5pt; font-weight: 700; text-transform: uppercase; color: #fff; background: #1c3a5e; display: inline-block; padding: 1px 6px; border-radius: 2px; margin-bottom: 4px; }
-.mp .pc-ltitle { font-size: 8pt; font-weight: 700; margin-bottom: 4px; }
-.mp .pc-ltext { font-size: 7pt; color: #333; line-height: 1.55; }
-.mp .pc-cc { border: 1.5px solid #1c3a5e; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
-.mp .pc-cc-head { background: #e3eaf4; padding: 6px 12px; border-bottom: 1.5px solid #1c3a5e; display: flex; align-items: center; justify-content: space-between; }
-.mp .pc-cc-hlabel { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; color: #000; }
-.mp .pc-cc-types { display: flex; gap: 5px; }
-.mp .pc-cc-type { font-size: 7.5pt; border: 1px solid #1c3a5e; border-radius: 3px; padding: 2px 8px; color: #000; }
-.mp .pc-cc-body { padding: 10px 13px; }
-.mp .pc-cc-row { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
-.mp .pc-fl { font-size: 6.5pt; text-transform: uppercase; letter-spacing: .07em; color: #555; margin-bottom: 4px; }
-.mp .cc-num-wrap { display: flex; align-items: center; gap: 6px; }
-.mp .cc-group { display: flex; gap: 2px; }
-.mp .cc-digit { width: 22px; height: 22px; border: 1.5px solid #1c3a5e; border-radius: 5px; display: inline-block; }
-.mp .cc-dash { font-size: 14pt; font-weight: 700; color: #000; line-height: 22px; padding: 0 1px; }
-.mp .cc-exp-wrap { display: flex; align-items: center; gap: 3px; }
-.mp .cc-exp-digit { width: 22px; height: 22px; border: 1.5px solid #1c3a5e; border-radius: 5px; display: inline-block; }
-.mp .cc-slash { font-size: 16pt; font-weight: 700; color: #000; line-height: 22px; padding: 0 3px; }
-.mp .pc-holder { width: 100%; height: 28px; border: 1.5px solid #1c3a5e; border-radius: 3px; display: block; }
-.mp .pc-privacy { border: 1.5px solid #1c3a5e; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
-.mp .pc-privacy-head { background: #e3eaf4; padding: 5px 12px; border-bottom: 1.5px solid #1c3a5e; }
-.mp .pc-privacy-label { font-size: 7pt; font-weight: 700; text-transform: uppercase; color: #000; }
-.mp .pc-privacy-body { display: grid; grid-template-columns: 1fr 1fr; }
-.mp .pc-pc { padding: 7px 11px; font-size: 6.5pt; color: #333; line-height: 1.6; }
-.mp .pc-pc:first-child { border-right: 1.5px solid #1c3a5e; }
-.mp .pc-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 14px; }
-.mp .pc-slabel { font-size: 7pt; text-transform: uppercase; color: #555; margin-bottom: 28px; }
-.mp .pc-sline { border-bottom: 1.5px solid #1c3a5e; }
 /* Firma in fondo (24/11/2026): copia di .firma di style.css. In questa app i nomi dei due grigi sono scambiati rispetto a Compass: il colore è lo stesso. */
 .firma{margin:26px auto 24px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;line-height:1.7;color:var(--text-dim);text-align:center;}
 .firma-marchio{display:block;font-size:12px;font-weight:700;color:var(--text-muted);letter-spacing:-.01em;margin-bottom:3px;}
@@ -442,7 +298,7 @@ window.addEventListener('focus',()=>qmCheckVersione());
 setInterval(qmCheckVersione,600000);
 </script>
 
-<div id="printArea"></div>
+<iframe id="printIframe" title="Stampa" style="position:fixed;width:0;height:0;border:0;"></iframe>
 
 <div class="topbar">
   <svg viewBox="0 0 36 36" width="28" height="28" style="flex-shrink:0;" xmlns="http://www.w3.org/2000/svg">
@@ -558,7 +414,7 @@ const errorBox      = document.getElementById('errorBox');
 const results       = document.getElementById('results');
 const cardGrid      = document.getElementById('cardGrid');
 const countBadge    = document.getElementById('countBadge');
-const printArea     = document.getElementById('printArea');
+const printIframe   = document.getElementById('printIframe');
 const modalOverlay  = document.getElementById('modalOverlay');
 const modalBody     = document.getElementById('modalBody');
 const modalTitle    = document.getElementById('modalTitle');
@@ -606,7 +462,7 @@ function cleanName(raw) {
   return name;
 }
 
-function parseGuests(text) {
+function parseGuestsVecchio(text) {
   let year = new Date().getFullYear();
   const ym = text.match(/arrivi\s*[-–]\s*\d{1,2}\/\d{1,2}\/(\d{4})/i);
   if (ym) year = parseInt(ym[1]);
@@ -619,6 +475,33 @@ function parseGuests(text) {
     if (!nome || nome.length < 2) continue;
     guests.push({ camera: m[1].trim(), nome, pax: parseInt(m[3]), trattamento: m[4].trim(), checkin: fmtDate(m[5], year), checkout: fmtDate(m[6], year) });
   }
+  return guests;
+}
+
+// PDF «Arrivi» del PMS (03/12/2026): «101 / AR_GL TRP Cognome Nome 3 BB 3/12 - 5/12 …note…».
+// SB = Santa Brigida, AR_* = Art Resort; il codice dopo la struttura è la tipologia (TPL, SUP, DLX, JS…).
+// Le righe «Blocco» (0 persone) non sono ospiti: niente card. L'origine si legge nelle note
+// solo quando c'è scritta (VCC EXPEDIA…); altrimenti non si stampa.
+function parseGuests(text) {
+  let year = new Date().getFullYear();
+  const ym = text.match(/arrivi\s*[-–]\s*\d{1,2}\/\d{1,2}\/(\d{4})/i);
+  if (ym) year = parseInt(ym[1]);
+  const norm = text.replace(/\s+/g, ' ').trim();
+  const pat = /(\b\d{2,3}[A-Z]?)\s*\/\s*([A-Z]{2,3}(?:_[A-Z]{2,3})?)\s+([A-Z]{1,5})\s+([A-ZÀÈÉÌÒÙ][A-Za-zÀ-ÿ\s']*?(?:\s+\([^)]+\))?)\s+(\d)\s+(BB|HB|FB|RO|AI|MP)\s+(\d{1,2}\/\d{1,2})\s*[-–]\s*(\d{1,2}\/\d{1,2})/g;
+  const righe = []; let m;
+  while ((m = pat.exec(norm)) !== null) righe.push({ m, da: m.index, a: m.index + m[0].length });
+  if (!righe.length) return parseGuestsVecchio(text);
+  const guests = [];
+  righe.forEach((r, i) => {
+    const m = r.m, pax = parseInt(m[5]);
+    const nome = _qmNomeUmano(m[4].replace(/\s*\([^)]+\)/g, '').trim());
+    if (!nome || nome.length < 2 || !pax || /^blocco\b/i.test(nome)) return;
+    const note = norm.slice(r.a, i + 1 < righe.length ? righe[i + 1].da : norm.length);
+    const origine = /\bEXPEDIA\b/i.test(note) ? 'Expedia' : /\bBOOKING(\.COM)?\b/i.test(note) ? 'Booking.com' : '';
+    const st = m[2].toUpperCase();
+    guests.push({ camera: m[1].trim(), nome, pax, trattamento: m[6], checkin: fmtDate(m[7], year), checkout: fmtDate(m[8], year),
+      struttura: st.startsWith('SB') ? 'SB' : st.startsWith('AR') ? 'AR' : '', tipoCamera: m[3], origine });
+  });
   return guests;
 }
 
@@ -638,29 +521,8 @@ function todayStr() {
   return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
 }
 
-/* Build 4 groups of 4 individual digit boxes with dashes between groups */
-function ccNumberHTML() {
-  const groups = [0,1,2,3].map(() =>
-    `<div class="cc-group">${[0,1,2,3].map(() => `<div class="cc-digit"></div>`).join('')}</div>`
-  );
-  return `<div class="cc-num-wrap">
-    ${groups[0]}<span class="cc-dash">–</span>
-    ${groups[1]}<span class="cc-dash">–</span>
-    ${groups[2]}<span class="cc-dash">–</span>
-    ${groups[3]}
-  </div>`;
-}
-
-/* Expiry: MM / AA — 2 digit boxes each */
-function ccExpiryHTML() {
-  return `<div class="cc-exp-wrap">
-    <div class="cc-exp-digit"></div>
-    <div class="cc-exp-digit"></div>
-    <span class="cc-slash">/</span>
-    <div class="cc-exp-digit"></div>
-    <div class="cc-exp-digit"></div>
-  </div>`;
-}
+function ccNumberHTML(){const g=[0,1,2,3].map(()=>`<div class="cc-group">${[0,1,2,3].map(()=>`<span class="cc-digit"></span>`).join('')}</div>`);return`<div class="cc-num-wrap">${g[0]}<span class="cc-dash">–</span>${g[1]}<span class="cc-dash">–</span>${g[2]}<span class="cc-dash">–</span>${g[3]}</div>`;}
+function ccExpiryHTML(){return`<div class="cc-exp-wrap"><span class="cc-exp-digit"></span><span class="cc-exp-digit"></span><span class="cc-slash">/</span><span class="cc-exp-digit"></span><span class="cc-exp-digit"></span></div>`;}
 
 let guestsData = [];
 
@@ -684,117 +546,99 @@ function buildPreview(g, idx) {
   const meta = [String(g.checkin||'—').slice(0,5)+' → '+String(g.checkout||'—').slice(0,5), nights+(nights===1?' notte':' notti'), g.pax+' '+(g.pax===1?'ospite':'ospiti'), String(g.trattamento||'').toUpperCase()].filter(Boolean).map(esc).join(' · ');
   card.innerHTML = `
     <div class="rc5-h"><span class="rc5-camera">${esc(g.camera)}</span><div class="rc5-nb"><span class="rc5-nome">${esc(g.nome)}</span></div></div>
-    <div class="rc5-r1">${meta}</div>
+    <div class="rc5-r1">${meta}</div>${_rcOrigineTesto(g.origine,false)?`<div class="rc5-r2">${esc(_rcOrigineTesto(g.origine,false))}</div>`:''}
     <div class="rc5-f"><span class="rc5-hint">Tocca per l'anteprima</span><button class="rc5-stampa" onclick="event.stopPropagation();triggerPrint(${idx})">Stampa</button></div>`;
   card.addEventListener('click', () => openModal(idx));
   return card;
 }
 
-function cardHTML(g) {
-  const nights = calcNights(g.checkin, g.checkout);
-  const paxIT = g.pax+(g.pax===1?' ospite':' ospiti');
-  const paxEN = g.pax+(g.pax===1?' guest':' guests');
-  const trat  = tratMap[g.trattamento]||g.trattamento;
-  return `
-<div class="pc-header">
-  <div>
-    <div class="pc-title">Registration Card</div>
-    <div class="pc-sub">Check-in — ${todayStr()}</div>
-  </div>
-  <div class="pc-header-right">
-    <div class="pc-rlabel">Camera / Room</div>
-    <div class="pc-room">${g.camera}</div>
-  </div>
-</div>
-<div class="pc-body">
-  <div class="pc-name">${g.nome}</div>
-
-  <div class="pc-dates">
-    <div class="pc-dc"><div class="pc-dl">Arrivo<br>Arrival</div><div class="pc-dv">${g.checkin||'—'}</div></div>
-    <div class="pc-dc"><div class="pc-dl">Partenza<br>Departure</div><div class="pc-dv">${g.checkout||'—'}</div></div>
-    <div class="pc-dc"><div class="pc-dl">Notti<br>Nights</div><div class="pc-dv">${nights}</div></div>
-    <div class="pc-dc"><div class="pc-dl">${paxIT}<br>${paxEN}</div><div class="pc-dv">${trat}</div></div>
-  </div>
-
-  <div class="pc-bilingual">
-    <div class="pc-lc">
-      <div class="pc-ltag">IT — Garanzia</div>
-      <div class="pc-ltitle">Carta di credito a garanzia</div>
-      <div class="pc-ltext">In conformità alla nostra policy, viene richiesta una carta di credito a garanzia per eventuali extra, danni alla camera o servizi non inclusi nella prenotazione. Nessun importo verrà addebitato senza preventiva comunicazione e consenso dell'ospite.</div>
-    </div>
-    <div class="pc-lc">
-      <div class="pc-ltag">EN — Guarantee</div>
-      <div class="pc-ltitle">Credit card guarantee</div>
-      <div class="pc-ltext">In accordance with our policy, a credit card is required as a guarantee for any extras, room damages or services not included in the reservation. No amount will be charged without prior notice and the guest's explicit consent.</div>
-    </div>
-  </div>
-
-  <div class="pc-cc">
-    <div class="pc-cc-head">
-      <span class="pc-cc-hlabel">Dati carta / Card details</span>
-      <div class="pc-cc-types">
-        <span class="pc-cc-type">☐ Visa</span>
-        <span class="pc-cc-type">☐ Mastercard</span>
-        <span class="pc-cc-type">☐ Amex</span>
-        <span class="pc-cc-type">☐ Other</span>
-      </div>
-    </div>
-    <div class="pc-cc-body">
-      <div class="pc-cc-row">
-        <div>
-          <div class="pc-fl">Numero carta / Card number</div>
-          ${ccNumberHTML()}
-        </div>
-        <div>
-          <div class="pc-fl">Scadenza / Expiry (MM/AA)</div>
-          ${ccExpiryHTML()}
-        </div>
-      </div>
-      <div>
-        <div class="pc-fl">Titolare / Cardholder name</div>
-        <div class="pc-holder"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="pc-privacy">
-    <div class="pc-privacy-head">
-      <span class="pc-privacy-label">Informativa Privacy — Privacy Notice (GDPR Reg. UE 2016/679)</span>
-    </div>
-    <div class="pc-privacy-body">
-      <div class="pc-pc"><b>IT —</b> I dati personali raccolti con questa scheda saranno trattati dalla struttura ricettiva in qualità di Titolare del trattamento, ai sensi del Reg. UE 2016/679 (GDPR), esclusivamente per finalità di gestione del soggiorno, adempimenti fiscali e di pubblica sicurezza (comunicazione alle autorità ai sensi del T.U.L.P.S.). I dati non saranno ceduti a terzi per finalità commerciali. L'ospite ha diritto di accesso, rettifica, cancellazione e opposizione al trattamento.</div>
-      <div class="pc-pc"><b>EN —</b> Personal data collected through this form will be processed by the accommodation facility as Data Controller, pursuant to EU Regulation 2016/679 (GDPR), solely for stay management, fiscal obligations and public security requirements (communication to authorities pursuant to T.U.L.P.S.). Data will not be shared with third parties for commercial purposes. Guests have the right to access, rectify, erase and object to the processing of their personal data.</div>
-    </div>
-  </div>
-
-  <div class="pc-sign">
-    <div class="pc-sf">
-      <div class="pc-slabel">Firma ospite / Guest signature</div>
-      <div class="pc-sline"></div>
-    </div>
-    <div class="pc-sf">
-      <div class="pc-slabel">Data / Date &nbsp; ${todayStr()}</div>
-      <div class="pc-sline"></div>
-    </div>
-  </div>
-</div>`;
+// ── Card identica a quella di Compass (QM, 03/12/2026): stesso documento per stampa e anteprima ──
+// Copia meccanica da app.js (rinomini: rcCardHTML→cardHTML, rcCalcNights→calcNights, rcTodayStr→todayStr).
+const _rcEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const _rcPulito=g=>{const o={};Object.keys(g||{}).forEach(k=>{o[k]=typeof g[k]==='string'?_rcEsc(g[k]):g[k];});return o;};
+function _rcAnno2(d){return String(d||'').replace(/^(\d{2}\/\d{2}\/)\d{2}(\d{2})$/,'$1$2');}
+const RC_ROOM_TYPES={STD:'Standard',SUP:'Superior',DLX:'Deluxe',JS:'Junior Suite',SUI:'Suite',TRP:'Triple',TPL:'Triple','DLX TP':'Triple Deluxe','TP DLX':'Triple Deluxe','TRP DLX':'Triple Deluxe'};
+// Sulla card la tipologia si scrive col solo nome (richiesta del QM, 06/11/2026): il PMS manda
+// "AS Superior", "AS Deluxe Doppia", "AS Junior Suite Depandance", "AS Suite", "PC Superior"…
+// e sulla card diventano Superior, Deluxe, Junior Suite, Suite. Junior Suite va cercata prima
+// di Suite. Un nome che non si riconosce perde solo il prefisso della struttura (AS/PC).
+function rcRoomTypeLabel(code){
+  if(!code)return'';
+  const c=String(code).trim().toUpperCase().replace(/\s+/g,' ');
+  if(/\bJ(UNIOR)?\.? ?S(UITE)?\b|\bJS\b/.test(c))return'Junior Suite';
+  if(/\bSUITE\b|\bSUI\b/.test(c))return'Suite';
+  if(/\bDELUXE\b|\bDLX\b/.test(c))return'Deluxe';
+  if(/\bSUPERIOR\b|\bSUP\b/.test(c))return'Superior';
+  if(/\bSTANDARD\b|\bSTD\b/.test(c))return'Standard';
+  return RC_ROOM_TYPES[c]||String(code).trim().replace(/^(AS|PC)\s+/i,'');
 }
+
+const RC_HOTELS={AR:{name:'Art Resort'},SB:{name:'Santa Brigida'}};
+// CRSVertical è il canale della prenotazione diretta (QM, 03/12/2026): sulla card si legge così, in due lingue.
+function _rcOrigineTesto(o,bil){
+  const s=String(o||'').trim();
+  if(/crs\s*vertical/i.test(s))return bil?'Prenotazione diretta · Direct reservation':'Prenotazione diretta';
+  if(/^booking(\.com)?\b/i.test(s))return'Booking.com';   // «Booking.com 2», «Booking.com, it,»… è sempre Booking.com (QM, 03/12/2026)
+  return s;
+}
+
+function _rcOrigine(g){return String((g&&g.origine)||'').trim();}
+// San Liborio (QM, 03/12/2026): il PMS manda camera «LIBORIO»; sulla card si legge «Art Suite San Liborio»
+// e la tipologia è sempre «Apartment».
+function _rcSanLiborio(g){return String((g&&g.struttura)||'').toUpperCase()==='SL'||/^\s*liborio\s*$/i.test(String((g&&g.camera)||''));}
+
+function cardHTML(g0){const g=_rcPulito(g0);const sl=_rcSanLiborio(g0);const orig=_rcEsc(_rcOrigineTesto(_rcOrigine(g0),true));const nights=calcNights(g.checkin,g.checkout),trat=String(g.trattamento||'').trim().toUpperCase()||'—';
+  const hotel=RC_HOTELS[(g.struttura||'').toUpperCase()]||{name:''};
+  const logoImg=hotel.logo?`<img class="pc-logo" src="${hotel.logo}" alt="${hotel.name}">`:'';
+  const roomType=sl?'Apartment':rcRoomTypeLabel(g.tipoCamera);
+  return`<div class="pc-header"><div class="pc-hotel-wrap">${logoImg}<div><div class="pc-hotel-name">${hotel.name}</div><div class="pc-sub">Registration Card · Check-in ${_rcAnno2(todayStr())}</div></div></div><div class="pc-room-box"><div class="pc-rlabel">Camera / Room</div>${sl?'<div class="pc-room pc-room-l">Art Suite<br>San Liborio</div>':`<div class="pc-room">${g.camera}</div>`}</div></div><div class="pc-body">${orig?`<div class="pc-orig">${orig}</div>`:''}<div class="pc-name">${g.nome}</div><div class="pc-dates"><div class="pc-dc"><div class="pc-dl">Arrivo<br>Arrival</div><div class="pc-dv">${_rcAnno2(g.checkin)||'—'}</div></div><div class="pc-dc"><div class="pc-dl">Partenza<br>Departure</div><div class="pc-dv">${_rcAnno2(g.checkout)||'—'}</div></div><div class="pc-dc"><div class="pc-dl">Notti<br>Nights</div><div class="pc-dv">${nights}</div></div><div class="pc-dc"><div class="pc-dl">Ospiti<br>Guests</div><div class="pc-dv">${g.pax}</div></div><div class="pc-dc"><div class="pc-dl">Tipologia<br>Room type</div><div class="pc-dv">${roomType||'—'}</div></div><div class="pc-dc"><div class="pc-dl">Trattamento<br>Board</div><div class="pc-dv">${trat}</div></div></div><div class="pc-bilingual"><div class="pc-lc"><div class="pc-ltag">IT — Garanzia</div><div class="pc-ltitle">Carta di credito a garanzia</div><div class="pc-ltext">In conformità alla nostra policy, viene richiesta una carta di credito a garanzia per eventuali extra, danni alla camera o servizi non inclusi nella prenotazione. Nessun importo verrà addebitato senza preventiva comunicazione e consenso dell'ospite.</div></div><div class="pc-lc"><div class="pc-ltag">EN — Guarantee</div><div class="pc-ltitle">Credit card guarantee</div><div class="pc-ltext">In accordance with our policy, a credit card is required as a guarantee for any extras, room damages or services not included in the reservation. No amount will be charged without prior notice and the guest's explicit consent.</div></div></div><div class="pc-cc"><div class="pc-cc-head"><span class="pc-cc-hlabel">Dati carta / Card details</span><div class="pc-cc-types"><span class="pc-cc-type">☐ Visa</span><span class="pc-cc-type">☐ Mastercard</span><span class="pc-cc-type">☐ Amex</span><span class="pc-cc-type">☐ Other</span></div></div><div class="pc-cc-body"><div class="pc-cc-row"><div><div class="pc-fl">Numero carta / Card number</div>${ccNumberHTML()}</div><div><div class="pc-fl">Scadenza / Expiry (MM/AA)</div>${ccExpiryHTML()}</div></div><div><div class="pc-fl">Titolare / Cardholder name</div><div class="pc-holder"></div></div></div></div><div class="pc-privacy"><div class="pc-privacy-head"><span class="pc-privacy-label">Informativa Privacy — Privacy Notice (GDPR Reg. UE 2016/679)</span></div><div class="pc-privacy-body"><div class="pc-pc"><b>IT —</b> I dati personali raccolti con questa scheda saranno trattati dalla struttura ricettiva in qualità di Titolare del trattamento, ai sensi del Reg. UE 2016/679 (GDPR), esclusivamente per finalità di gestione del soggiorno, adempimenti fiscali e di pubblica sicurezza (comunicazione alle autorità ai sensi del T.U.L.P.S.). I dati non saranno ceduti a terzi per finalità commerciali. L'ospite ha diritto di accesso, rettifica, cancellazione e opposizione al trattamento.</div><div class="pc-pc"><b>EN —</b> Personal data collected through this form will be processed by the accommodation facility as Data Controller, pursuant to EU Regulation 2016/679 (GDPR), solely for stay management, fiscal obligations and public security requirements (communication to authorities pursuant to T.U.L.P.S.). Data will not be shared with third parties for commercial purposes. Guests have the right to access, rectify, erase and object to the processing of their personal data.</div></div></div><div class="pc-sign"><div class="pc-sf"><div class="pc-slabel">Firma ospite / Guest signature</div><div class="pc-sline"></div></div><div class="pc-sf"><div class="pc-slabel">Data / Date &nbsp;${_rcAnno2(todayStr())}</div><div class="pc-sline"></div></div></div></div>`;}
+const PRINT_CSS=`*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}body{font-family:'Helvetica Neue',Arial,sans-serif;background:#fff;margin:0;}@page{margin:0;size:A4;}.page{width:210mm;min-height:297mm;padding:11mm 13mm;page-break-after:always;page-break-inside:avoid;font-size:10pt;color:#1A1916;background:#fff;display:flex;flex-direction:column;}.page:last-child{page-break-after:avoid;}.pc-header{background:#fff!important;padding:4px 2px 12px;border-radius:0;border-bottom:1.5px solid #1A1916;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}.pc-hotel-wrap{display:flex;align-items:center;gap:14px;}.pc-logo{width:52px;height:52px;object-fit:contain;flex-shrink:0;filter:invert(1);}.pc-hotel-name{font-size:15pt;font-weight:600;color:#1A1916!important;line-height:1.2;margin-bottom:4px;}.pc-sub{font-size:8pt;text-transform:uppercase;color:#6A6860!important;margin-top:0;letter-spacing:.04em;}.pc-room-box{text-align:center;}.pc-rlabel{font-size:7.5pt;text-transform:uppercase;color:#6A6860!important;margin-bottom:6px;}.pc-room{font-size:28pt;font-weight:400;color:#1A1916!important;line-height:1;text-align:center;}.pc-room-l{font-size:15pt;line-height:1.2;}.pc-body{border:none;border-radius:0;padding:16px 0 0;flex:1;display:flex;flex-direction:column;}.pc-orig{align-self:flex-start;border:1.5px solid #1A1916;border-radius:4px;padding:3px 11px;margin-bottom:10px;font-size:9.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#1A1916;flex-shrink:0;}.pc-name{font-size:21pt;font-weight:400;color:#1A1916;padding-bottom:10px;border-bottom:1px solid #1A1916;margin-bottom:18px;flex-shrink:0;}.pc-dates{display:flex;border:1px solid #E0DED8;border-radius:5px;overflow:hidden;margin-bottom:18px;flex-shrink:0;}.pc-dc{flex:1 1 auto;padding:10px 7px;border-right:1px solid #E0DED8;display:flex;align-items:center;gap:6px;}.pc-dc:last-child{border-right:none;}.pc-dl{font-size:6.5pt;text-transform:uppercase;color:#6A6860;line-height:1.35;flex-shrink:0;padding-right:6px;border-right:1px solid #C9C6BE;}.pc-dv{font-size:11pt;font-weight:500;white-space:nowrap;color:#1A1916;}.pc-bilingual{display:grid;grid-template-columns:1fr 1fr;border:1px solid #E0DED8;border-radius:5px;overflow:hidden;margin-bottom:18px;flex-shrink:0;}.pc-lc{padding:13px 15px;}.pc-lc:first-child{border-right:1px solid #E0DED8;}.pc-ltag{font-size:7pt;font-weight:600;text-transform:uppercase;color:#1A1916;background:#fff!important;border:1px solid #C9C6BE;display:inline-block;padding:2px 8px;border-radius:3px;margin-bottom:6px;}.pc-ltitle{font-size:10.5pt;font-weight:600;margin-bottom:7px;}.pc-ltext{font-size:9pt;color:#6A6860;line-height:1.65;}.pc-cc{border:1px solid #E0DED8;border-radius:5px;overflow:hidden;margin-bottom:18px;flex-shrink:0;}.pc-cc-head{background:#F0EFEC!important;padding:9px 15px;border-bottom:1px solid #E0DED8;display:flex;align-items:center;justify-content:space-between;}.pc-cc-hlabel{font-size:9pt;font-weight:600;text-transform:uppercase;color:#1A1916;}.pc-cc-types{display:flex;gap:7px;}.pc-cc-type{font-size:9pt;border:1px solid #C9C6BE;border-radius:4px;padding:3px 11px;background:#fff!important;color:#1A1916;}.pc-cc-body{padding:14px 18px;}.pc-cc-row{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;}.pc-fl{font-size:7.5pt;text-transform:uppercase;color:#6A6860;margin-bottom:7px;}.cc-num-wrap{display:flex;align-items:center;gap:6px;}.cc-group{display:flex;gap:3px;}.cc-digit{width:26px;height:26px;border:1px solid #C9C6BE;border-radius:4px;background:#fff!important;display:inline-block;}.cc-dash{font-size:14pt;font-weight:400;color:#1A1916;line-height:26px;}.cc-exp-wrap{display:flex;align-items:center;gap:3px;}.cc-exp-digit{width:26px;height:26px;border:1px solid #C9C6BE;border-radius:4px;background:#fff!important;display:inline-block;}.cc-slash{font-size:16pt;font-weight:400;color:#1A1916;line-height:26px;padding:0 3px;}.pc-holder{width:100%;height:30px;border:1px solid #C9C6BE;border-radius:4px;display:block;background:#fff!important;}.pc-privacy{border:1px solid #E0DED8;border-radius:5px;overflow:hidden;margin-bottom:18px;flex-shrink:0;}.pc-privacy-head{background:#F0EFEC!important;padding:8px 15px;border-bottom:1px solid #E0DED8;}.pc-privacy-label{font-size:8.5pt;font-weight:600;text-transform:uppercase;color:#1A1916;}.pc-privacy-body{display:grid;grid-template-columns:1fr 1fr;}.pc-pc{padding:10px 14px;font-size:8pt;color:#6A6860;line-height:1.65;}.pc-pc:first-child{border-right:1px solid #E0DED8;}.pc-pc b{color:#1A1916;}.pc-sign{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:flex-end;padding-top:10px;}.pc-sf{display:flex;flex-direction:column;justify-content:flex-end;}.pc-slabel{font-size:8pt;text-transform:uppercase;color:#6A6860;margin-bottom:48px;line-height:1.4;}.pc-sline{border-bottom:1px solid #1A1916;}`;
+// Il documento che esce dalla stampante. L'anteprima mostra ESATTAMENTE questo (QM, 03/12/2026:
+// prima usava uno stile suo, con la fascia nera, e non coincideva con la carta).
+function rcPrintHtml(cards){
+  const pages=cards.map(g=>`<div class="page">${cardHTML(g)}</div>`).join('');
+  return`<!DOCTYPE html><html><head><meta charset="utf-8"><style>${PRINT_CSS}</style></head><body>${pages}</body></html>`;
+}
+
+// Anteprima: la pagina A4 della stampa dentro un iframe, rimpicciolita per stare nel riquadro.
+function rcAnteprima(g){
+  const body=modalBody;
+  const W=794,H=1123,disp=Math.max(200,(body.clientWidth||W+36)-36),k=Math.min(1,disp/W);
+  body.innerHTML=`<div style="width:${Math.round(W*k)}px;height:${Math.round(H*k)}px;margin:0 auto;border:1px solid var(--border);overflow:hidden;background:#fff;"><iframe title="Anteprima di stampa" style="width:${W}px;height:${H}px;border:0;transform:scale(${k});transform-origin:0 0;" srcdoc="${rcPrintHtml([g]).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}"></iframe></div>`;
+}
+
+const QM_PARTICELLE=new Set(['de','di','da','del','della','dei','degli','dal','dalla','van','von','der','den','la','le','lo','di\'','y','e']);
+function _qmNomeUmano(s){
+  const t=String(s||'').trim();
+  if(!t)return'';
+  // Parola per parola, non sull'intera stringa: negli export capita il solo cognome in
+  // maiuscolo ("DABBARHI Ayoub"), che va ammorbidito lo stesso. Una parola con maiuscole
+  // e minuscole insieme è voluta ("McDonald", "O'Brien") e non si tocca.
+  return t.split(/\s+/).map((p,i)=>{
+    if(!/^[A-ZÀ-Ý][A-ZÀ-Ý'’\-]*$/.test(p)||p.length<2)return p;   // non tutta maiuscola
+    const b=p.toLowerCase();
+    if(i>0&&QM_PARTICELLE.has(b))return b;
+    // Tratta anche i composti con apostrofo o trattino: d'angelo -> D'Angelo
+    return b.replace(/(^|['’-])([a-zà-ÿ])/g,(m,sep,c)=>sep+c.toUpperCase());
+  }).join(' ');
+}
+
 
 function triggerPrint(idx) {
   const cards = idx === null ? guestsData : [guestsData[idx]];
   rcSegnaUso('stampa', cards.length);
-  printArea.innerHTML = cards.map(g => `<div class="print-page">${cardHTML(g)}</div>`).join('');
-  window.print();
-  setTimeout(() => { printArea.innerHTML = ''; }, 3000);
+  // Come in Compass: il documento sta in un iframe e si stampa solo quello.
+  printIframe.onload = () => { printIframe.onload = null; try { printIframe.contentWindow.focus(); printIframe.contentWindow.print(); } catch (e) {} };
+  printIframe.srcdoc = rcPrintHtml(cards);
 }
 
 function openModal(idx) {
   const g = guestsData[idx];
   modalTitle.textContent = g.nome + ' — Camera ' + g.camera;
-  modalBody.innerHTML = `<div class="mp" style="font-family:'Helvetica Neue',Arial,sans-serif;font-size:9pt;color:#000;">${cardHTML(g)}</div>`;
-  modalPrintBtn.onclick = () => { closeModal(); setTimeout(() => triggerPrint(idx), 150); };
   modalOverlay.classList.add('open');
   document.body.style.overflow = 'hidden';
+  rcAnteprima(g);
+  modalPrintBtn.onclick = () => { closeModal(); setTimeout(() => triggerPrint(idx), 150); };
 }
 function closeModal() { modalOverlay.classList.remove('open'); document.body.style.overflow = ''; }
 function closeModalOutside(e) { if (e.target === modalOverlay) closeModal(); }
