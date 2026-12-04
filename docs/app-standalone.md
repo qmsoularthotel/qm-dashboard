@@ -429,6 +429,8 @@ Galleria e PIN restano validi. Il Worker non guarda il nome della pagina. Sentin
 - **Versione nell'indirizzo** nello stesso formato di Compass (QM): `?v=<OPS_V>`, es. `33-20261125`,
   numero che cresce a ogni pubblicazione del file (lo fa `strumenti/versione.sh`) e data; con
   `history.replaceState`, senza ricaricare. L'aggiornamento automatico resta su `QM_APP_BUILD`.
+- **Crea Turnazione** (04/12/2026): quinta voce della Gestione Turnazione, dietro lo stesso PIN;
+  copia di Compass, dettaglio in `docs/turni-e-staff.md`.
 - **PIN della Gestione Turnazione**: ricaricando la pagina non si rimette. Il permesso del Worker
   (`_gtTp`, scadenza, ultima attività) sta in **sessionStorage** (`bg_gt_sessione`): vale solo per
   quella scheda e sparisce chiudendola; in una scheda nuova il PIN si chiede. Stesse regole di

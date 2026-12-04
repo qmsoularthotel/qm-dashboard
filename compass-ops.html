@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-03.4';
+const QM_APP_BUILD='2026-12-04.1';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='126-20261203';
+const OPS_V='127-20261204';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -487,6 +487,7 @@ setInterval(qmCheckVersione,600000);
         <div class="nav-item" id="gb-nav-statistiche" onclick="bgSezione('statistiche')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span></span>Statistiche ricevimento<span class="nav-badge" data-nuovo-fino="2026-11-24" style="display:none;">NEW</span></div>
         <div class="nav-item" id="gb-nav-archivio" onclick="bgSezione('archivio')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"/></svg></span></span>Archivio turni<span class="nav-badge" data-nuovo-fino="2026-11-24" style="display:none;">NEW</span></div>
         <div class="nav-item" id="gb-nav-presenze" onclick="bgSezione('presenze')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 11l2 2 3.5-3.5"/></svg></span></span>Presenze Cascione<span class="nav-badge" data-nuovo-fino="2026-11-28" style="display:none;">NEW</span></div>
+        <div class="nav-item" id="gb-nav-turni" onclick="bgSezione('turni')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/><path d="M17.5 13.5l-3 3"/></svg></span></span>Crea Turnazione<span class="nav-badge" data-nuovo-fino="2026-12-09" style="display:none;">NEW</span></div>
       </div>
       <div class="nav-section">Gestione Biancheria</div>
       <div class="nav-item" id="gb-nav-consumo" onclick="bgSezione('consumo')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M2 16h20"/><path d="M6 9V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/></svg></span></span>Consumo Biancheria</div>
@@ -559,6 +560,10 @@ setInterval(qmCheckVersione,600000);
       </div>
       <div id="bg-sez-presenze" style="display:none;">
         <div id="gb-presenze"></div>
+      </div>
+      <div id="bg-sez-turni" style="display:none;">
+        <div id="gtc-banner"></div>
+        <div id="gtc-content"></div>
       </div>
       <div id="bg-sez-registration" style="display:none;">
         <div id="gb-rc"></div>
@@ -3360,7 +3365,7 @@ tfoot td{border-top:1.5px solid #111;border-bottom:none;font-weight:700;padding-
 // ── Menu laterale come Compass: Consumo, Reso, Controllo fatturazione (25/09/2026) ──
 // Stesso markup e stesso style.css del menu di Compass (voci copiate da index.html). La voce
 // scelta resta su questo computer, cosi' ricaricando si torna dove si era.
-const BG_SEZIONI={consumo:'Consumo Biancheria',conteggio:'Conteggio Biancheria',giacenza:'Giacenza Biancheria',reso:'Reso Biancheria',fattura:'Controllo fatturazione',preferenze:'Preferenze Turnazione',statistiche:'Statistiche ricevimento',archivio:'Archivio turni',presenze:'Presenze Cascione',registration:'Registration Cards'};
+const BG_SEZIONI={consumo:'Consumo Biancheria',conteggio:'Conteggio Biancheria',giacenza:'Giacenza Biancheria',reso:'Reso Biancheria',fattura:'Controllo fatturazione',preferenze:'Preferenze Turnazione',statistiche:'Statistiche ricevimento',archivio:'Archivio turni',presenze:'Presenze Cascione',turni:'Crea Turnazione',registration:'Registration Cards'};
 let _bgSezione='consumo';
 try{const s=localStorage.getItem('bg_sezione');if(BG_SEZIONI[s])_bgSezione=s;}catch(e){}
 function bgSezione(s){
@@ -3371,6 +3376,8 @@ function bgSezione(s){
   if(_bgSezione==='statistiche'&&s!=='statistiche'){const c=document.getElementById('gtu-content');if(c)c.innerHTML='';}
   if(_bgSezione==='archivio'&&s!=='archivio'){const c=document.getElementById('gtu-arch-content');if(c)c.innerHTML='';}
   if(_bgSezione==='presenze'&&s!=='presenze'){const c=document.getElementById('gb-presenze');if(c)c.innerHTML='';}
+  // Crea Turnazione: il salvataggio in attesa parte subito, la bozza resta in memoria finché il PIN è aperto.
+  if(_bgSezione==='turni'&&s!=='turni'){try{_gtcAnticipa();}catch(e){}['gtc-content','gtc-banner'].forEach(id=>{const c=document.getElementById(id);if(c){c.innerHTML='';c.style.maxWidth='';}});}
   _bgSezione=BG_SEZIONI[s]?s:'consumo';
   try{localStorage.setItem('bg_sezione',_bgSezione);}catch(e){}
   Object.keys(BG_SEZIONI).forEach(k=>{
@@ -3386,6 +3393,7 @@ function bgSezione(s){
   else if(_bgSezione==='presenze')gtPresenzeEntra();
   else if(_bgSezione==='giacenza')gcLoad();
   else if(_bgSezione==='preferenze')gtPrefEntra();
+  else if(_bgSezione==='turni')gtcEntra();
   else if(_bgSezione==='statistiche'||_bgSezione==='archivio'){if(_bgSezione==='archivio')_gtuSettSel=undefined;gtuEntra();}
   else if(_bgSezione==='registration')gbRcEntra();
   const bc=document.getElementById('breadcrumb');
@@ -4158,16 +4166,18 @@ function _gtAttivita(){
 // sono chiavi, e "D'Andrea F." diventava "DAndrea F.", che non è nell'elenco del ricevimento —
 // spariva dalle statistiche (21/11/2026). < > " ` restano tolti ovunque; i nomi finiscono solo
 // in testo già filtrato da esc, mai in attributi o onclick.
-function _gtJson(s){
+// `liberi` (Crea Turnazione, 04/12/2026): gli id dei record della bozza contengono «|» e spazi
+// e restano interi; tutto il resto si pulisce allo stesso modo.
+function _gtJson(s,liberi){
   return JSON.parse(s,(k,v)=>{
-    if(typeof v==='string')return (k==='id'||/Id$/.test(k))?v.replace(/[^\w.:-]/g,''):v.replace(/[<>"`]/g,'');
+    if(typeof v==='string')return (!liberi&&(k==='id'||/Id$/.test(k)))?v.replace(/[^\w.:-]/g,''):v.replace(/[<>"`]/g,'');
     if(v&&typeof v==='object'&&!Array.isArray(v)){const o={};for(const x of Object.keys(v))o[x.replace(/[<>"`]/g,'')]=v[x];return o;}
     return v;
   });
 }
-async function _gtChiedi(corpo){
+async function _gtChiedi(corpo,liberi){
   const r=await fetch(GB_PROXY+'/turni-pref',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-QM-Pass':_gbPass()},body:JSON.stringify(corpo)});
-  let j={};try{j=_gtJson(await r.text())||{};}catch(e){}
+  let j={};try{j=_gtJson(await r.text(),liberi)||{};}catch(e){}
   if(r.status===404||r.status===405||typeof j.ok!=='boolean'||(r.status===401&&!/PIN|Permesso/.test(j.error||'')))
     j={ok:false,error:'Il Worker va ripubblicato (versione del 16/11/2026): fino ad allora questa voce non si apre.'};
   // Spenta dal QM dal Pannello di Controllo (21/11/2026): si chiude anche se era aperta e al
@@ -4188,6 +4198,8 @@ async function gtPrefEntra(){
 }
 // Chiude: via permesso, richieste e orologio. Lo si chiama uscendo dalla voce e allo scadere.
 function gtPrefChiudi(msg){
+  // Crea Turnazione (04/12/2026): prima parte il salvataggio in attesa, col permesso di adesso.
+  try{_gtcChiudi();}catch(e){}
   _gtTp=null;_gtScade=0;_gtData=[];_gtMsg=msg||'';_gtuArch=null;_gtRipristinata=false;
   try{sessionStorage.removeItem(GT_SESS);}catch(e){}
   // Presenze Cascione: anche i dati delle presenze si buttano chiudendo (23/11/2026).
@@ -4226,6 +4238,8 @@ async function gtPrefLoad(){
   let j;try{j=await _gtChiedi({azione:'dati',tp:_gtTp});}catch(e){j={ok:false,error:'Worker non raggiungibile'};}
   if(!j.ok){if(/scadut/i.test(j.error||''))gtPrefChiudi(j.error);else _gtMsg=j.error||'Richieste non lette';gtPrefRender();return;}
   _gtData=Array.isArray(j.richieste)?j.richieste:[];
+  // Lette dal Worker adesso: Crea Turnazione può togliere dalla bozza le richieste ritirate.
+  if(Array.isArray(j.richieste))try{_gtcFresco=true;_gtcLetteAlle=Date.now();_gtcUltimo=JSON.stringify(j.richieste);}catch(e){}
   gtPrefRender();
 }
 function gtPrefMarkAllSeen(){
@@ -4236,7 +4250,7 @@ function gtPrefMarkAllSeen(){
 }
 // Barra "Aperto col PIN" comune alle due voci della Gestione Turnazione.
 // Contenitore della voce di Gestione Turnazione aperta adesso.
-function _gtContenitore(){return({preferenze:'gt-pref-content',statistiche:'gtu-content',archivio:'gtu-arch-content',presenze:'gb-presenze'})[typeof _bgSezione!=='undefined'?_bgSezione:'']||'gt-pref-content';}
+function _gtContenitore(){return({preferenze:'gt-pref-content',statistiche:'gtu-content',archivio:'gtu-arch-content',presenze:'gb-presenze',turni:'gtc-content'})[typeof _bgSezione!=='undefined'?_bgSezione:'']||'gt-pref-content';}
 function _gtAttesa(testo){
   return `<div class="gt-attesa"><div class="gt-attesa-bussola"><div class="gt-attesa-anello"></div>
     <svg viewBox="0 0 36 36" width="70" height="70" aria-hidden="true"><circle cx="18" cy="18" r="16.5" fill="none" stroke="var(--border)" stroke-width="1.3"/>
@@ -4285,6 +4299,7 @@ function gtPrefRender(){
   // La sottovoce «Statistiche ricevimento e archivio turni» usa lo stesso PIN (19/11/2026).
   if(typeof _bgSezione!=='undefined'&&(_bgSezione==='statistiche'||_bgSezione==='archivio'))return gtuRender();
   if(typeof _bgSezione!=='undefined'&&_bgSezione==='presenze')return _gbRenderPresenze();
+  if(typeof _bgSezione!=='undefined'&&_bgSezione==='turni')return gtcPagina();
   const el=document.getElementById('gt-pref-content');if(!el)return;
   if(_gtAperto()){
     gtPrefDisegna();
@@ -6550,6 +6565,1028 @@ function gbRender(){
 
 /* La "Copia di sicurezza" (scarica/ricarica un file) è stata tolta il 12/09/2026: coi dati
    sul cloud di Compass c'è il backup notturno su Drive, e il file non serve più. */
+
+// ── CREA TURNAZIONE (copia del §§ CREA TURNAZIONE di Compass, 04/12/2026) ──
+// QM: «inserisci in OPS la pagina provvisoria crea turnazione in modo da poterla mostrare al FOM;
+// mettila nel menu accessibile da PIN come le altre sue pagine». Voce della Gestione Turnazione,
+// dietro lo STESSO PIN. Rinomino meccanico: _tc -> _gtc, tc -> gtc, TC_ -> GTC_; organico e
+// turni dalle copie gtu (GTU_DEPTS, gtuOrdina…), conferme _gb*, _esc -> _gtEsc. Ogni correzione
+// a Crea Turnazione di Compass va riportata qui (test/galleria.js confronta le due copie).
+// DIVERSO da Compass solo nel modo di leggere e salvare: la bozza (qm_turni_bozze, la STESSA di
+// Compass) non sta nel browser ma in memoria, finché il PIN è aperto; si legge e si salva dal
+// Worker (/turni-pref, azioni «bozze» e «bozze-salva»), che applica solo i record cambiati
+// rileggendo la chiave. Preferenze dal Worker (azione «dati»), turni passati dall'archivio
+// (azione «storico»). Non è una chiave bg_*: quelle le legge chiunque abbia il codice del PC.
+const GTC_KEY='qm_turni_bozze';
+const GTC_REPARTI=[['fo','Ricevimento'],['hk','Housekeeping'],['bkf','Breakfast'],['mt','Manutenzione'],['amm','Amministrazione']];
+// Amministrazione (QM, 02/12/2026): Grasso E. Nel turno caricato e' messa da parte (g.esclusi),
+// qui ha il suo reparto e c'e' sempre nelle settimane nuove.
+const GTC_AMM=['Grasso E.'];
+// Presenze fondamentali (QM, 02/12/2026): ogni giorno ognuna deve comparire almeno una volta.
+const GTC_FONDAMENTALI=['AG','CG','AC','CC','NG','NC','SOUL','SOUL N.','BKF GALL','BKF SOUL'];
+const _gtcNorm=v=>String(v||'').toUpperCase().replace(/[.\s]/g,'');
+// Per ogni giorno, le presenze fondamentali che non compaiono in nessuna casella delle persone della settimana.
+function _gtcMancanti(celle,persone,giorni){
+  const out={};
+  giorni.forEach(g=>{
+    const ci=new Set(persone.map(p=>_gtcNorm(celle[p.nome+'|'+g])));
+    out[g]=GTC_FONDAMENTALI.filter(c=>!ci.has(_gtcNorm(c)));
+  });
+  return out;
+}
+// Turni obbligatori per reparto (QM, 02/12/2026): la colonna di un giorno, dentro il blocco
+// del reparto, resta rosata finche' non ci sono tutti i suoi turni obbligatori. Niente avviso
+// a parte: cosa manca si legge passando sopra le caselle rosate.
+const GTC_FOND_REP={fo:['AG','CG','AC','CC','NG','NC'],hk:['SOUL','SOUL N.'],bkf:['BKF GALL','BKF SOUL']};
+// Housekeeping (QM, 02/12/2026): oltre a SOUL e SOUL N. serve PR/MS; se Matarese o Cavaliere
+// sono a riposo (o in ferie) serve anche un EXTRA (EXTRA A. o EXTRA R. scritti con un turno).
+// Per tutti e due il FOM puo' dire «non serve» per quel giorno: e' una deroga voluta, salvata
+// come casella speciale ('~prms', '~extra') che non e' una persona e non va nell'Excel.
+const GTC_HK_ASSENZA=['Matarese A.','Cavaliere L.'];
+const GTC_DEROGHE={prms:'Nessuno a PR/MS',extra:'Nessun EXTRA'};
+function _gtcHkInfo(celle,persone,g){
+  const ci=new Set(persone.map(p=>_gtcNorm(celle[p.nome+'|'+g])));
+  const assente=persone.some(p=>GTC_HK_ASSENZA.some(n=>_gtcStessaPersona(n,p.nome))&&!!_gtcTipo(celle[p.nome+'|'+g]));
+  const extraOk=persone.some(p=>/^extra\s/i.test(p.nome)&&p.rep==='hk'&&celle[p.nome+'|'+g]&&!_gtcTipo(celle[p.nome+'|'+g]));
+  return {prmsManca:!ci.has(_gtcNorm('PR/MS')),prmsNo:!!celle['~prms|'+g],
+          extraServe:assente&&!extraOk,extraNo:!!celle['~extra|'+g],
+          soulManca:!ci.has(_gtcNorm('SOUL'))||!ci.has(_gtcNorm('SOUL N.')),
+          soulUno:ci.has(_gtcNorm('SOUL'))!==ci.has(_gtcNorm('SOUL N.'))};
+}
+// {reparto:{giorno:[codici mancanti]}}; il codice vale chiunque lo abbia nella settimana. Puro.
+function _gtcMancantiRep(celle,persone,giorni){
+  const out={};
+  Object.keys(GTC_FOND_REP).forEach(r=>{out[r]={};giorni.forEach(g=>{
+    const ci=new Set(persone.map(p=>_gtcNorm(celle[p.nome+'|'+g])));
+    out[r][g]=GTC_FOND_REP[r].filter(c=>!ci.has(_gtcNorm(c)));
+    if(r==='hk'){const h=_gtcHkInfo(celle,persone,g);
+      // «no EXTRA» basta da solo (QM, 02/12/2026): quel giorno la colonna Housekeeping e' bianca,
+      // qualunque cosa manchi. Capita che una sola cameriera faccia SOUL e SOUL N. insieme.
+      if(h.extraNo){out[r][g]=[];return;}
+      if(h.prmsManca&&!h.prmsNo)out[r][g].push('PR/MS');
+      if(h.extraServe)out[r][g].push('EXTRA');}
+  });});
+  return out;
+}
+// Le righe di Maddaloni e Presta non diventano mai rosa (QM, 02/12/2026).
+const GTC_MAI_ROSA=['Maddaloni M.','Presta P.'];
+function _gtcMaiRosa(nome){return GTC_MAI_ROSA.some(n=>_gtcStessaPersona(n,nome));}
+// Pulsanti «non serve» della fascia Housekeeping per un giorno: compaiono solo quando servono.
+function _gtcHkPulsanti(h,g){
+  const b=(k,on,lab,tit)=>`<button class="tc-deroga${on?' on':''}" onclick="gtcDeroga('${g}','${k}')" title="${_gtEsc(tit)}">${on?'✓ ':''}${lab}</button>`;
+  let x='';
+  // Solo se servono (QM, 02/12/2026): a giorno vuoto non c'e' niente da decidere.
+  // «no PR/MS»: SOUL e SOUL N. ci sono e manca solo PR/MS.
+  if(h.prmsNo||(h.prmsManca&&!h.soulManca))x+=b('prms',h.prmsNo,'no PR/MS',h.prmsNo?'Deciso: nessuno a PR/MS. Tocca per annullare.':'Tocca se volutamente nessuno andrà a PR/MS');
+  // «no EXTRA»: serve un EXTRA (Matarese o Cavaliere a riposo) oppure c'e' solo uno fra SOUL e
+  // SOUL N. (una cameriera fa tutti e due). Acceso, ciascuno resta per poterlo annullare.
+  if(h.extraNo||h.extraServe||h.soulUno)x+=b('extra',h.extraNo,'no EXTRA',h.extraNo?'Deciso: niente EXTRA, la colonna è a posto. Tocca per annullare.':'Tocca se l\'EXTRA non serve: la colonna Housekeeping di questo giorno diventa bianca');
+  return x;
+}
+function gtcDeroga(g,k){
+  const l=_gtcLeggi(),c=_gtcCelle(l,_gtcSett);
+  _gtcMettiCella(l,_gtcSett,'~'+k,g,c['~'+k+'|'+g]?'':'NO');_gtcScrivi(l);
+  try{_gtcAggiornaMancanti();}catch(e){}
+}
+function _gtcTitolo(q,manca){
+  const t=[];if(q)t.push('Richiesta: '+q);if(manca&&manca.length)t.push('Turni obbligatori mancanti: '+manca.join(', '));
+  return t.join(' — ');
+}
+// Riaccende o spegne il rosa delle colonne, senza ridisegnare la griglia (non sotto le dita).
+// Cosa manca, scritto in chiaro sopra la colonna rosata (02/12/2026: il QM non trovava perche'
+// Housekeeping restava rosa con «no EXTRA» — mancava SOUL, e si leggeva solo passando col mouse).
+// Ricevimento nell'intestazione dei giorni, gli altri reparti nella loro fascia grigia.
+function _gtcMancaHtml(mm){return mm&&mm.length?`<span class="tc-manca-t">${mm.map(_gtEsc).join(', ')}</span>`:'';}
+// Housekeeping: con «no EXTRA» o «no PR/MS» acceso (verde) la scritta «manca …» non si mostra:
+// il FOM ha gia' deciso per quel giorno (QM, 02/12/2026).
+function _gtcSezG(rep,g,celle,persone,m){
+  let mm=(m[rep]||{})[g];
+  if(rep==='hk'&&(celle['~extra|'+g]||celle['~prms|'+g]))mm=[];
+  return (rep==='hk'?_gtcHkPulsanti(_gtcHkInfo(celle,persone,g),g):'')+_gtcMancaHtml(mm);
+}
+function _gtcAggiornaMancanti(){
+  if(!_gtcSett)return;
+  const l=_gtcLeggi(),s=_gtcSettimane(l).find(x=>x.lun===_gtcSett);if(!s)return;
+  const celle=_gtcCelle(l,_gtcSett),m=_gtcMancantiRep(celle,s.persone,_gtcGiorni(_gtcSett));
+  document.querySelectorAll('.tc-sez-g[data-g]').forEach(td=>{td.innerHTML=_gtcSezG(td.dataset.mp,td.dataset.g,celle,s.persone,m);});
+  document.querySelectorAll('.tc-testa-m[data-g]').forEach(x=>{x.innerHTML=_gtcMancaHtml((m[x.dataset.mp]||{})[x.dataset.g]);});
+  document.querySelectorAll('.tc-tab td[data-p]').forEach(td=>{
+    const mm=(m[td.dataset.p]||{})[td.dataset.g]||[];
+    td.classList.toggle('tc-manca',mm.length>0);
+    const t=_gtcTitolo(td.dataset.q,mm);if(t)td.title=t;else td.removeAttribute('title');
+  });
+  const rip=_gtcRiposiOra(l,s,celle);
+  document.querySelectorAll('.tc-rip-box[data-rip]').forEach(x=>{x.innerHTML=_gtcRipHtml(rip[x.dataset.rip]);});
+}
+// ── Riposi del Ricevimento (QM, 02/12/2026) ──
+// «Chi ha fatto un solo riposo una settimana, nella successiva dovra' farne due. Solo ricevimento.»
+// Accanto al nome un numerino: quanti riposi restano da inserire questa settimana. Si guarda la
+// settimana prima: nella bozza se c'e', altrimenti nel turno caricato (_gtcWd) o nell'archivio
+// dei turni. Un riposo la settimana prima → 2; altrimenti (2 o piu', o nessuno per ferie) → 1.
+// Anche Maddaloni e Presta (QM, 02/12/2026): la R fissa della domenica di Maddaloni conta.
+// Nel giro 1-2-1 contano SOLO i riposi e i riposi richiesti (QM, 02/12/2026): R, RIPOSO,
+// R RICHIESTO, RIPOSO RICHIESTO. Non contano i recuperi (RECUPERO RIPOSO, R RECUPERO, REC RIP,
+// RIP.REC., P RIP SPOST…), ne' ferie e malattia.
+function _gtcRiposo(v){
+  const u=String(v||'').replace(/[​-‍⁠﻿]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+  return /^(R|RIPOSO)( RICHIEST[OA])?$/.test(u);
+}
+// Turni della settimana prima per nome: {nome:[7 valori]}, oppure null se non si trova. Pura sui dati.
+function _gtcSettPrima(l,lun,wd,arch){
+  const da=_gtcPiu(lun,-7),gg=_gtcGiorni(da),out={};let trovato=false;
+  const riga=n=>out[n]||(out[n]=['','','','','','','']);
+  const sp=(l||[]).find(x=>x.tipo==='sett'&&x.lun===da);
+  if(sp){
+    (sp.persone||[]).forEach(x=>riga(x.nome));
+    const c=_gtcCelle(l,da);
+    Object.keys(c).forEach(k=>{const i=k.lastIndexOf('|'),n=k.slice(0,i),p=gg.indexOf(k.slice(i+1));if(p<0||n[0]==='~')return;riga(n)[p]=c[k];});
+    return out;
+  }
+  const metti=(iso,sh)=>{const p=gg.indexOf(iso);if(p<0||!sh)return;trovato=true;Object.keys(sh).forEach(n=>{riga(n)[p]=sh[n];});};
+  try{(wd&&wd.giorni||[]).forEach(g=>{if(!g||!g.date)return;
+    const d=g.date instanceof Date?g.date:_gtuAnnoPlausibile(new Date(String(g.date).slice(0,10)+'T12:00:00'));metti(_gtcIso(d),g.shifts);});}catch(e){}
+  if(!trovato)try{Object.keys(arch||{}).forEach(k=>{const w=arch[k];(w&&w.giorni||[]).forEach(g=>{if(g&&g.data)metti(g.data,g.shifts);});});}catch(e){}
+  return trovato?out:null;
+}
+// {nome:{prima, serve, messi, restano}} per il Ricevimento. prima=null se la settimana prima non c'e'.
+function _gtcRiposiFo(persone,celle,giorni,prima){
+  const out={};
+  (persone||[]).filter(p=>p.rep==='fo').forEach(p=>{
+    let pv=null;
+    if(prima){const ks=Object.keys(prima),k=ks.find(n=>n===p.nome)||ks.find(n=>_gtcStessaPersona(p.nome,n));
+      pv=k?prima[k].filter(_gtcRiposo).length:null;}
+    // I notturni (GTU_NOTTURNI) fanno sempre due riposi (QM, 02/12/2026): fuori dal giro 1-2-1.
+    const nott=GTU_NOTTURNI.some(n=>_gtcStessaPersona(n,p.nome));
+    const serve=nott||pv===1?2:1,messi=giorni.filter(g=>_gtcRiposo(celle[p.nome+'|'+g])).length;
+    out[p.nome]={prima:pv,serve,messi,restano:serve-messi,nott};
+  });
+  return out;
+}
+function _gtcRipHtml(x){
+  if(!x)return '';
+  const pr=x.nott?'notturno: sempre 2 riposi':x.prima==null?'settimana prima non trovata (o non era in turno): 1 riposo':`settimana prima ${x.prima} ripos${x.prima===1?'o':'i'}: questa settimana ${x.serve}`;
+  const tit=`${pr} · inseriti ${x.messi}`+(x.restano>0?` · ne ${x.restano===1?'manca':'mancano'} ${x.restano}`:x.restano<0?` · ${-x.restano} in più`:'');
+  // Un pallino per ogni riposo DOVUTO nella settimana (QM, 02/12/2026, proposta B): verde pieno se
+  // inserito, tratteggiato rosso se ancora da inserire, «+» arancio per ognuno in piu'. Prima era un
+  // numero solo, e Maddaloni con la R fissa della domenica gia' scritta mostrava «1» (quanti ne
+  // mancavano), letto giustamente come un conto sbagliato.
+  let d='';
+  for(let i=0;i<x.serve;i++)d+=i<x.messi?'<i class="tc-rip tc-rip-si">R</i>':'<i class="tc-rip tc-rip-no">R</i>';
+  for(let i=x.serve;i<x.messi;i++)d+='<i class="tc-rip tc-rip-piu">+</i>';
+  return `<span class="tc-rip-d" title="${_gtEsc(tit)}">${d}</span>`;
+}
+// Il nome con «notte» accanto per i notturni, e la legenda dei pallini sopra la griglia.
+function _gtcNomeHtml(nome){return `<span>${_gtEsc(nome)}</span>`+(GTU_NOTTURNI.some(n=>_gtcStessaPersona(n,nome))?'<span class="tc-nott">notte</span>':'');}
+const GTC_RIP_LEGENDA='<div class="tc-rip-leg"><b>Riposi della settimana</b> (Ricevimento): un pallino per ogni riposo dovuto — <i class="tc-rip tc-rip-si">R</i> inserito · <i class="tc-rip tc-rip-no">R</i> da inserire · <i class="tc-rip tc-rip-piu">+</i> in più. Due pallini a chi la settimana prima ha fatto un solo riposo; i notturni sempre due. Passaci sopra per il conto.</div>';
+function _gtcRiposiOra(l,s,celle){try{return _gtcRiposiFo(s.persone,celle,_gtcGiorni(_gtcSett),_gtcSettPrima(l,_gtcSett,_gtcWd,_gtcArchTurni()));}catch(e){return {};}}
+const GTC_CODICI=['P','AC','AG','CC','CG','NC','NG','R','FERIE','RIPOSO RICHIESTO','FERIE RICHIESTE','SOUL','SOUL N.','PR/MS','BKF SOUL','BKF GALL','200','9-17','9-14','INT GALL 9/17','INT CAR 9/17'];
+const GTC_GIORNI=['LUN','MAR','MER','GIO','VEN','SAB','DOM'];
+// Scritta in alto a destra: in Compass OPS (copia, 04/12/2026) e' «Pagina di prova».
+const GTC_PROVA='Pagina di prova';
+let _gtcSett=null;          // lunedi' della settimana aperta
+let _gtcTimer=null;         // salvataggio in attesa
+function _gtcIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function _gtcDa(iso){return new Date(iso+'T12:00:00');}
+function _gtcPiu(iso,n){const d=_gtcDa(iso);d.setDate(d.getDate()+n);return _gtcIso(d);}
+function _gtcLunedi(iso){const d=_gtcDa(iso);d.setDate(d.getDate()-((d.getDay()+6)%7));return _gtcIso(d);}
+function _gtcGiorni(lun){const o=[];for(let i=0;i<7;i++)o.push(_gtcPiu(lun,i));return o;}
+function _gtcDdMm(iso){return iso.slice(8,10)+'/'+iso.slice(5,7);}
+function _gtcIdCella(lun,nome,g){return 'c|'+lun+'|'+nome+'|'+g;}
+function _gtcLeggi(){const v=_gtcLista?JSON.parse(JSON.stringify(_gtcLista)):[];return Array.isArray(v)?v.filter(x=>x&&x.id):[];}
+function _gtcSettimane(l){return (l||_gtcLeggi()).filter(x=>x.tipo==='sett').sort((a,b)=>a.lun<b.lun?-1:1);}
+function _gtcCelle(l,lun){const o={};(l||_gtcLeggi()).forEach(x=>{if(x.tipo==='cella'&&x.lun===lun&&x.v)o[x.nome+'|'+x.giorno]=x.v;});return o;}
+// Riposi e ferie in rosso (come la Turnazione corrente), ferie anche in grassetto. Una richiesta di
+// turno («APERTURA RICHIESTA») non e' un riposo: si riconosce perche' lampeggia (_gtcRichiesto).
+function _gtcTipo(v){
+  const u=String(v||'').trim().toUpperCase();if(!u)return '';
+  if(u.includes('FERIE'))return 'ferie';
+  if(u==='R'||/^R\b/.test(u)||u.includes('RIPOSO')||u.includes('MALATTIA')||u.includes('RECUPER'))return 'riposo';
+  return '';
+}
+// Reparto di un nome: dall'organico (GTU_DEPTS), altrimenti dai gruppi della Turnazione corrente;
+// chi non c'e' da nessuna parte (un extra nuovo) va in Housekeeping, come nella tabella di oggi.
+function _gtcReparto(nome){
+  try{if(_gtcTurnoEscluso(nome))return 'amm';}catch(e){}
+  for(const k of ['fo','bkf','mt','hk'])if(GTU_DEPTS[k]&&GTU_DEPTS[k].members.indexOf(nome)>=0)return k;
+  const g=_gtuGruppoAltri(nome);return g===1?'bkf':g===2?'mt':'hk';
+}
+// Persone di partenza di una settimana nuova: quelle della bozza precedente; senza, quelle
+// dell'ultimo turno caricato, nell'ordine della Turnazione corrente. Chi e' uscito no.
+function _gtcPersoneIniziali(l,lun,wd){
+  const prec=_gtcSettimane(l).filter(s=>s.lun<lun).pop();
+  if(prec&&prec.persone&&prec.persone.length)return _gtcSistemaPersone(prec.persone.map(p=>({nome:p.nome,rep:p.rep})));
+  const tutti={};
+  ((wd&&wd.giorni)||[]).forEach(g=>Object.keys(g.shifts||{}).forEach(n=>{tutti[n]=1;}));
+  let nomi=Object.keys(tutti).filter(n=>!GTU_STAFF_CESSATI[n]);
+  if(!nomi.length)nomi=GTC_ALL_STAFF.filter(n=>!GTU_STAFF_CESSATI[n]&&!/^extra\b/i.test(n));
+  const fo=gtuOrdina(nomi.filter(n=>_gtcReparto(n)==='fo'));
+  const altri=gtuOrdinaAltri(nomi.filter(n=>_gtcReparto(n)!=='fo'));
+  return _gtcSistemaPersone(fo.concat(altri).map(n=>({nome:n,rep:_gtcReparto(n)})));
+}
+// Housekeeping (QM, 02/12/2026): la Ditta non si mette nella turnazione; Anushka e Roberta
+// sono EXTRA A. e EXTRA R. (come nel planning, dove «Extra A.» e' Anushka).
+const GTC_RINOMINA={'Anushka':'EXTRA A.','Roberta':'EXTRA R.'};
+function _gtcSistemaPersone(persone){
+  return _gtcConAmm(persone.filter(p=>!/^ditta\b/i.test(p.nome)).map(p=>GTC_RINOMINA[p.nome]?{nome:GTC_RINOMINA[p.nome],rep:'hk'}:p));
+}
+// Turni fissi (QM, 02/12/2026), scritti nelle caselle vuote delle settimane nuove (0=lunedi'):
+// Maddaloni riposo la domenica; Basile 9-17 dal lunedi' al venerdi', 9-14 il sabato, riposo la
+// domenica; Grasso P dal lunedi' al venerdi', riposo sabato e domenica (QM, 02/12/2026). Si possono cambiare a mano.
+const GTC_FISSI=[['Maddaloni M.',{6:'R'}],['Basile G.',{0:'9-17',1:'9-17',2:'9-17',3:'9-17',4:'9-17',5:'9-14',6:'R'}],['Grasso E.',{0:'P',1:'P',2:'P',3:'P',4:'P',5:'R',6:'R'}]];
+function _gtcMettiFissi(l,lun,persone){
+  const g=_gtcGiorni(lun),c=_gtcCelle(l,lun);let n=0;
+  GTC_FISSI.forEach(([nome,gg])=>{
+    const p=(persone||[]).find(x=>_gtcStessaPersona(nome,x.nome));if(!p)return;
+    Object.keys(gg).forEach(i=>{if(c[p.nome+'|'+g[i]])return;_gtcMettiCella(l,lun,p.nome,g[i],gg[i]);n++;});
+  });
+  return n;
+}
+// Una volta sola per le settimane gia' in bozza (s.v2): Ditta fuori, EXTRA rinominati con le
+// loro caselle, turni fissi nelle caselle vuote.
+function _gtcAggiornaSettimana(l,s){
+  const prima=s.persone||[];
+  s.persone=_gtcSistemaPersone(prima);
+  const via=new Set(prima.filter(p=>/^ditta\b/i.test(p.nome)).map(p=>p.nome));
+  for(let i=l.length-1;i>=0;i--){const x=l[i];
+    if(x.tipo!=='cella'||x.lun!==s.lun)continue;
+    if(via.has(x.nome))l.splice(i,1);
+    else if(GTC_RINOMINA[x.nome]){const nn=GTC_RINOMINA[x.nome];l.splice(i,1);_gtcMettiCella(l,s.lun,nn,x.giorno,x.v);}
+  }
+  _gtcMettiFissi(l,s.lun,s.persone);
+  s.v2=1;s.amm=1;s.ts=Date.now();
+}
+// Una volta sola (s.v3, 02/12/2026): Grasso a riposo anche il sabato (se c'era la P dei fissi) e
+// la vecchia «RICHIESTA FERIE» diventa «FERIE RICHIESTE».
+function _gtcAggiornaV3(l,s){
+  const g=_gtcGiorni(s.lun),c=_gtcCelle(l,s.lun);
+  (s.persone||[]).forEach(p=>{if(_gtcStessaPersona('Grasso E.',p.nome)&&c[p.nome+'|'+g[5]]==='P')_gtcMettiCella(l,s.lun,p.nome,g[5],'R');});
+  Object.keys(c).forEach(k=>{if(c[k]==='RICHIESTA FERIE'){const i=k.lastIndexOf('|');_gtcMettiCella(l,s.lun,k.slice(0,i),k.slice(i+1),'FERIE RICHIESTE');}});
+  s.v3=1;s.ts=Date.now();
+}
+// Aggiunge l'Amministrazione (GTC_AMM) se manca: chi e' gia' scritto (anche «Grasso Elena») non si duplica.
+function _gtcConAmm(persone){
+  const p=persone.slice();
+  GTC_AMM.forEach(n=>{if(!p.some(x=>_gtcStessaPersona(n,x.nome)||_gtcStessaPersona(x.nome,n)))p.push({nome:n,rep:'amm'});});
+  p.forEach(x=>{if(_gtcReparto(x.nome)==='amm')x.rep='amm';});
+  return p;
+}
+// Le persone della settimana raccolte per reparto, nell'ordine di GTC_REPARTI.
+function _gtcPerReparto(persone){return GTC_REPARTI.map(([k,l])=>({k,l,nomi:(persone||[]).filter(p=>p.rep===k).map(p=>p.nome)}));}
+// ── Richieste dalle Preferenze Turnazione (_gtData: {nome, reparto, preferenza, giornoRichiesto}) ──
+// Il nome della richiesta e' scritto per esteso («Rossi Anna», «anna rossi»), quello del turno
+// abbreviato («Rossi A.»): si riconosce dal cognome e, se c'e', dall'iniziale. Puro.
+function _gtcStessaPersona(nomeTurno,nomeRichiesta){
+  const pul=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z' ]+/g,' ').split(/\s+/).filter(Boolean);
+  const t=pul(nomeTurno),r=pul(nomeRichiesta);if(!t.length||!r.length)return false;
+  const cognome=t[0],iniz=t.length>1&&t[t.length-1].length===1?t[t.length-1]:'';
+  const i=r.indexOf(cognome);if(i<0)return false;
+  if(!iniz)return true;
+  return r.some((w,j)=>j!==i&&w[0]===iniz);
+}
+// Codice di una richiesta (QM, 02/12/2026): la parola RICHIESTO sempre in seconda posizione,
+// accordata: RIPOSO RICHIESTO, FERIE RICHIESTE, APERTURA RICHIESTA, CHIUSURA RICHIESTA. La
+// malattia non e' una richiesta: resta MALATTIA. Puro.
+function _gtcCodiceRichiesta(pref){
+  const u=String(pref||'').trim().replace(/\s+/g,' ').toUpperCase().replace(/^RECEPTION\s+/,'');
+  if(!u)return '';
+  if(/FERIE/.test(u))return 'FERIE RICHIESTE';
+  if(/RIPOSO/.test(u))return 'RIPOSO RICHIESTO';
+  if(/MALATTIA/.test(u))return 'MALATTIA';
+  const w=/APERTURA/.test(u)?'APERTURA':/CHIUSURA/.test(u)?'CHIUSURA':u.split(' ')[0];
+  return w+' '+(/O$/.test(w)?'RICHIESTO':'RICHIESTA');
+}
+function _gtcRichiesto(v){return /^\S+\s+RICHIEST[OAIE]\b/.test(String(v||'').toUpperCase());}
+// Identita' di una richiesta delle Preferenze, per segnarla rifiutata (stessa in Preferenze Turnazione).
+function _gtcReqId(r){
+  return [_gtFmtDate(r&&r.giornoRichiesto),String(r&&r.nome||'').trim().toLowerCase(),String(r&&r.preferenza||'').trim().toUpperCase(),String(r&&r.ts||'')].join('|');
+}
+// Rifiuti: record {id:'x|<reqid>', tipo:'rifiuto', reqid, ts} nello stesso elenco della bozza
+// (senza lun: restano anche eliminando la settimana).
+function _gtcRifiuti(l){const o=new Set();(l||_gtcLeggi()).forEach(x=>{if(x.tipo==='rifiuto'&&x.reqid)o.add(x.reqid);});return o;}
+function _gtcRifiutata(r,rif){try{return (rif||_gtcRifiuti()).has(_gtcReqId(r));}catch(e){return false;}}
+// Richieste che cadono nella settimana, senza le rifiutate: {'nome|giorno':{codice, testo, scelte}}.
+// scelte = una voce per codice diverso, con gli id delle richieste. Con una sola scelta il codice
+// e' quello; con piu' scelte il codice e' vuoto e il FOM rifiuta con la × quelle che non accoglie.
+function _gtcRichieste(dati,lun,persone,rif){
+  const out={},giorni=_gtcGiorni(lun);
+  (dati||[]).forEach(r=>{
+    const m=String(_gtFmtDate(r&&r.giornoRichiesto)).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return;
+    const g=m[3]+'-'+m[2]+'-'+m[1];if(giorni.indexOf(g)<0)return;
+    if(rif&&rif.has(_gtcReqId(r)))return;
+    const p=(persone||[]).find(x=>_gtcStessaPersona(x.nome,r.nome));if(!p)return;
+    const codice=_gtcCodiceRichiesta(r.preferenza),k=p.nome+'|'+g;
+    const testo=String(r.preferenza||'')+(r.motivazione?' · '+r.motivazione:'');
+    const o=out[k]=out[k]||{scelte:[]};
+    let sc=o.scelte.find(x=>x.codice===codice);
+    if(!sc){sc={codice,testo,ids:[]};o.scelte.push(sc);}
+    sc.ids.push(_gtcReqId(r));
+  });
+  Object.keys(out).forEach(k=>{const o=out[k];
+    o.codice=o.scelte.length===1?o.scelte[0].codice:'';
+    o.testo=o.scelte.map(x=>x.testo).join(' / ');});
+  return out;
+}
+// ── Scrittura ──
+function _gtcScrivi(l,subito){
+  _gtcLista=JSON.parse(JSON.stringify(l));
+  clearTimeout(_gtcTimer);
+  const via=()=>{_gtcTimer=null;_gtcSalva();};
+  if(subito)via();else _gtcTimer=setTimeout(via,900);
+}
+// Un salvataggio in attesa non si annulla, si anticipa (cambiando settimana, voce o chiudendo il PIN).
+function _gtcAnticipa(){if(_gtcTimer){clearTimeout(_gtcTimer);_gtcTimer=null;_gtcSalva();}}
+function _gtcDopoFusione(){if(_gtcVista()==='turni-crea'&&!_gtcOccupato())gtcPagina();}
+// Una cella: vuota = il record si toglie (nella fusione a tre e' una cancellazione).
+function _gtcMettiCella(l,lun,nome,g,v){
+  const id=_gtcIdCella(lun,nome,g),val=String(v||'').trim().toUpperCase().slice(0,30);
+  const i=l.findIndex(x=>x.id===id);
+  if(!val){if(i>=0)l.splice(i,1);return;}
+  const r={id,tipo:'cella',lun,nome,giorno:g,v:val,ts:Date.now()};
+  if(i>=0){if(l[i].v===val)return;l[i]=r;}else l.push(r);
+}
+// Richieste inserite in automatico (QM, 02/12/2026, al posto del pulsante «Inserisci richieste»):
+// ogni richiesta accolta si scrive UNA volta nella sua casella, se e' vuota, e si segna
+// ({id:'i|<reqid>', tipo:'ins'}): se poi il FOM svuota la casella, non torna. Con piu' richieste
+// nello stesso giorno non si scrive niente finche' il FOM non sceglie con la ×.
+function _gtcInserite(l){const o=new Set();(l||[]).forEach(x=>{if(x.tipo==='ins'&&x.reqid)o.add(x.reqid);});return o;}
+function _gtcAutoRichieste(l,lun,richieste){
+  const ins=_gtcInserite(l),celle=_gtcCelle(l,lun);let n=0;
+  Object.keys(richieste||{}).forEach(k=>{
+    const q=richieste[k];if(!q.codice)return;
+    const ids=q.scelte[0].ids.filter(id=>!ins.has(id));if(!ids.length)return;
+    if(!celle[k]){const i=k.lastIndexOf('|');_gtcMettiCella(l,lun,k.slice(0,i),k.slice(i+1),q.codice);}
+    ids.forEach(id=>l.push({id:'i|'+id,tipo:'ins',reqid:id,ts:Date.now()}));n++;
+  });
+  return n;
+}
+// Richieste ritirate (QM, 02/12/2026: «nella bozza risultano ferie richieste ma questa richiesta non
+// è più in preferenze turnazione»). Una richiesta scritta in automatico (record 'ins') che non c'e'
+// piu' nelle Preferenze si toglie dalla casella, ma solo se la casella ha ancora quel codice (se il
+// FOM l'ha cambiata, resta com'e') e se nessun'altra richiesta viva chiede lo stesso codice li'.
+// Il segno 'ins' si toglie, cosi' se la richiesta torna si riscrive. Si chiama solo con le
+// Preferenze appena lette dal foglio (_gtcFresco): con la copia locale o un errore di rete no.
+function _gtcReqDaId(id){const p=String(id||'').split('|');return p.length<4?null:{data:p[0],nome:p[1],pref:p[2]};}
+function _gtcTogliRitirate(l,lun,dati,persone,richieste){
+  const vivi=new Set((dati||[]).map(_gtcReqId)),giorni=_gtcGiorni(lun),celle=_gtcCelle(l,lun);let n=0;
+  l.filter(x=>x.tipo==='ins'&&x.reqid&&!vivi.has(x.reqid)).forEach(x=>{
+    const q=_gtcReqDaId(x.reqid);if(!q)return;
+    const m=q.data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return;
+    const g=m[3]+'-'+m[2]+'-'+m[1];if(giorni.indexOf(g)<0)return;
+    const p=(persone||[]).find(y=>_gtcStessaPersona(y.nome,q.nome)),cod=_gtcCodiceRichiesta(q.pref);
+    if(p&&cod&&celle[p.nome+'|'+g]===cod&&!((richieste||{})[p.nome+'|'+g]||{scelte:[]}).scelte.some(sc=>sc.codice===cod))
+      _gtcMettiCella(l,lun,p.nome,g,'');
+    const i=l.indexOf(x);if(i>=0)l.splice(i,1);n++;
+  });
+  return n;
+}
+function _gtcNuovaSettimana(l,lun,persone,richieste){
+  if(l.some(x=>x.id==='s|'+lun))return false;
+  l.push({id:'s|'+lun,tipo:'sett',lun,persone,amm:1,v2:1,v3:1,ts:Date.now()});
+  _gtcAutoRichieste(l,lun,richieste);
+  _gtcMettiFissi(l,lun,persone);
+  return true;
+}
+// ── Azioni ──
+function gtcApri(lun){_gtcAnticipa();_gtcSett=lun;_gtcArch=null;gtcRender();}
+// ── Archivio dei turni dal 1 giugno (QM, 02/12/2026: «importa in crea turnazione tutti i turni
+// dal 1 giugno come in turnazione corrente») ──
+// Le settimane della Turnazione corrente (archivio dei planning caricati + il turno caricato ora)
+// si vedono qui in SOLA LETTURA, accanto alle bozze. Non si copiano nell'elenco delle bozze: sono
+// gia' sul cloud (qm_turni_storico) e qualche migliaio di caselle in qm_turni_bozze appesantirebbe
+// ogni salvataggio. Servono a vedere lo storico e al conto dei riposi 1-2-1 (_gtcSettPrima le legge).
+const GTC_ARCH_DAL='2026-06-01';
+let _gtcArch=null;           // lunedi' della settimana d'archivio aperta (null = si guarda la bozza)
+// {lun:{nome:[7 valori]}} dal 1 giugno. Pura sui dati: arch = turniStoricoLeggi(), wd = _gtcWd.
+function _gtcArchivio(arch,wd){
+  const out={};
+  const metti=(iso,g)=>{
+    if(!iso||iso<GTC_ARCH_DAL||!g)return;
+    const lun=_gtcLunedi(iso),p=(_gtcDa(iso).getDay()+6)%7,w=out[lun]||(out[lun]={});
+    const sh=Object.assign({},g.esclusi||{},g.shifts||{});
+    Object.keys(sh).forEach(n=>{const nn=GTC_RINOMINA[n]||n;if(/^ditta\b/i.test(nn))return;(w[nn]=w[nn]||['','','','','','',''])[p]=String(sh[n]||'');});
+  };
+  Object.keys(arch||{}).forEach(k=>{const v=arch[k];(v&&Array.isArray(v.giorni)?v.giorni:[]).forEach(g=>{if(g)metti(g.data,g);});});
+  // il turno caricato ora vince sull'archivio per i suoi giorni
+  try{const v=gtuVoceStorico(wd);if(v)v.giorni.forEach(g=>metti(g.data,g));}catch(e){}
+  Object.keys(out).forEach(lun=>{const w=out[lun];Object.keys(w).forEach(n=>{if(!w[n].some(x=>x.trim()))delete w[n];});if(!Object.keys(w).length)delete out[lun];});
+  return out;
+}
+function _gtcArchOra(){try{return _gtcArchivio(_gtcArchTurni(),_gtcWd);}catch(e){return {};}}
+function gtcApriArch(lun){_gtcAnticipa();_gtcArch=lun;_gtcArchMese=lun.slice(0,7);gtcRender();}
+const GTC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+// Barra dell'archivio: le settimane che non sono gia' in bozza, RAGGRUPPATE PER MESE (QM,
+// 02/12/2026): una fila di mesi; toccando un mese si aprono sotto le sue settimane (toccandolo di
+// nuovo si chiude). Il mese di una settimana e' quello del suo lunedi'. Aperta una settimana, resta
+// aperto il suo mese.
+let _gtcArchMese=null;
+function gtcArchMese(m){_gtcArchMese=_gtcArchMese===m?null:m;gtcRender();}
+function _gtcArchBarra(ar,bozze){
+  const lun=Object.keys(ar).filter(x=>!bozze.has(x)).sort();if(!lun.length)return '';
+  const mesi=[...new Set(lun.map(x=>x.slice(0,7)))];
+  if(_gtcArchMese&&mesi.indexOf(_gtcArchMese)<0)_gtcArchMese=null;
+  const nomeMese=m=>GTC_MESI[+m.slice(5,7)-1]+(m.slice(0,4)!==String(new Date().getFullYear())?' '+m.slice(0,4):'');
+  let h=`<div class="tc-barra tc-arch-mesi">${mesi.map(m=>{const n=lun.filter(x=>x.slice(0,7)===m).length;
+    return `<button class="tc-chip tc-chip-mese${m===_gtcArchMese?' on':''}" onclick="gtcArchMese('${m}')">${nomeMese(m)} <span class="tc-chip-n">${n}</span></button>`;}).join('')}</div>`;
+  if(_gtcArchMese)h+=`<div class="tc-barra tc-arch-barra">${lun.filter(x=>x.slice(0,7)===_gtcArchMese).map(x=>
+    `<button class="tc-chip tc-chip-arch${x===_gtcArch?' on':''}" onclick="gtcApriArch('${x}')">${_gtcDdMm(x)} – ${_gtcDdMm(_gtcPiu(x,6))}</button>`).join('')}</div>`;
+  return `<div class="tc-arch-t">Turnazione corrente dal 1 giugno · sola lettura</div>${h}`;
+}
+// Griglia di una settimana d'archivio: stesse righe e reparti della bozza, caselle non scrivibili.
+function _gtcArchHtml(l,lun,w){
+  const giorni=_gtcGiorni(lun),oggi=_gtcIso(new Date()),nomi=Object.keys(w);
+  const persone=_gtcSistemaPersone(gtuOrdina(nomi.filter(n=>_gtcReparto(n)==='fo')).concat(gtuOrdinaAltri(nomi.filter(n=>_gtcReparto(n)!=='fo'))).map(n=>({nome:n,rep:_gtcReparto(n)})));
+  const celle={};persone.forEach(p=>{(w[p.nome]||[]).forEach((v,i)=>{if(v)celle[p.nome+'|'+giorni[i]]=v;});});
+  let rip={};try{rip=_gtcRiposiFo(persone,celle,giorni,_gtcSettPrima(l,lun,_gtcWd,_gtcArchTurni()));}catch(e){}
+  const riga=(nome,sep)=>`<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><div class="tc-nome-r"><span class="tc-nome-n">${_gtcNomeHtml(nome)}</span><span class="tc-rip-box">${_gtcRipHtml(rip[nome])}</span></div></th>${giorni.map(g=>{
+    const v=celle[nome+'|'+g]||'',t=_gtcTipo(v);
+    return `<td class="${g===oggi?'tc-oggi':''}"><input class="tc-cella tc-cella-sola${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}" value="${_gtEsc(v)}" readonly tabindex="-1"></td>`;}).join('')}</tr>`;
+  let corpo='';
+  _gtcPerReparto(persone).forEach(gr=>{
+    if(gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td colspan="8">${_gtEsc(gr.l)}</td></tr>`;
+    gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_gtuDopoTesta(gr.nomi[i-1],n));});
+  });
+  return `<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_gtcDdMm(lun)} – ${_gtcDdMm(giorni[6])} · Turnazione corrente</span><span class="tc-prova">Sola lettura</span></div>
+    <div class="tc-nota">Turni presi dalla Turnazione corrente (planning caricati). Qui non si cambiano: per correggerli si ricarica il planning in Turnazione. I pallini accanto ai nomi del Ricevimento mostrano i riposi di quella settimana.</div>
+    ${GTC_RIP_LEGENDA}<div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map((g,i)=>`<th${g===oggi?' class="tc-oggi"':''}>${GTC_GIORNI[i]}<span>${_gtcDdMm(g)}</span></th>`).join('')}</tr></thead>
+    <tbody>${corpo}</tbody></table></div></div>`;
+}
+async function gtcNuova(){
+  const l=_gtcLeggi(),s=_gtcSettimane(l);
+  const oggi=_gtcIso(new Date());
+  const lun=s.length?_gtcPiu(s[s.length-1].lun,7):_gtcPiu(_gtcLunedi(oggi),7);
+  const persone=_gtcPersoneIniziali(l,lun,_gtcWd);
+  let req={};try{req=_gtcRichieste(_gtData,lun,persone,_gtcRifiuti(l));}catch(e){}
+  _gtcNuovaSettimana(l,lun,persone,req);
+  _gtcScrivi(l,true);_gtcSett=lun;gtcRender();
+}
+async function gtcElimina(){
+  if(!_gtcSett)return;
+  if(!await _gbConferma('Eliminare la bozza della settimana?',`La settimana dal <strong>${_gtcDdMm(_gtcSett)}</strong> e tutti i suoi turni spariscono dalla bozza. L'Excel già scaricato non cambia.`,{ok:'Elimina'}))return;
+  const lun=_gtcSett;
+  _gtcScrivi(_gtcLeggi().filter(x=>x.lun!==lun),true);
+  const s=_gtcSettimane();_gtcSett=s.length?s[s.length-1].lun:null;gtcRender();
+}
+// Rifiuta una richiesta fra piu' richieste dello stesso giorno: resta segnata rifiutata anche in
+// Preferenze Turnazione; se ne resta una sola e la casella e' vuota, si scrive quella.
+async function gtcRifiuta(b){
+  const ids=String(b.dataset.k||'').split('\n').filter(Boolean),nome=b.dataset.n,g=b.dataset.g;if(!ids.length)return;
+  if(!await _gbConferma('Rifiutare la richiesta?',`<strong>${_gtEsc(nome)}</strong>, ${_gtEsc(_gtcDdMm(g))}: «${_gtEsc(b.dataset.t)}». Risulterà rifiutata anche in Preferenze Turnazione.`,{ok:'Rifiuta'}))return;
+  _gtcAnticipa();
+  const l=_gtcLeggi(),s=l.find(x=>x.id==='s|'+_gtcSett);if(!s)return;
+  ids.forEach(id=>{if(!l.some(x=>x.id==='x|'+id))l.push({id:'x|'+id,tipo:'rifiuto',reqid:id,ts:Date.now()});});
+  const q=_gtcRichieste(_gtData,_gtcSett,s.persone,_gtcRifiuti(l))[nome+'|'+g];
+  if(q&&q.codice)_gtcAutoRichieste(l,_gtcSett,{[nome+'|'+g]:q});
+  _gtcScrivi(l,true);gtcRender();
+}
+// Reparto scritto a parole («ric», «house», «colazione», «amm»…); vuoto → quello che Compass gia' conosce.
+function _gtcRepartoDaTesto(t,nome){
+  const u=String(t||'').trim().toLowerCase();
+  if(!u)return _gtcReparto(nome);
+  if(/^(ric|fo|front|recep)/.test(u))return 'fo';
+  if(/^(hou|hk|cam|pul)/.test(u))return 'hk';
+  if(/^(bre|bkf|col)/.test(u))return 'bkf';
+  if(/^(man|mt)/.test(u))return 'mt';
+  if(/^amm/.test(u))return 'amm';
+  return null;
+}
+async function gtcAggiungiPersona(){
+  const v=await _gbModulo('Aggiungi una persona','Scrivi il nome come nel planning (es. «Rossi A.»). Il reparto si puo\' lasciare vuoto se la persona e\' gia\' nell\'organico; altrimenti: Ricevimento, Housekeeping, Breakfast, Manutenzione o Amministrazione.',
+    [{etichetta:'Nome',segnaposto:'Cognome e iniziale'},{etichetta:'Reparto',segnaposto:'vuoto = quello dell\'organico'}],{ok:'Aggiungi'});
+  if(!v)return;
+  const n=String(v[0]||'').trim().replace(/\s+/g,' ').slice(0,40);if(!n)return;
+  const rep=_gtcRepartoDaTesto(v[1],n);
+  if(!rep){_gbAvviso('Reparto non riconosciuto','Scrivi Ricevimento, Housekeeping, Breakfast, Manutenzione o Amministrazione.');return;}
+  const l=_gtcLeggi(),s=l.find(x=>x.id==='s|'+_gtcSett);if(!s)return;
+  if(s.persone.some(p=>p.nome.toLowerCase()===n.toLowerCase())){_gbAvviso('Già presente',_gtEsc(n)+' è già nella settimana.');return;}
+  // In fondo al suo reparto
+  let i=-1;s.persone.forEach((p,j)=>{if(p.rep===rep)i=j;});
+  if(i<0){const ord=GTC_REPARTI.map(r=>r[0]);i=-1;s.persone.forEach((p,j)=>{if(ord.indexOf(p.rep)<ord.indexOf(rep))i=j;});}
+  s.persone.splice(i+1,0,{nome:n,rep});s.ts=Date.now();
+  _gtcScrivi(l,true);gtcRender();
+}
+async function gtcTogliPersona(nome){
+  const l=_gtcLeggi(),s=l.find(x=>x.id==='s|'+_gtcSett);if(!s)return;
+  const celle=l.filter(x=>x.tipo==='cella'&&x.lun===_gtcSett&&x.nome===nome);
+  if(!await _gbConferma('Togliere dalla settimana?',`<strong>${_gtEsc(nome)}</strong> esce da questa settimana${celle.length?' con i suoi '+celle.length+' turni':''}. Le altre settimane non cambiano.`,{ok:'Togli'}))return;
+  s.persone=s.persone.filter(p=>p.nome!==nome);s.ts=Date.now();
+  _gtcScrivi(l.filter(x=>!(x.tipo==='cella'&&x.lun===_gtcSett&&x.nome===nome)),true);gtcRender();
+}
+// Una casella cambiata: si salva questa e basta, senza ridisegnare (non sotto le dita).
+// Larghezza delle colonne dei giorni (tutte uguali), in ch: il codice piu' lungo (maiuscolo, quindi un po'
+// piu' largo del ch), almeno 4 caratteri. Pura.
+function _gtcLargCol(valori){
+  const n=Math.max(4,...(valori||[]).map(v=>String(v||'').length));
+  return Math.ceil(n*1.2)+1;
+}
+// Misura vera (02/12/2026): la stima in ch dava colonne troppo larghe e la tabella usciva dallo
+// schermo. Si misura il codice piu' lungo col carattere della casella e si da' a tutti i giorni la
+// stessa larghezza; senza canvas resta la stima in ch scritta nel disegno.
+let _gtcTela=null;
+function _gtcAdatta(){
+  const tutte=[...document.querySelectorAll('.tc-cella')];if(!tutte.length)return;
+  _gtcTela=_gtcTela||document.createElement('canvas');const cx=_gtcTela.getContext('2d');if(!cx)return;
+  const st=getComputedStyle(tutte[0]);cx.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+  const w=Math.ceil(Math.max(cx.measureText('LUN 07/12').width,...tutte.map(x=>cx.measureText(String(x.value||'').toUpperCase()).width)))+18;
+  tutte.forEach(x=>{x.style.width=w+'px';});
+  _gtcStringi();
+}
+// Schede larghe quanto la tabella del turno (QM, 02/12/2026: «riduci scheda fino al limite della
+// tabella del turno»). La pagina prende come larghezza massima quella della tabella piu' i margini
+// del suo pannello; su uno schermo piu' stretto vale lo schermo (la tabella scorre dentro .tc-tw).
+// Senza tabella (nessuna settimana) torna a tutta larghezza.
+function _gtcStringi(){
+  const box=document.getElementById('gtc-content');if(!box)return;
+  const t=box.querySelector('.tc-tab'),pan=t&&t.closest('.panel');
+  if(!t||!pan){box.style.maxWidth='';return;}
+  const rt=t.getBoundingClientRect(),rp=pan.getBoundingClientRect();if(!rt.width)return;
+  // larghezza vera della tabella (anche se ora scorre) + lo stesso margine a sinistra e a destra
+  const lato=Math.max(0,rt.left-rp.left);
+  box.style.maxWidth=Math.ceil(Math.max(t.scrollWidth,rt.width)+2*lato)+2+'px';
+}
+function gtcCella(el){
+  const v=String(el.value||'').trim().toUpperCase();
+  if(el.value!==v&&document.activeElement!==el)el.value=v;
+  const l=_gtcLeggi();_gtcMettiCella(l,_gtcSett,el.dataset.n,el.dataset.g,v);_gtcScrivi(l);
+  const t=_gtcTipo(v);el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');el.classList.toggle('tc-lampeggia',_gtcRichiesto(v));
+  try{_gtcAdatta();}catch(e){}
+  try{_gtcAggiornaMancanti();}catch(e){}
+}
+// Caselle come in Excel (QM, 02/12/2026). Selezione: la casella attiva (_gtcSelA, l'ancora) e
+// l'altro angolo del rettangolo (_gtcSelB), in righe/colonne della griglia (data-r, data-c).
+// Clic = una casella; Maiusc+clic, Maiusc+frecce o trascinando = piu' caselle. Frecce sempre per
+// spostarsi (il testo della casella e' gia' tutto selezionato: scrivendo si sostituisce), Invio
+// scende e Maiusc+Invio sale. Canc o Backspace svuotano tutte le caselle selezionate.
+let _gtcSelA=null,_gtcSelB=null,_gtcTrascina=false,_gtcEstendi=false;
+const _gtcPos=el=>({r:+el.dataset.r,c:+el.dataset.c});
+function _gtcCasella(r,c){return document.querySelector(`.tc-cella[data-r="${r}"][data-c="${c}"]`);}
+function _gtcSelezionate(){
+  if(!_gtcSelA||!_gtcSelB)return [];
+  const r0=Math.min(_gtcSelA.r,_gtcSelB.r),r1=Math.max(_gtcSelA.r,_gtcSelB.r),c0=Math.min(_gtcSelA.c,_gtcSelB.c),c1=Math.max(_gtcSelA.c,_gtcSelB.c);
+  return [...document.querySelectorAll('.tc-cella')].filter(x=>{const p=_gtcPos(x);return p.r>=r0&&p.r<=r1&&p.c>=c0&&p.c<=c1;});
+}
+function _gtcDipingi(){
+  const sel=new Set(_gtcSelezionate()),piu=sel.size>1;
+  document.querySelectorAll('.tc-cella').forEach(x=>{try{x.parentNode.classList.toggle('tc-sel',piu&&sel.has(x));}catch(e){}});
+}
+function gtcFuoco(el){
+  if(!_gtcEstendi&&!_gtcTrascina){_gtcSelA=_gtcPos(el);_gtcSelB=_gtcSelA;}
+  _gtcEstendi=false;_gtcDipingi();
+  try{el.select();}catch(e){}
+}
+function gtcGiu(ev,el){
+  if(ev.shiftKey&&_gtcSelA){ev.preventDefault();_gtcSelB=_gtcPos(el);_gtcDipingi();return;}
+  _gtcTrascina=true;_gtcSelA=_gtcPos(el);_gtcSelB=_gtcSelA;_gtcDipingi();
+  // Primo clic su una casella: si entra con tutto il testo selezionato (scrivendo si sostituisce);
+  // un secondo clic sulla casella gia' attiva mette il cursore per correggere.
+  if(document.activeElement!==el){ev.preventDefault();el.focus();}
+}
+function gtcSopra(el){if(!_gtcTrascina)return;_gtcSelB=_gtcPos(el);_gtcDipingi();}
+try{document.addEventListener('mouseup',()=>{_gtcTrascina=false;});}catch(e){}
+function gtcTasto(ev,el){
+  const k=ev.key;
+  if(k==='Delete'||k==='Backspace'){
+    const sel=_gtcSelezionate();
+    if(sel.length>1||(el.value&&el.selectionStart===0&&el.selectionEnd===el.value.length)){
+      ev.preventDefault();(sel.length?sel:[el]).forEach(x=>{if(x.value){x.value='';gtcCella(x);}});
+    }
+    return;
+  }
+  let dr=0,dc=0;
+  if(k==='ArrowUp')dr=-1;else if(k==='ArrowDown')dr=1;else if(k==='ArrowLeft')dc=-1;else if(k==='ArrowRight')dc=1;
+  else if(k==='Enter')dr=ev.shiftKey?-1:1;
+  else return;
+  ev.preventDefault();
+  if(ev.shiftKey&&k!=='Enter'){
+    // Maiusc+freccia allarga la selezione, la casella attiva resta l'ancora
+    const b=_gtcSelB||_gtcPos(el),dest=_gtcCasella(b.r+dr,b.c+dc);if(!dest)return;
+    _gtcSelB=_gtcPos(dest);_gtcDipingi();return;
+  }
+  const p=_gtcPos(el),dest=_gtcCasella(p.r+dr,p.c+dc);
+  gtcCella(el);
+  if(dest){dest.focus();}
+}
+// ── Disegno ──
+function gtcRender(){
+  const box=document.getElementById('gtc-content');if(!box)return;
+  _gtcRidisegnaDopo=false;
+  const l=_gtcLeggi(),sett=_gtcSettimane(l);
+  if(_gtcSett&&!sett.some(s=>s.lun===_gtcSett))_gtcSett=null;
+  if(!_gtcSett&&sett.length){
+    const prossima=_gtcPiu(_gtcLunedi(_gtcIso(new Date())),7);
+    _gtcSett=(sett.find(s=>s.lun>=prossima)||sett[sett.length-1]).lun;
+  }
+  const ar=_gtcArchOra(),bozze=new Set(sett.map(s=>s.lun));
+  if(_gtcArch&&(!ar[_gtcArch]||bozze.has(_gtcArch)))_gtcArch=null;
+  const chip=s=>`<button class="tc-chip${s.lun===_gtcSett&&!_gtcArch?' on':''}" onclick="gtcApri('${s.lun}')">${_gtcDdMm(s.lun)} – ${_gtcDdMm(_gtcPiu(s.lun,6))}</button>`;
+  let h=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimane in bozza</span>
+      <span class="tc-prova">${GTC_PROVA}</span></div>
+    <div class="tc-barra">${sett.map(chip).join('')}<button class="tc-chip tc-chip-nuova" onclick="gtcNuova()">+ Nuova settimana</button>${_gtcSett&&!_gtcArch?`<button class="miniapp-btn miniapp-btn-primario tc-scarica" onclick="gtcScaricaExcel()">Scarica Excel</button>`:''}</div>`;
+  h+=_gtcArchBarra(ar,bozze)+'</div>';
+  if(_gtcArch){box.innerHTML=h+_gtcArchHtml(l,_gtcArch,ar[_gtcArch]);try{_gtcAdatta();}catch(e){}return;}
+  if(!_gtcSett){
+    h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie delle Preferenze già scritte.</div></div>`;
+    box.innerHTML=h;try{_gtcStringi();}catch(e){}return;
+  }
+  const s=sett.find(x=>x.lun===_gtcSett),giorni=_gtcGiorni(_gtcSett);
+  if(!s.v2){_gtcAggiornaSettimana(l,s);_gtcScrivi(l,true);}
+  if(!s.v3){_gtcAggiornaV3(l,s);_gtcScrivi(l,true);}
+  let req={};try{req=_gtcRichieste(_gtData,_gtcSett,s.persone,_gtcRifiuti(l));}catch(e){}
+  if(_gtcFresco&&_gtcTogliRitirate(l,_gtcSett,_gtData,s.persone,req))_gtcScrivi(l,true);
+  if(_gtcAutoRichieste(l,_gtcSett,req))_gtcScrivi(l,true);
+  const celle=_gtcCelle(l,_gtcSett);
+  const oggi=_gtcIso(new Date());
+  let r=0;
+  const mrep=_gtcMancantiRep(celle,s.persone,giorni),rip=_gtcRiposiOra(l,s,celle);
+  // Colonne dei giorni tutte uguali (QM, 02/12/2026), larghe quanto il codice piu' lungo della settimana.
+  const largUna=_gtcLargCol(s.persone.flatMap(p=>giorni.map(g=>celle[p.nome+'|'+g]))),larg=giorni.map(()=>largUna);
+  const riga=(nome,sep,rp)=>{
+    const rr=r++;
+    return `<tr${sep?' class="tc-sep"':''}><th class="tc-nome"><div class="tc-nome-r"><span class="tc-nome-n">${_gtcNomeHtml(nome)}<button class="tc-x" onclick="gtcTogliPersona(this.dataset.n)" data-n="${_gtEsc(nome)}" title="Togli dalla settimana">×</button></span><span class="tc-rip-box" data-rip="${_gtEsc(nome)}">${_gtcRipHtml(rip[nome])}</span></div></th>${giorni.map((g,c)=>{
+      const v=celle[nome+'|'+g]||'',q=req[nome+'|'+g],t=_gtcTipo(v);
+      const mm=_gtcMaiRosa(nome)?[]:(mrep[rp]||{})[g]||[],tt=_gtcTitolo(q&&q.testo,mm);
+      const tit=(tt?' title="'+_gtEsc(tt)+'"':'')+(q?' data-q="'+_gtEsc(q.testo)+'"':'');
+      const scelte=q&&q.scelte.length>1?`<div class="tc-scelte">${q.scelte.map(x=>`<span class="tc-scelta">${_gtEsc(x.codice||x.testo)}<button class="tc-rifiuta" data-k="${_gtEsc(x.ids.join('\n'))}" data-n="${_gtEsc(nome)}" data-g="${g}" data-t="${_gtEsc(x.testo)}" onclick="gtcRifiuta(this)" title="Rifiuta questa richiesta">×</button></span>`).join('')}</div>`:'';
+      return `<td${_gtcMaiRosa(nome)?'':` data-p="${rp}"`} data-g="${g}" class="${g===oggi?'tc-oggi':''}${mm.length?' tc-manca':''}"${tit}><input class="tc-cella${t==='riposo'?' tc-riposo':t==='ferie'?' tc-ferie':''}${_gtcRichiesto(v)?' tc-lampeggia':''}" style="width:${larg[c]}ch" value="${_gtEsc(v)}" data-n="${_gtEsc(nome)}" data-g="${g}" data-r="${rr}" data-c="${c}" maxlength="30" spellcheck="false" autocomplete="off" onchange="gtcCella(this)" onkeydown="gtcTasto(event,this)" onfocus="gtcFuoco(this)" onmousedown="gtcGiu(event,this)" onmouseover="gtcSopra(this)">${scelte}</td>`;
+    }).join('')}</tr>`;
+  };
+  const gruppi=_gtcPerReparto(s.persone);
+  let corpo='';
+  // Ricevimento senza intestazione, come nel modello; gli altri reparti con la fascia grigia
+  // (QM 02/12/2026: niente «+ persona» nelle fasce, un solo «+ Persona» fra le azioni).
+  gruppi.forEach(gr=>{
+    if(GTC_FOND_REP[gr.k]&&gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td>${_gtEsc(gr.l)}</td>${giorni.map(g=>`<td class="tc-sez-g" data-mp="${gr.k}" data-g="${g}">${_gtcSezG(gr.k,g,celle,s.persone,mrep)}</td>`).join('')}</tr>`;
+    else if(gr.k!=='fo'&&gr.nomi.length)corpo+=`<tr class="tc-sez"><td colspan="8">${_gtEsc(gr.l)}</td></tr>`;
+    gr.nomi.forEach((n,i)=>{corpo+=riga(n,gr.k==='fo'&&_gtuDopoTesta(gr.nomi[i-1],n),gr.k);});
+  });
+  h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_gtcDdMm(_gtcSett)} – ${_gtcDdMm(giorni[6])}</span>
+      <div class="tc-azioni"><button class="miniapp-btn" id="gtcPrefBtn" onclick="gtcAggiornaPref()" title="${_gtcPrefTitolo()}">↻ Aggiorna preferenze</button><button class="miniapp-btn" onclick="gtcAggiungiPersona()">+ Persona</button><button class="miniapp-btn tc-elimina" onclick="gtcElimina()">Elimina settimana</button></div></div>
+    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${GTC_FOND_REP.fo.join(', ')} · Housekeeping ${GTC_FOND_REP.hk.join(', ')} · Breakfast ${GTC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
+    ${GTC_RIP_LEGENDA}<div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${GTC_GIORNI[giorni.indexOf(g)]}<span>${_gtcDdMm(g)}</span><span class="tc-testa-m" data-mp="fo" data-g="${g}">${_gtcMancaHtml(mrep.fo[g])}</span></th>`).join('')}</tr></thead>
+    <tbody>${corpo}</tbody></table></div></div>`;
+  box.innerHTML=h;
+  try{_gtcAdatta();}catch(e){}
+}
+// Entrando nella voce: se il PIN è ancora aperto si riapre com'era, altrimenti si chiede il PIN.
+async function gtcEntra(){
+  if(_gtAperto()){_gtRipristinata=false;gtcPagina();return;}
+  gtPrefChiudi('');
+  const el=document.getElementById('gtc-content');if(el)el.innerHTML='<div style="color:var(--text-dim);font-size:var(--fs-xs);padding:20px;">Caricamento…</div>';
+  try{_gtStato=await _gtChiedi({azione:'stato'});}catch(e){_gtStato={ok:false,error:'Worker non raggiungibile'};}
+  gtcPagina();
+}
+function gtcLoad(){gtcPagina();}
+// Preferenze in tempo reale (QM, 02/12/2026: «crea turnazione deve sempre essere sincronizzato in
+// tempo reale con preferenze turnazione»): con la pagina aperta le Preferenze si rileggono ogni
+// 20 secondi (il foglio Google, non il cloud KV: nessuna lettura in piu' sul piano gratuito).
+// In OPS si rilegge anche la bozza (il QM può lavorarci da Compass). Solo a scheda visibile e col
+// PIN aperto: dopo 5 minuti senza attività il PIN si chiude e il giro si ferma.
+const GTC_PREF_OGNI_MS=20000;
+try{setInterval(()=>{if(_gtcVista()==='turni-crea'&&document.visibilityState==='visible'){_gtcPrefLoad();_gtcRicarica();}},GTC_PREF_OGNI_MS);}catch(e){}
+// Aggiornamento senza ridisegnare (il FOM sta scrivendo): si scrivono nella bozza le richieste
+// nuove e si tolgono le ritirate, poi si aggiornano solo le caselle cambiate. La casella in cui
+// c'e' il cursore non si tocca. Se cambiano le scelte con la × (piu' richieste nello stesso
+// giorno) serve la griglia intera: si ridisegna appena il FOM esce dalle caselle.
+let _gtcRidisegnaDopo=false;
+// Pulsante «Aggiorna preferenze» (QM, 02/12/2026: «per velocizzare»): rilegge subito il foglio
+// senza aspettare i 20 secondi. Dice com'e' andata sul pulsante stesso; se il foglio non risponde
+// lo dice con _gbAvviso (mai in silenzio).
+function _gtcPrefTitolo(){return _gtcLetteAlle?'Preferenze lette alle '+new Date(_gtcLetteAlle).toLocaleTimeString('it-IT'):'Rilegge subito le Preferenze Turnazione';}
+let _gtcPrefInCorso=false;
+async function gtcAggiornaPref(){
+  if(_gtcPrefInCorso)return;_gtcPrefInCorso=true;
+  const tasto=()=>document.getElementById('gtcPrefBtn');
+  let b=tasto();if(b){b.disabled=true;b.textContent='Aggiorno…';}
+  let ok=false;try{ok=await _gtcPrefLoad();}catch(e){}
+  _gtcPrefInCorso=false;
+  b=tasto();
+  if(b){b.disabled=false;b.title=_gtcPrefTitolo();b.textContent=ok?'✓ Aggiornate':'↻ Aggiorna preferenze';
+    if(ok)setTimeout(()=>{const x=tasto();if(x&&x.textContent==='✓ Aggiornate')x.textContent='↻ Aggiorna preferenze';},2500);}
+  if(!ok)try{_gbAvviso('Le Preferenze Turnazione non rispondono: controlla la connessione e riprova. Nella bozza restano le ultime lette'+(_gtcLetteAlle?' (alle '+new Date(_gtcLetteAlle).toLocaleTimeString('it-IT').slice(0,5)+')':'')+'.');}catch(e){}
+}
+function _gtcRichiesteDalVivo(){
+  if(!_gtcSett||_gtcArch)return;
+  const l=_gtcLeggi(),s=_gtcSettimane(l).find(x=>x.lun===_gtcSett);if(!s)return;
+  let req={};try{req=_gtcRichieste(_gtData,_gtcSett,s.persone,_gtcRifiuti(l));}catch(e){return;}
+  let cambiato=false;
+  if(_gtcFresco&&_gtcTogliRitirate(l,_gtcSett,_gtData,s.persone,req))cambiato=true;
+  if(_gtcAutoRichieste(l,_gtcSett,req))cambiato=true;
+  if(cambiato)_gtcScrivi(l);
+  const celle=_gtcCelle(l,_gtcSett),att=document.activeElement;
+  document.querySelectorAll('.tc-tab input.tc-cella[data-n][data-g]').forEach(el=>{
+    const k=el.dataset.n+'|'+el.dataset.g,v=celle[k]||'',q=req[k],td=el.parentNode;
+    const scelteOra=q&&q.scelte.length>1?q.scelte.map(x=>x.codice||x.testo).join('/'):'';
+    const scelteDom=[...td.querySelectorAll('.tc-scelta')].map(x=>x.firstChild?x.firstChild.textContent:'').join('/');
+    if(scelteOra!==scelteDom)_gtcRidisegnaDopo=true;
+    if(q)td.dataset.q=q.testo;else delete td.dataset.q;
+    if(el===att||el.value===v)return;
+    el.value=v;const t=_gtcTipo(v);
+    el.classList.toggle('tc-riposo',t==='riposo');el.classList.toggle('tc-ferie',t==='ferie');el.classList.toggle('tc-lampeggia',_gtcRichiesto(v));
+  });
+  try{_gtcAdatta();}catch(e){}
+  try{_gtcAggiornaMancanti();}catch(e){}
+}
+// Appena il cursore lascia le caselle, il ridisegno rimasto in sospeso.
+try{document.addEventListener('focusout',()=>{setTimeout(()=>{if(_gtcRidisegnaDopo&&_gtcVista()==='turni-crea'&&!_gtcOccupato()){_gtcRidisegnaDopo=false;gtcRender();}},0);});}catch(e){}
+try{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&_gtcVista()==='turni-crea')_gtcRicarica();else if(document.visibilityState==='hidden')_gtcAnticipa();});}catch(e){}
+
+// ── Excel (.xlsx) da zero, senza librerie da internet: un foglio per settimana ──
+// Uno .xlsx e' uno zip di file XML. Zip senza compressione (come _gpZip di Compass OPS):
+// Excel, Numbers e Google Fogli lo aprono come qualunque altro.
+const _gtcCrcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function _gtcCrc(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=_gtcCrcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function _gtcZip(files){
+  const enc=new TextEncoder(),parti=[],centr=[];let off=0;
+  for(const nome of Object.keys(files)){
+    const nb=enc.encode(nome),d=typeof files[nome]==='string'?enc.encode(files[nome]):files[nome],crc=_gtcCrc(d);
+    const h=new Uint8Array(30+nb.length),v=new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);
+    v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,nb.length,true);h.set(nb,30);
+    const c=new Uint8Array(46+nb.length),w=new DataView(c.buffer);
+    w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x800,true);
+    w.setUint32(16,crc,true);w.setUint32(20,d.length,true);w.setUint32(24,d.length,true);w.setUint16(28,nb.length,true);w.setUint32(42,off,true);c.set(nb,46);
+    parti.push(h,d);centr.push(c);off+=h.length+d.length;
+  }
+  const cd=centr.reduce((t,c)=>t+c.length,0),e=new Uint8Array(22),x=new DataView(e.buffer);
+  x.setUint32(0,0x06054b50,true);x.setUint16(8,centr.length,true);x.setUint16(10,centr.length,true);x.setUint32(12,cd,true);x.setUint32(16,off,true);
+  const tutto=parti.concat(centr,[e]),out=new Uint8Array(tutto.reduce((t,a)=>t+a.length,0));let p=0;
+  tutto.forEach(a=>{out.set(a,p);p+=a.length;});
+  return out;
+}
+function _gtcX(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');}
+function _gtcCol(i){let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+// Stili del foglio, nell'ordine di cellXfs: 0 normale · 1 intestazione · 2 nome · 3 turno ·
+// 4 turno rosso · 5 turno rosso grassetto · 6 riga di sezione. +7 = stessa cosa con la riga
+// piu' spessa sopra (inizio di un gruppo, come nella Turnazione corrente).
+const GTC_XLSX_STILI=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="5"><font><sz val="11"/><color rgb="FF1C3A5E"/><name val="Calibri"/></font><font><b/><sz val="9"/><color rgb="FF6B7280"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1C3A5E"/><name val="Calibri"/></font><font><sz val="11"/><color rgb="FFC62828"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFC62828"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF3F4F6"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="thin"><color rgb="FFD1D5DB"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border><border><left style="thin"><color rgb="FFD1D5DB"/></left><right style="thin"><color rgb="FFD1D5DB"/></right><top style="medium"><color rgb="FF9CA3AF"/></top><bottom style="thin"><color rgb="FFD1D5DB"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="14">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="2" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+// Righe di una settimana, come le disegna il foglio: [{tipo:'testa'|'sez'|'riga', celle:[testi], sep}]. Pura.
+function _gtcRigheSettimana(s,celle){
+  const giorni=_gtcGiorni(s.lun),out=[];
+  out.push({tipo:'testa',celle:['RICEVIMENTO'].concat(giorni.map((g,i)=>GTC_GIORNI[i]+'\n'+_gtcDdMm(g)))});
+  _gtcPerReparto(s.persone).forEach(gr=>{
+    if(!gr.nomi.length)return;
+    if(gr.k==='hk')out.push({tipo:'sez',celle:['HOUSEKEEPING']});
+    gr.nomi.forEach((n,i)=>out.push({tipo:'riga',celle:[n].concat(giorni.map(g=>celle[n+'|'+g]||'')),
+      sep:(gr.k==='fo'&&_gtuDopoTesta(gr.nomi[i-1],n))||(i===0&&(gr.k==='bkf'||gr.k==='mt'||gr.k==='amm'))}));
+  });
+  return out;
+}
+// Larghezza delle colonne dell'Excel sul contenuto (QM, 02/12/2026): il testo piu' lungo della
+// colonna (le intestazioni a capo contano per la riga piu' lunga) piu' un margine. Pura.
+function _gtcLarghezze(righe){
+  const w=[0,0,0,0,0,0,0,0];
+  righe.forEach(r=>{if(r.tipo==='sez')return;r.celle.forEach((t,c)=>{
+    const n=Math.max(...String(t||'').split('\n').map(x=>x.length));if(n>w[c])w[c]=n;});});
+  // Giorni tutti della stessa larghezza (QM, 02/12/2026): quella del piu' largo.
+  const g=Math.max(...w.slice(1));
+  return w.map((n,c)=>Math.round((Math.max(c?g:n,c?5:10)*1.15+3)*10)/10);
+}
+function _gtcFoglioXml(righe){
+  const cella=(ref,testo,st)=>testo===''?`<c r="${ref}" s="${st}"/>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${_gtcX(testo)}</t></is></c>`;
+  const rows=righe.map((r,i)=>{
+    const n=i+1,piu=r.sep?7:0;
+    if(r.tipo==='testa')return `<row r="${n}" ht="30" customHeight="1">${r.celle.map((t,c)=>cella(_gtcCol(c)+n,t,1)).join('')}</row>`;
+    if(r.tipo==='sez')return `<row r="${n}" ht="20" customHeight="1">${cella('A'+n,r.celle[0],6)}${[1,2,3,4,5,6,7].map(c=>cella(_gtcCol(c)+n,'',6)).join('')}</row>`;
+    return `<row r="${n}" ht="20" customHeight="1">${r.celle.map((t,c)=>{
+      if(c===0)return cella('A'+n,t,2+piu);
+      const ti=_gtcTipo(t);return cella(_gtcCol(c)+n,t,(ti==='ferie'&&!_gtcRichiesto(t)?5:ti?4:3)+piu);
+    }).join('')}</row>`;
+  }).join('');
+  const unite=righe.map((r,i)=>r.tipo==='sez'?`<mergeCell ref="A${i+1}:H${i+1}"/>`:'').filter(Boolean);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/>
+<cols>${_gtcLarghezze(righe).map((w,c)=>`<col min="${c+1}" max="${c+1}" width="${w}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${rows}</sheetData>
+${unite.length?`<mergeCells count="${unite.length}">${unite.join('')}</mergeCells>`:''}
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>
+</worksheet>`;
+}
+// Il file intero: un foglio per settimana, nominato «07.12 – 13.12». Restituisce i byte. Pura
+// (la data di creazione a parte).
+function _gtcXlsx(settimane,l){
+  const fogli=settimane.map(s=>({nome:_gtcDdMm(s.lun).replace('/','.')+' - '+_gtcDdMm(_gtcPiu(s.lun,6)).replace('/','.'),xml:_gtcFoglioXml(_gtcRigheSettimana(s,_gtcCelle(l,s.lun)))}));
+  const f={};
+  f['[Content_Types].xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${fogli.map((x,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`;
+  f['_rels/.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  f['xl/workbook.xml']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${fogli.map((x,i)=>`<sheet name="${_gtcX(x.nome)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`;
+  f['xl/_rels/workbook.xml.rels']=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${fogli.map((x,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${fogli.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  f['xl/styles.xml']=GTC_XLSX_STILI;
+  fogli.forEach((x,i)=>{f['xl/worksheets/sheet'+(i+1)+'.xml']=x.xml;});
+  return _gtcZip(f);
+}
+async function gtcScaricaExcel(){
+  _gtcAnticipa();
+  // In Excel va sempre la settimana su cui si lavora (QM, 03/12/2026): niente scelta.
+  const l=_gtcLeggi(),sett=_gtcSettimane(l).filter(s=>s.lun===_gtcSett);
+  if(!sett.length){_gbAvviso('Nessuna settimana aperta','Apri una settimana in bozza e poi scarica l\'Excel.');return;}
+  const buchi=sett.map(x=>{const g=_gtcGiorni(x.lun),m=_gtcMancantiRep(_gtcCelle(l,x.lun),x.persone,g);
+    const n=Object.keys(m).reduce((a,r)=>a+g.reduce((b,d)=>b+m[r][d].length,0),0);return n?_gtcDdMm(x.lun)+': '+n:'';}).filter(Boolean);
+  if(buchi.length&&!(await _gbConferma('Mancano presenze fondamentali','Settimane con presenze fondamentali non assegnate — '+buchi.join(' · ')+'. Scarico l\'Excel lo stesso?',{ok:'Scarica lo stesso'})))return;
+  const byte=_gtcXlsx(sett,l);
+  const nome='Turnazione '+_gtcDdMm(sett[0].lun).replace('/','-')+(sett.length>1?' – '+_gtcDdMm(_gtcPiu(sett[sett.length-1].lun,6)).replace('/','-'):' – '+_gtcDdMm(_gtcPiu(sett[0].lun,6)).replace('/','-'))+'.xlsx';
+  const url=URL.createObjectURL(new Blob([byte],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a=document.createElement('a');a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+// ── Crea Turnazione in OPS: ciò che in Compass è diverso (dati dal Worker, PIN) ──
+// Copie identiche di Compass, col solo nome cambiato (test/galleria.js le confronta):
+// _gtcTre = _qmTre (fusione a tre), _gtcOccupato = _qmOccupato, _gtcTurnoEscluso = _turnoEscluso.
+function _gtcTre(base,loc,cloud){
+  const isArr=Array.isArray(loc)||Array.isArray(cloud)||Array.isArray(base);
+  const chiave=(r,i)=>(r&&typeof r==='object'&&r.id!=null)?'i:'+r.id:'j:'+JSON.stringify(r);
+  const mappa=x=>{const m=new Map();if(x==null)return m;
+    if(isArr)(Array.isArray(x)?x:[]).forEach(r=>m.set(chiave(r),r));
+    else if(typeof x==='object')Object.keys(x).forEach(k=>m.set(k,x[k]));return m;};
+  const B=mappa(base),L=mappa(loc),C=mappa(cloud),senzaBase=base==null;
+  const ug=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const out=new Map();
+  const tutte=new Set([...L.keys(),...C.keys()]);
+  tutte.forEach(k=>{
+    const inB=B.has(k),inL=L.has(k),inC=C.has(k);
+    if(inL&&inC){
+      const cambL=!inB||!ug(L.get(k),B.get(k)),cambC=inB&&!ug(C.get(k),B.get(k));
+      out.set(k,(cambC&&!cambL)?C.get(k):L.get(k));
+    }else if(inL){                                     // manca nel cloud
+      if(senzaBase||!inB||!ug(L.get(k),B.get(k)))out.set(k,L.get(k));
+    }else{                                             // manca in locale
+      if(senzaBase||!inB)out.set(k,C.get(k));
+    }
+  });
+  if(isArr){                                          // ordine: quello locale, poi i nuovi
+    const r=[];const visti=new Set();
+    (Array.isArray(loc)?loc:[]).forEach(x=>{const k=chiave(x);if(out.has(k)&&!visti.has(k)){visti.add(k);r.push(out.get(k));}});
+    (Array.isArray(cloud)?cloud:[]).forEach(x=>{const k=chiave(x);if(out.has(k)&&!visti.has(k)){visti.add(k);r.push(out.get(k));}});
+    return r;
+  }
+  const o={};out.forEach((v,k)=>{o[k]=v;});return o;
+}
+function _gtcOccupato(){
+  try{
+    const a=document.activeElement;
+    if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||'')||a.isContentEditable))return true;
+    const cq=document.getElementById('cqDialog');
+    if(cq&&cq.classList.contains('open'))return true;
+    // Un modale aperto è quasi sempre un lavoro a metà. `offsetParent` nullo = non a
+    // schermo, quindi i modali chiusi (display:none) non contano.
+    const m=document.querySelectorAll('[class*="modal"],[class*="overlay"],[id*="Modal"]');
+    for(let i=0;i<m.length;i++){
+      if(m[i].offsetParent!==null&&m[i].getBoundingClientRect().height>40)return true;
+    }
+  }catch(e){}
+  return false;
+}
+const GTC_ESCLUSI=['grasso'];
+function _gtcTurnoEscluso(nome){
+  const n=String(nome||'').toLowerCase();
+  return GTC_ESCLUSI.some(c=>new RegExp('(^|[^a-zà-ÿ])'+c+'([^a-zà-ÿ]|$)').test(n));
+}
+const GTC_ALL_STAFF=Object.values(GTU_DEPTS).flatMap(d=>d.members);
+// La bozza in memoria (mai nel browser: è dietro il PIN) e l'ultima copia letta dal Worker.
+let _gtcLista=null,_gtcBase=null,_gtcCoda=Promise.resolve(),_gtcInCorso=null,_gtcNonLetta='';
+// Preferenze: _gtData (le stesse della voce Preferenze). _gtcFresco = lette dal Worker col PIN
+// aperto adesso (solo allora si tolgono dalla bozza le richieste ritirate, come _tpFresco).
+let _gtcFresco=false,_gtcLetteAlle=0,_gtcUltimo='';
+// Il «turno caricato» di Compass (weekData): qui l'ultima settimana dell'archivio dei turni.
+let _gtcWd=null;
+function _gtcVista(){return _bgSezione==='turni'&&_gtAperto()?'turni-crea':'';}
+function _gtcArchTurni(){try{return gtuRipuliArchivio(_gtuArch||{});}catch(e){return _gtuArch||{};}}
+function _gtcUltimaSettimana(arch){
+  const k=Object.keys(arch||{}).filter(x=>arch[x]&&Array.isArray(arch[x].giorni)).sort().pop();
+  return k?{giorni:arch[k].giorni.map(g=>Object.assign({},g,{date:g.data}))}:null;
+}
+// Come _gtChiedi, ma gli id dei record restano interi («c|2026-12-07|Rossi A.|2026-12-08»).
+async function _gtcChiedi(corpo){
+  const j=await _gtChiedi(corpo,true);
+  if(j&&!j.ok&&/Azione sconosciuta/.test(j.error||''))j.error='il Worker va ripubblicato (versione del 04/12/2026)';
+  return j;
+}
+// Record cambiati fra la base (ultima copia del Worker) e la bozza: [{id, r}], r null = tolto. Pura.
+function _gtcCambi(base,loc){
+  const B=new Map((base||[]).map(x=>[x.id,x])),L=new Map((loc||[]).map(x=>[x.id,x])),out=[];
+  L.forEach((r,id)=>{if(!B.has(id)||JSON.stringify(B.get(id))!==JSON.stringify(r))out.push({id,r});});
+  B.forEach((r,id)=>{if(!L.has(id))out.push({id,r:null});});
+  return out;
+}
+// Fonde la copia del Worker nella bozza in memoria. Worker vuoto (null) non vuol dire «tutto
+// cancellato»: si tiene quello che c'è. `base` = la copia da cui la bozza era partita.
+function _gtcAssorbi(server,base){
+  if(!Array.isArray(server)){if(_gtcLista==null)_gtcLista=[];return false;}
+  const prima=JSON.stringify(_gtcLista);
+  _gtcLista=_gtcLista==null?server.slice():_gtcTre(base===undefined?_gtcBase:base,_gtcLista,server);
+  _gtcBase=server;
+  return JSON.stringify(_gtcLista)!==prima;
+}
+// Salva: solo i record cambiati, uno dopo l'altro. Bozza e permesso si fotografano SUBITO, così
+// anche chiudendo il PIN il salvataggio in attesa parte col permesso di prima.
+function _gtcSalva(){
+  if(_gtcLista==null)return Promise.resolve(true);
+  const tp=_gtTp,inviati=JSON.parse(JSON.stringify(_gtcLista)),cambi=_gtcCambi(_gtcBase,inviati);
+  if(!cambi.length)return Promise.resolve(true);
+  const p=_gtcCoda.then(async()=>{
+    let j;try{j=await _gtcChiedi({azione:'bozze-salva',tp,cambi});}catch(e){j={ok:false,error:'Worker non raggiungibile'};}
+    if(!j.ok){_gtcErrore(j.error||'non salvata');return false;}
+    if(_gtcLista!=null&&_gtcAssorbi(j.bozze,inviati))_gtcDopoFusione();
+    if(_gtcNonLetta){_gtcNonLetta='';_gtMsg='';_gtcBanner();}
+    return true;
+  });
+  _gtcCoda=p.catch(()=>{});
+  return p;
+}
+// Una scrittura non arrivata si dice, mai in silenzio: in rosso nella barra del PIN.
+function _gtcErrore(e){
+  if(/scadut/i.test(e)){gtPrefChiudi('Bozza non salvata: '+e);gtPrefRender();return;}
+  _gtcNonLetta=e;_gtMsg='Bozza NON salvata ('+e+'): le ultime modifiche sono solo su questa pagina. Riprova fra poco, senza chiuderla.';
+  _gtcBanner();
+}
+function _gtcBanner(){const b=document.getElementById('gtc-banner');if(b&&_bgSezione==='turni'&&_gtAperto())b.innerHTML=_gtBanner();}
+// Prima apertura col PIN: bozza, archivio dei turni e (se mancano) Preferenze, insieme.
+function _gtcCarica(){
+  if(_gtcInCorso)return _gtcInCorso;
+  _gtcInCorso=(async()=>{
+    const tp=_gtTp,prova=p=>p.catch(()=>({ok:false,error:'Worker non raggiungibile'}));
+    const [b,s]=await Promise.all([prova(_gtcChiedi({azione:'bozze',tp})),_gtuArch?Promise.resolve(null):prova(_gtChiedi({azione:'storico',tp}))]);
+    if(!_gtcFresco&&b.ok)await _gtcPrefLoad(true);
+    _gtcInCorso=null;
+    if(!_gtTp)return;
+    if(s&&s.ok)_gtuArch=(s.archivio&&typeof s.archivio==='object')?s.archivio:{};
+    _gtcWd=_gtcUltimaSettimana(_gtcArchTurni());
+    const err=[b,s].find(x=>x&&!x.ok);
+    if(err&&/scadut/i.test(err.error||'')){gtPrefChiudi(err.error);gtPrefRender();return;}
+    if(err)_gtMsg=(b.ok?'Archivio dei turni non letto: ':'Bozza non letta: ')+(err.error||'');
+    if(b.ok)_gtcAssorbi(b.bozze);
+    if(_bgSezione!=='turni')return;
+    if(b.ok){gtcPagina();return;}
+    _gtcBanner();
+    const el=document.getElementById('gtc-content');
+    if(el)el.innerHTML=`<div class="panel"><div class="tc-vuoto">La bozza non si è potuta leggere. <button class="miniapp-btn" onclick="gtcPagina()">Riprova</button></div></div>`;
+  })();
+  return _gtcInCorso;
+}
+// Rilettura della bozza (ogni 20 secondi e tornando sulla scheda): il QM può lavorarci da Compass.
+async function _gtcRicarica(){
+  if(_gtcLista==null||_gtcInCorso||!_gtAperto())return;
+  let j;try{j=await _gtcChiedi({azione:'bozze',tp:_gtTp});}catch(e){return;}
+  if(!j.ok||_gtcLista==null)return;
+  if(_gtcAssorbi(j.bozze))_gtcDopoFusione();
+  if(_gtcCambi(_gtcBase,_gtcLista).length&&!_gtcTimer)_gtcSalva();
+}
+// Preferenze dal Worker (come turniPrefLoad di Compass): se nulla è cambiato non si tocca niente;
+// se il FOM sta scrivendo si aggiornano solo le caselle, altrimenti si ridisegna.
+async function _gtcPrefLoad(senzaDisegno){
+  if(!_gtAperto())return false;
+  let j;try{j=await _gtChiedi({azione:'dati',tp:_gtTp});}catch(e){return false;}
+  if(!j.ok){if(/scadut/i.test(j.error||'')){gtPrefChiudi(j.error);gtPrefRender();}return false;}
+  if(!Array.isArray(j.richieste))return false;
+  _gtData=j.richieste;_gtcFresco=true;
+  let uguali=false;try{const f=JSON.stringify(j.richieste);uguali=f===_gtcUltimo;_gtcUltimo=f;}catch(e){}
+  if(!senzaDisegno)try{if(_gtcVista()==='turni-crea'&&!uguali&&_gtcLista!=null){if(_gtcOccupato())_gtcRichiesteDalVivo();else gtcPagina();}}catch(e){}
+  _gtcLetteAlle=Date.now();
+  return true;
+}
+// La pagina: PIN, barra «Aperto col PIN» e, sotto, la griglia di Compass.
+function gtcPagina(){
+  const el=document.getElementById('gtc-content'),ban=document.getElementById('gtc-banner');if(!el)return;
+  if(!_gtAperto()){if(ban)ban.innerHTML='';el.style.maxWidth='';_gtSchermataPin(el,'Crea Turnazione');return;}
+  if(ban)ban.innerHTML=_gtBanner();
+  if(_gtcLista==null){el.innerHTML=_gtAttesa('Apertura della bozza…');_gtcCarica();return;}
+  gtcRender();
+}
+// Chiudendo il PIN: il salvataggio in attesa parte, poi la bozza esce dalla memoria.
+function _gtcChiudi(){
+  _gtcAnticipa();
+  _gtcLista=null;_gtcBase=null;_gtcFresco=false;_gtcUltimo='';_gtcWd=null;_gtcNonLetta='';
+}
 
 /* ── avvio ────────────────────────────────────────────────────────────── */
 try{const hs=localStorage.getItem('bg_hotel');if(hs&&GB_HOTELS[hs])_gbHotel=hs;}catch(e){}

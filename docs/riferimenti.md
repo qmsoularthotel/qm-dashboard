@@ -256,8 +256,9 @@ Prima di toccarli, chiedere al QM come vuole procedere.
 3. **Telefono.** Cosa manca in una colonna rosata e il testo di una richiesta si leggono
    passandoci sopra col mouse: sul telefono non si può (QM: «al telefono pensiamo dopo»).
 4. **«Pubblica»** (la bozza diventa la Turnazione corrente di Compass) non è ancora deciso.
-5. **Passaggio a Compass OPS** per il Front Office Manager: la bozza dovrà essere letta e scritta
-   dal Worker dietro il PIN della Gestione Turnazione, non in una chiave `bg_*`.
+5. ~~**Passaggio a Compass OPS**~~ fatto il 04/12/2026: voce Crea Turnazione nella Gestione
+   Turnazione di OPS, bozza letta e scritta dal Worker dietro il PIN (`docs/turni-e-staff.md`).
+   Il punto 1 vale anche per OPS: il rifiuto si vede solo nelle Preferenze di Compass.
 
 Dettagli in `docs/turni-e-staff.md`, sezione «Crea Turnazione».
 

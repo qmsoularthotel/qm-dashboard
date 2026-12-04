@@ -444,10 +444,10 @@ if [ "$(_avv app.js)" != "$(_avv breakfast.html)" ] || [ -z "$(_avv breakfast.ht
   echo "  ERRORE      _bkfAvvisoDiOggi in breakfast.html non e' identica a quella di app.js."
   BKF_KO=1
 fi
-# Compass OPS: lucchetto sullo sfondo del gruppo riservato (30/11/2026, QM). Le quattro voci
+# Compass OPS: lucchetto sullo sfondo del gruppo riservato (30/11/2026, QM). Le cinque voci (Crea Turnazione dal 04/12/2026)
 # devono restare dentro il riquadro e il lucchetto non deve prendere i clic.
 _GNR=$(sed -n '/<div class="gb-nav-riservata">/,/^      <\/div>$/p' compass-ops.html)
-if [ "$(echo "$_GNR" | grep -c 'class="nav-item"')" != "4" ] || ! grep -q '\.gb-nav-filigrana{[^}]*pointer-events:none' compass-ops.html; then
+if [ "$(echo "$_GNR" | grep -c 'class="nav-item"')" != "5" ] || ! grep -q '\.gb-nav-filigrana{[^}]*pointer-events:none' compass-ops.html; then
   echo ""
   echo "  ERRORE      Compass OPS: il lucchetto sullo sfondo di Gestione Turnazione non e' piu' come scelto"
   echo "              (le quattro voci dentro .gb-nav-riservata, il lucchetto senza clic)."

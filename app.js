@@ -5896,7 +5896,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-11-23a';
+const WORKER_VERSIONE_ATTESA='2026-12-04a';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -20955,6 +20955,8 @@ const TC_RIP_LEGENDA='<div class="tc-rip-leg"><b>Riposi della settimana</b> (Ric
 function _tcRiposiOra(l,s,celle){try{return _tcRiposiFo(s.persone,celle,_tcGiorni(_tcSett),_tcSettPrima(l,_tcSett,weekData,_agArch()));}catch(e){return {};}}
 const TC_CODICI=['P','AC','AG','CC','CG','NC','NG','R','FERIE','RIPOSO RICHIESTO','FERIE RICHIESTE','SOUL','SOUL N.','PR/MS','BKF SOUL','BKF GALL','200','9-17','9-14','INT GALL 9/17','INT CAR 9/17'];
 const TC_GIORNI=['LUN','MAR','MER','GIO','VEN','SAB','DOM'];
+// Scritta in alto a destra: in Compass OPS (copia, 04/12/2026) e' «Pagina di prova».
+const TC_PROVA='Pagina di prova · Compass';
 let _tcSett=null;          // lunedi' della settimana aperta
 let _tcTimer=null;         // salvataggio in attesa
 function _tcIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -21391,7 +21393,7 @@ function tcRender(){
   if(_tcArch&&(!ar[_tcArch]||bozze.has(_tcArch)))_tcArch=null;
   const chip=s=>`<button class="tc-chip${s.lun===_tcSett&&!_tcArch?' on':''}" onclick="tcApri('${s.lun}')">${_tcDdMm(s.lun)} – ${_tcDdMm(_tcPiu(s.lun,6))}</button>`;
   let h=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimane in bozza</span>
-      <span class="tc-prova">Pagina di prova · solo Compass</span></div>
+      <span class="tc-prova">${TC_PROVA}</span></div>
     <div class="tc-barra">${sett.map(chip).join('')}<button class="tc-chip tc-chip-nuova" onclick="tcNuova()">+ Nuova settimana</button>${_tcSett&&!_tcArch?`<button class="miniapp-btn miniapp-btn-primario tc-scarica" onclick="tcScaricaExcel()">Scarica Excel</button>`:''}</div>`;
   h+=_tcArchBarra(ar,bozze)+'</div>';
   if(_tcArch){box.innerHTML=h+_tcArchHtml(l,_tcArch,ar[_tcArch]);try{_tcAdatta();}catch(e){}return;}

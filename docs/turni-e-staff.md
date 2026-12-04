@@ -928,3 +928,38 @@ QM: «non è necessario scegliere quale inserire in Excel: va sempre quello dell
 lavora». Tolta la riga «Nell'Excel» con le spunte (`_tcExcel`, `tcExcelScelta`, `.tc-excel*`):
 **Scarica Excel** sta ora a destra della riga delle settimane in bozza (`.tc-barra .tc-scarica`) e
 scarica solo `_tcSett`; non compare mentre si guarda un turno archiviato. Il file ha quindi un foglio solo.
+
+### Crea Turnazione anche in Compass OPS, dietro il PIN (04/12/2026)
+QM: «inserisci in OPS la pagina provvisoria crea turnazione in modo da poterla mostrare al FOM;
+mettila nel menu accessibile da PIN come le altre sue pagine». Voce **Crea Turnazione** nel gruppo
+**Gestione Turnazione** di Compass OPS (sotto Presenze Cascione, bollino NEW fino al 09/12), sezione
+`turni`, contenitori `#gtc-banner` (barra «Aperto col PIN») e `#gtc-content`. Stesso PIN delle altre
+voci (Front Office Manager o QM), stessi 5 minuti, stesso interruttore del Pannello.
+- **Copia identica** del `§§ CREA TURNAZIONE` di Compass col rinomino meccanico `_tc`→`_gtc`,
+  `tc`→`gtc`, `TC_`→`GTC_`; organico e turni dalle copie `gtu` (`GTU_DEPTS`, `gtuOrdina`,
+  `GTU_NOTTURNI`…), conferme `_gb*`, `_esc`→`_gtEsc`. Stesso `style.css` (`.tc-*`). In alto a
+  destra «Pagina di prova» (`GTC_PROVA`; in Compass ora «Pagina di prova · Compass», `TC_PROVA`).
+  `test/galleria.js` rifà il rinomino su **ogni** nome `_tc*`/`tc*`/`TC_*` di Compass e lo confronta
+  con OPS: **ogni correzione a Crea Turnazione di Compass va copiata in OPS**, altrimenti il
+  controllo si ferma. Diverse di proposito solo `_tcLeggi`, `_tcScrivi`, `_tcAnticipa`,
+  `_tcDopoFusione`, `tcLoad` (dove sta la bozza) e `TC_PROVA`.
+- **La bozza è la stessa** (`qm_turni_bozze`): ciò che scrive il FOM in OPS si vede in Compass e
+  viceversa. In OPS non sta nel browser ma **in memoria** finché il PIN è aperto (`_gtcLista`,
+  `_gtcBase` = ultima copia del Worker); chiudendo il PIN il salvataggio in attesa parte col
+  permesso di prima (`_gtcChiudi`, chiamata all'inizio di `gtPrefChiudi`) e poi la bozza si butta.
+- **Worker** (`/turni-pref`, versione `2026-12-04a`): azione `bozze` (legge) e `bozze-salva`
+  (`cambi:[{id, r}]`, `r` null = tolto), solo col permesso del PIN e non con la Gestione spenta. Il
+  Worker rilegge la chiave e applica **solo i record cambiati** (`_gtcCambi`), quindi OPS e Compass
+  (che scrive con la fusione a tre) non si cancellano a vicenda; risponde con l'elenco intero, che
+  OPS fonde con `_gtcTre` (copia identica di `_qmTre`). Una scrittura non arrivata si dice in rosso
+  nella barra del PIN (`_gtcErrore`). Gli id dei record contengono «|» e spazi: `_gtChiedi(corpo,
+  true)` li lascia interi (`_gtJson(s, liberi)`).
+- **Preferenze** dal Worker (azione `dati`, come la voce Preferenze), rilette ogni 20 secondi con
+  la bozza (`_gtcPrefLoad`, `_gtcRicarica`), solo a scheda visibile e col PIN aperto. Le richieste
+  ritirate si tolgono solo con le Preferenze lette col PIN aperto adesso (`_gtcFresco`).
+- **Turni passati** (riposi 1-2-1, archivio dal 1 giugno) dall'archivio dei turni (azione `storico`,
+  la stessa di Statistiche/Archivio). Il «turno caricato» di Compass (`weekData`) qui è l'ultima
+  settimana dell'archivio (`_gtcWd`, `_gtcUltimaSettimana`).
+- Resta aperto il punto 1 di «Da riprendere col QM» (`docs/riferimenti.md`): il rifiuto di una
+  richiesta in OPS si vede barrato in Preferenze di **Compass**, non nelle Preferenze di OPS.
+

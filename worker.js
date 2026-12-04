@@ -17,7 +17,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-11-23a';
+const WORKER_VERSIONE = '2026-12-04a';
 
 export default {
   async fetch(request, env) {
@@ -104,7 +104,7 @@ export default {
       // scrive le bg_*, e un interruttore che si riaccende da solo non spegne niente.
       // Spenta: non si apre e non si rinnova a nessuno, PIN giusto o no (423).
       const spenta = ((await leggi('qm_bg_turnazione')) || {}).attiva === false;
-      if (spenta && ['apri', 'imposta-resident', 'dati', 'rinnova', 'storico', 'presenze', 'presenze-salva'].includes(az))
+      if (spenta && ['apri', 'imposta-resident', 'dati', 'rinnova', 'storico', 'presenze', 'presenze-salva', 'bozze', 'bozze-salva'].includes(az))
         return json({ ok: false, spenta: true, error: 'La Gestione Turnazione è spenta dal Quality Manager' }, 423);
       // Ultimo accesso col PIN, per la scheda Compass OPS del Pannello: una scrittura per PIN.
       const segnaAccesso = chi => env.QM_STORAGE.put('qm_pin_ultimo', JSON.stringify({ ts: ora, chi }));
@@ -210,6 +210,33 @@ export default {
         if (testo.length > 5000000) return json({ ok: false, error: 'Troppi dati: togli un foglio vecchio' }, 413);
         await env.QM_STORAGE.put('qm_presenze_cascione', testo);
         return json({ ok: true });
+      }
+      // Crea Turnazione in Compass OPS (04/12/2026, QM): la bozza dei turni (qm_turni_bozze) dietro
+      // lo stesso PIN. È un elenco di record con id che Compass scrive con la fusione a tre: qui si
+      // applicano SOLO i record cambiati (cambi: [{id, r}], r null = tolto) rileggendo la chiave,
+      // così il FOM in OPS e il QM in Compass non si cancellano a vicenda.
+      if (az === 'bozze' || az === 'bozze-salva') {
+        if (!(await verificaTp(env, corpo.tp))) return json({ ok: false, error: 'Permesso scaduto: inserisci di nuovo il PIN' }, 403);
+        let el = null;
+        try { el = JSON.parse(await env.QM_STORAGE.get('qm_turni_bozze') || 'null'); } catch (e) { return json({ ok: false, error: 'Bozza non leggibile' }, 500); }
+        if (el != null && !Array.isArray(el)) return json({ ok: false, error: 'Bozza non leggibile' }, 500);
+        if (az === 'bozze') return json({ ok: true, bozze: el });
+        const cambi = Array.isArray(corpo.cambi) ? corpo.cambi : null;
+        if (!cambi || cambi.length > 2000) return json({ ok: false, error: 'Cambi non validi' }, 400);
+        const lista = (el || []).slice();
+        for (const c of cambi) {
+          const id = c && typeof c.id === 'string' ? c.id : '';
+          if (!id || id.length > 300) return json({ ok: false, error: 'Cambi non validi' }, 400);
+          const r = c.r;
+          if (r != null && (typeof r !== 'object' || Array.isArray(r) || r.id !== id)) return json({ ok: false, error: 'Cambi non validi' }, 400);
+          const i = lista.findIndex(x => x && x.id === id);
+          if (r == null) { if (i >= 0) lista.splice(i, 1); }
+          else if (i >= 0) lista[i] = r; else lista.push(r);
+        }
+        const testo = JSON.stringify(lista);
+        if (testo.length > 5000000) return json({ ok: false, error: 'Troppi dati nella bozza' }, 413);
+        if (testo !== JSON.stringify(el || [])) await env.QM_STORAGE.put('qm_turni_bozze', testo);
+        return json({ ok: true, bozze: lista });
       }
       return json({ ok: false, error: 'Azione sconosciuta' }, 400);
     }

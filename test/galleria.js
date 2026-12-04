@@ -155,7 +155,7 @@ ok('Reso Galleria: anche nell\'altro verso',       _grUnisciRecord([{ id: 'x', r
 ok('Reso Galleria: la distinta va al Resident Manager', /Front Office Manager/.test(String(_grStampa)) && !/Presta/.test(String(_grStampa)), true);
 
 // ── Menu laterale come Compass, con la voce Controllo fatturazione (25/09/2026) ──
-ok('Galleria: nove voci di menu',                   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,registration');
+ok('Galleria: dieci voci di menu',                   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration');
 // ── Conteggio Biancheria: Conteggio a scorrere per Art Resort (25/11/2026) ──
 // Prima (16/11/2026) era un modulo in costruzione per tutte e due le strutture. Arrivato il
 // contratto di Art Resort, la pagina è la copia del Conteggio a scorrere di Compass; Santa
@@ -520,7 +520,7 @@ ok('Galleria: chiuso mostra solo l\'intestazione', /_gb\.giri\.length&&!_gbStoAp
 // conteggio, il carico no"), col rinomino giac -> gc e le strutture della Galleria. In piu':
 // due magazzini, chiave bg_, niente organico/turno di Compass, voce di menu.
 sez('Giacenza Biancheria (Galleria): copia di Compass, due magazzini');
-ok('Galleria: la voce Giacenza nel menu',   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,registration');
+ok('Galleria: la voce Giacenza nel menu',   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration');
 ok('Galleria: la voce apre la giacenza',    /_bgSezione==='giacenza'\)gcLoad\(\)/.test(String(bgSezione)), true);
 (function () {
   var _g = _gc, _h = _gcHotel;
@@ -994,7 +994,7 @@ sez('Presenze Cascione: foglio del consulente compilato dai turni (23/11/2026)')
   ok('Presenze: un file che non è un xlsx si dice', (function () { try { _gpVoci(_gpUtf8('ciao')); return 'letto'; } catch (e) { return e.message; } })(), 'Il file non è un Excel (.xlsx)');
 })();
 ok('Presenze: Worker, i dati solo col permesso del PIN', /az === 'presenze' \|\| az === 'presenze-salva'\) \{\s*if \(!\(await verificaTp/.test(String(_workerFetch.fetch)), true);
-ok('Presenze: Worker, spenta vale anche qui', /'storico', 'presenze', 'presenze-salva'\]\.includes\(az\)/.test(String(_workerFetch.fetch)), true);
+ok('Presenze: Worker, spenta vale anche qui', /'storico', 'presenze', 'presenze-salva'[^\]]*\]\.includes\(az\)/.test(String(_workerFetch.fetch)), true);
 ok('Presenze: Worker, una cella alla volta rileggendo la chiave', /parte === 'cella'[\s\S]{0,400}ri\[cella\] = String\(corpo\.valore\)/.test(String(_workerFetch.fetch)) && /QM_STORAGE\.get\('qm_presenze_cascione'\)/.test(String(_workerFetch.fetch)), true);
 ok('Presenze: niente riquadri Persone / Da controllare / Corretti (QM, 23/11)', /kpi-card|restano segnati|giorni dubbi/.test(String(_gpDisegna)), false);
 ok('Presenze: «Carica foglio» in alto solo senza fogli, poi in Persone del foglio', /\$\{ids\.length\?'':carica\}/.test(String(_gpDisegna)) && /si aggiunge qui\.<\/span><button type="button" class="gp-pill" onclick="gpAggiungi\(\)">[^`]*\$\{carica\}/.test(String(_gpDisegna)), true);
@@ -1087,3 +1087,73 @@ sez('Compass OPS: PIN tenuto ricaricando la pagina, versione nell\'indirizzo, fa
   ok('PIN: nelle Preferenze le richieste si rileggono', /if\(_gtAperto\(\)&&_gtRipristinata\)\{_gtRipristinata=false;await gtPrefLoad\(\);return;\}/.test(String(gtPrefEntra)), true);
   ok('PIN: in sessionStorage, mai in localStorage', /sessionStorage\.setItem\(GT_SESS/.test(String(_gtSalvaSess)) && !/localStorage/.test(String(_gtSalvaSess)), true);
 })();
+
+// ── Crea Turnazione in Compass OPS (04/12/2026): copia di Compass dietro il PIN ──
+sez('Galleria: Crea Turnazione identica a Compass, dietro il PIN (04/12/2026)');
+(function () {
+  // Il rinomino meccanico, lo stesso usato per fare la copia: ogni funzione e costante del
+  // §§ CREA TURNAZIONE di Compass, rinominata, deve essere uguale a quella di OPS.
+  var R = [[/\bTC_/g, 'GTC_'], [/\b_tc(?=[A-Za-z])/g, '_gtc'], [/\btc(?=[A-Z])/g, 'gtc'], [/\b_esc\b/g, '_gtEsc'],
+    [/\bcqConferma\b/g, '_gbConferma'], [/\bcqAvviso\b/g, '_gbAvviso'], [/\bcqModulo\b/g, '_gbModulo'],
+    [/\bDEPTS\b/g, 'GTU_DEPTS'], [/\bTURNI_NOTTURNI\b/g, 'GTU_NOTTURNI'], [/\bturniOrdinaAltri\b/g, 'gtuOrdinaAltri'], [/\bturniOrdina\b/g, 'gtuOrdina'],
+    [/\b_turniDopoTesta\b/g, '_gtuDopoTesta'], [/\b_turniGruppoAltri\b/g, '_gtuGruppoAltri'], [/\bSTAFF_CESSATI\b/g, 'GTU_STAFF_CESSATI'], [/\bALL_STAFF\b/g, 'GTC_ALL_STAFF'],
+    [/\bturniVoceStorico\b/g, 'gtuVoceStorico'], [/\b_annoPlausibile\b/g, '_gtuAnnoPlausibile'], [/\b_tpFmtDate\b/g, '_gtFmtDate'], [/\b_tpData\b/g, '_gtData'],
+    [/\b_tpFresco\b/g, '_gtcFresco'], [/\b_tpLetteAlle\b/g, '_gtcLetteAlle'], [/\bturniPrefLoad\b/g, '_gtcPrefLoad'], [/\bweekData\b/g, '_gtcWd'], [/\b_agArch\b/g, '_gtcArchTurni'],
+    [/\b_turnoEscluso\b/g, '_gtcTurnoEscluso'], [/\b_qmVistaAttiva\b/g, '_gtcVista'], [/\b_qmOccupato\b/g, '_gtcOccupato'], [/turni-crea-content/g, 'gtc-content']];
+  var avanti = function (x) { var t = String(x); R.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; };
+  // Diverse di proposito: dove sta la bozza (memoria + Worker invece di localStorage + KV) e
+  // l'ingresso della pagina (PIN). Tutto il resto è identico.
+  var DIVERSE = { _tcLeggi: 1, _tcScrivi: 1, _tcAnticipa: 1, _tcDopoFusione: 1, tcLoad: 1, TC_PROVA: 1 };
+  // Tutti i nomi del §§ CREA TURNAZIONE di Compass (solo lì cominciano con _tc, tc o TC_).
+  var nomi = Object.keys(globalThis).filter(function (n) { return /^(_tc[A-Za-z]|tc[A-Z]|TC_)/.test(n); });
+  var diversi = [];
+  nomi.forEach(function (n) {
+    if (DIVERSE[n]) return;
+    var g = avanti(n), c = eval(n), o; try { o = eval(g); } catch (e) { diversi.push(n + ' (manca in OPS)'); return; }
+    var uguale = typeof c === 'function' ? avanti(c) === String(o) : JSON.stringify(c) === JSON.stringify(o) || (c instanceof Uint32Array && String(c) === String(o));
+    if (!uguale) diversi.push(n);
+  });
+  ok('Crea Turnazione: le funzioni copiate sono ' + nomi.length + ' e tutte uguali a Compass', diversi.join(', '), '');
+  ok('Crea Turnazione: il rinomino non lascia nomi di Compass', /\b(_qmLocale|_qmElencoSalva|_qmElencoAggiorna|_qmPolling|turniStoricoLeggi|cqConferma|cqAvviso|cqModulo)\(/.test(String(_gtcLeggi) + String(_gtcScrivi) + String(_gtcAnticipa) + String(gtcLoad) + String(gtcRender) + String(gtcPagina)), false);
+  ok('Crea Turnazione: fusione a tre identica a Compass', String(_gtcTre).replace(/_gtcTre/g, '_qmTre'), String(_qmTre));
+  ok('Crea Turnazione: «occupato» identico a Compass', String(_gtcOccupato).replace(/_gtcOccupato/g, '_qmOccupato'), String(_qmOccupato));
+  ok('Crea Turnazione: Amministrazione riconosciuta come in Compass', String(_gtcTurnoEscluso).replace(/_gtcTurnoEscluso/g, '_turnoEscluso').replace(/GTC_ESCLUSI/g, 'TURNI_ESCLUSI') + JSON.stringify(GTC_ESCLUSI), String(_turnoEscluso) + JSON.stringify(TURNI_ESCLUSI));
+  ok('Crea Turnazione: stesso organico di Compass', JSON.stringify(GTC_ALL_STAFF), JSON.stringify(ALL_STAFF));
+  ok('Crea Turnazione: in OPS «Pagina di prova»', GTC_PROVA, 'Pagina di prova');
+
+  // Solo i record cambiati vanno al Worker; tolto = r null.
+  var base = [{ id: 'a', v: 1 }, { id: 'b', v: 1 }, { id: 'c', v: 1 }], loc = [{ id: 'a', v: 1 }, { id: 'b', v: 2 }, { id: 'd', v: 1 }];
+  ok('Crea Turnazione: al Worker solo i cambi', JSON.stringify(_gtcCambi(base, loc)), JSON.stringify([{ id: 'b', r: { id: 'b', v: 2 } }, { id: 'd', r: { id: 'd', v: 1 } }, { id: 'c', r: null }]));
+  ok('Crea Turnazione: senza base si manda tutto', _gtcCambi(null, loc).length, 3);
+  ok('Crea Turnazione: niente cambi, niente scrittura', _gtcCambi(base, base).length, 0);
+
+  // Fusione con la risposta del Worker: una casella scritta altrove arriva, una scritta qui resta.
+  var l0 = _gtcLista, b0 = _gtcBase;
+  try {
+    _gtcLista = [{ id: 'c|x|Rossi A.|1', v: 'AG' }, { id: 'c|x|Bianchi B.|1', v: 'R' }];
+    _gtcBase = [{ id: 'c|x|Rossi A.|1', v: 'AG' }];
+    _gtcAssorbi([{ id: 'c|x|Rossi A.|1', v: 'AG' }, { id: 'c|x|Verdi C.|1', v: 'CC' }]);
+    ok('Crea Turnazione: la casella di Compass arriva, la mia resta', _gtcLista.map(function (x) { return x.v; }).sort().join(','), 'AG,CC,R');
+    var prima = JSON.stringify(_gtcLista);
+    _gtcAssorbi(null);
+    ok('Crea Turnazione: Worker vuoto non cancella la bozza', JSON.stringify(_gtcLista), prima);
+    var x = _gtcLeggi(); x[0].v = 'ZZ';
+    ok('Crea Turnazione: chi legge la bozza ha una copia, non l\'originale', _gtcLista[0].v !== 'ZZ', true);
+  } finally { _gtcLista = l0; _gtcBase = b0; }
+
+  ok('Crea Turnazione: gli id della bozza restano interi', _gtJson('{"id":"c|2026-12-07|Rossi A.|2026-12-08"}', true).id, 'c|2026-12-07|Rossi A.|2026-12-08');
+  ok('Crea Turnazione: per il resto gli id si puliscono come prima', _gtJson('{"id":"c|2026 x"}').id, 'c2026x');
+  ok('Crea Turnazione: la bozza si legge con gli id interi', /_gtChiedi\(corpo,true\)/.test(String(_gtcChiedi)), true);
+  ok('Crea Turnazione: nel menu del PIN', BG_SEZIONI.turni === 'Crea Turnazione' && /_bgSezione==='turni'\)gtcEntra\(\)/.test(String(bgSezione)) && /turni:'gtc-content'/.test(String(_gtContenitore)), true);
+  ok('Crea Turnazione: senza PIN si chiede il PIN', /if\(!_gtAperto\(\)\)\{[^}]*_gtSchermataPin\(el,'Crea Turnazione'\)/.test(String(gtcPagina)), true);
+  ok('Crea Turnazione: chiudendo il PIN si salva prima e si svuota poi', /^[^]*?_gtcChiudi\(\)[^]*_gtTp=null/.test(String(gtPrefChiudi)) && /_gtcAnticipa\(\);\s*_gtcLista=null/.test(String(_gtcChiudi)), true);
+  ok('Crea Turnazione: il salvataggio fotografa permesso e bozza subito', /(?:const|var) tp=_gtTp,inviati=JSON\.parse\(JSON\.stringify\(_gtcLista\)\),cambi=_gtcCambi\(_gtcBase,inviati\);/.test(String(_gtcSalva)), true);
+  ok('Crea Turnazione: una scrittura non arrivata si dice', /if\(!j\.ok\)\{_gtcErrore\(/.test(String(_gtcSalva)) && /Bozza NON salvata/.test(String(_gtcErrore)), true);
+  ok('Crea Turnazione: mai nel browser', /localStorage/.test(String(_gtcLeggi) + String(_gtcScrivi) + String(_gtcSalva) + String(_gtcAssorbi)), false);
+  ok('Crea Turnazione: richieste ritirate solo con Preferenze appena lette', /_gtcFresco=true/.test(String(_gtcPrefLoad)) && /_gtcFresco=false/.test(String(_gtcChiudi)), true);
+  var w = String(_workerFetch.fetch);
+  ok('Crea Turnazione: Worker, bozza solo col permesso del PIN', /az === 'bozze' \|\| az === 'bozze-salva'\) \{\s*if \(!\(await verificaTp/.test(w), true);
+  ok('Crea Turnazione: Worker, spenta vale anche qui', /'bozze', 'bozze-salva'\]\.includes\(az\)/.test(w), true);
+  ok('Crea Turnazione: Worker, solo i record cambiati rileggendo la chiave', /QM_STORAGE\.get\('qm_turni_bozze'\)[\s\S]{0,900}for \(const c of cambi\)[\s\S]{0,500}r\.id !== id/.test(w), true);
+})();
+
