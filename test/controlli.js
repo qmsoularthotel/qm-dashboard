@@ -3375,7 +3375,7 @@ sez('Bilanciamento: mosse fatte nel PMS, piano della settimana, mese');
   ok('mese: il 27/09/2026 non si conta (si parte dal 28)', t3.M + '-' + t3.A + ' dal ' + t3.dal, '6-8 dal 2026-09-28');
   localStorage.removeItem(HK_MESE_KEY);
   // A parita' di beneficio, chi e' in credito nel mese riceve meno partenze.
-  ok('lo spareggio col mese c\'e\'', /_scMese>0\?x\.dM-y\.dM:y\.dM-x\.dM/.test(String(hkSuggestMoves)), true);
+  ok('lo spareggio col mese c\'e\' (sul carico dal 05/12/2026)', /_scMese>0\?\(x\.dC\|\|0\)-\(y\.dC\|\|0\)/.test(String(hkSuggestMoves)), true);
   ok('a vista nascosta non si ridisegna', /nascosta/.test(String(renderRoomDivision)) && /id==='room-division'/.test(String(setView)), true);
   ok('la vista lavora sul Piano con le mosse fatte', /_hkPianoEffettivo\(vero,_hkFatte\(\)\)/.test(String(renderRoomDivision)), true);
   ok('le mosse fatte arrivano dagli altri computer', /HK_FATTE_KEY/.test(String(_qmSyncGiro)) && QM_ELENCHI_CONDIVISI.hasOwnProperty('qm_hk_fatte'), true);
@@ -5556,6 +5556,19 @@ ok('nelle partenze pesate vale 1,25', _hkPesoPart('Liborio'), 1.25);
 ok('una camera normale resta 2 e 1', hkRoomWeight('Art 5', true) + '|' + hkRoomWeight('Art 5', false), '2|1');
 
 // ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: il carico già fatto nel mese conta, con gli indici (05/12/2026)');
+(function(){
+  const L=(sigla,car,gg)=>({sigla,car,gg,idx:car/gg});
+  // Matarese 14,3 in 3 giorni, Cavaliere 13,7 in 3 giorni (la schermata del QM): circa +1,8.
+  ok('scarto del mese dagli indici',                 Math.round(_hkMeseScarto([L('AM',42.9,3),L('LC',41.1,3)])*10)/10, 1.8);
+  ok('scarto: altre in più → negativo',              _hkMeseScarto([L('AM',30,3),L('LC',45,3)])<0, true);
+  ok('scarto: media pesata delle altre',             Math.round(_hkMeseScarto([L('AM',30,3),L('LC',30,3),L('RO',20,1)])*100)/100, Math.round((10-50/4)*3*100)/100);
+  ok('scarto: Matarese sotto 3 giorni → 0',          _hkMeseScarto([L('AM',30,2),L('LC',10,2)]), 0);
+  ok('scarto: senza Matarese → 0',                   _hkMeseScarto([L('LC',10,3)]), 0);
+  ok('il motore parte dallo scarto del mese',        / G0=GF\+GP;/.test(String(hkSuggestMoves))&&/ GP=_hkMeseGap\(\);/.test(String(hkSuggestMoves)), true);
+  ok('spareggio sul carico, non sulle partenze',     / _scMese=GF\+GP;/.test(String(hkSuggestMoves))&&/x\.dC/.test(String(hkSuggestMoves))&&!/_hkMeseTotali\(\);return t\.M-t\.A/.test(String(hkSuggestMoves)), true);
+  ok('il mese passato si ferma a ieri',              /ieri\.setDate\(o\.getDate\(\)-1\)/.test(String(_hkMeseGap)), true);
+})();
 sez('Bilanciamento Camere: con le partenze dispari si bilancia il carico della settimana (29/11/2026)');
 // QM: «quando le camere in partenza sono dispari c'è per forza uno sbilanciamento: approfittane per
 // proporre comunque dei cambi che bilancino meglio il carico settimanale». Camere inventate.

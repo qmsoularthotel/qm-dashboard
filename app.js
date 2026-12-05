@@ -4406,6 +4406,28 @@ function _hkPersoneTabella(lista,spiega){
   </tbody></table>`;
 }
 const _HK_IDX_SPIEGA='Carico medio dei giorni in cui ha lavorato, dalle sigle dell\'Operativa HKP (camere Art e San Liborio): partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). ND, RP, NE e LIB non contano.';
+// Scarto di carico del mese GIA' PASSATO fra Matarese (AM) e le altre (QM, 05/12/2026: «non si
+// calcolano solo numericamente le camere ma si deve tenere conto degli indici»). Dalle sigle
+// dell'Operativa HKP (_hkIndicePersone, la stessa tabella «Totale mese»): (indice di Matarese −
+// indice medio delle altre) × giorni lavorati da Matarese. Positivo = Matarese ha avuto di piu'.
+// Es. 14,3 contro 13,7 in 3 giorni → +1,8. Con meno di HK_IDX_MIN_GG giorni l'indice non e'
+// affidabile (la tabella mostra «—»): 0. Puro sulla lista.
+function _hkMeseScarto(lista){
+  const m=(lista||[]).find(x=>x.sigla==='AM');if(!m||m.gg<HK_IDX_MIN_GG)return 0;
+  const al=(lista||[]).filter(x=>x.sigla!=='AM'&&x.gg>0);
+  const gA=al.reduce((t,x)=>t+x.gg,0);if(!gA)return 0;
+  return (m.idx-al.reduce((t,x)=>t+x.car,0)/gA)*m.gg;
+}
+// Dal 1 del mese a IERI: oggi e' gia' nel carico del Piano (da oggi in poi).
+function _hkMeseGap(oggi){
+  try{
+    const o=oggi?new Date(oggi):new Date();o.setHours(12,0,0,0);
+    const ieri=new Date(o);ieri.setDate(o.getDate()-1);
+    const p1=new Date(o.getFullYear(),o.getMonth(),1,12);
+    if(ieri<p1)return 0;
+    return _hkMeseScarto(_hkIndicePersone(p1,ieri));
+  }catch(e){return 0;}
+}
 function _hkIdxFmt(x){return(Math.round(x*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});}
 function _hkIso(d){const p=_hkNormData(d).split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:'';}
 function _hkMeseRegistra(piano,oggi){
@@ -4551,8 +4573,13 @@ function hkSuggestMoves(maxN,focusIdx,modo){
   const scoreCur=days.reduce((t,d,i)=>t+(i<primoIdx?0:_hkDayScore(d)),0);
   // Carico della settimana: da oggi alla fine del Piano, come il grafico (oggi non si cambia,
   // ma conta nel totale). Positivo = Matarese ha più carico.
-  let G0=0;for(let d=todayIdx;d<N;d++)G0+=days[d].cM-days[d].cA;
-  out.caricoSett={gap:G0};
+  // Dal 05/12/2026 (QM) parte dallo scarto dei giorni GIA' PASSATI del mese (_hkMeseGap, dagli
+  // indici dell'Operativa HKP): le mosse riportano in pari il MESE, non solo la settimana. I vincoli
+  // sui singoli giorni restano tutti.
+  const GP=_hkMeseGap();
+  let GF=0;for(let d=todayIdx;d<N;d++)GF+=days[d].cM-days[d].cA;
+  const G0=GF+GP;
+  out.caricoSett={gap:G0,piano:GF,mese:GP};
   // Squilibrio dei singoli giorni (da domani: oggi non si cambia): somma delle differenze di carico.
   let D0=0;for(let d=primoIdx;d<N;d++)D0+=Math.abs(days[d].cM-days[d].cA);
   out.caricoSett.giorni=D0;
@@ -4625,12 +4652,12 @@ function hkSuggestMoves(maxN,focusIdx,modo){
       if(!okRaddrizza&&!okGiorni&&!okSett)return;
       // Prima chi raddrizza i giorni storti (di più), poi il resto.
       const imp=100*dE+impW+impD;
-      let dM=0;Object.keys(giorni).forEach(d=>{dM+=giorni[d].aP[0]-giorni[d].daP[0];});
+      let dM=0,dC=0;Object.keys(giorni).forEach(d=>{dM+=giorni[d].aP[0]-giorni[d].daP[0];dC+=giorni[d].aC[0]-giorni[d].daC[0];});
       // «Cosa cambia»: i giorni in cui partenze o carico si muovono davvero (gli effetti del motore
       // normale sono solo i giorni che migliorano, e qui un giorno può restare uguale o peggiorare
       // di poco mentre la settimana migliora).
       const camb=Object.keys(giorni).map(d=>giorni[d]).filter(g=>g.daP[0]!==g.aP[0]||g.daP[1]!==g.aP[1]||Math.abs(g.daC[0]-g.aC[0])>1e-9||Math.abs(g.daC[1]-g.aC[1])>1e-9);
-      mosse.push(Object.assign({guadagno:imp,gFocus:0,dM,effetti:camb,peggiori:[],giorni,_ch:changes,settimana:{da:G0,a:G1},giorniMeglio:impD,raddrizza},cand));
+      mosse.push(Object.assign({guadagno:imp,gFocus:0,dM,dC,effetti:camb,peggiori:[],giorni,_ch:changes,settimana:{da:G0,a:G1},giorniMeglio:impD,raddrizza},cand));
       return;
     }
     if(guadagno<=0.01)return;                              // mai peggiorare la settimana
@@ -4658,8 +4685,8 @@ function hkSuggestMoves(maxN,focusIdx,modo){
       gFocus=f.so-f.sn;
     }
     // Quanto cambia la settimana di Matarese in partenze: serve a spareggiare col mese.
-    let dM=0;Object.keys(giorni).forEach(d=>{dM+=giorni[d].aP[0]-giorni[d].daP[0];});
-    mosse.push(Object.assign({guadagno,gFocus,dM,effetti,peggiori,giorni,_ch:changes},cand));
+    let dM=0,dC=0;Object.keys(giorni).forEach(d=>{dM+=giorni[d].aP[0]-giorni[d].daP[0];dC+=giorni[d].aC[0]-giorni[d].daC[0];});
+    mosse.push(Object.assign({guadagno,gFocus,dM,dC,effetti,peggiori,giorni,_ch:changes},cand));
   };
   ART.forEach(A=>{
     if(!MATARESE.has(A))return;                          // A sempre lato Matarese
@@ -4786,16 +4813,18 @@ function hkSuggestMoves(maxN,focusIdx,modo){
   });
   // A parità di beneficio preferisci la mossa più semplice da eseguire nel PMS
   const costo={sposta:0,scambia:1,catena:2,'scambio-blocco':2,'catena-multi':3};
-  const _scMese=(()=>{try{const t=_hkMeseTotali();return t.M-t.A;}catch(e){return 0;}})();
+  // Spareggio del mese sul CARICO (indici), non piu' sulle sole partenze (QM, 05/12/2026): scarto dei
+  // giorni passati del mese + carico del Piano da oggi. Positivo = Matarese ha di piu'.
+  const _scMese=GF+GP;
   mosse.sort((x,y)=>{
     // Con un giorno selezionato vince chi migliora di più QUEL giorno; il beneficio sulla
     // settimana resta come secondo criterio, così tra due mosse equivalenti sul giorno
     // si preferisce quella che aiuta anche il resto.
     if(hasFocus&&Math.abs(y.gFocus-x.gFocus)>0.01)return y.gFocus-x.gFocus;
     if(Math.abs(y.guadagno-x.guadagno)>0.01)return y.guadagno-x.guadagno;
-    // A parità, chi è in credito nel mese riceve meno partenze: se Matarese ne ha avute di
-    // più, vince la mossa che gliene toglie di più (e viceversa).
-    if(_scMese&&x.dM!==y.dM)return _scMese>0?x.dM-y.dM:y.dM-x.dM;
+    // A parità, chi nel mese ha più carico ne riceve meno: se Matarese ne ha avuto di più, vince la
+    // mossa che gliene toglie di più (e viceversa). Scarto sotto mezzo punto = pari.
+    if(Math.abs(_scMese)>=0.5&&Math.abs((x.dC||0)-(y.dC||0))>1e-9)return _scMese>0?(x.dC||0)-(y.dC||0):(y.dC||0)-(x.dC||0);
     return costo[x.tipo]-costo[y.tipo];
   });
   // Una sola proposta per coppia di camere coinvolte, per non ripetere varianti simili
@@ -5128,7 +5157,7 @@ function renderHkSuggestions(focusIdx){
     if(migliorano.length)esito=`pareggia le partenze di ${lbl(migliorano[0].i)}${_piuGiorni(migliorano.length)}`;
     else if(cambiano.length)esito=`sposta una partenza di ${lbl(cambiano[0].i)}`;
     else esito='non cambia le partenze, alleggerisce solo il carico';
-    if(m.settimana)esito=((m.raddrizza||[]).length?'raddrizza il carico di '+m.raddrizza.map(lbl).join(', ')+' · ':m.giorniMeglio>=0.5?'giorni più in pari · ':'')+'settimana: '+_hkChiCarico(m.settimana.da)+' → '+_hkChiCarico(m.settimana.a);
+    if(m.settimana)esito=((m.raddrizza||[]).length?'raddrizza il carico di '+m.raddrizza.map(lbl).join(', ')+' · ':m.giorniMeglio>=0.5?'giorni più in pari · ':'')+'mese: '+_hkChiCarico(m.settimana.da)+' → '+_hkChiCarico(m.settimana.a);
     const colEsito=pegg.length?'var(--amber)':'var(--green)';
     return`<div style="padding:14px 0;${i>0?'border-top:1px solid var(--border-light);':''}">
       <div style="display:flex;align-items:baseline;gap:9px;margin-bottom:7px;flex-wrap:wrap;">
@@ -5165,7 +5194,7 @@ function renderHkSuggestions(focusIdx){
     if(c.ok&&c.mosse.length){
       caricoSez=`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-light);">
         <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Bilanciare il carico · giorni e settimana</div>
-        <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 2px;line-height:1.5;">Carico della settimana: <strong style="color:var(--text);">${_hkChiCarico(c.caricoSett.gap)}</strong>. Queste mosse non sbilanciano le partenze di nessun giorno. Prima raddrizzano i giorni con il carico storto (oltre 2 di differenza), anche se la settimana si sposta; poi rendono i giorni più pari senza peggiorare la settimana oltre il peso di una partenza, o avvicinano la settimana senza peggiorare i giorni.</div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 2px;line-height:1.5;">Carico del mese (giorni già fatti + Piano): <strong style="color:var(--text);">${_hkChiCarico(c.caricoSett.gap)}</strong>${Math.abs(c.caricoSett.mese)>=0.25?` — di cui già fatti: ${_hkChiCarico(c.caricoSett.mese)}`:''}. Queste mosse non sbilanciano le partenze di nessun giorno. Prima raddrizzano i giorni con il carico storto (oltre 2 di differenza), anche se la settimana si sposta; poi rendono i giorni più pari senza peggiorare la settimana oltre il peso di una partenza, o avvicinano la settimana senza peggiorare i giorni.</div>
         ${c.mosse.map((m,i)=>rigaMossa(m,i,null,true)).join('')}
       </div>`;
     }

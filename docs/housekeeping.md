@@ -719,3 +719,21 @@ settimana — accanto alle medie di 6 giorni di Matarese (15,2) e Cavaliere (14,
 
 Su richiesta del QM era stata aggiunta sotto «Fatte» una seconda riga con le date (`tr.hkx-piede`);
 vista pubblicata, il QM: *«non mi piace, toglila»*. Tolta lo stesso giorno: non riproporla così.
+
+### Il carico già fatto nel mese conta, con gli indici (05/12/2026, QM)
+
+QM: «il bilanciamento futuro tiene presente i primi giorni del mese? … non si calcolano solo
+numericamente le camere ma si deve tenere conto degli indici». Prima il mese entrava solo come
+spareggio e sulle **partenze** (`_hkMeseTotali`, M−A); il carico pesato contava solo da oggi a fine Piano.
+- `_hkMeseScarto(lista)` (pura) sulla tabella per persona del «Totale mese» (`_hkIndicePersone`, sigle
+  dell'Operativa HKP): (indice di Matarese `AM` − indice medio delle altre, pesato sui giorni) × giorni
+  di Matarese; 0 se Matarese ha meno di `HK_IDX_MIN_GG` giorni. `_hkMeseGap()` la calcola dal 1 del mese
+  a **ieri** (oggi è già nel Piano).
+- **Spareggio** (QM: «1»): `_scMese = GF + GP` (carico del Piano da oggi + scarto dei giorni passati);
+  a parità vince la mossa che sposta carico (`dC`, non più `dM`) verso chi ne ha avuto meno.
+- **Bilanciare il carico** (QM: «2»): in modo `'carico'` `G0 = GF + GP`, quindi le mosse avvicinano il
+  **mese** e non solo la settimana; `out.caricoSett = {gap, piano:GF, mese:GP}`. I vincoli sui giorni
+  restano tutti. Testi: «Carico del mese (giorni già fatti + Piano) … di cui già fatti …», esito «mese: … → …».
+- Limite noto: se il Piano va oltre fine mese, lo scarto del mese vecchio spinge ancora le mosse dei
+  primi giorni del mese nuovo.
+Controlli «il carico già fatto nel mese conta, con gli indici» in `test/controlli.js` (sabotati: 4 falliscono).
