@@ -21186,7 +21186,7 @@ function _tcArchivio(arch,wd){
   return out;
 }
 function _tcArchOra(){try{return _tcArchivio(_agArch(),weekData);}catch(e){return {};}}
-function tcApriArch(lun){_tcAnticipa();_tcArch=lun;_tcArchMese=lun.slice(0,7);tcRender();}
+function tcApriArch(lun){_tcAnticipa();_tcArch=lun;if(_tcArchMesiDi(lun).indexOf(_tcArchMese)<0)_tcArchMese=lun.slice(0,7);tcRender();}
 const TC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 // Barra dell'archivio: le settimane che non sono gia' in bozza, RAGGRUPPATE PER MESE (QM,
 // 02/12/2026): una fila di mesi; toccando un mese si aprono sotto le sue settimane (toccandolo di
@@ -21194,14 +21194,21 @@ const TC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio',
 // aperto il suo mese.
 let _tcArchMese=null;
 function tcArchMese(m){_tcArchMese=_tcArchMese===m?null:m;tcRender();}
+// 05/12/2026 (QM: «ho caricato il turno della prossima settimana ma crea turnazione non si e'
+// aggiornata; manca la prima settimana di dicembre»): prima le settimane gia' in bozza non si
+// ripetevano qui, quindi il planning appena caricato di una settimana in bozza non si vedeva da
+// nessuna parte; ora c'e' sempre (la bozza resta com'e', sopra). E una settimana a cavallo di due
+// mesi (30/11–06/12) sta in TUTTI E DUE i mesi, non solo in quello del lunedi'. `bozze` resta
+// come argomento per non cambiare le chiamate.
+function _tcArchMesiDi(lun){return [...new Set([lun.slice(0,7),_tcPiu(lun,6).slice(0,7)])];}
 function _tcArchBarra(ar,bozze){
-  const lun=Object.keys(ar).filter(x=>!bozze.has(x)).sort();if(!lun.length)return '';
-  const mesi=[...new Set(lun.map(x=>x.slice(0,7)))];
+  const lun=Object.keys(ar).sort();if(!lun.length)return '';
+  const mesi=[...new Set(lun.flatMap(_tcArchMesiDi))].sort();
   if(_tcArchMese&&mesi.indexOf(_tcArchMese)<0)_tcArchMese=null;
   const nomeMese=m=>TC_MESI[+m.slice(5,7)-1]+(m.slice(0,4)!==String(new Date().getFullYear())?' '+m.slice(0,4):'');
-  let h=`<div class="tc-barra tc-arch-mesi">${mesi.map(m=>{const n=lun.filter(x=>x.slice(0,7)===m).length;
+  let h=`<div class="tc-barra tc-arch-mesi">${mesi.map(m=>{const n=lun.filter(x=>_tcArchMesiDi(x).indexOf(m)>=0).length;
     return `<button class="tc-chip tc-chip-mese${m===_tcArchMese?' on':''}" onclick="tcArchMese('${m}')">${nomeMese(m)} <span class="tc-chip-n">${n}</span></button>`;}).join('')}</div>`;
-  if(_tcArchMese)h+=`<div class="tc-barra tc-arch-barra">${lun.filter(x=>x.slice(0,7)===_tcArchMese).map(x=>
+  if(_tcArchMese)h+=`<div class="tc-barra tc-arch-barra">${lun.filter(x=>_tcArchMesiDi(x).indexOf(_tcArchMese)>=0).map(x=>
     `<button class="tc-chip tc-chip-arch${x===_tcArch?' on':''}" onclick="tcApriArch('${x}')">${_tcDdMm(x)} – ${_tcDdMm(_tcPiu(x,6))}</button>`).join('')}</div>`;
   return `<div class="tc-arch-t">Turnazione corrente dal 1 giugno · sola lettura</div>${h}`;
 }
@@ -21390,7 +21397,7 @@ function tcRender(){
     _tcSett=(sett.find(s=>s.lun>=prossima)||sett[sett.length-1]).lun;
   }
   const ar=_tcArchOra(),bozze=new Set(sett.map(s=>s.lun));
-  if(_tcArch&&(!ar[_tcArch]||bozze.has(_tcArch)))_tcArch=null;
+  if(_tcArch&&!ar[_tcArch])_tcArch=null;
   const chip=s=>`<button class="tc-chip${s.lun===_tcSett&&!_tcArch?' on':''}" onclick="tcApri('${s.lun}')">${_tcDdMm(s.lun)} – ${_tcDdMm(_tcPiu(s.lun,6))}</button>`;
   let h=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimane in bozza</span>
       <span class="tc-prova">${TC_PROVA}</span></div>

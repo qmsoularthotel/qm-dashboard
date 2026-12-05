@@ -5859,7 +5859,14 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     const wd={giorni:[{date:new Date('2026-11-30T12:00:00'),shifts:{'Rossi A.':'NC'}}]};
     ok('il turno caricato vince sull\'archivio',        _tcArchivio(arch,wd)['2026-11-30']['Rossi A.'][0], 'NC');
     const bar=_tcArchBarra(ar,new Set(['2026-11-30']));
-    ok('barra: la settimana gia\' in bozza non si ripete', /30\/11/.test(bar), false);
+    // 05/12/2026: il planning caricato di una settimana in bozza si vede comunque, e la settimana
+    // a cavallo del mese (30/11–06/12) sta sia in Novembre sia in Dicembre.
+    ok('barra: anche la settimana gia\' in bozza',      /Novembre <span class="tc-chip-n">1</.test(bar), true);
+    ok('barra: a cavallo del mese, anche nel secondo',  /Dicembre <span class="tc-chip-n">1</.test(bar), true);
+    _tcArchMese='2026-12';
+    ok('barra: Dicembre aperto mostra il 30/11',        /tcApriArch\('2026-11-30'\)/.test(_tcArchBarra(ar,new Set())), true);
+    _tcArchMese=null;
+    ok('tcRender non scarta l\'archivio di una settimana in bozza', /bozze\.has\(_tcArch\)/.test(String(tcRender)), false);
     ok('barra: un pulsante per mese',                  /tc-chip-mese[^>]*>Giugno <span class="tc-chip-n">1</.test(bar), true);
     ok('barra: mesi chiusi, settimane nascoste',       /tc-chip-arch/.test(bar), false);
     _tcArchMese='2026-06';

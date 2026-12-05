@@ -963,3 +963,15 @@ voci (Front Office Manager o QM), stessi 5 minuti, stesso interruttore del Panne
 - Resta aperto il punto 1 di «Da riprendere col QM» (`docs/riferimenti.md`): il rifiuto di una
   richiesta in OPS si vede barrato in Preferenze di **Compass**, non nelle Preferenze di OPS.
 
+
+### Crea Turnazione: planning caricati sempre visibili, settimane a cavallo del mese (05/12/2026)
+QM: «ho caricato il turno della prossima settimana ma crea turnazione non si è aggiornata; manca la
+prima settimana di dicembre». Due cause nella riga «Turnazione corrente dal 1 giugno»:
+- le settimane **già in bozza** erano escluse (`!bozze.has`), quindi il planning appena caricato di
+  una settimana su cui il FOM aveva già una bozza non compariva da nessuna parte. Ora c'è sempre (la
+  bozza resta com'è, nella riga sopra; niente si sovrascrive);
+- il mese di una settimana era solo quello del **lunedì**: 30/11–06/12 stava in Novembre. Ora una
+  settimana a cavallo sta in **tutti e due** i mesi (`_tcArchMesiDi`); aprendola resta aperto il mese
+  in cui la si è trovata.
+Stessa correzione nella copia di Compass OPS (`_gtcArchMesiDi`). Controlli in `test/controlli.js`
+(«barra: anche la settimana già in bozza», «a cavallo del mese»), provati con un sabotaggio.

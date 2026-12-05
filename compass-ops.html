@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-04.1';
+const QM_APP_BUILD='2026-12-05.1';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='127-20261204';
+const OPS_V='128-20261205';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -6972,7 +6972,7 @@ function _gtcArchivio(arch,wd){
   return out;
 }
 function _gtcArchOra(){try{return _gtcArchivio(_gtcArchTurni(),_gtcWd);}catch(e){return {};}}
-function gtcApriArch(lun){_gtcAnticipa();_gtcArch=lun;_gtcArchMese=lun.slice(0,7);gtcRender();}
+function gtcApriArch(lun){_gtcAnticipa();_gtcArch=lun;if(_gtcArchMesiDi(lun).indexOf(_gtcArchMese)<0)_gtcArchMese=lun.slice(0,7);gtcRender();}
 const GTC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 // Barra dell'archivio: le settimane che non sono gia' in bozza, RAGGRUPPATE PER MESE (QM,
 // 02/12/2026): una fila di mesi; toccando un mese si aprono sotto le sue settimane (toccandolo di
@@ -6980,14 +6980,17 @@ const GTC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio'
 // aperto il suo mese.
 let _gtcArchMese=null;
 function gtcArchMese(m){_gtcArchMese=_gtcArchMese===m?null:m;gtcRender();}
+// 05/12/2026: anche le settimane in bozza; una settimana a cavallo di due mesi sta in tutti e due
+// (copia di _tcArchBarra in app.js).
+function _gtcArchMesiDi(lun){return [...new Set([lun.slice(0,7),_gtcPiu(lun,6).slice(0,7)])];}
 function _gtcArchBarra(ar,bozze){
-  const lun=Object.keys(ar).filter(x=>!bozze.has(x)).sort();if(!lun.length)return '';
-  const mesi=[...new Set(lun.map(x=>x.slice(0,7)))];
+  const lun=Object.keys(ar).sort();if(!lun.length)return '';
+  const mesi=[...new Set(lun.flatMap(_gtcArchMesiDi))].sort();
   if(_gtcArchMese&&mesi.indexOf(_gtcArchMese)<0)_gtcArchMese=null;
   const nomeMese=m=>GTC_MESI[+m.slice(5,7)-1]+(m.slice(0,4)!==String(new Date().getFullYear())?' '+m.slice(0,4):'');
-  let h=`<div class="tc-barra tc-arch-mesi">${mesi.map(m=>{const n=lun.filter(x=>x.slice(0,7)===m).length;
+  let h=`<div class="tc-barra tc-arch-mesi">${mesi.map(m=>{const n=lun.filter(x=>_gtcArchMesiDi(x).indexOf(m)>=0).length;
     return `<button class="tc-chip tc-chip-mese${m===_gtcArchMese?' on':''}" onclick="gtcArchMese('${m}')">${nomeMese(m)} <span class="tc-chip-n">${n}</span></button>`;}).join('')}</div>`;
-  if(_gtcArchMese)h+=`<div class="tc-barra tc-arch-barra">${lun.filter(x=>x.slice(0,7)===_gtcArchMese).map(x=>
+  if(_gtcArchMese)h+=`<div class="tc-barra tc-arch-barra">${lun.filter(x=>_gtcArchMesiDi(x).indexOf(_gtcArchMese)>=0).map(x=>
     `<button class="tc-chip tc-chip-arch${x===_gtcArch?' on':''}" onclick="gtcApriArch('${x}')">${_gtcDdMm(x)} – ${_gtcDdMm(_gtcPiu(x,6))}</button>`).join('')}</div>`;
   return `<div class="tc-arch-t">Turnazione corrente dal 1 giugno · sola lettura</div>${h}`;
 }
@@ -7176,7 +7179,7 @@ function gtcRender(){
     _gtcSett=(sett.find(s=>s.lun>=prossima)||sett[sett.length-1]).lun;
   }
   const ar=_gtcArchOra(),bozze=new Set(sett.map(s=>s.lun));
-  if(_gtcArch&&(!ar[_gtcArch]||bozze.has(_gtcArch)))_gtcArch=null;
+  if(_gtcArch&&!ar[_gtcArch])_gtcArch=null;
   const chip=s=>`<button class="tc-chip${s.lun===_gtcSett&&!_gtcArch?' on':''}" onclick="gtcApri('${s.lun}')">${_gtcDdMm(s.lun)} – ${_gtcDdMm(_gtcPiu(s.lun,6))}</button>`;
   let h=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimane in bozza</span>
       <span class="tc-prova">${GTC_PROVA}</span></div>
