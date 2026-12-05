@@ -4903,6 +4903,12 @@ function _hkNum(n){return n.toLocaleString('it-IT',{minimumFractionDigits:n%1?1:
 let _hkSuggMoreN=0;
 function hkSuggMore(){_hkSuggMoreN+=5;try{renderRoomDivision(pianoNavIdx);}catch(e){}}
 // «Altre +6,5» / «Matarese +2» / «in pari»: il carico della settimana detto in parole.
+// Riga del carico del mese quando non ci sono mosse da proporre (05/12/2026). Pura.
+function _hkCaricoRiga(cs){
+  const g=+cs.gap||0,m=+cs.mese||0;
+  return `Carico del mese (giorni già fatti + Piano): <strong style="color:var(--text);">${_hkChiCarico(g)}</strong>${Math.abs(m)>=0.25?` (di cui già fatti: ${_hkChiCarico(m)})`:''} — `+
+    (Math.abs(g)<1?'nessuna mossa necessaria.':'nessuna mossa possibile senza sbilanciare le partenze o peggiorare il carico di un giorno.');
+}
 function _hkChiCarico(v){
   const n=x=>(Math.round(x*10)/10).toLocaleString('it-IT',{maximumFractionDigits:1});
   return Math.abs(v)<0.25?'in pari':(v>0?'Matarese +'+n(v):'Altre +'+n(-v));
@@ -5197,6 +5203,9 @@ function renderHkSuggestions(focusIdx){
         <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 2px;line-height:1.5;">Carico del mese (giorni già fatti + Piano): <strong style="color:var(--text);">${_hkChiCarico(c.caricoSett.gap)}</strong>${Math.abs(c.caricoSett.mese)>=0.25?` — di cui già fatti: ${_hkChiCarico(c.caricoSett.mese)}`:''}. Queste mosse non sbilanciano le partenze di nessun giorno. Prima raddrizzano i giorni con il carico storto (oltre 2 di differenza), anche se la settimana si sposta; poi rendono i giorni più pari senza peggiorare la settimana oltre il peso di una partenza, o avvicinano la settimana senza peggiorare i giorni.</div>
         ${c.mosse.map((m,i)=>rigaMossa(m,i,null,true)).join('')}
       </div>`;
+    }else if(c.ok&&c.caricoSett){
+      // Senza mosse si dice comunque com'è il mese (QM, 05/12/2026: «non vedo nessuna proposta, è ok?»).
+      caricoSez=`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-light);font-size:12.5px;color:var(--text-muted);line-height:1.5;">${_hkCaricoRiga(c.caricoSett)}</div>`;
     }
   }catch(e){}
   const fin=x=>box(x+caricoSez);

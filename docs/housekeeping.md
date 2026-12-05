@@ -737,3 +737,8 @@ spareggio e sulle **partenze** (`_hkMeseTotali`, M−A); il carico pesato contav
 - Limite noto: se il Piano va oltre fine mese, lo scarto del mese vecchio spinge ancora le mosse dei
   primi giorni del mese nuovo.
 Controlli «il carico già fatto nel mese conta, con gli indici» in `test/controlli.js` (sabotati: 4 falliscono).
+- **Senza mosse si dice com'è il mese** (05/12/2026, QM: «non vedo nessuna proposta, è ok?»): se il modo
+  `'carico'` non trova mosse, sotto i suggerimenti compare comunque la riga `_hkCaricoRiga` — «Carico del
+  mese (giorni già fatti + Piano): Altre +2,2 (di cui già fatti: Matarese +1,8) — nessuna mossa possibile
+  senza sbilanciare le partenze o peggiorare il carico di un giorno» (sotto 1 di scarto: «nessuna mossa
+  necessaria»). Controlli «senza mosse …».

@@ -5567,6 +5567,9 @@ sez('Bilanciamento Camere: il carico già fatto nel mese conta, con gli indici (
   ok('scarto: senza Matarese → 0',                   _hkMeseScarto([L('LC',10,3)]), 0);
   ok('il motore parte dallo scarto del mese',        / G0=GF\+GP;/.test(String(hkSuggestMoves))&&/ GP=_hkMeseGap\(\);/.test(String(hkSuggestMoves)), true);
   ok('spareggio sul carico, non sulle partenze',     / _scMese=GF\+GP;/.test(String(hkSuggestMoves))&&/x\.dC/.test(String(hkSuggestMoves))&&!/_hkMeseTotali\(\);return t\.M-t\.A/.test(String(hkSuggestMoves)), true);
+  ok('senza mosse: riga del mese con i già fatti',    /Altre \+2,2<\/strong> \(di cui già fatti: Matarese \+1,8\) — nessuna mossa possibile/.test(_hkCaricoRiga({gap:-2.2,mese:1.8})), true);
+  ok('senza mosse: mese in pari',                    /in pari<\/strong> — nessuna mossa necessaria/.test(_hkCaricoRiga({gap:0.1,mese:0})), true);
+  ok('senza mosse la riga si vede',                  /else if\(c\.ok&&c\.caricoSett\)\{/.test(String(renderHkSuggestions))&&/_hkCaricoRiga\(c\.caricoSett\)/.test(String(renderHkSuggestions)), true);
   ok('il mese passato si ferma a ieri',              /ieri\.setDate\(o\.getDate\(\)-1\)/.test(String(_hkMeseGap)), true);
 })();
 sez('Bilanciamento Camere: con le partenze dispari si bilancia il carico della settimana (29/11/2026)');
