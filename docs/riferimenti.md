@@ -274,6 +274,11 @@ Dettagli in `docs/turni-e-staff.md`, sezione «Crea Turnazione».
 | Rete di sicurezza sul Mac | si fermava: `TextEncoder` assente in osascript → sostituto in `test/controlli.js` |
 | Testi della bozza turni in `innerHTML` (Nuovo turno, Compass e OPS) | nomi e caselle passano da `_esc`; **difetto**: il `lun` di una settimana finiva crudo in `onclick="tcApri('…')"`, e la bozza la scrive anche OPS dal Worker col PIN → codice eseguibile nel Compass del QM. Corretto: `_tcSettimane`/`_gtcSettimane` tengono solo date vere, il Worker (2026-12-05a) rifiuta `lun`/`giorno` che non sono date |
 | Salvataggi in attesa di Nuovo turno (Compass e OPS) | si anticipano (scheda nascosta, cambio settimana): a posto |
+| Con la copia del cloud del 05/12 (272 chiavi) caricata in una copia locale senza lasciapassare: le 32 viste di Compass e le 5 app | nessun errore JavaScript; elenchi senza id doppi o mancanti; bozza turni con date tutte valide. Copia dei dati cancellata dopo la prova |
+
+Come rifarla: copia del sito in una cartella temporanea, server locale con `charset=utf-8` (senza, le regex di
+`app.js` si rompono), `localStorage.setItem` per ogni chiave di `dati` del backup, ricaricare, `setView` su ogni
+chiave di `pageTitles` raccogliendo gli errori; alla fine `localStorage.clear()` e cancellare la copia.
 
 ### Ricerca difetti del 23/11/2026 — come è stata fatta e cosa ha trovato
 
