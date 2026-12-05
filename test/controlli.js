@@ -5879,6 +5879,27 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('tcRender apre l\'archivio se scelto',           /if\(_tcArch\)\{box\.innerHTML=h\+_tcArchHtml\(/.test(String(tcRender)), true);
     ok('aprendo una bozza si lascia l\'archivio',       /_tcArch=null/.test(String(tcApri)), true);
   })();
+  // Turno caricato → bozza (QM, 05/12/2026: «se carico un turno la griglia si deve aggiornare»)
+  (function(){
+    const lun='2026-12-07';
+    const arch={x:{ts:500,giorni:[{data:'2026-12-07',shifts:{}}]},y:{ts:900,giorni:[{data:'2026-11-30',shifts:{}}]}};
+    ok('caricato: segnatempo della settimana giusta',   _tcCaricatoTs(arch,lun), 500);
+    const l=[{id:'c|'+lun+'|Rossi A.|2026-12-08',tipo:'cella',lun,nome:'Rossi A.',giorno:'2026-12-08',v:'RIPOSO RICHIESTO'},
+             {id:'c|'+lun+'|Rossi A.|2026-12-09',tipo:'cella',lun,nome:'Rossi A.',giorno:'2026-12-09',v:'AG'}];
+    const s={id:'s|'+lun,tipo:'sett',lun,persone:[{nome:'Rossi A.',rep:'fo'}]};
+    const w={'Rossi A.':['CG','R','','','','',''],'Nuovo Z.':['','','','SOUL','','','']};
+    ok('caricato: la prima volta si scrive',            _tcDaCaricato(l,s,w,500), true);
+    const c=_tcCelle(l,lun);
+    ok('caricato: casella vuota riempita',              c['Rossi A.|2026-12-07'], 'CG');
+    ok('caricato: il planning vince sulla bozza',       c['Rossi A.|2026-12-08'], 'R');
+    ok('caricato: casella vuota nel planning resta',    c['Rossi A.|2026-12-09'], 'AG');
+    ok('caricato: chi manca si aggiunge',               s.persone.some(p=>p.nome==='Nuovo Z.')&&c['Nuovo Z.|2026-12-10']==='SOUL', true);
+    _tcMettiCella(l,lun,'Rossi A.','2026-12-07','AC');
+    ok('caricato: stesso caricamento, non si riscrive', _tcDaCaricato(l,s,w,500), false);
+    ok('caricato: la correzione del FOM resta',         _tcCelle(l,lun)['Rossi A.|2026-12-07'], 'AC');
+    ok('caricato: planning nuovo, si riscrive',         _tcDaCaricato(l,s,w,600)&&_tcCelle(l,lun)['Rossi A.|2026-12-07']==='CG', true);
+    ok('tcRender scrive il turno caricato nella bozza', /_tcDaCaricato\(l,s,ar\[_tcSett\],_tcCaricatoTs\(/.test(String(tcRender)), true);
+  })();
   // Riposi del Ricevimento (QM, 02/12/2026): un solo riposo una settimana → due nella successiva
   (function(){
     ok('R e\' riposo',                                _tcRiposo('R'), true);

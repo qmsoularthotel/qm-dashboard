@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-05.1';
+const QM_APP_BUILD='2026-12-05.2';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='128-20261205';
+const OPS_V='129-20261205';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -6971,6 +6971,30 @@ function _gtcArchivio(arch,wd){
   Object.keys(out).forEach(lun=>{const w=out[lun];Object.keys(w).forEach(n=>{if(!w[n].some(x=>x.trim()))delete w[n];});if(!Object.keys(w).length)delete out[lun];});
   return out;
 }
+// Turno caricato → bozza (05/12/2026, QM: «se carico un turno la griglia si deve aggiornare»).
+// Quando per una settimana in bozza arriva un planning caricato (archivio dei turni, con il suo
+// segnatempo `ts`), le sue caselle si scrivono nella bozza: il planning caricato e' il turno vero.
+// Una volta sola per caricamento (s.caricato = ts): le correzioni fatte dopo nella bozza restano
+// finche' non si carica un planning nuovo. Le caselle vuote del planning NON svuotano la bozza.
+// Chi e' nel planning ma non nella bozza si aggiunge (chi e' uscito no). Il turno di una settimana
+// che si ricarica identico non cambia `ts` (turniArchivia non riscrive), quindi non riparte.
+function _gtcCaricatoTs(arch,lun){
+  let ts=0;const fine=_gtcPiu(lun,6);
+  Object.keys(arch||{}).forEach(k=>{const v=arch[k];
+    if(v&&Array.isArray(v.giorni)&&v.giorni.some(g=>g&&g.data>=lun&&g.data<=fine)&&v.ts>ts)ts=v.ts;});
+  return ts;
+}
+function _gtcDaCaricato(l,s,w,ts){
+  if(!s||!w||!(ts>0)||(s.caricato||0)>=ts)return false;
+  const giorni=_gtcGiorni(s.lun);s.persone=s.persone||[];
+  Object.keys(w).forEach(n=>{
+    let p=s.persone.find(x=>x.nome===n)||s.persone.find(x=>_gtcStessaPersona(n,x.nome)||_gtcStessaPersona(x.nome,n));
+    if(!p){if(GTU_STAFF_CESSATI[n])return;p={nome:n,rep:_gtcReparto(n)};s.persone.push(p);}
+    (w[n]||[]).forEach((v,i)=>{if(String(v||'').trim())_gtcMettiCella(l,s.lun,p.nome,giorni[i],v);});
+  });
+  s.caricato=ts;s.ts=Date.now();
+  return true;
+}
 function _gtcArchOra(){try{return _gtcArchivio(_gtcArchTurni(),_gtcWd);}catch(e){return {};}}
 function gtcApriArch(lun){_gtcAnticipa();_gtcArch=lun;if(_gtcArchMesiDi(lun).indexOf(_gtcArchMese)<0)_gtcArchMese=lun.slice(0,7);gtcRender();}
 const GTC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -7193,6 +7217,7 @@ function gtcRender(){
   const s=sett.find(x=>x.lun===_gtcSett),giorni=_gtcGiorni(_gtcSett);
   if(!s.v2){_gtcAggiornaSettimana(l,s);_gtcScrivi(l,true);}
   if(!s.v3){_gtcAggiornaV3(l,s);_gtcScrivi(l,true);}
+  if(_gtcDaCaricato(l,s,ar[_gtcSett],_gtcCaricatoTs(_gtcArchTurni(),_gtcSett)))_gtcScrivi(l,true);
   let req={};try{req=_gtcRichieste(_gtData,_gtcSett,s.persone,_gtcRifiuti(l));}catch(e){}
   if(_gtcFresco&&_gtcTogliRitirate(l,_gtcSett,_gtData,s.persone,req))_gtcScrivi(l,true);
   if(_gtcAutoRichieste(l,_gtcSett,req))_gtcScrivi(l,true);

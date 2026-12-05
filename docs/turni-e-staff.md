@@ -975,3 +975,14 @@ prima settimana di dicembre». Due cause nella riga «Turnazione corrente dal 1 
   in cui la si è trovata.
 Stessa correzione nella copia di Compass OPS (`_gtcArchMesiDi`). Controlli in `test/controlli.js`
 («barra: anche la settimana già in bozza», «a cavallo del mese»), provati con un sabotaggio.
+
+### Crea Turnazione: il turno caricato entra nella bozza (05/12/2026)
+QM: «se carico un turno la griglia si deve aggiornare» (bozza 07–13/12 vuota dopo aver caricato il
+planning della settimana). `_tcDaCaricato` (chiamata in `tcRender`, dopo `v2`/`v3`): se l'archivio dei
+turni ha per la settimana un planning con segnatempo (`_tcCaricatoTs`, il `ts` più recente fra le voci
+d'archivio che toccano quei giorni) più nuovo di `s.caricato`, le sue caselle **piene** si scrivono
+nella bozza (il planning vince anche sulle richieste già scritte); le caselle vuote del planning non
+svuotano niente; chi è nel planning ma non nella bozza si aggiunge (non chi è uscito). Poi
+`s.caricato = ts`: le correzioni fatte dopo restano finché non si carica un planning **diverso**
+(ricaricandolo identico `turniArchivia` non riscrive e il `ts` non cambia). Stessa cosa in Compass OPS
+(copia identica, `_gtcDaCaricato`). Controlli «caricato: …» in `test/controlli.js`, provati con due sabotaggi.

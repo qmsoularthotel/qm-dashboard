@@ -21185,6 +21185,30 @@ function _tcArchivio(arch,wd){
   Object.keys(out).forEach(lun=>{const w=out[lun];Object.keys(w).forEach(n=>{if(!w[n].some(x=>x.trim()))delete w[n];});if(!Object.keys(w).length)delete out[lun];});
   return out;
 }
+// Turno caricato → bozza (05/12/2026, QM: «se carico un turno la griglia si deve aggiornare»).
+// Quando per una settimana in bozza arriva un planning caricato (archivio dei turni, con il suo
+// segnatempo `ts`), le sue caselle si scrivono nella bozza: il planning caricato e' il turno vero.
+// Una volta sola per caricamento (s.caricato = ts): le correzioni fatte dopo nella bozza restano
+// finche' non si carica un planning nuovo. Le caselle vuote del planning NON svuotano la bozza.
+// Chi e' nel planning ma non nella bozza si aggiunge (chi e' uscito no). Il turno di una settimana
+// che si ricarica identico non cambia `ts` (turniArchivia non riscrive), quindi non riparte.
+function _tcCaricatoTs(arch,lun){
+  let ts=0;const fine=_tcPiu(lun,6);
+  Object.keys(arch||{}).forEach(k=>{const v=arch[k];
+    if(v&&Array.isArray(v.giorni)&&v.giorni.some(g=>g&&g.data>=lun&&g.data<=fine)&&v.ts>ts)ts=v.ts;});
+  return ts;
+}
+function _tcDaCaricato(l,s,w,ts){
+  if(!s||!w||!(ts>0)||(s.caricato||0)>=ts)return false;
+  const giorni=_tcGiorni(s.lun);s.persone=s.persone||[];
+  Object.keys(w).forEach(n=>{
+    let p=s.persone.find(x=>x.nome===n)||s.persone.find(x=>_tcStessaPersona(n,x.nome)||_tcStessaPersona(x.nome,n));
+    if(!p){if(STAFF_CESSATI[n])return;p={nome:n,rep:_tcReparto(n)};s.persone.push(p);}
+    (w[n]||[]).forEach((v,i)=>{if(String(v||'').trim())_tcMettiCella(l,s.lun,p.nome,giorni[i],v);});
+  });
+  s.caricato=ts;s.ts=Date.now();
+  return true;
+}
 function _tcArchOra(){try{return _tcArchivio(_agArch(),weekData);}catch(e){return {};}}
 function tcApriArch(lun){_tcAnticipa();_tcArch=lun;if(_tcArchMesiDi(lun).indexOf(_tcArchMese)<0)_tcArchMese=lun.slice(0,7);tcRender();}
 const TC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -21411,6 +21435,7 @@ function tcRender(){
   const s=sett.find(x=>x.lun===_tcSett),giorni=_tcGiorni(_tcSett);
   if(!s.v2){_tcAggiornaSettimana(l,s);_tcScrivi(l,true);}
   if(!s.v3){_tcAggiornaV3(l,s);_tcScrivi(l,true);}
+  if(_tcDaCaricato(l,s,ar[_tcSett],_tcCaricatoTs(_agArch(),_tcSett)))_tcScrivi(l,true);
   let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l));}catch(e){}
   if(_tpFresco&&_tcTogliRitirate(l,_tcSett,_tpData,s.persone,req))_tcScrivi(l,true);
   if(_tcAutoRichieste(l,_tcSett,req))_tcScrivi(l,true);
