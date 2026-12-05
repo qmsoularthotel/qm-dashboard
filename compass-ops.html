@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-05.5';
+const QM_APP_BUILD='2026-12-05.6';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='132-20261205';
+const OPS_V='133-20261205';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -6764,7 +6764,9 @@ function _gtcGiorni(lun){const o=[];for(let i=0;i<7;i++)o.push(_gtcPiu(lun,i));r
 function _gtcDdMm(iso){return iso.slice(8,10)+'/'+iso.slice(5,7);}
 function _gtcIdCella(lun,nome,g){return 'c|'+lun+'|'+nome+'|'+g;}
 function _gtcLeggi(){const v=_gtcLista?JSON.parse(JSON.stringify(_gtcLista)):[];return Array.isArray(v)?v.filter(x=>x&&x.id):[];}
-function _gtcSettimane(l){return (l||_gtcLeggi()).filter(x=>x.tipo==='sett').sort((a,b)=>a.lun<b.lun?-1:1);}
+// Solo settimane con un lunedi' vero (05/12/2026): `lun` finisce nel clic delle schede (gtcApri), e la bozza la
+// scrive anche Compass OPS dal Worker. Una data finta (con apici dentro) sarebbe codice eseguito nella pagina.
+function _gtcSettimane(l){return (l||_gtcLeggi()).filter(x=>x.tipo==='sett'&&/^\d{4}-\d{2}-\d{2}$/.test(x.lun)).sort((a,b)=>a.lun<b.lun?-1:1);}
 function _gtcCelle(l,lun){const o={};(l||_gtcLeggi()).forEach(x=>{if(x.tipo==='cella'&&x.lun===lun&&x.v)o[x.nome+'|'+x.giorno]=x.v;});return o;}
 // Riposi e ferie in rosso (come la Turnazione corrente), ferie anche in grassetto. Una richiesta di
 // turno («APERTURA RICHIESTA») non e' un riposo: si riconosce perche' lampeggia (_gtcRichiesto).

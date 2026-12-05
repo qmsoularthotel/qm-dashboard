@@ -5934,7 +5934,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-12-04a';
+const WORKER_VERSIONE_ATTESA='2026-12-05a';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -21036,7 +21036,9 @@ function _tcGiorni(lun){const o=[];for(let i=0;i<7;i++)o.push(_tcPiu(lun,i));ret
 function _tcDdMm(iso){return iso.slice(8,10)+'/'+iso.slice(5,7);}
 function _tcIdCella(lun,nome,g){return 'c|'+lun+'|'+nome+'|'+g;}
 function _tcLeggi(){const v=_qmLocale(TC_KEY,[]);return Array.isArray(v)?v.filter(x=>x&&x.id):[];}
-function _tcSettimane(l){return (l||_tcLeggi()).filter(x=>x.tipo==='sett').sort((a,b)=>a.lun<b.lun?-1:1);}
+// Solo settimane con un lunedi' vero (05/12/2026): `lun` finisce in onclick="tcApri('…')", e la bozza la
+// scrive anche Compass OPS dal Worker. Una data finta (con apici dentro) sarebbe codice eseguito nella pagina.
+function _tcSettimane(l){return (l||_tcLeggi()).filter(x=>x.tipo==='sett'&&/^\d{4}-\d{2}-\d{2}$/.test(x.lun)).sort((a,b)=>a.lun<b.lun?-1:1);}
 function _tcCelle(l,lun){const o={};(l||_tcLeggi()).forEach(x=>{if(x.tipo==='cella'&&x.lun===lun&&x.v)o[x.nome+'|'+x.giorno]=x.v;});return o;}
 // Riposi e ferie in rosso (come la Turnazione corrente), ferie anche in grassetto. Una richiesta di
 // turno («APERTURA RICHIESTA») non e' un riposo: si riconosce perche' lampeggia (_tcRichiesto).

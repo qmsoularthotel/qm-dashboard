@@ -264,6 +264,17 @@ Prima di toccarli, chiedere al QM come vuole procedere.
 
 Dettagli in `docs/turni-e-staff.md`, sezione «Crea Turnazione».
 
+### Ricerca difetti del 05/12/2026 (settimana 29/11–05/12, lavoro dal Mac dell'hotel)
+
+| Controllo | Esito |
+|---|---|
+| Rami con lavoro non pubblicato, `git stash` | nessuno: tutto su `main` |
+| Sito in linea contro il repository (tutti i file, seguendo il reindirizzamento a `www`) | identici |
+| Worker in linea contro `worker.js` | identico (2026-12-04a) prima di questa correzione |
+| Rete di sicurezza sul Mac | si fermava: `TextEncoder` assente in osascript → sostituto in `test/controlli.js` |
+| Testi della bozza turni in `innerHTML` (Nuovo turno, Compass e OPS) | nomi e caselle passano da `_esc`; **difetto**: il `lun` di una settimana finiva crudo in `onclick="tcApri('…')"`, e la bozza la scrive anche OPS dal Worker col PIN → codice eseguibile nel Compass del QM. Corretto: `_tcSettimane`/`_gtcSettimane` tengono solo date vere, il Worker (2026-12-05a) rifiuta `lun`/`giorno` che non sono date |
+| Salvataggi in attesa di Nuovo turno (Compass e OPS) | si anticipano (scheda nascosta, cambio settimana): a posto |
+
 ### Ricerca difetti del 23/11/2026 — come è stata fatta e cosa ha trovato
 
 Richiesta del QM: *"cerca bug in Compass, includi le app standalone"*. Da ripetere allo stesso

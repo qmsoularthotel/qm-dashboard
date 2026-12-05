@@ -17,7 +17,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-04a';
+const WORKER_VERSIONE = '2026-12-05a';
 
 export default {
   async fetch(request, env) {
@@ -229,6 +229,8 @@ export default {
           if (!id || id.length > 300) return json({ ok: false, error: 'Cambi non validi' }, 400);
           const r = c.r;
           if (r != null && (typeof r !== 'object' || Array.isArray(r) || r.id !== id)) return json({ ok: false, error: 'Cambi non validi' }, 400);
+          // Date vere e basta (05/12/2026): `lun` e `giorno` finiscono nelle pagine di Compass e di OPS.
+          if (r != null && ['lun', 'giorno'].some(k => r[k] != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(r[k])))) return json({ ok: false, error: 'Cambi non validi' }, 400);
           const i = lista.findIndex(x => x && x.id === id);
           if (r == null) { if (i >= 0) lista.splice(i, 1); }
           else if (i >= 0) lista[i] = r; else lista.push(r);

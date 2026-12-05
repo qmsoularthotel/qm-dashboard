@@ -1156,6 +1156,8 @@ sez('Galleria: Crea Turnazione identica a Compass, dietro il PIN (04/12/2026)');
   ok('Crea Turnazione: richieste ritirate solo con Preferenze appena lette', /_gtcFresco=true/.test(String(_gtcPrefLoad)) && /_gtcFresco=false/.test(String(_gtcChiudi)), true);
   var w = String(_workerFetch.fetch);
   ok('Crea Turnazione: Worker, bozza solo col permesso del PIN', /az === 'bozze' \|\| az === 'bozze-salva'\) \{\s*if \(!\(await verificaTp/.test(w), true);
+  ok('Nuovo turno: Worker, solo date vere in lun e giorno (05/12/2026)', /\['lun', 'giorno'\]\.some\(k => r\[k\] != null && !\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\/\.test/.test(w), true);
+  ok('Nuovo turno: una settimana con data finta non entra nella pagina', JSON.stringify(_gtcSettimane([{ id: 's|x', tipo: 'sett', lun: "2026-12-07');alert(1);//" }, { id: 's|2026-12-07', tipo: 'sett', lun: '2026-12-07' }]).map(function (x) { return x.lun; })), '["2026-12-07"]');
   ok('Crea Turnazione: Worker, spenta vale anche qui', /'bozze', 'bozze-salva'\]\.includes\(az\)/.test(w), true);
   ok('Crea Turnazione: Worker, solo i record cambiati rileggendo la chiave', /QM_STORAGE\.get\('qm_turni_bozze'\)[\s\S]{0,900}for \(const c of cambi\)[\s\S]{0,500}r\.id !== id/.test(w), true);
 })();
