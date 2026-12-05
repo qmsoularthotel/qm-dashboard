@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-05.4';
+const QM_APP_BUILD='2026-12-05.5';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='131-20261205';
+const OPS_V='132-20261205';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -5240,7 +5240,7 @@ function gtuRenderStats(){
   const st=gtuStatistiche(gtuStoricoLeggi(),GTU_DEPTS.fo.members);
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   if(!st.settimane){
-    el.innerHTML=`<div class="panel" style="margin-top:14px;"><div class="panel-header"><span class="panel-title">Statistiche ricevimento</span></div>
+    el.innerHTML=`<div class="panel" style="margin-top:14px;"><div class="panel-header"><span class="panel-title">Statistiche di turnazione</span></div>
       <div class="panel-body" style="padding:14px;font-size:var(--fs-xs);color:var(--text-dim);line-height:1.6;">
         Nessuna settimana ancora in archivio. Ogni turno caricato da qui in avanti viene conservato: le prime statistiche utili arrivano dopo tre o quattro settimane.</div></div>`;
     return;
@@ -5263,7 +5263,7 @@ function gtuRenderStats(){
   // che non lavorino, ma nascondere un valore vero e' peggio.
   const cellaN=(v,extra)=>v?td(v,extra):vuota(extra);
   el.innerHTML=`<div class="panel" style="margin-top:14px;">
-    <div class="panel-header"><span class="panel-title">Statistiche ricevimento</span>
+    <div class="panel-header"><span class="panel-title">Statistiche di turnazione</span>
       <span style="margin-left:auto;font-size:var(--fs-xxs);color:var(--text-dim);">conteggio dal ${gg(st.dal)} · ${st.settimane} settiman${st.settimane===1?'a':'e'}</span>
     </div>
     <div class="panel-body" style="padding:0;">
@@ -6708,6 +6708,16 @@ function _gtcSettPrima(l,lun,wd,arch){
   if(!trovato)try{Object.keys(arch||{}).forEach(k=>{const w=arch[k];(w&&w.giorni||[]).forEach(g=>{if(g&&g.data)metti(g.data,g.shifts);});});}catch(e){}
   return trovato?out:null;
 }
+// Riposi alternati FORZATI (QM, 05/12/2026): «Ruggiero B. forza la regola dei riposi alternati: nella
+// settimana 7-13 dicembre deve avere due riposi e l'alternanza inizia da questa settimana». Da quel
+// lunedi' in poi 2-1-2-1…, qualunque cosa ci sia nella settimana prima. Prima di quella data, la regola solita.
+const GTC_RIP_ALTERNATI=[['Ruggiero B.','2026-12-07']];
+// Riposi dovuti per chi ha l'alternanza forzata nella settimana che inizia il lunedi' `lun`; null = regola solita. Puro.
+function _gtcRipForzati(nome,lun){
+  const x=GTC_RIP_ALTERNATI.find(r=>_gtcStessaPersona(r[0],nome));
+  if(!x||!lun||lun<x[1])return null;
+  return Math.round((_gtcDa(lun)-_gtcDa(x[1]))/6048e5)%2===0?2:1;
+}
 // {nome:{prima, serve, messi, restano}} per il Ricevimento. prima=null se la settimana prima non c'e'.
 function _gtcRiposiFo(persone,celle,giorni,prima){
   const out={};
@@ -6717,14 +6727,15 @@ function _gtcRiposiFo(persone,celle,giorni,prima){
       pv=k?prima[k].filter(_gtcRiposo).length:null;}
     // I notturni (GTU_NOTTURNI) fanno sempre due riposi (QM, 02/12/2026): fuori dal giro 1-2-1.
     const nott=GTU_NOTTURNI.some(n=>_gtcStessaPersona(n,p.nome));
-    const serve=nott||pv===1?2:1,messi=giorni.filter(g=>_gtcRiposo(celle[p.nome+'|'+g])).length;
-    out[p.nome]={prima:pv,serve,messi,restano:serve-messi,nott};
+    const forz=nott?null:_gtcRipForzati(p.nome,giorni[0]);
+    const serve=nott||(forz==null?pv===1:forz===2)?2:1,messi=giorni.filter(g=>_gtcRiposo(celle[p.nome+'|'+g])).length;
+    out[p.nome]={prima:pv,serve,messi,restano:serve-messi,nott,forz};
   });
   return out;
 }
 function _gtcRipHtml(x){
   if(!x)return '';
-  const pr=x.nott?'notturno: sempre 2 riposi':x.prima==null?'settimana prima non trovata (o non era in turno): 1 riposo':`settimana prima ${x.prima} ripos${x.prima===1?'o':'i'}: questa settimana ${x.serve}`;
+  const pr=x.nott?'notturno: sempre 2 riposi':x.forz!=null?`riposi alternati dal 07/12/2026: questa settimana ${x.serve}`:x.prima==null?'settimana prima non trovata (o non era in turno): 1 riposo':`settimana prima ${x.prima} ripos${x.prima===1?'o':'i'}: questa settimana ${x.serve}`;
   const tit=`${pr} · inseriti ${x.messi}`+(x.restano>0?` · ne ${x.restano===1?'manca':'mancano'} ${x.restano}`:x.restano<0?` · ${-x.restano} in più`:'');
   // Un pallino per ogni riposo DOVUTO nella settimana (QM, 02/12/2026, proposta B): verde pieno se
   // inserito, tratteggiato rosso se ancora da inserire, «+» arancio per ognuno in piu'. Prima era un
@@ -7095,7 +7106,7 @@ async function gtcElimina(){
 // Preferenze Turnazione; se ne resta una sola e la casella e' vuota, si scrive quella.
 async function gtcRifiuta(b){
   const ids=String(b.dataset.k||'').split('\n').filter(Boolean),nome=b.dataset.n,g=b.dataset.g;if(!ids.length)return;
-  if(!await _gbConferma('Rifiutare la richiesta?',`<strong>${_gtEsc(nome)}</strong>, ${_gtEsc(_gtcDdMm(g))}: «${_gtEsc(b.dataset.t)}». Risulterà rifiutata anche in Preferenze Turnazione.`,{ok:'Rifiuta'}))return;
+  if(!await _gbConferma('Rifiutare la richiesta?',`<strong>${_gtEsc(nome)}</strong>, ${_gtEsc(_gtcDdMm(g))}: «${_gtEsc(b.dataset.t)}». Risulterà rifiutata anche in Richieste.`,{ok:'Rifiuta'}))return;
   _gtcAnticipa();
   const l=_gtcLeggi(),s=l.find(x=>x.id==='s|'+_gtcSett);if(!s)return;
   ids.forEach(id=>{if(!l.some(x=>x.id==='x|'+id))l.push({id:'x|'+id,tipo:'rifiuto',reqid:id,ts:Date.now()});});
@@ -7249,7 +7260,7 @@ function gtcRender(){
   h+=_gtcArchBarra(ar,bozze)+'</div>';
   if(_gtcArch){box.innerHTML=h+_gtcArchHtml(l,_gtcArch,ar[_gtcArch]);try{_gtcAdatta();}catch(e){}return;}
   if(!_gtcSett){
-    h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie delle Preferenze già scritte.</div></div>`;
+    h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie già scritte.</div></div>`;
     box.innerHTML=h;try{_gtcStringi();}catch(e){}return;
   }
   const s=sett.find(x=>x.lun===_gtcSett),giorni=_gtcGiorni(_gtcSett);
@@ -7287,7 +7298,7 @@ function gtcRender(){
   });
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_gtcDdMm(_gtcSett)} – ${_gtcDdMm(giorni[6])}</span>
       <div class="tc-azioni"><button class="miniapp-btn" id="gtcPrefBtn" onclick="gtcAggiornaPref()" title="${_gtcPrefTitolo()}">↻ Aggiorna preferenze</button><button class="miniapp-btn" onclick="gtcAggiungiPersona()">+ Persona</button><button class="miniapp-btn tc-elimina" onclick="gtcElimina()">Elimina settimana</button></div></div>
-    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${GTC_FOND_REP.fo.join(', ')} · Housekeeping ${GTC_FOND_REP.hk.join(', ')} · Breakfast ${GTC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
+    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le Richieste si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${GTC_FOND_REP.fo.join(', ')} · Housekeeping ${GTC_FOND_REP.hk.join(', ')} · Breakfast ${GTC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le Richieste lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
     ${GTC_RIP_LEGENDA}<div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${GTC_GIORNI[giorni.indexOf(g)]}<span>${_gtcDdMm(g)}</span><span class="tc-testa-m" data-mp="fo" data-g="${g}">${_gtcMancaHtml(mrep.fo[g])}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
   box.innerHTML=h;
@@ -7317,7 +7328,7 @@ let _gtcRidisegnaDopo=false;
 // Pulsante «Aggiorna preferenze» (QM, 02/12/2026: «per velocizzare»): rilegge subito il foglio
 // senza aspettare i 20 secondi. Dice com'e' andata sul pulsante stesso; se il foglio non risponde
 // lo dice con _gbAvviso (mai in silenzio).
-function _gtcPrefTitolo(){return _gtcLetteAlle?'Preferenze lette alle '+new Date(_gtcLetteAlle).toLocaleTimeString('it-IT'):'Rilegge subito le Preferenze Turnazione';}
+function _gtcPrefTitolo(){return _gtcLetteAlle?'Richieste lette alle '+new Date(_gtcLetteAlle).toLocaleTimeString('it-IT'):'Rilegge subito le Richieste';}
 let _gtcPrefInCorso=false;
 async function gtcAggiornaPref(){
   if(_gtcPrefInCorso)return;_gtcPrefInCorso=true;
@@ -7328,7 +7339,7 @@ async function gtcAggiornaPref(){
   b=tasto();
   if(b){b.disabled=false;b.title=_gtcPrefTitolo();b.textContent=ok?'✓ Aggiornate':'↻ Aggiorna preferenze';
     if(ok)setTimeout(()=>{const x=tasto();if(x&&x.textContent==='✓ Aggiornate')x.textContent='↻ Aggiorna preferenze';},2500);}
-  if(!ok)try{_gbAvviso('Le Preferenze Turnazione non rispondono: controlla la connessione e riprova. Nella bozza restano le ultime lette'+(_gtcLetteAlle?' (alle '+new Date(_gtcLetteAlle).toLocaleTimeString('it-IT').slice(0,5)+')':'')+'.');}catch(e){}
+  if(!ok)try{_gbAvviso('Le Richieste non rispondono: controlla la connessione e riprova. Nella bozza restano le ultime lette'+(_gtcLetteAlle?' (alle '+new Date(_gtcLetteAlle).toLocaleTimeString('it-IT').slice(0,5)+')':'')+'.');}catch(e){}
 }
 function _gtcRichiesteDalVivo(){
   if(!_gtcSett||_gtcArch)return;

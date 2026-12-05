@@ -828,7 +828,7 @@ function turniRenderStats(){
   const st=turniStatistiche(turniStoricoLeggi(),DEPTS.fo.members);
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   if(!st.settimane){
-    el.innerHTML=`<div class="panel" style="margin-top:14px;"><div class="panel-header"><span class="panel-title">Statistiche ricevimento</span></div>
+    el.innerHTML=`<div class="panel" style="margin-top:14px;"><div class="panel-header"><span class="panel-title">Statistiche di turnazione</span></div>
       <div class="panel-body" style="padding:14px;font-size:var(--fs-xs);color:var(--text-dim);line-height:1.6;">
         Nessuna settimana ancora in archivio. Ogni turno caricato da qui in avanti viene conservato: le prime statistiche utili arrivano dopo tre o quattro settimane.</div></div>`;
     return;
@@ -851,7 +851,7 @@ function turniRenderStats(){
   // che non lavorino, ma nascondere un valore vero e' peggio.
   const cellaN=(v,extra)=>v?td(v,extra):vuota(extra);
   el.innerHTML=`<div class="panel" style="margin-top:14px;">
-    <div class="panel-header"><span class="panel-title">Statistiche ricevimento</span>
+    <div class="panel-header"><span class="panel-title">Statistiche di turnazione</span>
       <span style="margin-left:auto;font-size:var(--fs-xxs);color:var(--text-dim);">conteggio dal ${gg(st.dal)} · ${st.settimane} settiman${st.settimane===1?'a':'e'}</span>
     </div>
     <div class="panel-body" style="padding:0;">
@@ -1251,7 +1251,7 @@ function resetTurni(){weekData=null;activeDay=0;ucSetState('turno','','Non caric
   try{localStorage.removeItem('qm_ts_turnoTs');}catch(e){}
   try{kvSet('qm_weekData',null).catch(()=>{});}catch(e){}document.getElementById('loadedInfo').classList.remove('visible');document.getElementById('weekNavWrap').style.display='none';document.getElementById('btnReload').style.display='none';const ts=document.getElementById('turnoTs');if(ts){ts.textContent='';ts.classList.remove('visible');}updateStaffPanelHeader();_setStaffAreaHTML(`<div class="ov-empty"><div class="ov-empty-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="ov-empty-text">Nessun turno caricato</div><div class="ov-empty-sub">Carica uno screenshot o PDF del planning dalla sidebar</div></div>`);}
 // §§ NAVIGAZIONE VISTE (setView, pageTitles, toggleRecGroup)
-const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Preferenze Turnazione','turni-crea':'Crea Turnazione (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Reso Biancheria',biancheria:'Consumo Biancheria','conteggio-biancheria':'Conteggio Biancheria',giacenza:'Giacenza Biancheria'};
+const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Reso Biancheria',biancheria:'Consumo Biancheria','conteggio-biancheria':'Conteggio Biancheria',giacenza:'Giacenza Biancheria'};
 const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
 // §§ HKP OPERATIVE — Google Sheets (hkpLoad, hkpRenderAll, hkpRenderContent, hkpTab, hkpSave, hkpRestore)
 // Operativa HKP: solo SoulArt. Art Resort è stato rimosso (17/08/2026) — non più
@@ -20166,7 +20166,7 @@ function qmRenderDispositivi(){
       `Copia il codice e incollalo nell'app Compass OPS, una volta su ogni PC della Galleria. È diverso da quello di Compass: apre <strong>solo i dati della Galleria</strong>, non ospiti, turni o cassa. L'app lo rinnova da sola.
       <div class="sic-azioni">${btn('qmCodiceGalleria(this)','Copia codice Compass OPS')}<span id="qmCodiceGalleriaEsito" style="font-size:var(--fs-xxs);color:var(--text-dim);"></span></div>`)}
     ${riga('PIN della Gestione Turnazione','<span id="qmPinStato">…</span>',
-      `Preferenze, Statistiche ricevimento, Archivio turni e Presenze Cascione in Compass OPS si aprono col PIN del Front Office Manager (lo sceglie lui al primo accesso) o col <strong>tuo</strong>, che scegli qui. Il tuo PIN apre anche la dotazione da contratto in Conteggio Biancheria. I PIN non sono salvati in chiaro.
+      `Nuovo turno, Richieste, Statistiche di turnazione, Archivio turni e Presenze Cascione in Compass OPS si aprono col PIN del Front Office Manager (lo sceglie lui al primo accesso) o col <strong>tuo</strong>, che scegli qui. Il tuo PIN apre anche la dotazione da contratto in Conteggio Biancheria. I PIN non sono salvati in chiaro.
       <div class="sic-azioni"><input id="qmPinMio" type="text" inputmode="numeric" autocomplete="off" data-lpignore="true" maxlength="8" placeholder="il tuo PIN (4–8 cifre)" style="padding:8px 11px;border:1px solid var(--border);border-radius:7px;font-size:var(--fs-xs);width:190px;max-width:100%;background:var(--surface);color:var(--text);font-family:inherit;-webkit-text-security:disc;">${btn('qmPinSalvaMio()','Salva il mio PIN')}</div>
       <div class="sic-azioni">${btn('qmPinAzzeraResident()','Azzera PIN del Front Office Manager','color:var(--red);')}<span class="sic-nota" style="margin:0;">se l'ha dimenticato: al prossimo accesso ne sceglie uno nuovo</span></div>
       <div id="qmPinEsito" style="font-size:var(--fs-xxs);color:var(--text-dim);margin-top:8px;min-height:14px;"></div>`)}
@@ -20257,11 +20257,11 @@ async function qmPinSalvaMio(){
   if(!/^\d{4,8}$/.test(pin)){if(es){es.textContent='Il PIN è di 4–8 cifre.';es.style.color='var(--red)';}return;}
   let j;try{j=await _qmPinChiedi({azione:'imposta-qm',pin});}catch(e){j={ok:false,error:'Worker non raggiungibile'};}
   if(f)f.value='';
-  if(es){es.textContent=j.ok?'PIN salvato. Vale nell\'app della Galleria, su Preferenze Turnazione.':(j.error||'Non salvato');es.style.color=j.ok?'var(--green)':'var(--red)';}
+  if(es){es.textContent=j.ok?'PIN salvato. Vale in Compass OPS, nella Gestione Turnazione.':(j.error||'Non salvato');es.style.color=j.ok?'var(--green)':'var(--red)';}
   qmPinAggiorna();  try{qmAggiornaPallinoSicurezza();}catch(e){}
 }
 async function qmPinAzzeraResident(){
-  if(!await cqConferma('Azzerare il PIN del Front Office Manager?','Al prossimo accesso a Preferenze Turnazione il Front Office Manager ne sceglierà uno nuovo. Fino ad allora la voce si apre col tuo PIN — o con quello che sceglie <strong>chi arriva per primo</strong>: fallo quando il Front Office Manager è davanti al PC.',{ok:'Azzera'}))return;
+  if(!await cqConferma('Azzerare il PIN del Front Office Manager?','Al prossimo accesso alla Gestione Turnazione il Front Office Manager ne sceglierà uno nuovo. Fino ad allora la voce si apre col tuo PIN — o con quello che sceglie <strong>chi arriva per primo</strong>: fallo quando il Front Office Manager è davanti al PC.',{ok:'Azzera'}))return;
   const es=document.getElementById('qmPinEsito');
   let j;try{j=await _qmPinChiedi({azione:'azzera-resident'});}catch(e){j={ok:false,error:'Worker non raggiungibile'};}
   if(es){es.textContent=j.ok?'PIN del Front Office Manager azzerato.':(j.error||'Non azzerato');es.style.color=j.ok?'var(--green)':'var(--red)';}
@@ -20980,6 +20980,16 @@ function _tcSettPrima(l,lun,wd,arch){
   if(!trovato)try{Object.keys(arch||{}).forEach(k=>{const w=arch[k];(w&&w.giorni||[]).forEach(g=>{if(g&&g.data)metti(g.data,g.shifts);});});}catch(e){}
   return trovato?out:null;
 }
+// Riposi alternati FORZATI (QM, 05/12/2026): «Ruggiero B. forza la regola dei riposi alternati: nella
+// settimana 7-13 dicembre deve avere due riposi e l'alternanza inizia da questa settimana». Da quel
+// lunedi' in poi 2-1-2-1…, qualunque cosa ci sia nella settimana prima. Prima di quella data, la regola solita.
+const TC_RIP_ALTERNATI=[['Ruggiero B.','2026-12-07']];
+// Riposi dovuti per chi ha l'alternanza forzata nella settimana che inizia il lunedi' `lun`; null = regola solita. Puro.
+function _tcRipForzati(nome,lun){
+  const x=TC_RIP_ALTERNATI.find(r=>_tcStessaPersona(r[0],nome));
+  if(!x||!lun||lun<x[1])return null;
+  return Math.round((_tcDa(lun)-_tcDa(x[1]))/6048e5)%2===0?2:1;
+}
 // {nome:{prima, serve, messi, restano}} per il Ricevimento. prima=null se la settimana prima non c'e'.
 function _tcRiposiFo(persone,celle,giorni,prima){
   const out={};
@@ -20989,14 +20999,15 @@ function _tcRiposiFo(persone,celle,giorni,prima){
       pv=k?prima[k].filter(_tcRiposo).length:null;}
     // I notturni (TURNI_NOTTURNI) fanno sempre due riposi (QM, 02/12/2026): fuori dal giro 1-2-1.
     const nott=TURNI_NOTTURNI.some(n=>_tcStessaPersona(n,p.nome));
-    const serve=nott||pv===1?2:1,messi=giorni.filter(g=>_tcRiposo(celle[p.nome+'|'+g])).length;
-    out[p.nome]={prima:pv,serve,messi,restano:serve-messi,nott};
+    const forz=nott?null:_tcRipForzati(p.nome,giorni[0]);
+    const serve=nott||(forz==null?pv===1:forz===2)?2:1,messi=giorni.filter(g=>_tcRiposo(celle[p.nome+'|'+g])).length;
+    out[p.nome]={prima:pv,serve,messi,restano:serve-messi,nott,forz};
   });
   return out;
 }
 function _tcRipHtml(x){
   if(!x)return '';
-  const pr=x.nott?'notturno: sempre 2 riposi':x.prima==null?'settimana prima non trovata (o non era in turno): 1 riposo':`settimana prima ${x.prima} ripos${x.prima===1?'o':'i'}: questa settimana ${x.serve}`;
+  const pr=x.nott?'notturno: sempre 2 riposi':x.forz!=null?`riposi alternati dal 07/12/2026: questa settimana ${x.serve}`:x.prima==null?'settimana prima non trovata (o non era in turno): 1 riposo':`settimana prima ${x.prima} ripos${x.prima===1?'o':'i'}: questa settimana ${x.serve}`;
   const tit=`${pr} · inseriti ${x.messi}`+(x.restano>0?` · ne ${x.restano===1?'manca':'mancano'} ${x.restano}`:x.restano<0?` · ${-x.restano} in più`:'');
   // Un pallino per ogni riposo DOVUTO nella settimana (QM, 02/12/2026, proposta B): verde pieno se
   // inserito, tratteggiato rosso se ancora da inserire, «+» arancio per ognuno in piu'. Prima era un
@@ -21371,7 +21382,7 @@ async function tcElimina(){
 // Preferenze Turnazione; se ne resta una sola e la casella e' vuota, si scrive quella.
 async function tcRifiuta(b){
   const ids=String(b.dataset.k||'').split('\n').filter(Boolean),nome=b.dataset.n,g=b.dataset.g;if(!ids.length)return;
-  if(!await cqConferma('Rifiutare la richiesta?',`<strong>${_esc(nome)}</strong>, ${_esc(_tcDdMm(g))}: «${_esc(b.dataset.t)}». Risulterà rifiutata anche in Preferenze Turnazione.`,{ok:'Rifiuta'}))return;
+  if(!await cqConferma('Rifiutare la richiesta?',`<strong>${_esc(nome)}</strong>, ${_esc(_tcDdMm(g))}: «${_esc(b.dataset.t)}». Risulterà rifiutata anche in Richieste.`,{ok:'Rifiuta'}))return;
   _tcAnticipa();
   const l=_tcLeggi(),s=l.find(x=>x.id==='s|'+_tcSett);if(!s)return;
   ids.forEach(id=>{if(!l.some(x=>x.id==='x|'+id))l.push({id:'x|'+id,tipo:'rifiuto',reqid:id,ts:Date.now()});});
@@ -21525,7 +21536,7 @@ function tcRender(){
   h+=_tcArchBarra(ar,bozze)+'</div>';
   if(_tcArch){box.innerHTML=h+_tcArchHtml(l,_tcArch,ar[_tcArch]);try{_tcAdatta();}catch(e){}return;}
   if(!_tcSett){
-    h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie delle Preferenze già scritte.</div></div>`;
+    h+=`<div class="panel"><div class="tc-vuoto">Nessuna settimana in bozza. Tocca <b>+ Nuova settimana</b>: parte dalla settimana prossima, con le persone dell'ultimo turno caricato e le richieste di riposo e ferie già scritte.</div></div>`;
     box.innerHTML=h;try{_tcStringi();}catch(e){}return;
   }
   const s=sett.find(x=>x.lun===_tcSett),giorni=_tcGiorni(_tcSett);
@@ -21563,7 +21574,7 @@ function tcRender(){
   });
   h+=`<div class="panel"><div class="panel-header"><span class="panel-title">Settimana ${_tcDdMm(_tcSett)} – ${_tcDdMm(giorni[6])}</span>
       <div class="tc-azioni"><button class="miniapp-btn" id="tcPrefBtn" onclick="tcAggiornaPref()" title="${_tcPrefTitolo()}">↻ Aggiorna preferenze</button><button class="miniapp-btn" onclick="tcAggiungiPersona()">+ Persona</button><button class="miniapp-btn tc-elimina" onclick="tcElimina()">Elimina settimana</button></div></div>
-    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le richieste delle Preferenze si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le richieste delle Preferenze lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
+    <div class="tc-nota">Scrivi il codice in ogni casella; frecce per spostarsi, Invio per scendere. Maiusc+clic, Maiusc+frecce o trascinando selezioni più caselle; Canc le svuota. Le Richieste si scrivono da sole. Una colonna resta rosata, dentro il suo reparto, finché quel giorno mancano turni obbligatori (Ricevimento ${TC_FOND_REP.fo.join(', ')} · Housekeeping ${TC_FOND_REP.hk.join(', ')} · Breakfast ${TC_FOND_REP.bkf.join(', ')}): quali manchi è scritto in rosso sopra la colonna. Le Richieste lampeggiano (passaci sopra per leggerle); se nello stesso giorno ce n'è più d'una, rifiuta con la × quelle che non accogli: risultano rifiutate anche in Preferenze Turnazione. Si salva da solo.</div>
     ${TC_RIP_LEGENDA}<div class="tc-tw"><table class="tc-tab"><thead><tr><th class="tc-nome">Ricevimento</th>${giorni.map(g=>`<th${g===oggi?' class="tc-oggi"':''}>${TC_GIORNI[giorni.indexOf(g)]}<span>${_tcDdMm(g)}</span><span class="tc-testa-m" data-mp="fo" data-g="${g}">${_tcMancaHtml(mrep.fo[g])}</span></th>`).join('')}</tr></thead>
     <tbody>${corpo}</tbody></table></div></div>`;
   box.innerHTML=h;
@@ -21584,7 +21595,7 @@ let _tcRidisegnaDopo=false;
 // Pulsante «Aggiorna preferenze» (QM, 02/12/2026: «per velocizzare»): rilegge subito il foglio
 // senza aspettare i 20 secondi. Dice com'e' andata sul pulsante stesso; se il foglio non risponde
 // lo dice con cqAvviso (mai in silenzio).
-function _tcPrefTitolo(){return _tpLetteAlle?'Preferenze lette alle '+new Date(_tpLetteAlle).toLocaleTimeString('it-IT'):'Rilegge subito le Preferenze Turnazione';}
+function _tcPrefTitolo(){return _tpLetteAlle?'Richieste lette alle '+new Date(_tpLetteAlle).toLocaleTimeString('it-IT'):'Rilegge subito le Richieste';}
 let _tcPrefInCorso=false;
 async function tcAggiornaPref(){
   if(_tcPrefInCorso)return;_tcPrefInCorso=true;
@@ -21595,7 +21606,7 @@ async function tcAggiornaPref(){
   b=tasto();
   if(b){b.disabled=false;b.title=_tcPrefTitolo();b.textContent=ok?'✓ Aggiornate':'↻ Aggiorna preferenze';
     if(ok)setTimeout(()=>{const x=tasto();if(x&&x.textContent==='✓ Aggiornate')x.textContent='↻ Aggiorna preferenze';},2500);}
-  if(!ok)try{cqAvviso('Le Preferenze Turnazione non rispondono: controlla la connessione e riprova. Nella bozza restano le ultime lette'+(_tpLetteAlle?' (alle '+new Date(_tpLetteAlle).toLocaleTimeString('it-IT').slice(0,5)+')':'')+'.');}catch(e){}
+  if(!ok)try{cqAvviso('Le Richieste non rispondono: controlla la connessione e riprova. Nella bozza restano le ultime lette'+(_tpLetteAlle?' (alle '+new Date(_tpLetteAlle).toLocaleTimeString('it-IT').slice(0,5)+')':'')+'.');}catch(e){}
 }
 function _tcRichiesteDalVivo(){
   if(!_tcSett||_tcArch)return;

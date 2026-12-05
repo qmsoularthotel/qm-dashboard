@@ -4817,7 +4817,7 @@ sez('Preferenze Turni: linguetta, numero che apre le richieste, barra verde/aran
   ok('aperto mostra i suoi mesi',                   /marzo /.test(aperto) && /aprile /.test(aperto), true);
 })();
 // Il modulo si chiama Preferenze Turnazione (QM, 16/11/2026); la chiave della vista resta turni-pref.
-ok('Preferenze Turnazione: nuovo nome',           pageTitles['turni-pref'], 'Preferenze Turnazione');
+ok('Richieste: nuovo nome (05/12/2026)',           pageTitles['turni-pref'], 'Richieste');
 
 sez('Bilanciamento camere: San Liborio conta fra le Altre (18/11/2026)');
 // Caso reale: dom 22/11/2026 San Liborio in partenza, ma la tessera del giorno contava solo
@@ -6005,7 +6005,7 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('notturno: sempre 2, anche senza settimana prima', _tcRiposiFo(N,{},G,null)['Grieco V.'].serve, 2);
     ok('solo Ricevimento',                            'Gialli D.' in r, false);
     ok('anche Presta (e Maddaloni) nel giro 1-2-1',   'Presta P.' in r, true);
-    ok('settimana prima mancante: null, serve 1',     JSON.stringify(_tcRiposiFo(P,{},G,null)['Rossi A.']), '{"prima":null,"serve":1,"messi":0,"restano":1,"nott":false}');
+    ok('settimana prima mancante: null, serve 1',     JSON.stringify(_tcRiposiFo(P,{},G,null)['Rossi A.']), '{"prima":null,"serve":1,"messi":0,"restano":1,"nott":false,"forz":null}');
     // senza bozza: dal turno caricato (anche con date come oggetti Date) o dall'archivio
     const wd={giorni:[{date:new Date('2026-12-01T12:00:00'),shifts:{'Rossi Anna':'R'}},{date:'2026-12-02T11:00:00.000Z',shifts:{'Rossi Anna':'AC'}}]};
     const pw=_tcSettPrima([],lun,wd,{});
@@ -6221,4 +6221,20 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
   ok('un foglio per settimana',                      (txt.match(/<sheet name="/g)||[]).length, 2);
   ok('nomi dei fogli senza barre',                   /<sheet name="07\.12 - 13\.12"/.test(txt), true);
   ok('e\' uno zip (PK)',                              z[0]===0x50&&z[1]===0x4b, true);
+})();
+
+// Riposi alternati forzati (QM, 05/12/2026): Ruggiero B. 2 riposi nella settimana del 07/12/2026,
+// poi 2-1-2-1 qualunque cosa abbia fatto la settimana prima. Gli altri con la regola solita.
+sez('Nuovo turno: riposi alternati forzati di Ruggiero B. dal 07/12/2026');
+(function () {
+  var pers = [{ nome: 'Ruggiero B.', rep: 'fo' }, { nome: 'Rossi Z.', rep: 'fo' }];
+  var due = { 'Ruggiero B.': ['R', 'R', 'AC', 'AC', 'AC', 'AC', 'AC'], 'Rossi Z.': ['R', 'R', 'AC', 'AC', 'AC', 'AC', 'AC'] };
+  var uno = { 'Ruggiero B.': ['R', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC'], 'Rossi Z.': ['R', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC'] };
+  var s = function (lun, prima) { return _tcRiposiFo(pers, {}, _tcGiorni(lun), prima); };
+  ok('07/12: Ruggiero 2 riposi anche se la settimana prima ne ha fatti 2', s('2026-12-07', due)['Ruggiero B.'].serve, 2);
+  ok('07/12: gli altri con la regola solita (prima 2 → 1)',                s('2026-12-07', due)['Rossi Z.'].serve, 1);
+  ok('14/12: Ruggiero 1 anche se la settimana prima ne ha fatto 1',       s('2026-12-14', uno)['Ruggiero B.'].serve, 1);
+  ok('21/12: di nuovo 2, poi 28/12 uno',                                   [s('2026-12-21', due)['Ruggiero B.'].serve, s('2026-12-28', uno)['Ruggiero B.'].serve].join(), '2,1');
+  ok('prima del 07/12 la regola solita',                                   s('2026-11-30', uno)['Ruggiero B.'].serve, 2);
+  ok('il pallino dice «riposi alternati»',                                 /riposi alternati dal 07\/12\/2026/.test(_tcRipHtml(s('2026-12-14', uno)['Ruggiero B.'])), true);
 })();

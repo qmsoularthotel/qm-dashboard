@@ -740,7 +740,7 @@ ok('l\'archivio non si legge dal browser',          /localStorage/.test(String(g
     gtPrefChiudi('');
   } finally { document.getElementById = vero; _bgSezione = sez0; _gtStato = st0; _gtTp = tp0; _gtScade = sc0; _gtuArch = ar0; }
   ok('chiusa: chiede il PIN',                         /id="gt-pin"/.test(chiuso) && /Statistiche di turnazione/.test(chiuso), true);
-  ok('aperta: le statistiche (non l\'archivio)',      /Statistiche ricevimento/.test(aperto) && /Perez L\./.test(aperto) && !/Turni archiviati/.test(aperto), true);
+  ok('aperta: le statistiche (non l\'archivio)',      /Statistiche di turnazione/.test(aperto) && /Perez L\./.test(aperto) && !/Turni archiviati/.test(aperto), true);
   // L'archivio è la sua voce (menu B, 19/11/2026).
   var box2 = { innerHTML: '' }, w2 = {}, v2 = document.getElementById, s2 = _bgSezione, arc;
   document.getElementById = function (id) { if (id === 'gtu-arch-content') return box2; if (id === 'gtuArchivioWrap') return w2[id] || (w2[id] = { innerHTML: '' }); return null; };
@@ -751,7 +751,7 @@ ok('l\'archivio non si legge dal browser',          /localStorage/.test(String(g
   ok('menu: Nuovo turno, Richieste, Statistiche di turnazione, Archivio turni, Presenze Cascione (05/12/2026)',
      (gHtml.match(/id="gb-nav-(turni|preferenze|statistiche|archivio|presenze)"[^\n]*?<\/span><\/span>[^<]+/g) || []).map(function (r) { return r.replace(/^[\s\S]*<\/span><\/span>/, ''); }).join(' | '),
      'Nuovo turno | Richieste | Statistiche di turnazione | Archivio turni | Presenze Cascione');
-  ok('archivio: la sua pagina, coi turni',            /Turni archiviati/.test(arc) && !/Statistiche ricevimento<\/span>/.test(arc), true);
+  ok('archivio: la sua pagina, coi turni',            /Turni archiviati/.test(arc) && !/Statistiche di turnazione<\/span>/.test(arc), true);
   ok('archivio: Ditta A si legge Anushka',            />Anushka</.test(arc), true);
   ok('chiudere butta via l\'archivio',                 (gtPrefChiudi(''), _gtuArch), null);
 })();

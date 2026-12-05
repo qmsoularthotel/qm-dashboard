@@ -998,3 +998,15 @@ dal planning → in sospeso, e l'eventuale rifiuto automatico si toglie (così u
 rimette a posto). I rifiuti a mano (senza `auto`) non si toccano mai. Il rifiuto si vede, come prima,
 **solo** in Preferenze Turnazione di Compass («RIFIUTATA»): foglio Google e Preferenze di OPS «per
 adesso non procedere» (QM). Copia identica in OPS (`_gtc…`) perché il test della Galleria la pretende.
+
+## Nomi delle voci e riposi alternati forzati (05/12/2026, QM)
+
+- **Nomi**: in Compass e in Compass OPS «Crea Turnazione» si chiama **Nuovo turno**, «Preferenze Turnazione»
+  si chiama **Richieste**, «Statistiche ricevimento» si chiama **Statistiche di turnazione**. In Compass il
+  menu è Nuovo turno, Richieste, Turnazione Corrente; in OPS Nuovo turno, Richieste, Statistiche di
+  turnazione, Archivio turni, Presenze Cascione. Le chiavi (`turni-crea`, `turni-pref`, `turni`,
+  `preferenze`, `statistiche`) restano.
+- **Riposi alternati forzati** (`TC_RIP_ALTERNATI`, `_tcRipForzati`): Ruggiero B. fa 2 riposi nella
+  settimana del 07/12/2026 e da lì 2-1-2-1, qualunque cosa abbia fatto la settimana prima. Prima di quella
+  data vale la regola solita (un riposo la settimana prima → due). Per aggiungere qualcuno: nome e lunedì
+  della prima settimana con due riposi.
