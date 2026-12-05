@@ -4052,6 +4052,19 @@ sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di ripo
   ok('venerdi\' di riposo: DECA anticipato a giovedi\'', dove('2026-12-18','deca',WD2), '2026-12-17');
   ok('mercoledi\' di riposo: carrelli a giovedi\'',    dove('2026-12-16','carrelli',WD2), '2026-12-17');
   ok('mercoledi\' di lavoro: carrelli il mercoledi\'', dove('2026-12-09','carrelli',null), '2026-12-09');
+  // Legionella ogni venerdi'; AC/CC come il riposo per chi si sposta, non per Distinte e Consumi (QM, 05/12/2026)
+  var g=function(d,v){return {label:d,date:d,shifts:{'Presta P.':v}};};
+  ok('Legionella il venerdi\'',                      dove('2026-12-11','legionella',null), '2026-12-11');
+  ok('Legionella mai prima dell\'11 dicembre',       dove('2026-12-04','legionella',null), '');
+  ok('Legionella di riposo: al sabato',              dove('2026-12-18','legionella',WD2), '2026-12-19');
+  var WD3={giorni:[g('2026-12-16','AC'),g('2026-12-17','CC'),g('2026-12-18','CC'),g('2026-12-19','P')]};
+  ok('venerdi\' CC: DECA al giorno prima, ma giovedi\' CC → sabato', dove('2026-12-18','deca',WD3), '2026-12-19');
+  ok('venerdi\' CC: Legionella al sabato',           dove('2026-12-18','legionella',WD3), '2026-12-19');
+  ok('mercoledi\' AC: carrelli giovedi\' CC → martedi\'', dove('2026-12-16','carrelli',WD3), '2026-12-15');
+  ok('AC: Distinte e Consumi restano',               nomi(_agFissiDel('2026-12-16',new Set(),WD3,{}).filter(function(t){return t.fisso==='distinte'||t.fisso==='consumi';})), 'Consumi Raimondo,Distinte Raimondo');
+  var WD4={giorni:[g('2026-12-17','CC'),g('2026-12-18','R'),g('2026-12-19','R')]};
+  ok('tutti e due i lati occupati: il lato della voce', dove('2026-12-18','legionella',WD4), '2026-12-19');
+  ok('spostato per CC: lo dice',                     /in programma ven 18 dic · CC/.test(_agRiga(_agFissoDaId('agf-legionella-2026-12-18',WD3,{}),false)), true);
   ok('spostato: ricorda il giorno in programma',    _agFissoDaId('agf-deca-2026-12-18',WD2,{}).daGiorno, '2026-12-18');
   ok('e lo dice sotto il testo',                    /in programma ven 18 dic · riposo/.test(_agRiga(_agFissoDaId('agf-deca-2026-12-18',WD2,{}),false)), true);
   (function(){

@@ -320,6 +320,18 @@ niente, per non inventare ritardi). Per cambiarli o aggiungerne si tocca solo `A
   controlli che contano gli impegni di oggi spengono `AG_FISSI` per il tempo del controllo.
 
 
+### Legionella e giorni AC/CC (05/12/2026, QM)
+- **Legionella** ogni venerdì dall'11/12 (`k:'legionella'`), di riposo al **giorno dopo** (`riposo:1`).
+- QM: «tutti gli impegni fissi, se capitano che sono AC o CC, sposta sempre al giorno prima o al giorno
+  dopo; se sono di riposo idem», poi: «distinte e consumi spariscono nei giorni di riposo ma restano in
+  AC e CC». Quindi gli impegni che si spostano (`riposo` = -1/+1: DECA, Carrelli, Legionella) lasciano
+  anche i giorni **AC/CC** (`_agOccupato`, `AG_TURNI_OCCUPATI`); quelli `'salta'` (Distinte, Consumi)
+  guardano solo il riposo. Il lato è quello della voce; se anche lì sono AC/CC/riposo si prova
+  **l'altro lato**; occupati tutti e due, resta il lato della voce. Turno non noto = libero.
+  Sotto il testo il motivo vero: «in programma ven 18 dic · CC» (`daMotivo`, `_agMotivo`).
+- Controlli in `test/controlli.js` (Legionella, «venerdì CC», «AC: Distinte e Consumi restano»…),
+  provati con due sabotaggi.
+
 ## Finestre affiancate (01/12/2026, QM: «lavoro spesso su finestre affiancate»)
 
 Le `@media` guardano lo **schermo**: con la finestra a metà schermo il menu resta e la pagina è

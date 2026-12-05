@@ -20423,8 +20423,19 @@ const AG_FISSI=[
   {k:'distinte',testo:'Distinte Raimondo',giorni:[0,2,4],dal:'2026-12-02',riposo:'salta'},
   {k:'consumi',testo:'Consumi Raimondo',giorni:[0,1,2,3,4,5,6],dal:'2026-12-02',riposo:'salta'},
   {k:'deca',testo:'Ordine DECA SoulArt e Art Resort',giorni:[4],ogni:2,dal:'2026-12-04',riposo:-1},
-  {k:'carrelli',testo:'Distribuzione ai carrelli SoulArt',giorni:[2],dal:'2026-12-02',riposo:1}
+  {k:'carrelli',testo:'Distribuzione ai carrelli SoulArt',giorni:[2],dal:'2026-12-02',riposo:1},
+  // 05/12/2026, QM: «aggiungi Legionella ogni venerdi'; se sono di riposo, sposta al giorno dopo».
+  {k:'legionella',testo:'Legionella',giorni:[4],dal:'2026-12-11',riposo:1}
 ];
+// 05/12/2026, QM: «tutti gli impegni fissi, se capitano che sono AC o CC, sposta sempre al giorno
+// prima o al giorno dopo; se sono di riposo idem» — ma «distinte e consumi spariscono nei giorni di
+// riposo e restano in AC e CC». Quindi: gli impegni che si spostano (riposo = -1/+1) vanno via anche
+// dai giorni AC/CC; quelli 'salta' guardano solo il riposo. Il lato e' quello della voce; se anche
+// quel giorno e' AC/CC/riposo si prova l'altro lato; se e' occupato pure quello, resta il lato della
+// voce (per non perderlo).
+const AG_TURNI_OCCUPATI=/^(AC|CC)\b/i;
+function _agOccupato(tu){return !!tu&&(tu.riposo||AG_TURNI_OCCUPATI.test(String(tu.testo||'').trim()));}
+function _agMotivo(tu){return tu?(tu.riposo?String(tu.testo).toLowerCase():String(tu.testo).trim().toUpperCase()):'';}
 const AG_FISSI_DAL=AG_FISSI.reduce((a,f)=>f.dal<a?f.dal:a,'9999');   // il primo giorno di tutti: prima niente «in ritardo» inventati
 function _agFissoId(k,iso){return 'agf-'+k+'-'+iso;}
 // In programma quel giorno? (giorno della settimana, primo giorno, cadenza)
@@ -20438,9 +20449,10 @@ function _agFissoInProgramma(f,iso){
 // Il giorno in cui va davvero, col mio turno: null = non c'e' (riposo e 'salta').
 function _agFissoGiorno(f,iso,wd,arch){
   const tu=_agTurnoQM(iso,wd,arch);
-  if(!tu||!tu.riposo)return iso;
-  if(f.riposo==='salta'||!f.riposo)return null;
-  return _agPiuGiorni(iso,f.riposo);
+  if(f.riposo==='salta'||!f.riposo)return tu&&tu.riposo?null:iso;
+  if(!_agOccupato(tu))return iso;
+  const a=_agPiuGiorni(iso,f.riposo),b=_agPiuGiorni(iso,-f.riposo);
+  return _agOccupato(_agTurnoQM(a,wd,arch))&&!_agOccupato(_agTurnoQM(b,wd,arch))?b:a;
 }
 // L'impegno di un id fisso. Il giorno e' quello vero (spostato se ero di riposo); senza
 // turno passato (wd/arch) e' quello in programma.
@@ -20449,7 +20461,7 @@ function _agFissoDaId(id,wd,arch){
   const f=AG_FISSI.find(x=>x.k===m[1]);if(!f)return null;
   const giorno=(wd||arch)?(_agFissoGiorno(f,m[2],wd,arch)||m[2]):m[2];
   const t={id:String(id),giorno,testo:f.testo,ora:'',fatto:false,ts:0,fisso:f.k};
-  if(giorno!==m[2])t.daGiorno=m[2];   // spostato perche' ero di riposo: lo si dice sotto il testo
+  if(giorno!==m[2]){t.daGiorno=m[2];t.daMotivo=_agMotivo(_agTurnoQM(m[2],wd,arch))||'riposo';}   // spostato (riposo, AC o CC): lo si dice sotto il testo
   return t;
 }
 // Gli impegni fissi in programma in un giorno che non sono ancora nell'elenco (ne' veri ne'
@@ -20538,7 +20550,7 @@ function _agRiga(t,conGiorno){
   const pillole=(conGiorno?`<span class="ag-quando">previsto ${_esc(_agEtichettaLunga(t.giorno))}</span>`:'')
     +(!conGiorno&&ritardo?'<span class="ag-quando">in ritardo</span>':'')
     +(t.previsto&&!conGiorno?`<span class="ag-da">previsto ${_esc(_agEtichettaLunga(t.previsto))}</span>`:'')
-    +(t.daGiorno&&!t.previsto&&!conGiorno?`<span class="ag-da">in programma ${_esc(_agEtichettaLunga(t.daGiorno))} · riposo</span>`:'');
+    +(t.daGiorno&&!t.previsto&&!conGiorno?`<span class="ag-da">in programma ${_esc(_agEtichettaLunga(t.daGiorno))} · ${_esc(t.daMotivo||'riposo')}</span>`:'');
   const maniglia=t.fatto
     ?'<span class="ag-maniglia ag-maniglia-vuota"></span>'
     :`<span class="ag-maniglia" onpointerdown="agPrendi(event,'${id}')" title="Tieni premuto e trascina">${_agIcoManiglia()}</span>`;
