@@ -332,6 +332,11 @@ niente, per non inventare ritardi). Per cambiarli o aggiungerne si tocca solo `A
 - Controlli in `test/controlli.js` (Legionella, «venerdì CC», «AC: Distinte e Consumi restano»…),
   provati con due sabotaggi.
 
+### «Consumi Raimondo» diventa «Consumi Biancheria» (05/12/2026, QM)
+Cambia solo il testo in `AG_FISSI` (la chiave `consumi` e gli id `agf-consumi-…` restano). Quelli già
+toccati e salvati nel cloud col nome vecchio si **mostrano** col nome nuovo (`AG_FISSI_VECCHI`,
+`_agNomeNuovo` in `_agVista`), senza riscriverli; un impegno scritto a mano con lo stesso nome non cambia.
+
 ## Finestre affiancate (01/12/2026, QM: «lavoro spesso su finestre affiancate»)
 
 Le `@media` guardano lo **schermo**: con la finestra a metà schermo il menu resta e la pagina è

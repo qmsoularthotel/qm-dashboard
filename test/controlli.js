@@ -4024,7 +4024,7 @@ sez('Agenda: impegni da pianificare, senza data');
 
 // Impegni fissi (02/12/2026, QM: «lunedi', mercoledi' e venerdi': distinte Raimondo; tutti i
 // giorni consumi Raimondo; nei giorni in cui sono di riposo queste voci non metterle»).
-sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di riposo');
+sez('Agenda: impegni fissi (Distinte e Consumi Biancheria), non nei giorni di riposo');
 (function(){
   var WD={giorni:[
     {label:'Lun 07/12',date:'2026-12-07',shifts:{'Presta P.':'P'}},
@@ -4032,13 +4032,13 @@ sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di ripo
     {label:'Mer 09/12',date:'2026-12-09',shifts:{'Presta P.':'FERIE'}},
     {label:'Ven 11/12',date:'2026-12-11',shifts:{'Maddaloni M.':'P'}}]};
   var nomi=function(a){return a.map(function(t){return t.testo;}).sort().join(',');};
-  ok('lunedi\' con turno: distinte e consumi',       nomi(_agFissiDel('2026-12-07',new Set(),WD,{})), 'Consumi Raimondo,Distinte Raimondo');
+  ok('lunedi\' con turno: distinte e consumi',       nomi(_agFissiDel('2026-12-07',new Set(),WD,{})), 'Consumi Biancheria,Distinte Raimondo');
   ok('martedi\' di riposo: niente',                  _agFissiDel('2026-12-08',new Set(),WD,{}).length, 0);
   ok('mercoledi\' di ferie: niente distinte ne\' consumi', _agFissiDel('2026-12-09',new Set(),WD,{}).filter(function(t){return t.fisso==='distinte'||t.fisso==='consumi';}).length, 0);
-  ok('giovedi\' senza turno noto: solo i consumi',   nomi(_agFissiDel('2026-12-10',new Set(),WD,{})), 'Consumi Raimondo');
+  ok('giovedi\' senza turno noto: solo i consumi',   nomi(_agFissiDel('2026-12-10',new Set(),WD,{})), 'Consumi Biancheria');
   ok('venerdi\' nel planning senza il mio nome: niente distinte', _agFissiDel('2026-12-11',new Set(),WD,{}).filter(function(t){return t.fisso==='distinte';}).length, 0);
-  ok('sabato: solo i consumi',                       nomi(_agFissiDel('2026-12-12',new Set(),null,{})), 'Consumi Raimondo');
-  ok('mercoledi\' senza turno noto: distinte, consumi, carrelli', nomi(_agFissiDel('2026-12-16',new Set(),null,{})), 'Consumi Raimondo,Distinte Raimondo,Distribuzione ai carrelli SoulArt');
+  ok('sabato: solo i consumi',                       nomi(_agFissiDel('2026-12-12',new Set(),null,{})), 'Consumi Biancheria');
+  ok('mercoledi\' senza turno noto: distinte, consumi, carrelli', nomi(_agFissiDel('2026-12-16',new Set(),null,{})), 'Consumi Biancheria,Distinte Raimondo,Distribuzione ai carrelli SoulArt');
   ok('prima della richiesta: niente',                _agFissiDel('2026-11-30',new Set(),null,{}).length, 0);
   ok('senza data: niente',                           _agFissiDel(AG_SENZA,new Set(),null,{}).length, 0);
   // Ordine DECA ogni 2 venerdi' dal 4/12, carrelli ogni mercoledi'; di riposo si spostano a giovedi'
@@ -4054,6 +4054,8 @@ sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di ripo
   ok('mercoledi\' di lavoro: carrelli il mercoledi\'', dove('2026-12-09','carrelli',null), '2026-12-09');
   // Legionella ogni venerdi'; AC/CC come il riposo per chi si sposta, non per Distinte e Consumi (QM, 05/12/2026)
   var g=function(d,v){return {label:d,date:d,shifts:{'Presta P.':v}};};
+  ok('Consumi Raimondo toccato prima: si vede Consumi Biancheria', _agVista([{id:'agf-consumi-2026-12-03',giorno:'2026-12-03',testo:'Consumi Raimondo',fatto:true,ts:1}],'2026-12-01',null,{})[0].testo, 'Consumi Biancheria');
+  ok('un impegno mio con lo stesso nome non cambia', _agVista([{id:'ag1',giorno:'2026-12-03',testo:'Consumi Raimondo',ts:1}],'2026-12-01',null,{})[0].testo, 'Consumi Raimondo');
   ok('Legionella il venerdi\'',                      dove('2026-12-11','legionella',null), '2026-12-11');
   ok('Legionella mai prima dell\'11 dicembre',       dove('2026-12-04','legionella',null), '');
   ok('Legionella di riposo: al sabato',              dove('2026-12-18','legionella',WD2), '2026-12-19');
@@ -4061,7 +4063,7 @@ sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di ripo
   ok('venerdi\' CC: DECA al giorno prima, ma giovedi\' CC → sabato', dove('2026-12-18','deca',WD3), '2026-12-19');
   ok('venerdi\' CC: Legionella al sabato',           dove('2026-12-18','legionella',WD3), '2026-12-19');
   ok('mercoledi\' AC: carrelli giovedi\' CC → martedi\'', dove('2026-12-16','carrelli',WD3), '2026-12-15');
-  ok('AC: Distinte e Consumi restano',               nomi(_agFissiDel('2026-12-16',new Set(),WD3,{}).filter(function(t){return t.fisso==='distinte'||t.fisso==='consumi';})), 'Consumi Raimondo,Distinte Raimondo');
+  ok('AC: Distinte e Consumi restano',               nomi(_agFissiDel('2026-12-16',new Set(),WD3,{}).filter(function(t){return t.fisso==='distinte'||t.fisso==='consumi';})), 'Consumi Biancheria,Distinte Raimondo');
   var WD4={giorni:[g('2026-12-17','CC'),g('2026-12-18','R'),g('2026-12-19','R')]};
   ok('tutti e due i lati occupati: il lato della voce', dove('2026-12-18','legionella',WD4), '2026-12-19');
   ok('spostato per CC: lo dice',                     /in programma ven 18 dic · CC/.test(_agRiga(_agFissoDaId('agf-legionella-2026-12-18',WD3,{}),false)), true);
@@ -4075,7 +4077,7 @@ sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di ripo
     finally{agRender=ar;weekData=wd;if(v==null)localStorage.removeItem('qm_agenda');else localStorage.setItem('qm_agenda',v);}
   })();
   // Nell'elenco vero (spuntato, spostato o tolto) non si rimette.
-  var vi=_agVista([{id:'agf-consumi-2026-12-14',giorno:'2026-12-15',testo:'Consumi Raimondo',fatto:true,ts:1,fisso:'consumi'},
+  var vi=_agVista([{id:'agf-consumi-2026-12-14',giorno:'2026-12-15',testo:'Consumi Biancheria',fatto:true,ts:1,fisso:'consumi'},
                    {id:'agf-distinte-2026-12-14',giorno:'2026-12-14',testo:'Distinte Raimondo',fatto:true,ts:1,fisso:'distinte',tolto:true}],'2026-12-14',null,{});
   ok('spostato o tolto non ricompare',               vi.filter(function(t){return t.giorno==='2026-12-14';}).length, 0);
   ok('la lapide non si vede',                        vi.some(function(t){return t.tolto;}), false);
@@ -4089,7 +4091,7 @@ sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di ripo
     ok('non si scrivono da soli',                   _agLeggi().length, 0);
     agSpunta('agf-consumi-2026-12-07');
     var c=_agLeggi().filter(function(t){return t.id==='agf-consumi-2026-12-07';})[0];
-    ok('spuntato: entra nell\'elenco, fatto',        !!c&&c.fatto&&c.testo, 'Consumi Raimondo');
+    ok('spuntato: entra nell\'elenco, fatto',        !!c&&c.fatto&&c.testo, 'Consumi Biancheria');
     agElimina('agf-distinte-2026-12-07');
     var d=_agLeggi().filter(function(t){return t.id==='agf-distinte-2026-12-07';})[0];
     ok('eliminato: resta la lapide',                 !!d&&d.tolto&&d.fatto, true);
@@ -4102,9 +4104,9 @@ sez('Agenda: impegni fissi (Distinte e Consumi Raimondo), non nei giorni di ripo
   try{_agLunedi='2026-12-07';agRender();}finally{document.getElementById=ge;weekData=wd;_agLunedi=lu;}
   var h=box.innerHTML,i=h.indexOf('class="ag-week"'),sett=h.slice(i);
   var giorno=function(iso){var a=sett.indexOf('data-iso="'+iso+'"');var b=sett.indexOf('data-iso="',a+10);return sett.slice(a,b<0?undefined:b);};
-  ok('lunedi\' 7 li mostra',                         /Distinte Raimondo[\s\S]*Consumi Raimondo|Consumi Raimondo[\s\S]*Distinte Raimondo/.test(giorno('2026-12-07')), true);
+  ok('lunedi\' 7 li mostra',                         /Distinte Raimondo[\s\S]*Consumi Biancheria|Consumi Biancheria[\s\S]*Distinte Raimondo/.test(giorno('2026-12-07')), true);
   ok('martedi\' 8 (riposo) no',                      /Raimondo/.test(giorno('2026-12-08')), false);
-  ok('giovedi\' 10 solo i consumi',                  /Consumi Raimondo/.test(giorno('2026-12-10'))&&!/Distinte/.test(giorno('2026-12-10')), true);
+  ok('giovedi\' 10 solo i consumi',                  /Consumi Biancheria/.test(giorno('2026-12-10'))&&!/Distinte/.test(giorno('2026-12-10')), true);
   ok('si spuntano come gli altri',                   /agSpunta\('agf-consumi-2026-12-10'\)/.test(giorno('2026-12-10')), true);
   if(vero==null)localStorage.removeItem('qm_agenda');else localStorage.setItem('qm_agenda',vero);
 })();

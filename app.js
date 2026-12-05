@@ -20421,7 +20421,7 @@ function _agTurnoPill(tu){
 // SoulArt, se sono di riposo sposta a giovedi'».
 const AG_FISSI=[
   {k:'distinte',testo:'Distinte Raimondo',giorni:[0,2,4],dal:'2026-12-02',riposo:'salta'},
-  {k:'consumi',testo:'Consumi Raimondo',giorni:[0,1,2,3,4,5,6],dal:'2026-12-02',riposo:'salta'},
+  {k:'consumi',testo:'Consumi Biancheria',giorni:[0,1,2,3,4,5,6],dal:'2026-12-02',riposo:'salta'},
   {k:'deca',testo:'Ordine DECA SoulArt e Art Resort',giorni:[4],ogni:2,dal:'2026-12-04',riposo:-1},
   {k:'carrelli',testo:'Distribuzione ai carrelli SoulArt',giorni:[2],dal:'2026-12-02',riposo:1},
   // 05/12/2026, QM: «aggiungi Legionella ogni venerdi'; se sono di riposo, sposta al giorno dopo».
@@ -20477,9 +20477,17 @@ function _agFissiDel(iso,ids,wd,arch){
   return out;
 }
 // L'elenco come si vede: senza lapidi, con gli impegni fissi da AG_FISSI_DAL fino a `fino`.
+// Nomi cambiati degli impegni fissi (05/12/2026, QM: «consumi Raimondo diventa sempre consumi
+// biancheria»): quelli gia' toccati (materializzati nel cloud) hanno ancora il nome vecchio e si
+// mostrano col nuovo, senza riscriverli.
+const AG_FISSI_VECCHI={consumi:{'Consumi Raimondo':'Consumi Biancheria'}};
+function _agNomeNuovo(t){
+  const m=/^agf-([a-z]+)-/.exec(String(t&&t.id||'')),v=m&&AG_FISSI_VECCHI[m[1]];
+  return v&&v[t.testo]?Object.assign({},t,{testo:v[t.testo]}):t;
+}
 function _agVista(lista,fino,wd,arch){
   const ids=new Set(lista.map(t=>t.id));
-  const out=lista.filter(t=>!t.tolto);
+  const out=lista.filter(t=>!t.tolto).map(_agNomeNuovo);
   if(fino>=AG_FISSI_DAL)for(let iso=AG_FISSI_DAL;iso<=fino;iso=_agPiuGiorni(iso,1))out.push(..._agFissiDel(iso,ids,wd,arch));
   return out;
 }
