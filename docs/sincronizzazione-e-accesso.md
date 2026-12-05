@@ -298,9 +298,29 @@ HTML `\n` non manda a capo. Per questo la conversione è stata una sostituzione 
 
 ---
 
-## Pubblicazione del Worker — resta MANUALE, di proposito (20/08/2026)
+## Pubblicazione del Worker — la fa Claude dal pannello Cloudflare (05/12/2026)
 
-`worker.js` si pubblica a mano: Cloudflare → Workers → anthropic-proxy → Modifica codice →
+**Dal 05/12/2026 il Worker lo pubblica sempre Claude** (richiesta del QM), senza chiedere. Dal
+Mac di casa, se serve, Claude prende il controllo del Mac (computer use).
+
+Come si è fatto il 05/12 (funziona, verificato):
+1. Browser di Claude → `https://dash.cloudflare.com/` (l'accesso con Google lo fa il QM, se chiesto).
+2. Nella pagina del Worker, da JavaScript della pagina stessa: si legge il codice in linea
+   (`GET …/workers/scripts/anthropic-proxy/content/v2`) e lo si **confronta** con la versione del
+   repository a cui dovrebbe corrispondere: se ha modifiche che il repository non ha, ci si ferma.
+3. Si scarica `worker.js` da `raw.githubusercontent.com/qmsoularthotel/qm-dashboard/main/worker.js`,
+   se ne controlla lo SHA-256 contro il file locale, e lo si carica con
+   `PUT …/workers/scripts/anthropic-proxy/content` (multipart: `metadata` = `{"main_module":"worker.js"}`
+   + il file `worker.js` di tipo `application/javascript+module`, intestazione `x-atok` dal cookie
+   `atok`). Questo endpoint cambia **solo il codice**: binding KV, segreti e variabili restano.
+4. Si ricontrollano i binding (`…/settings`) e `/versione`.
+
+Il copia-incolla nell'editor dal browser di Claude **non funziona** (gli appunti non arrivano), e
+il vecchio copia-incolla a mano aveva rovinato gli accenti («è» → «√®») nel codice in linea.
+
+### Storia: perché era manuale (20/08/2026)
+
+`worker.js` si pubblicava a mano: Cloudflare → Workers → anthropic-proxy → Modifica codice →
 Cmd+A → incolla → Deploy.
 
 **Valutata e scartata l'automazione via GitHub Actions.** Il motivo non è la difficoltà:

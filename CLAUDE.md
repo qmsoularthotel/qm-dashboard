@@ -62,7 +62,7 @@ lasciapassare `X-QM-Pass`.
 | `compass-ops.html` | **Compass OPS** della Galleria (Art Resort + Santa Brigida; ex `biancheria-galleria.html`, che resta come **rimando**): biancheria (copia del Consumo Biancheria), turnazione, presenze, Registration Cards; codice `bg.` che apre solo le chiavi `bg_*` |
 | `registration-galleria.html` | registration card della Galleria: **fuori da Compass, senza codice**; dal 23/11/2026 legge solo il suo interruttore del Pannello App (`bg_rc_status`) col codice della Galleria del PC; i dati degli ospiti non escono mai |
 | `compass-qm-design-system.html` | guida di stile **viva**: carica il vero `style.css`, mostra token e componenti; nessun dato |
-| `worker.js` | il Worker Cloudflare: **si pubblica a mano** (copia-incolla) |
+| `worker.js` | il Worker Cloudflare: **lo pubblica Claude** dal pannello Cloudflare (non c'è wrangler) |
 | `ddt-shared.js`, `sw.js` | funzioni DDT condivise; service worker **unico** per tutto il sito |
 | `test/`, `strumenti/` | rete di sicurezza e script (versioni, inizio sessione, backup Drive) |
 | `docs/*.md` | il **dettaglio** di ogni parte — vedi l'indice in fondo |
@@ -84,8 +84,10 @@ L'utente è il Quality Manager: scrive in italiano, non legge il codice, lavora 
    può fallire non controlla niente. Nomi inventati, mai dati di ospiti veri.
 4. `strumenti/inizio.sh` parte da solo a inizio sessione (hook) e allinea la copia.
 5. **Worker**: cambiando `worker.js` si cambia anche `WORKER_VERSIONE`, e deve coincidere con
-   `WORKER_VERSIONE_ATTESA` in `app.js`. Lo pubblica il QM a mano; ordine: prima il sito, poi
-   il Worker. Il codice da incollare si dà **per intero** (o negli appunti con `pbcopy`).
+   `WORKER_VERSIONE_ATTESA` in `app.js`. **Lo pubblica sempre Claude** (QM, 05/12/2026), senza
+   chiedere: ordine prima il sito, poi il Worker, poi `/versione` per verificare. Come si fa (dal
+   pannello Cloudflare nel browser di Claude, e se serve prendendo il controllo del Mac) è in
+   `docs/sincronizzazione-e-accesso.md`, "Pubblicazione del Worker".
 6. **Mai chiedere, ricevere o scrivere segreti** (`QM_PASSWORD`, `QM_AUTH_SECRET`, password
    delle caselle, `CF_API_TOKEN`…): li imposta il QM su Cloudflare o nelle Proprietà script di
    Google. Per guardare i dati si usa il **backup** (`~/Downloads/compass-archivio-*.json` o

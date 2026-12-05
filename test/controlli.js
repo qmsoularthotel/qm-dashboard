@@ -10,6 +10,24 @@
 // Tutti i nomi sono inventati: nessun dato di ospiti reali sta nel repository.
 
 var KO = 0, OK = 0;
+// Sul Mac i controlli girano in osascript (JavaScriptCore), che non ha TextEncoder/TextDecoder:
+// l'Excel della Crea Turnazione li usa e la rete si fermava (05/12/2026). Solo se mancano.
+if (typeof TextEncoder === 'undefined') {
+  TextEncoder = function () {};
+  TextEncoder.prototype.encode = function (s) {
+    var b = unescape(encodeURIComponent(String(s))), u = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    return u;
+  };
+}
+if (typeof TextDecoder === 'undefined') {
+  TextDecoder = function () {};
+  TextDecoder.prototype.decode = function (u) {
+    var s = '';
+    for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+    try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+  };
+}
 // Dal 12/11/2026 nessun conteggio della biancheria parte prima del 01/09/2026
 // (BIA_INIZIO_MINIMO). Molti controlli qui sotto ricostruiscono casi veri di AGOSTO e
 // verificano una logica che non dipende da quella data: girano con il limite spento.
