@@ -739,7 +739,7 @@ ok('l\'archivio non si legge dal browser',          /localStorage/.test(String(g
     gtPrefRender(); aperto = box.innerHTML + (w.gtuStatsWrap || {}).innerHTML + (w.gtuArchivioWrap || {}).innerHTML;
     gtPrefChiudi('');
   } finally { document.getElementById = vero; _bgSezione = sez0; _gtStato = st0; _gtTp = tp0; _gtScade = sc0; _gtuArch = ar0; }
-  ok('chiusa: chiede il PIN',                         /id="gt-pin"/.test(chiuso) && /Statistiche ricevimento/.test(chiuso), true);
+  ok('chiusa: chiede il PIN',                         /id="gt-pin"/.test(chiuso) && /Statistiche di turnazione/.test(chiuso), true);
   ok('aperta: le statistiche (non l\'archivio)',      /Statistiche ricevimento/.test(aperto) && /Perez L\./.test(aperto) && !/Turni archiviati/.test(aperto), true);
   // L'archivio è la sua voce (menu B, 19/11/2026).
   var box2 = { innerHTML: '' }, w2 = {}, v2 = document.getElementById, s2 = _bgSezione, arc;
@@ -748,6 +748,9 @@ ok('l\'archivio non si legge dal browser',          /localStorage/.test(String(g
     _gtuArch = { '2026-11-16': { dal: '2026-11-16', al: '2026-11-22', ts: 1, giorni: [{ data: '2026-11-16', shifts: { 'Perez L.': 'AC', 'Ditta A': 'SOUL 9' } }] } };
     _gtuSettSel = '2026-11-16'; gtPrefRender(); arc = box2.innerHTML + (w2.gtuArchivioWrap || {}).innerHTML; gtPrefChiudi('');
   } finally { document.getElementById = v2; _bgSezione = s2; }
+  ok('menu: Nuovo turno, Richieste, Statistiche di turnazione, Archivio turni, Presenze Cascione (05/12/2026)',
+     (gHtml.match(/id="gb-nav-(turni|preferenze|statistiche|archivio|presenze)"[^\n]*?<\/span><\/span>[^<]+/g) || []).map(function (r) { return r.replace(/^[\s\S]*<\/span><\/span>/, ''); }).join(' | '),
+     'Nuovo turno | Richieste | Statistiche di turnazione | Archivio turni | Presenze Cascione');
   ok('archivio: la sua pagina, coi turni',            /Turni archiviati/.test(arc) && !/Statistiche ricevimento<\/span>/.test(arc), true);
   ok('archivio: Ditta A si legge Anushka',            />Anushka</.test(arc), true);
   ok('chiudere butta via l\'archivio',                 (gtPrefChiudi(''), _gtuArch), null);
@@ -1144,8 +1147,8 @@ sez('Galleria: Crea Turnazione identica a Compass, dietro il PIN (04/12/2026)');
   ok('Crea Turnazione: gli id della bozza restano interi', _gtJson('{"id":"c|2026-12-07|Rossi A.|2026-12-08"}', true).id, 'c|2026-12-07|Rossi A.|2026-12-08');
   ok('Crea Turnazione: per il resto gli id si puliscono come prima', _gtJson('{"id":"c|2026 x"}').id, 'c2026x');
   ok('Crea Turnazione: la bozza si legge con gli id interi', /_gtChiedi\(corpo,true\)/.test(String(_gtcChiedi)), true);
-  ok('Crea Turnazione: nel menu del PIN', BG_SEZIONI.turni === 'Crea Turnazione' && /_bgSezione==='turni'\)gtcEntra\(\)/.test(String(bgSezione)) && /turni:'gtc-content'/.test(String(_gtContenitore)), true);
-  ok('Crea Turnazione: senza PIN si chiede il PIN', /if\(!_gtAperto\(\)\)\{[^}]*_gtSchermataPin\(el,'Crea Turnazione'\)/.test(String(gtcPagina)), true);
+  ok('Crea Turnazione: nel menu del PIN (voce «Nuovo turno», 05/12/2026)', BG_SEZIONI.turni === 'Nuovo turno' && /_bgSezione==='turni'\)gtcEntra\(\)/.test(String(bgSezione)) && /turni:'gtc-content'/.test(String(_gtContenitore)), true);
+  ok('Crea Turnazione: senza PIN si chiede il PIN', /if\(!_gtAperto\(\)\)\{[^}]*_gtSchermataPin\(el,'Nuovo turno'\)/.test(String(gtcPagina)), true);
   ok('Crea Turnazione: chiudendo il PIN si salva prima e si svuota poi', /^[^]*?_gtcChiudi\(\)[^]*_gtTp=null/.test(String(gtPrefChiudi)) && /_gtcAnticipa\(\);\s*_gtcLista=null/.test(String(_gtcChiudi)), true);
   ok('Crea Turnazione: il salvataggio fotografa permesso e bozza subito', /(?:const|var) tp=_gtTp,inviati=JSON\.parse\(JSON\.stringify\(_gtcLista\)\),cambi=_gtcCambi\(_gtcBase,inviati\);/.test(String(_gtcSalva)), true);
   ok('Crea Turnazione: una scrittura non arrivata si dice', /if\(!j\.ok\)\{_gtcErrore\(/.test(String(_gtcSalva)) && /Bozza NON salvata/.test(String(_gtcErrore)), true);
