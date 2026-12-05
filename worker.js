@@ -17,7 +17,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-05a';
+const WORKER_VERSIONE = '2026-12-05b';
 
 export default {
   async fetch(request, env) {
@@ -361,6 +361,33 @@ export default {
     // dato di ospiti: solo quanti sono stati gli accessi all'archivio. Se le variabili non ci
     // sono, o il piano non espone quei dati, si risponde `disponibile:false` e Compass non
     // mostra la riga — meglio niente che un numero inventato.
+    // ── MUSICA LOBBY (05/12/2026, QM) ──
+    // La compilation di Suno «SoulArt Hotel Naples - Lobby Sessions» (licenze del QM) si ascolta
+    // dentro Compass, senza passare dal sito di Suno. Qui si legge la compilation dal suo link
+    // pubblico e si restituisce l'elenco dei brani (id, titolo, durata): Compass li suona uno
+    // dopo l'altro col lettore di Suno nascosto. Solo col lasciapassare di Compass (non col codice della Galleria), e
+    // solo QUESTA compilation: il Worker non diventa un passaggio verso Suno per chiunque.
+    // Aggiungendo brani su Suno, Compass li vede da solo (la lettura resta in memoria 10 minuti).
+    if (url.pathname === '/musica') {
+      const passM = request.headers.get('X-QM-Pass') || url.searchParams.get('pass') || '';
+      if (!(await verificaPass(env, passM))) return json({ ok: false, error: 'Accesso non autorizzato' }, 401);
+      const brani = [];
+      let nome = '';
+      try {
+        for (let pagina = 1; pagina <= 10; pagina++) {
+          const r = await fetch('https://studio-api.prod.suno.com/api/playlist/' + MUSICA_PLAYLIST + '/?page=' + pagina,
+            { headers: { 'Accept': 'application/json' }, cf: { cacheTtl: 600, cacheEverything: true } });
+          if (!r.ok) { if (pagina === 1) return json({ ok: false, error: 'Suno non risponde (' + r.status + ')' }, 502); break; }
+          const d = await r.json();
+          if (pagina === 1) nome = String(d.name || '');
+          const clip = Array.isArray(d.playlist_clips) ? d.playlist_clips : [];
+          clip.forEach(x => { const b = musicaBrano(x && x.clip); if (b && !brani.some(y => y.id === b.id)) brani.push(b); });
+          if (!clip.length || brani.length >= Number(d.num_total_results || 0)) break;
+        }
+      } catch (e) { return json({ ok: false, error: 'Suno non risponde' }, 502); }
+      return json({ ok: true, nome, brani });
+    }
+
     if (url.pathname === '/consumo') {
       const passC = request.headers.get('X-QM-Pass') || url.searchParams.get('pass') || '';
       if (String(env.QM_AUTH_OBBLIGATORIA || '').toLowerCase() === 'si' && !(await verificaPass(env, passC)))
@@ -426,6 +453,20 @@ export default {
 // ────────────────────────────────────────────────────────────────────────────
 // Lasciapassare = scadenza + firma HMAC-SHA256 con QM_AUTH_SECRET. Non contiene dati e non
 // si puo' fabbricare senza il segreto, che vive solo qui sul Worker.
+// Musica lobby: la compilation di Suno da leggere (il QM ha le licenze; 05/12/2026).
+const MUSICA_PLAYLIST = '904c1e4a-0010-4f93-91b5-1371ff9277ea';
+// Un brano della compilation → {id, titolo, durata, img}, oppure null. I file audio di Suno sono
+// cifrati: Compass li suona col lettore di Suno (suno.com/embed/<id>), quindi qui servono solo id
+// e durata. La copertina si tiene solo se e' un indirizzo https di Suno: finisce in un <img>.
+function musicaBrano(c) {
+  if (!c || typeof c !== 'object' || c.status !== 'complete') return null;
+  const id = String(c.id || '');
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const sicuro = u => { const x = String(u || ''); return /^https:\/\/([a-z0-9-]+\.)*(suno\.ai|suno\.com|cloudfront\.net)\/[^\s"'<>]*$/i.test(x) ? x : ''; };
+  const durata = Number(c.metadata && c.metadata.duration) || 0;
+  return { id, titolo: String(c.title || 'Senza titolo').slice(0, 120), durata: Math.round(durata), img: sicuro(c.image_url) };
+}
+
 async function chiaveHmac(env) {
   return crypto.subtle.importKey('raw', new TextEncoder().encode(String(env.QM_AUTH_SECRET || '')),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);

@@ -5934,7 +5934,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-12-05a';
+const WORKER_VERSIONE_ATTESA='2026-12-05b';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -21778,3 +21778,161 @@ function _qmBolliniNuovi(){
   try{document.querySelectorAll('.nav-badge[data-nuovo-fino]').forEach(b=>{b.style.display=_qmNuovoVisibile(b.dataset.nuovoFino)?'':'none';});}catch(e){}
 }
 try{setTimeout(_qmBolliniNuovi,0);}catch(e){}
+
+// §§ MUSICA LOBBY — la compilation di Suno suonata dentro Compass (05/12/2026)
+// QM: «compilation su Suno per la musica della lobby, ho le licenze; accedere solo da Compass,
+// senza passare da Suno, solo col link; la compilation la cambio di continuo».
+// I file audio di Suno sono cifrati: si sentono solo col LORO lettore (suno.com/embed/<brano>).
+// Quindi: il Worker (/musica, col lasciapassare) legge la compilation dal link — sempre quella
+// aggiornata — e qui un lettore di Suno nascosto (un iframe creato una volta, fuori dalle viste:
+// cambiando pagina la musica continua) suona un brano alla volta. Il lettore di Suno non dice
+// quando un brano finisce: Compass conosce la durata e carica il successivo da solo.
+// Limiti accettati: volume dal computer, «pausa» = stop (si riprende dall'inizio del brano),
+// un attimo di silenzio fra un brano e l'altro. Ogni PC suona per conto suo. L'ordine casuale si
+// ricorda sul dispositivo (cq_musica, NON qm_: non va sul cloud ne' nel backup).
+const MUS_LOC='cq_musica';
+const MUS_MARGINE_MS=3000;   // dopo la durata: il lettore di Suno parte con ~2 s di ritardo (provato il 05/12)
+let _musBrani=null,_musNome='',_musErr='',_musIdx=-1,_musOrdine=[],_musCaricando=false;
+let _musSuona=false,_musInizio=0,_musTimer=null,_musTick=null;
+function _musPref(){try{return Object.assign({caso:false},JSON.parse(localStorage.getItem(MUS_LOC)||'{}'));}catch(e){return {caso:false};}}
+function _musSalvaPref(p){try{localStorage.setItem(MUS_LOC,JSON.stringify(p));}catch(e){}}
+// 227 → «3:47». Puro.
+function _musTempo(s){s=Math.max(0,Math.floor(Number(s)||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+// Ordine di ascolto: in fila, oppure mescolato partendo dal brano scelto. `caso` da' un numero
+// fra 0 e 1 (Math.random; nei controlli una fissa). Puro.
+function _musFaiOrdine(n,da,mescola,caso){
+  const o=[];for(let i=0;i<n;i++)o.push(i);
+  if(!mescola)return o;
+  const resto=o.filter(i=>i!==da);
+  for(let i=resto.length-1;i>0;i--){const j=Math.floor(caso()*(i+1));const t=resto[i];resto[i]=resto[j];resto[j]=t;}
+  return da>=0&&da<n?[da].concat(resto):resto;
+}
+// Il brano dopo (o prima) di `idx` nell'ordine; in fondo si ricomincia. Puro.
+function _musVicino(ordine,idx,passo){
+  if(!ordine.length)return -1;
+  const p=ordine.indexOf(idx);
+  if(p<0)return ordine[0];
+  return ordine[(p+passo+ordine.length)%ordine.length];
+}
+// Indirizzo del lettore di Suno per un brano: solo id veri (finisce nel src di un iframe). Puro.
+function _musEmbed(id){return /^[0-9a-f-]{36}$/.test(String(id||''))?'https://suno.com/embed/'+id+'?autoplay=1':'';}
+// Il lettore nascosto: fuori dallo schermo ma vivo, cosi' suona anche cambiando pagina.
+function _musMotore(){
+  let f=document.getElementById('musMotore');
+  if(!f){f=document.createElement('iframe');f.id='musMotore';f.className='mus-motore';f.title='Musica lobby';
+    f.setAttribute('allow','autoplay; encrypted-media');f.setAttribute('aria-hidden','true');f.tabIndex=-1;document.body.appendChild(f);}
+  return f;
+}
+async function musCarica(forza){
+  if(_musCaricando||(_musBrani&&!forza))return;
+  _musCaricando=true;_musErr='';
+  try{
+    const r=await fetch(PROXY+'/musica',{cache:'no-store'});
+    const j=await r.json().catch(()=>null);
+    if(!r.ok||!j||!j.ok)_musErr=r.status===401?'Questo dispositivo non è abilitato a Compass.':((j&&j.error)||'Compilation non raggiungibile.');
+    else{
+      const prima=_musIdx>=0&&_musBrani?_musBrani[_musIdx].id:'';
+      _musBrani=(j.brani||[]).filter(b=>b&&_musEmbed(b.id));_musNome=String(j.nome||'');
+      // La compilation e' cambiata mentre suonava: il brano in corso resta, col suo nuovo posto.
+      if(prima){_musIdx=_musBrani.findIndex(b=>b.id===prima);_musOrdine=[];}
+    }
+  }catch(e){_musErr='Compilation non raggiungibile: controlla la connessione.';}
+  _musCaricando=false;
+  if(_musAperta())musRender();
+}
+function musSuona(i){
+  if(!_musBrani||!_musBrani[i])return;
+  const pr=_musPref();
+  if(_musOrdine.length!==_musBrani.length||_musOrdine.indexOf(i)<0)_musOrdine=_musFaiOrdine(_musBrani.length,i,pr.caso,Math.random);
+  _musIdx=i;_musSuona=true;_musInizio=Date.now();
+  _musMotore().src=_musEmbed(_musBrani[i].id);
+  clearTimeout(_musTimer);
+  const ms=Math.max(5,_musBrani[i].durata||0)*1000+MUS_MARGINE_MS;
+  _musTimer=setTimeout(()=>{
+    // Alla fine di un giro si rilegge la compilation: un brano aggiunto su Suno entra da solo.
+    if(_musOrdine.indexOf(_musIdx)===_musOrdine.length-1)musCarica(true);
+    musAvanti(1);
+  },ms);
+  if(!_musTick)_musTick=setInterval(_musTempoOra,1000);
+  _musAggiorna();
+}
+function musStop(){
+  _musSuona=false;clearTimeout(_musTimer);_musTimer=null;clearInterval(_musTick);_musTick=null;
+  const f=document.getElementById('musMotore');if(f)f.src='about:blank';
+  _musAggiorna();
+}
+async function musPlayPausa(){
+  if(_musSuona){musStop();return;}
+  if(!_musBrani)await musCarica();
+  if(!_musBrani||!_musBrani.length){if(_musErr)musApri();return;}
+  if(_musIdx>=0){musSuona(_musIdx);return;}
+  const pr=_musPref();_musOrdine=_musFaiOrdine(_musBrani.length,-1,pr.caso,Math.random);musSuona(_musOrdine[0]);
+}
+function musAvanti(passo){
+  if(!_musBrani||!_musBrani.length)return;
+  musSuona(_musVicino(_musOrdine,_musIdx,passo));
+}
+function musCasuale(){
+  const pr=_musPref();pr.caso=!pr.caso;_musSalvaPref(pr);
+  if(_musBrani)_musOrdine=_musFaiOrdine(_musBrani.length,_musIdx,pr.caso,Math.random);
+  _musAggiorna();
+}
+function _musAperta(){const p=document.getElementById('musPop');return !!(p&&p.style.display==='flex');}
+function musApri(){const p=document.getElementById('musPop');if(!p)return;p.style.display='flex';musRender();musCarica();}
+function musChiudi(){const p=document.getElementById('musPop');if(p)p.style.display='none';}
+function _musEtichetta(i){const b=_musBrani&&_musBrani[i];return b?(i+1)+' · '+b.titolo:'';}
+// Aggiorna solo i pezzi che cambiano (stato, brano in corso, mini lettore): niente ridisegno della lista.
+function _musAggiorna(){
+  const suona=_musSuona,pr=_musPref();
+  const mini=document.getElementById('musMini');
+  if(mini){
+    mini.classList.toggle('on',suona);
+    mini.innerHTML=`<button class="mus-mini-b" onclick="musPlayPausa()" title="${suona?'Stop':'Play'}">${suona?'■':'▶'}</button><span class="mus-mini-t" onclick="musApri()" title="Apri i brani">♪ ${_musIdx<0?'Musica lobby':_esc(_musEtichetta(_musIdx))}</span>`+(_musIdx<0?'':`<button class="mus-mini-b" onclick="musAvanti(1)" title="Brano successivo">⏭</button>`);
+  }
+  const pp=document.getElementById('musPP');if(pp)pp.textContent=suona?'■ Stop':'▶ Play';
+  const ca=document.getElementById('musCaso');if(ca)ca.classList.toggle('on',!!pr.caso);
+  const ora=document.getElementById('musOra');if(ora)ora.textContent=_musIdx<0?'Nessun brano in ascolto':_musEtichetta(_musIdx);
+  const im=document.getElementById('musImg');
+  if(im){const b=_musBrani&&_musBrani[_musIdx];if(b&&b.img){im.src=b.img;im.style.visibility='';}else im.style.visibility='hidden';}
+  const er=document.getElementById('musErr');if(er){er.textContent=_musErr;er.style.display=_musErr?'':'none';}
+  document.querySelectorAll('.mus-riga[data-i]').forEach(r=>r.classList.toggle('on',+r.dataset.i===_musIdx));
+  _musTempoOra();
+}
+function _musTempoOra(){
+  const bar=document.getElementById('musBar'),t=document.getElementById('musT');
+  if(!bar)return;
+  const d=(_musBrani&&_musBrani[_musIdx]&&_musBrani[_musIdx].durata)||0;
+  const s=_musSuona?Math.min(d,(Date.now()-_musInizio)/1000):0;
+  bar.style.width=(d?Math.round(s/d*100):0)+'%';
+  if(t)t.textContent=_musTempo(s)+' / '+_musTempo(d);
+}
+function musRender(){
+  const box=document.getElementById('musica-content');if(!box)return;
+  const pr=_musPref();
+  let corpo;
+  if(!_musBrani)corpo=`<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico la compilation…'}</div>`;
+  else if(!_musBrani.length)corpo='<div class="panel-body mus-vuoto">La compilation è vuota.</div>';
+  else corpo=`<div class="mus-lista">${_musBrani.map((b,i)=>`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" onclick="musSuona(${i})"><span class="mus-n">${i+1}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span></div>`).join('')}</div>`;
+  const tot=_musBrani?_musBrani.reduce((t,b)=>t+(b.durata||0),0):0;
+  box.innerHTML=`<div class="panel mus-panel">
+    <div class="panel-header"><span class="panel-title">${_esc(_musNome||'Musica lobby')}</span>${_musBrani?`<span class="mus-conta">${_musBrani.length} brani · ${Math.floor(tot/3600)} h ${Math.round(tot%3600/60)} min</span>`:''}<button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button></div>
+    <div class="mus-lett">
+      <img class="mus-img" id="musImg" alt="" style="visibility:hidden">
+      <div class="mus-lett-c">
+        <div class="mus-ora" id="musOra"></div>
+        <div class="mus-barra"><div class="mus-traccia"><div class="mus-pieno" id="musBar"></div></div><span class="mus-t" id="musT">0:00 / 0:00</span></div>
+        <div class="mus-com">
+          <button class="btn-ghost" onclick="musAvanti(-1)" title="Brano precedente">⏮</button>
+          <button class="btn-primary" id="musPP" onclick="musPlayPausa()">▶ Play</button>
+          <button class="btn-ghost" onclick="musAvanti(1)" title="Brano successivo">⏭</button>
+          <button class="btn-ghost mus-caso${pr.caso?' on':''}" id="musCaso" onclick="musCasuale()" title="Ordine casuale">⤮ Casuale</button>
+          <span class="mus-nota">Volume dalle casse del computer</span>
+        </div>
+        <div class="mus-err" id="musErr" style="display:none"></div>
+      </div>
+    </div>
+    ${corpo}
+  </div>`;
+  _musAggiorna();
+}
+try{setTimeout(_musAggiorna,0);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_musAperta())musChiudi();});}catch(e){}

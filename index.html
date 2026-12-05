@@ -5,11 +5,11 @@
 <title>Compass QM</title>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=385">
+<link rel="stylesheet" href="style.css?v=386">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='778-20261205';
+  const V='779-20261205';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -398,6 +398,9 @@
       </div>
     </nav>
     <div class="sidebar-bottom">
+      <!-- Musica lobby (05/12/2026, QM): niente voce nel menu, solo questo lettore sopra «Quality
+           Manager». Toccando il titolo si apre la finestra coi brani; la musica continua cambiando pagina. -->
+      <div class="mus-mini" id="musMini"><button class="mus-mini-b" onclick="musPlayPausa()" title="Play">▶</button><span class="mus-mini-t" onclick="musApri()" title="Apri i brani">♪ Musica lobby</span></div>
       <div class="user-row">
         <div class="avatar">PP</div>
         <div style="flex:1;">
@@ -1725,11 +1728,13 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1297-20261205"></script>
+<script src="app.js?v=1298-20261205"></script>
 <script>
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
 </script>
+<!-- Musica lobby: finestra coi brani e i comandi (si apre dal lettore nella barra laterale). -->
+<div class="cq-dialog mus-dialog" id="musPop" onclick="if(event.target===this)musChiudi()"><div class="cq-box mus-pop"><div id="musica-content"></div></div></div>
 </body>
 </html>

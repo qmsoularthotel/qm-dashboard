@@ -47,6 +47,11 @@ self.addEventListener('fetch', e => {
     return;
   }
 
+  // Musica lobby (05/12/2026): i brani e le copertine stanno sui server di Suno. Non si
+  // toccano: l'audio arriva a pezzi (risposte 206, che la cache rifiuta) e 47 brani da
+  // 4 MB riempirebbero la memoria del browser. Ci pensa il browser da solo.
+  if (e.request.destination === 'audio' || /(^|\.)(suno\.ai|suno\.com|cloudfront\.net)$/.test(new URL(url).hostname)) return;
+
   // HTML (incluso root con query param tipo /?v=...): network-first
   if (
     path === '/' ||

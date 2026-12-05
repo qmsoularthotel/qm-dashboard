@@ -434,6 +434,10 @@ davvero, perché rimette l'archivio in chiaro per chiunque.
 è cambiare `QM_AUTH_SECRET`, che rimette fuori *tutti* e obbliga a rifare il giro. I codici
 per persona sono stati discussi e rimandati.
 
+### Rotta `/musica` (05/12/2026)
+
+Dietro la porta come le altre (401 senza lasciapassare). Legge fino a 10 pagine della playlist pubblica di Suno `MUSICA_PLAYLIST` (cache di Cloudflare 10 minuti) e restituisce solo `{id, titolo, durata, img}` dei brani completi (`musicaBrano`: id a 36 caratteri, copertina solo da domini Suno/cloudfront). Nessuna scrittura su KV. Il lettore è descritto in `docs/interfaccia.md`, «Musica lobby».
+
 ### Cosa resta fuori dalla porta
 
 - **`registration-galleria.html`** non usa il cloud in nessun modo (vedi la sua sezione): non

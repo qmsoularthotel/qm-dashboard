@@ -6238,3 +6238,17 @@ sez('Nuovo turno: riposi alternati forzati di Ruggiero B. dal 07/12/2026');
   ok('prima del 07/12 la regola solita',                                   s('2026-11-30', uno)['Ruggiero B.'].serve, 2);
   ok('il pallino dice «riposi alternati»',                                 /riposi alternati dal 07\/12\/2026/.test(_tcRipHtml(s('2026-12-14', uno)['Ruggiero B.'])), true);
 })();
+
+// Musica lobby (05/12/2026): lettore della compilation di Suno sopra «Quality Manager».
+sez('Musica lobby: ordine dei brani, indirizzi del lettore, Worker');
+ok('durata in minuti',                               _musTempo(227) + ' ' + _musTempo(0) + ' ' + _musTempo(3600), '3:47 0:00 60:00');
+ok('in fila senza casuale',                          _musFaiOrdine(5, 2, false, function () { return 0; }).join(), '0,1,2,3,4');
+ok('casuale: parte dal brano scelto, li tiene tutti', (function () { var o = _musFaiOrdine(6, 3, true, function () { return 0.3; }); return o[0] + '|' + o.slice().sort().join(); })(), '3|0,1,2,3,4,5');
+ok('casuale: mescola davvero',                       _musFaiOrdine(6, 0, true, function () { return 0; }).join() !== '0,1,2,3,4,5', true);
+ok('dopo l\'ultimo si ricomincia',                    _musVicino([4, 1, 0], 0, 1) + ',' + _musVicino([4, 1, 0], 4, -1) + ',' + _musVicino([4, 1, 0], 9, 1), '4,0,4');
+ok('lettore di Suno solo con un id vero',            [_musEmbed('cd567018-d555-4b23-8fc1-0a8257c22786'), _musEmbed('x" onload="alert(1)'), _musEmbed('')].join('|'), 'https://suno.com/embed/cd567018-d555-4b23-8fc1-0a8257c22786?autoplay=1||');
+ok('Worker: brano completo → id, titolo, durata',    JSON.stringify(musicaBrano({ status: 'complete', id: 'cd567018-d555-4b23-8fc1-0a8257c22786', title: 'Lobby', metadata: { duration: 227.2 }, image_url: 'https://cdn2.suno.ai/a.jpeg' })), '{"id":"cd567018-d555-4b23-8fc1-0a8257c22786","titolo":"Lobby","durata":227,"img":"https://cdn2.suno.ai/a.jpeg"}');
+ok('Worker: brano non finito o id strano → fuori',   [musicaBrano({ status: 'streaming', id: 'cd567018-d555-4b23-8fc1-0a8257c22786' }), musicaBrano({ status: 'complete', id: '../x' })].join(), ',');
+ok('Worker: copertina solo dai server di Suno',      musicaBrano({ status: 'complete', id: 'cd567018-d555-4b23-8fc1-0a8257c22786', image_url: 'javascript:alert(1)' }).img + '|' + musicaBrano({ status: 'complete', id: 'cd567018-d555-4b23-8fc1-0a8257c22786', image_url: 'https://esempio.it/a.jpg' }).img, '|');
+ok('Worker: /musica solo col lasciapassare di Compass', /url\.pathname === '\/musica'\) \{\s*(?:const|var) passM[^\n]*\n\s*if \(!\(await verificaPass\(env, passM\)\)\) return json\(\{ ok: false, error: 'Accesso non autorizzato' \}, 401\);/.test(String(_workerFetch.fetch)), true);
+ok('Worker: solo la compilation del QM',             /playlist\/' \+ MUSICA_PLAYLIST \+/.test(String(_workerFetch.fetch)) && MUSICA_PLAYLIST === '904c1e4a-0010-4f93-91b5-1371ff9277ea', true);

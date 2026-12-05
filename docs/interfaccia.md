@@ -357,3 +357,27 @@ Le altre pagine non sono state toccate: se una si schiaccia, si aggiunge la sua 
   centro, contatore degli Avvisi sotto la parola, una parte per riga, «1 attivo» sopra e «1 programmato» sotto. Scartati: allargati a tutta la colonna, «troppo
   grandi»; alla loro misura allineati a destra, «incolonna meglio», QM) e nome e «Chi la usa» vanno a capo; con `.pag-strettissima` «Chi la usa»
   si toglie, come su smartphone. Provata in Chrome a 880, 1000, 1150 e 1300px: niente più sbordo.
+
+## Musica lobby (05/12/2026, QM)
+
+Il QM ha una compilation su Suno (con licenze) e la vuole suonare da qualsiasi PC con Compass aperto,
+senza passare da Suno. Scelte del QM:
+- **niente MP3 caricati** (la compilation cambia di continuo) e **niente lettore Suno a mano** (si
+  lavora, il brano successivo deve partire da solo);
+- **solo un lettore fisso** in fondo alla barra laterale, sopra «Quality Manager», **senza voce nel
+  menu**: ▶/❚❚ suona o mette in pausa, il titolo apre la finestra coi brani (`musApri`).
+
+Come funziona (sezione `§§ MUSICA LOBBY` in `app.js`):
+- l'elenco arriva dal Worker, rotta `/musica` (legge la playlist pubblica di Suno, `MUSICA_PLAYLIST`
+  in `worker.js`): si cambia la compilation su Suno e Compass la vede da solo (cache 10 minuti);
+- i file audio di Suno sono cifrati e non si suonano direttamente: suona il **lettore ufficiale di
+  Suno** (`suno.com/embed/<id>?autoplay=1`) in un iframe nascosto (`.mus-motore`); il brano
+  successivo parte dopo la durata + 3 s (`MUS_MARGINE_MS`); a fine giro si rilegge la compilation;
+- in pausa si toglie l'iframe (Suno non accetta comandi da fuori): la ripresa riparte dall'inizio
+  del brano;
+- unica preferenza ricordata sul PC: casuale sì/no (`cq_musica`); nessun dato sul cloud;
+- `sw.js` lascia passare senza cache tutto ciò che va verso suno.ai/suno.com/cloudfront.net.
+
+Provato in Chromium (partenza e passaggio al successivo). **Safari** può bloccare l'audio
+automatico: Safari → Impostazioni per questo sito → Riproduzione automatica: «Consenti tutto».
+Lo stile è da rifinire col QM dopo la prova.
