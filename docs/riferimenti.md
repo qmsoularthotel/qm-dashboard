@@ -252,6 +252,8 @@ Prima di toccarli, chiedere al QM come vuole procedere.
    (Galleria, dietro PIN: OPS per ora non si tocca) e **non** nel foglio Google delle richieste
    (l'Apps Script `TURNI_PREF_URL` oggi si legge e basta). Il rifiuto sta in `qm_turni_bozze`
    come record `tipo:'rifiuto'`.
+   Dal 05/12/2026 i rifiuti nascono anche da soli, dal planning caricato (`_tcRifiutiDaCaricato`);
+   il QM ha detto di non portarli ancora nel foglio né in OPS.
 2. **Un rifiuto non si può annullare.** Non c'è un pulsante per togliere il record di rifiuto.
 3. **Telefono.** Cosa manca in una colonna rosata e il testo di una richiesta si leggono
    passandoci sopra col mouse: sul telefono non si può (QM: «al telefono pensiamo dopo»).

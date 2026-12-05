@@ -986,3 +986,15 @@ svuotano niente; chi è nel planning ma non nella bozza si aggiunge (non chi è 
 `s.caricato = ts`: le correzioni fatte dopo restano finché non si carica un planning **diverso**
 (ricaricandolo identico `turniArchivia` non riscrive e il `ts` non cambia). Stessa cosa in Compass OPS
 (copia identica, `_gtcDaCaricato`). Controlli «caricato: …» in `test/controlli.js`, provati con due sabotaggi.
+
+### Crea Turnazione: richieste non accolte dal planning → rifiutate (05/12/2026)
+QM: «le richieste presenti nella bozza che non si ritrovano nel planning caricato devono risultare
+come non accettate». `_tcRifiutiDaCaricato` (in `tcRender`, dopo `_tcDaCaricato`, solo se la
+settimana ha un planning in archivio): per ogni richiesta delle Preferenze della settimana guarda la
+casella del planning con `_tcAccolta` — riposo → un riposo (R, RIPOSO, R RECUPERO…, non malattia);
+ferie → FERIE; apertura → AG/AC; chiusura → CG/CC; turno preciso → quel codice; malattia non si giudica.
+Non accolta → record di rifiuto come la × ma con `auto:1`; accolta, **casella vuota** o persona assente
+dal planning → in sospeso, e l'eventuale rifiuto automatico si toglie (così un planning corretto
+rimette a posto). I rifiuti a mano (senza `auto`) non si toccano mai. Il rifiuto si vede, come prima,
+**solo** in Preferenze Turnazione di Compass («RIFIUTATA»): foglio Google e Preferenze di OPS «per
+adesso non procedere» (QM). Copia identica in OPS (`_gtc…`) perché il test della Galleria la pretende.

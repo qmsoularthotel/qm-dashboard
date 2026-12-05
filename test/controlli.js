@@ -5900,6 +5900,32 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     ok('caricato: planning nuovo, si riscrive',         _tcDaCaricato(l,s,w,600)&&_tcCelle(l,lun)['Rossi A.|2026-12-07']==='CG', true);
     ok('tcRender scrive il turno caricato nella bozza', /_tcDaCaricato\(l,s,ar\[_tcSett\],_tcCaricatoTs\(/.test(String(tcRender)), true);
   })();
+  // Richieste non accolte dal planning → rifiutate in automatico (QM, 05/12/2026)
+  (function(){
+    ok('accolta: riposo con R',                         _tcAccolta('RIPOSO','R'), true);
+    ok('accolta: riposo con R RECUPERO',                _tcAccolta('RIPOSO','R RECUPERO 19/08'), true);
+    ok('accolta: riposo con AG no',                     _tcAccolta('RIPOSO','AG'), false);
+    ok('accolta: ferie',                                _tcAccolta('FERIE','FERIE')&&!_tcAccolta('FERIE','R'), true);
+    ok('accolta: apertura con AC, non con CG',          _tcAccolta('RECEPTION APERTURA','AC')&&!_tcAccolta('RECEPTION APERTURA','CG'), true);
+    ok('accolta: chiusura con CG',                      _tcAccolta('CHIUSURA','CG'), true);
+    ok('accolta: turno preciso',                        _tcAccolta('AG','AG')&&!_tcAccolta('AG','AGX')&&!_tcAccolta('AG','CG'), true);
+    ok('accolta: casella vuota in sospeso',             _tcAccolta('RIPOSO',''), null);
+    ok('accolta: malattia non si giudica',              _tcAccolta('MALATTIA','AG'), null);
+    const lun='2026-12-07',req=(nome,gg,pref)=>({nome,giornoRichiesto:gg+'/12/2026',preferenza:pref,ts:1});
+    const dati=[req('Rossi Anna','08','RIPOSO'),req('Rossi Anna','09','RIPOSO'),req('Rossi Anna','10','FERIE'),req('Neri Carlo','08','RIPOSO'),req('Rossi Anna','11','RIPOSO')];
+    const w={'Rossi A.':['','AG','R','','','','']};
+    const l=[dati[2],dati[4]].map(r=>({id:'x|'+_tcReqId(r),tipo:'rifiuto',reqid:_tcReqId(r),ts:1}));
+    _tcRifiutiDaCaricato(l,lun,w,dati);
+    const rif=_tcRifiuti(l);
+    ok('non accolta → rifiutata',                       rif.has(_tcReqId(dati[0])), true);
+    ok('casella vuota → in sospeso',                    rif.has(_tcReqId(dati[1])), false);
+    ok('rifiuto a mano non si tocca (anche in sospeso)', rif.has(_tcReqId(dati[2]))&&rif.has(_tcReqId(dati[4])), true);
+    ok('fuori dal planning → in sospeso',               rif.has(_tcReqId(dati[3])), false);
+    ok('rifiuto automatico segnato',                    l.find(x=>x.reqid===_tcReqId(dati[0])).auto, 1);
+    w['Rossi A.'][1]='R';_tcRifiutiDaCaricato(l,lun,w,dati);
+    ok('planning corretto → rifiuto automatico tolto',  _tcRifiuti(l).has(_tcReqId(dati[0])), false);
+    ok('tcRender giudica le richieste col planning',    /_tcRifiutiDaCaricato\(l,_tcSett,/.test(String(tcRender)), true);
+  })();
   // Riposi del Ricevimento (QM, 02/12/2026): un solo riposo una settimana → due nella successiva
   (function(){
     ok('R e\' riposo',                                _tcRiposo('R'), true);

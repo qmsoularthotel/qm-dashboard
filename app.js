@@ -21209,6 +21209,44 @@ function _tcDaCaricato(l,s,w,ts){
   s.caricato=ts;s.ts=Date.now();
   return true;
 }
+// Richieste non accolte dal planning caricato (QM, 05/12/2026: «le richieste presenti nella bozza
+// che non si ritrovano nel planning caricato devono risultare come non accettate»). Per ogni
+// richiesta delle Preferenze che cade nella settimana, si guarda la casella del planning:
+//   accolta (_tcAccolta true)  → nessun rifiuto; se ce n'era uno AUTOMATICO si toglie;
+//   non accolta (false)        → rifiuto automatico {tipo:'rifiuto', auto:1}, come la × del FOM;
+//   casella vuota o persona assente dal planning → in sospeso: nessun rifiuto, e quello automatico
+//   si toglie (QM: «se casella vuota lascia sospeso»).
+// I rifiuti dati a mano con la × (senza auto) non si toccano mai. Per ora il rifiuto si vede solo
+// in Preferenze Turnazione di Compass (QM: foglio Google e OPS «per adesso non procedere»).
+// Regola (QM, 05/12/2026): riposo → un riposo (R, RIPOSO, R RECUPERO…, non malattia); ferie →
+// FERIE; apertura → AG o AC; chiusura → CG o CC; un turno preciso → quel codice; malattia non e'
+// una richiesta (null, non si giudica). Pura.
+function _tcAccolta(pref,cella){
+  const p=String(pref||'').trim().replace(/\s+/g,' ').toUpperCase().replace(/^RECEPTION\s+/,'');
+  const u=String(cella||'').trim().replace(/\s+/g,' ').toUpperCase();
+  if(!p||/MALATTIA/.test(p))return null;
+  if(!u)return null;
+  if(/FERIE/.test(p))return /FERIE/.test(u);
+  if(/RIPOSO/.test(p))return _tcTipo(u)==='riposo'&&!/MALATTIA/.test(u);
+  if(/APERTURA/.test(p))return /^(AG|AC)\b/.test(u);
+  if(/CHIUSURA/.test(p))return /^(CG|CC)\b/.test(u);
+  const w=p.split(' ')[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return new RegExp('^'+w+'(\\b|$)').test(u);
+}
+function _tcRifiutiDaCaricato(l,lun,w,dati){
+  if(!w)return 0;
+  const giorni=_tcGiorni(lun),nomiW=Object.keys(w);let n=0;
+  (dati||[]).forEach(r=>{
+    const m=String(_tpFmtDate(r&&r.giornoRichiesto)).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return;
+    const gi=giorni.indexOf(m[3]+'-'+m[2]+'-'+m[1]);if(gi<0)return;
+    const nw=nomiW.find(x=>_tcStessaPersona(x,r.nome));
+    const esito=nw?_tcAccolta(r.preferenza,w[nw][gi]):null;
+    const id='x|'+_tcReqId(r),i=l.findIndex(x=>x.id===id);
+    if(esito===false){if(i<0){l.push({id,tipo:'rifiuto',reqid:_tcReqId(r),auto:1,ts:Date.now()});n++;}}
+    else if(i>=0&&l[i].auto){l.splice(i,1);n++;}
+  });
+  return n;
+}
 function _tcArchOra(){try{return _tcArchivio(_agArch(),weekData);}catch(e){return {};}}
 function tcApriArch(lun){_tcAnticipa();_tcArch=lun;if(_tcArchMesiDi(lun).indexOf(_tcArchMese)<0)_tcArchMese=lun.slice(0,7);tcRender();}
 const TC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -21436,6 +21474,7 @@ function tcRender(){
   if(!s.v2){_tcAggiornaSettimana(l,s);_tcScrivi(l,true);}
   if(!s.v3){_tcAggiornaV3(l,s);_tcScrivi(l,true);}
   if(_tcDaCaricato(l,s,ar[_tcSett],_tcCaricatoTs(_agArch(),_tcSett)))_tcScrivi(l,true);
+  if(_tcRifiutiDaCaricato(l,_tcSett,_tcCaricatoTs(_agArch(),_tcSett)>0?ar[_tcSett]:null,_tpData))_tcScrivi(l,true);
   let req={};try{req=_tcRichieste(_tpData,_tcSett,s.persone,_tcRifiuti(l));}catch(e){}
   if(_tpFresco&&_tcTogliRitirate(l,_tcSett,_tpData,s.persone,req))_tcScrivi(l,true);
   if(_tcAutoRichieste(l,_tcSett,req))_tcScrivi(l,true);

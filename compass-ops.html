@@ -360,12 +360,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-05.2';
+const QM_APP_BUILD='2026-12-05.3';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='129-20261205';
+const OPS_V='130-20261205';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -6995,6 +6995,44 @@ function _gtcDaCaricato(l,s,w,ts){
   s.caricato=ts;s.ts=Date.now();
   return true;
 }
+// Richieste non accolte dal planning caricato (QM, 05/12/2026: «le richieste presenti nella bozza
+// che non si ritrovano nel planning caricato devono risultare come non accettate»). Per ogni
+// richiesta delle Preferenze che cade nella settimana, si guarda la casella del planning:
+//   accolta (_gtcAccolta true)  → nessun rifiuto; se ce n'era uno AUTOMATICO si toglie;
+//   non accolta (false)        → rifiuto automatico {tipo:'rifiuto', auto:1}, come la × del FOM;
+//   casella vuota o persona assente dal planning → in sospeso: nessun rifiuto, e quello automatico
+//   si toglie (QM: «se casella vuota lascia sospeso»).
+// I rifiuti dati a mano con la × (senza auto) non si toccano mai. Per ora il rifiuto si vede solo
+// in Preferenze Turnazione di Compass (QM: foglio Google e OPS «per adesso non procedere»).
+// Regola (QM, 05/12/2026): riposo → un riposo (R, RIPOSO, R RECUPERO…, non malattia); ferie →
+// FERIE; apertura → AG o AC; chiusura → CG o CC; un turno preciso → quel codice; malattia non e'
+// una richiesta (null, non si giudica). Pura.
+function _gtcAccolta(pref,cella){
+  const p=String(pref||'').trim().replace(/\s+/g,' ').toUpperCase().replace(/^RECEPTION\s+/,'');
+  const u=String(cella||'').trim().replace(/\s+/g,' ').toUpperCase();
+  if(!p||/MALATTIA/.test(p))return null;
+  if(!u)return null;
+  if(/FERIE/.test(p))return /FERIE/.test(u);
+  if(/RIPOSO/.test(p))return _gtcTipo(u)==='riposo'&&!/MALATTIA/.test(u);
+  if(/APERTURA/.test(p))return /^(AG|AC)\b/.test(u);
+  if(/CHIUSURA/.test(p))return /^(CG|CC)\b/.test(u);
+  const w=p.split(' ')[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return new RegExp('^'+w+'(\\b|$)').test(u);
+}
+function _gtcRifiutiDaCaricato(l,lun,w,dati){
+  if(!w)return 0;
+  const giorni=_gtcGiorni(lun),nomiW=Object.keys(w);let n=0;
+  (dati||[]).forEach(r=>{
+    const m=String(_gtFmtDate(r&&r.giornoRichiesto)).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(!m)return;
+    const gi=giorni.indexOf(m[3]+'-'+m[2]+'-'+m[1]);if(gi<0)return;
+    const nw=nomiW.find(x=>_gtcStessaPersona(x,r.nome));
+    const esito=nw?_gtcAccolta(r.preferenza,w[nw][gi]):null;
+    const id='x|'+_gtcReqId(r),i=l.findIndex(x=>x.id===id);
+    if(esito===false){if(i<0){l.push({id,tipo:'rifiuto',reqid:_gtcReqId(r),auto:1,ts:Date.now()});n++;}}
+    else if(i>=0&&l[i].auto){l.splice(i,1);n++;}
+  });
+  return n;
+}
 function _gtcArchOra(){try{return _gtcArchivio(_gtcArchTurni(),_gtcWd);}catch(e){return {};}}
 function gtcApriArch(lun){_gtcAnticipa();_gtcArch=lun;if(_gtcArchMesiDi(lun).indexOf(_gtcArchMese)<0)_gtcArchMese=lun.slice(0,7);gtcRender();}
 const GTC_MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -7218,6 +7256,7 @@ function gtcRender(){
   if(!s.v2){_gtcAggiornaSettimana(l,s);_gtcScrivi(l,true);}
   if(!s.v3){_gtcAggiornaV3(l,s);_gtcScrivi(l,true);}
   if(_gtcDaCaricato(l,s,ar[_gtcSett],_gtcCaricatoTs(_gtcArchTurni(),_gtcSett)))_gtcScrivi(l,true);
+  if(_gtcRifiutiDaCaricato(l,_gtcSett,_gtcCaricatoTs(_gtcArchTurni(),_gtcSett)>0?ar[_gtcSett]:null,_gtData))_gtcScrivi(l,true);
   let req={};try{req=_gtcRichieste(_gtData,_gtcSett,s.persone,_gtcRifiuti(l));}catch(e){}
   if(_gtcFresco&&_gtcTogliRitirate(l,_gtcSett,_gtData,s.persone,req))_gtcScrivi(l,true);
   if(_gtcAutoRichieste(l,_gtcSett,req))_gtcScrivi(l,true);
