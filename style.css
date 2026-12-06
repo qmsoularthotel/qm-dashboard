@@ -1744,6 +1744,10 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-barra{display:flex;align-items:center;gap:10px;}
 .mus-traccia{flex:1;height:6px;border-radius:3px;background:var(--surface2);border:1px solid var(--border-light);overflow:hidden;}
 .mus-pieno{height:100%;width:0;background:var(--accent);transition:width 1s linear;}
+/* Barra di avanzamento cliccabile e trascinabile (06/12/2026): si ingrossa al passaggio; mentre si trascina niente animazione. */
+.mus-traccia{cursor:pointer;touch-action:none;transition:height .15s;}
+.mus-traccia:hover,.mus-traccia.mus-trascina{height:10px;border-radius:5px;}
+.mus-traccia.mus-trascina .mus-pieno{transition:none;}
 .mus-t{font-size:var(--fs-xxs);color:var(--text-muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .mus-com{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .mus-com .btn-ghost,.mus-com .btn-primary{padding:6px 12px;}

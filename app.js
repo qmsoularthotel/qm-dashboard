@@ -22112,7 +22112,7 @@ function _musAggiorna(){
 }
 function _musTempoOra(){
   const bar=document.getElementById('musBar'),t=document.getElementById('musT');
-  if(!bar)return;
+  if(!bar||_musTrascina)return;   // mentre si trascina la barra la disegna chi trascina
   const l=_musL[_musCur],b=_musBrani&&_musBrani[_musIdx];
   const d=(l&&isFinite(l.a.duration)&&l.a.duration)||(b&&b.durata)||0;
   const s=l&&b&&l.k===b.k?Math.min(d,l.a.currentTime||0):0;
@@ -22132,7 +22132,7 @@ function musRender(){
     <div class="mus-lett">
       <div class="mus-lett-c">
         <div class="mus-ora" id="musOra"></div>
-        <div class="mus-barra"><div class="mus-traccia"><div class="mus-pieno" id="musBar"></div></div><span class="mus-t" id="musT">0:00 / 0:00</span></div>
+        <div class="mus-barra"><div class="mus-traccia" onpointerdown="musCerca(event)" title="Clicca o trascina per spostarti nel brano"><div class="mus-pieno" id="musBar"></div></div><span class="mus-t" id="musT">0:00 / 0:00</span></div>
         <div class="mus-com">
           <button class="btn-ghost" onclick="musAvanti(-1)" title="Brano precedente">⏮</button>
           <button class="btn-primary" id="musPP" onclick="musPlayPausa()">▶ Play</button>
@@ -22148,6 +22148,34 @@ function musRender(){
     <details class="mus-diario-box"><summary>Diario del lettore</summary><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></details>
   </div>`;
   _musCodaMostra();_musAggiorna();
+}
+// Spostarsi nel brano (06/12/2026, QM): clic o trascinamento sulla barra di avanzamento.
+let _musTrascina=false;
+// Dal punto del mouse ai secondi del brano: x dentro la barra (left, width), limitato al brano. Puro.
+function _musPosDa(x,left,width,durata){
+  const d=Math.max(0,Number(durata)||0),w=Number(width)||0;
+  if(!d||w<=0)return 0;
+  return Math.min(d,Math.max(0,(Number(x)-Number(left))/w*d));
+}
+function musCerca(ev){
+  const el=ev.currentTarget,l=_musL[_musCur],b=_musBrani&&_musBrani[_musIdx];
+  if(!el||!l||!b||l.k!==b.k||!l.url)return;
+  const d=(isFinite(l.a.duration)&&l.a.duration)||b.durata||0;if(!d)return;
+  ev.preventDefault();
+  try{el.setPointerCapture(ev.pointerId);}catch(e){}
+  _musTrascina=true;el.classList.add('mus-trascina');
+  let s=0;
+  const mostra=e=>{const r=el.getBoundingClientRect();s=_musPosDa(e.clientX,r.left,r.width,d);
+    const bar=document.getElementById('musBar'),t=document.getElementById('musT');
+    if(bar)bar.style.width=Math.round(s/d*100)+'%';if(t)t.textContent=_musTempo(s)+' / '+_musTempo(d);};
+  const fine=()=>{
+    el.removeEventListener('pointermove',mostra);el.removeEventListener('pointerup',fine);el.removeEventListener('pointercancel',fine);
+    el.classList.remove('mus-trascina');_musTrascina=false;
+    try{l.a.currentTime=s;}catch(e){}
+    _musNota('spostato a '+_musTempo(s));_musSalvaOra();_musTempoOra();
+  };
+  mostra(ev);
+  el.addEventListener('pointermove',mostra);el.addEventListener('pointerup',fine);el.addEventListener('pointercancel',fine);
 }
 // Cmd+R / F5 con la musica accesa: si aggiornano i dati senza ricaricare la pagina (la
 // musica non si interrompe). Il pulsante ↻ del browser non passa di qui: lì si riprende.

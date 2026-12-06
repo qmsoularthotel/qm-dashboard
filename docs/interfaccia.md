@@ -367,6 +367,8 @@ primo brano ricaricando, niente pause o brani che partono e si fermano fra un br
 
 Lettore piccolo fisso sopra «Quality Manager» (▶/❚❚/⏭), senza voce nel menu; il titolo apre la
 finestra dei brani (`musApri`): elenco, «＋ Aggiungi brani», × per togliere un brano, Diario.
+La barra di avanzamento si clicca o si trascina per spostarsi nel brano (`musCerca`, `_musPosDa`;
+06/12/2026); la posizione nuova si salva subito, quindi vale anche per la ripresa.
 
 **Come funziona dal 06/12** (sezione `§§ MUSICA LOBBY` in `app.js`):
 - gli MP3 e gli M4A (scaricati da Suno dal QM, che ha le licenze; M4A accettati dal 06/12) stanno nello spazio file **R2** di
