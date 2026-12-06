@@ -82,14 +82,25 @@ function doPost(e) {
   if (el.reparti.indexOf(reparto) < 0) return resp({ok:false, error:'Scegli il reparto'});
   if (el.preferenze.indexOf(preferenza) < 0) return resp({ok:false, error:'Scegli la preferenza'});
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return resp({ok:false, error:'L\'indirizzo email non è valido'});
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t(d.giorno));
-  if (!m) return resp({ok:false, error:'Scegli il giorno'});
-  const giorno = new Date(+m[1], +m[2] - 1, +m[3], 12);
-  if (giorno.getMonth() !== +m[2] - 1) return resp({ok:false, error:'Il giorno non esiste'});
+  // Più giorni in una richiesta solo per le ferie (QM, 06/12/2026): una riga per giorno.
+  const ferie = /ferie/i.test(preferenza);
+  let lista = Array.isArray(d.giorni) && d.giorni.length ? d.giorni.map(t) : [t(d.giorno)];
+  lista = lista.filter((x, i) => lista.indexOf(x) === i);
+  if (lista.length > 1 && !ferie) return resp({ok:false, error:'Più giorni insieme si possono chiedere solo per le ferie'});
+  if (lista.length > 15) return resp({ok:false, error:'Al massimo 15 giorni di ferie per richiesta'});
   const oggi = new Date();
   const primo = primoGiorno_(oggi), ultimo = new Date(oggi.getTime() + 400 * 86400000);
-  if (giorno < primo) return resp({ok:false, error:'Per quel giorno la scadenza del mercoledì è passata'});
-  if (giorno > ultimo) return resp({ok:false, error:'Il giorno è troppo lontano'});
+  const giorni = [];
+  for (const x of lista) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(x);
+    if (!m) return resp({ok:false, error:'Scegli il giorno'});
+    const g = new Date(+m[1], +m[2] - 1, +m[3], 12);
+    if (g.getMonth() !== +m[2] - 1) return resp({ok:false, error:'Il giorno non esiste'});
+    if (g < primo) return resp({ok:false, error:'Per quel giorno la scadenza del mercoledì è passata'});
+    if (g > ultimo) return resp({ok:false, error:'Il giorno è troppo lontano'});
+    giorni.push(g);
+  }
+  giorni.sort((a, b) => a - b);
 
   // Freno contro gli invii a raffica: 5 all'ora per indirizzo, 60 all'ora in tutto.
   const cache = CacheService.getScriptCache();
@@ -106,22 +117,23 @@ function doPost(e) {
       const oggi12 = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate(), 12);
       // Stesse colonne del modulo: ora, nome, reparto, data della richiesta, giorno,
       // preferenza, motivazione, email.
-      sh.appendRow([oggi, nome, reparto, oggi12, giorno, preferenza, motivazione, email]);
+      giorni.forEach(giorno => sh.appendRow([oggi, nome, reparto, oggi12, giorno, preferenza, motivazione, email]));
     } finally { lock.releaseLock(); }
   }
   const GG = ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
   const MM = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
-  const giornoTesto = GG[giorno.getDay()] + ' ' + giorno.getDate() + ' ' + MM[giorno.getMonth()] + ' ' + giorno.getFullYear();
-  try { mandaConferma_(email, nome, reparto, giornoTesto, preferenza, motivazione, prova); }
-  catch (x) { return resp({ok:true, prova, giorno: giornoTesto, mail:false}); }
-  return resp({ok:true, prova, giorno: giornoTesto, mail:true});
+  const testi = giorni.map(g => GG[g.getDay()] + ' ' + g.getDate() + ' ' + MM[g.getMonth()] + ' ' + g.getFullYear());
+  try { mandaConferma_(email, nome, reparto, testi, preferenza, motivazione, prova); }
+  catch (x) { return resp({ok:true, prova, giorno: testi.join(', '), giorni: testi, mail:false}); }
+  return resp({ok:true, prova, giorno: testi.join(', '), giorni: testi, mail:true});
 }
 
 function esc_(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 // La mail di conferma: cosa è stato inviato, niente altro. Non dice se la richiesta sarà
 // accolta (QM, 06/12/2026: nessuno vede l'esito, per evitare attriti).
-function mandaConferma_(email, nome, reparto, giornoTesto, preferenza, motivazione, prova) {
+function mandaConferma_(email, nome, reparto, testi, preferenza, motivazione, prova) {
+  const giornoTesto = testi.length > 1 ? testi.length + ' giorni dal ' + testi[0].replace(/^\S+ /, '') : testi[0];
   const parti = nome.split(/\s+/);
   const saluto = parti.length > 1 ? parti.slice(1).join(' ') : nome;
   const cap = s => s.toLowerCase().replace(/(^|[\s'])\S/g, x => x.toUpperCase());
@@ -137,11 +149,11 @@ function mandaConferma_(email, nome, reparto, giornoTesto, preferenza, motivazio
     '<div style="font-size:16px;color:#0c1f33">Ciao ' + esc_(cap(saluto)) + ',</div>' +
     '<div style="font-size:14px;color:#0c1f33;margin-top:8px;line-height:1.5">abbiamo ricevuto la tua richiesta di turno. Eccola:</div>' +
     '<table style="width:100%;border-collapse:collapse;margin-top:12px;border-top:1px solid #dde2ea">' +
-    riga('Giorno', giornoTesto) + riga('Preferenza', preferenza) + riga('Reparto', reparto) +
+    (testi.length > 1 ? '<tr><td style="padding:8px 0;color:#4a5568;font-size:13px;width:120px;vertical-align:top">Giorni</td><td style="padding:8px 0;color:#0c1f33;font-size:15px;font-weight:600">' + testi.map(esc_).join('<br>') + '</td></tr>' : riga('Giorno', giornoTesto)) + riga('Preferenza', preferenza) + riga('Reparto', reparto) +
     (motivazione ? riga('Motivazione', motivazione) : '') + '</table>' +
     '<div style="font-size:13px;color:#4a5568;margin-top:16px;line-height:1.5">Questa mail conferma solo che la richiesta è arrivata: il turno della settimana resta quello pubblicato.</div>' +
     '</div><div style="padding:12px 22px;border-top:1px solid #dde2ea;font-size:11px;color:#888">Compass QM · mail automatica, non rispondere</div></div></div>';
-  const testo = 'Ciao ' + cap(saluto) + ',\nabbiamo ricevuto la tua richiesta di turno.\n\nGiorno: ' + giornoTesto +
+  const testo = 'Ciao ' + cap(saluto) + ',\nabbiamo ricevuto la tua richiesta di turno.\n\n' + (testi.length > 1 ? 'Giorni:\n' + testi.join('\n') : 'Giorno: ' + giornoTesto) +
     '\nPreferenza: ' + preferenza + '\nReparto: ' + reparto + (motivazione ? '\nMotivazione: ' + motivazione : '') +
     '\n\nQuesta mail conferma solo che la richiesta è arrivata.\nCompass QM';
   const opz = {to: email, subject: (prova ? '[PROVA] ' : '') + 'Richiesta di turno ricevuta – ' + giornoTesto, body: testo, htmlBody: html, name: 'Compass QM'};
