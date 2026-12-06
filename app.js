@@ -22791,18 +22791,27 @@ function _musCopAggiorna(){
   _musCopK=k;
   _musImmagine(b).then(u=>{if(_musCopK===k&&u)im.src=u;});
 }
-let _musOss=null;
+// Miniature delle due liste: la finestra del lettore (#musCorpo) e la pagina «Musica lobby»
+// (#musGCorpo). Fino al 06/12/2026 sera solo la prima: nella pagina restavano quadrati blu.
+// Senza copertina salvata si mostra quella disegnata da Compass, come nel lettore.
+let _musOss=[];
+const MUS_MINI_LISTE=['#musCorpo .mus-lista','#musGCorpo .mus-lista'];
 function _musMiniature(){
-  const box=document.querySelector('#musCorpo .mus-lista');if(!box)return;
-  if(_musOss)_musOss.disconnect();
+  _musOss.forEach(o=>{try{o.disconnect();}catch(e){}});_musOss=[];
   if(!('IntersectionObserver' in window))return;
-  _musOss=new IntersectionObserver(es=>es.forEach(e=>{
-    if(!e.isIntersecting)return;
-    _musOss.unobserve(e.target);
-    const b=_musBrani&&_musBrani.find(x=>x.k===e.target.dataset.k);
-    if(b)_musCopertina(b).then(u=>{if(u){e.target.style.backgroundImage='url("'+u+'")';e.target.classList.add('img');}});
-  }),{root:box,rootMargin:'300px'});
-  box.querySelectorAll('.mus-tn[data-k]').forEach(el=>_musOss.observe(el));
+  MUS_MINI_LISTE.forEach(sel=>{
+    const box=document.querySelector(sel);if(!box)return;
+    const oss=new IntersectionObserver(es=>es.forEach(e=>{
+      if(!e.isIntersecting)return;
+      oss.unobserve(e.target);
+      const riga=e.target.closest('.mus-riga'),b=riga&&_musBrani&&_musBrani[+riga.dataset.i];
+      if(!b)return;
+      const metti=u=>{if(u){e.target.style.backgroundImage='url("'+u+'")';e.target.classList.add('img');e.target.textContent='';}};
+      if(b.cop)_musCopertina(b).then(u=>metti(u||_musCopGenerata(b.titolo)));else metti(_musCopGenerata(b.titolo));
+    }),{root:box,rootMargin:'300px'});
+    box.querySelectorAll('.mus-tn').forEach(el=>oss.observe(el));
+    _musOss.push(oss);
+  });
 }
 // Il file del brano per cercarci la copertina: dalla memoria del browser se c'è, altrimenti
 // solo l'inizio (un M4A può averla in fondo: allora tutto).

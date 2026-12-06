@@ -452,3 +452,7 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   vicini non hanno mai la stessa tavolozza. Le salva tutte con `_musCopSalva` (una scrittura per
   brano) e sostituisce anche quelle prese dai file. «Crea» nella scheda del brano usa lo stesso
   disegno, cambiando seme a ogni clic.
+- **Miniature nella pagina Musica lobby** (06/12/2026 sera): `_musMiniature` caricava le copertine
+  solo nella lista della finestra (`#musCorpo`); nella pagina di gestione (`#musGCorpo`) restavano
+  quadrati blu. Ora guarda tutte e due (`MUS_MINI_LISTE`, un osservatore per lista). Un brano senza
+  copertina salvata mostra quella disegnata (`_musCopGenerata`), non più il ♪.

@@ -6259,6 +6259,8 @@ ok('Worker: senza spazio R2 lo dice, non si rompe',  /if \(!env\.MUSICA\) return
 ok('Worker: niente più Suno',                         /suno\.(com|ai)|studio-api/i.test(String(_workerFetch.fetch)), false);
 ok('nome del file → titolo',                         [_musTitoloFile('Lobby 03.mp3'), _musTitoloFile('a\u0007b.MP3'), _musTitoloFile('')].join('|'), 'Lobby 03|ab|Senza titolo');
 ok('titoli nuovi: tanti quanti i brani, tutti diversi',  (() => { const t = _musTitoliNuovi(130); return t.length + ',' + new Set(t).size; })(), '130,130');
+ok('miniature anche nella pagina Musica lobby, non solo nella finestra', MUS_MINI_LISTE.join('|'), '#musCorpo .mus-lista|#musGCorpo .mus-lista');
+ok('miniature: senza copertina salvata si usa quella disegnata', /else metti\(_musCopGenerata\(b\.titolo\)\)/.test(String(_musMiniature)), true);
 ok('copertine nuove: sette brani di fila, sette disegni diversi', (() => { const st = []; for (let i = 0; i < 7; i++) st.push(_musCopScelta('x', 0, i).stile); return new Set(st).size; })(), 7);
 ok('copertine nuove: due brani vicini mai con la stessa tavolozza', (() => { for (let i = 1; i < 120; i++) if (_musCopScelta('x', 0, i).tavola === _musCopScelta('x', 0, i - 1).tavola) return 'uguali a ' + i; return 'ok'; })(), 'ok');
 ok('copertina dal solo titolo: sempre la stessa, nei limiti', (() => { const a = _musCopScelta('Velvet Skyline', 0), b = _musCopScelta('Velvet Skyline', 0); return [a.stile === b.stile && a.tavola === b.tavola, a.stile < MUS_COP_STILI.length, a.tavola < MUS_COP_TAVOLE.length].join(); })(), 'true,true,true');
