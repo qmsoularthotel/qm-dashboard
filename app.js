@@ -22340,7 +22340,7 @@ function _musMiniHtml(){
   return `<div class="mus-mini-tit"><span>Ora in lobby</span><span class="mus-onde" id="musMiniOnde"><i></i><i></i><i></i><i></i></span></div>
     <div class="mus-mini-r"><img class="mus-mini-vinile" id="musMiniDisco" src="img/logo-soulart-round.png" alt="">
       <div class="mus-mini-c"><span class="mus-mini-t" id="musMiniTit">Musica lobby</span>
-        <div class="mus-mini-com"><span></span><span class="mus-mini-tasti"><button class="mus-mini-b mus-mini-av" id="musMiniInd" onclick="musAvanti(-1)" title="Brano precedente">⏮</button><button class="mus-mini-b" id="musMiniPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-mini-b mus-mini-av" id="musMiniAv" onclick="musAvanti(1)" title="Brano successivo">⏭</button></span><span class="mus-mini-tempo" id="musMiniT"></span></div></div></div>
+        <div class="mus-mini-com"><span class="mus-mini-tasti"><button class="mus-mini-b mus-mini-av" id="musMiniInd" onclick="musAvanti(-1)" title="Brano precedente">⏮</button><button class="mus-mini-b" id="musMiniPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-mini-b mus-mini-av" id="musMiniAv" onclick="musAvanti(1)" title="Brano successivo">⏭</button></span><span class="mus-mini-tempo" id="musMiniT"></span></div></div></div>
     <div class="mus-mini-traccia"><div class="mus-mini-pieno" id="musMiniBar"></div></div>`;
 }
 function musRender(){
