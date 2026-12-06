@@ -238,6 +238,9 @@ Compass QM, mai quello di un hotel.
   (`doGet` invariato). Copia dello script in `strumenti/richieste-foglio.gs`: si incolla
   nell'editor Apps Script del foglio e si ripubblica **lo stesso deployment** (Gestisci
   deployment → modifica → nuova versione), così l'indirizzo `TURNI_PREF_URL` non cambia.
+  **Pubblicato il 06/12/2026 come versione 3** (permessi FormApp/MailApp dati dal QM con
+  `controllaPermessi`; 572 richieste lette come prima). Il progetto ha due deployment attivi
+  «Senza titolo»: quello giusto è `AKfycbzCbHx…`.
 - **Elenchi** (nomi, reparti, preferenze): `doGet ?elenco=1` li legge **dal modulo Google**
   (menu a tendina dei nomi, «Reparto», «preferenza»), tenuti 10 minuti. Un collega nuovo si
   aggiunge nel modulo, come prima.
