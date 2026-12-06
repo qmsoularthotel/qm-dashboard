@@ -22303,7 +22303,7 @@ function _musAggiorna(){
     if(!document.getElementById('musMiniDisco'))mini.innerHTML=_musMiniHtml();
     const mt=document.getElementById('musMiniTit');if(mt){mt.textContent=tit;mt.title=tit;}
     const mp=document.getElementById('musMiniPP');if(mp){mp.textContent=suona?'❚❚':'▶';mp.title=suona?'Pausa':'Play';}
-    const mv=document.getElementById('musMiniAv');if(mv)mv.style.visibility=_musIdx<0?'hidden':'';
+    ['musMiniAv','musMiniInd'].forEach(id=>{const mv=document.getElementById(id);if(mv)mv.style.visibility=_musIdx<0?'hidden':'';});
     const on=document.getElementById('musMiniOnde');if(on)on.classList.toggle('on',suona);
   }
   const pp=document.getElementById('musPP');if(pp){pp.textContent=suona?'❚❚':'▶';pp.title=suona?'Pausa':'Play';}
@@ -22340,7 +22340,7 @@ function _musMiniHtml(){
   return `<div class="mus-mini-tit"><span>Ora in lobby</span><span class="mus-onde" id="musMiniOnde"><i></i><i></i><i></i><i></i></span></div>
     <div class="mus-mini-r"><img class="mus-mini-vinile" id="musMiniDisco" src="img/logo-soulart-round.png" alt="">
       <div class="mus-mini-c"><span class="mus-mini-t" id="musMiniTit">Musica lobby</span>
-        <div class="mus-mini-com"><button class="mus-mini-b" id="musMiniPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-mini-b mus-mini-av" id="musMiniAv" onclick="musAvanti(1)" title="Brano successivo">⏭</button><span class="mus-mini-tempo" id="musMiniT"></span></div></div></div>
+        <div class="mus-mini-com"><span></span><span class="mus-mini-tasti"><button class="mus-mini-b mus-mini-av" id="musMiniInd" onclick="musAvanti(-1)" title="Brano precedente">⏮</button><button class="mus-mini-b" id="musMiniPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-mini-b mus-mini-av" id="musMiniAv" onclick="musAvanti(1)" title="Brano successivo">⏭</button></span><span class="mus-mini-tempo" id="musMiniT"></span></div></div></div>
     <div class="mus-mini-traccia"><div class="mus-mini-pieno" id="musMiniBar"></div></div>`;
 }
 function musRender(){
