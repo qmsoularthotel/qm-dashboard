@@ -1252,7 +1252,7 @@ function resetTurni(){weekData=null;activeDay=0;ucSetState('turno','','Non caric
   try{kvSet('qm_weekData',null).catch(()=>{});}catch(e){}document.getElementById('loadedInfo').classList.remove('visible');document.getElementById('weekNavWrap').style.display='none';document.getElementById('btnReload').style.display='none';const ts=document.getElementById('turnoTs');if(ts){ts.textContent='';ts.classList.remove('visible');}updateStaffPanelHeader();_setStaffAreaHTML(`<div class="ov-empty"><div class="ov-empty-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="ov-empty-text">Nessun turno caricato</div><div class="ov-empty-sub">Carica uno screenshot o PDF del planning dalla sidebar</div></div>`);}
 // §§ NAVIGAZIONE VISTE (setView, pageTitles, toggleRecGroup)
 const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',musica:'Musica lobby',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Reso Biancheria',biancheria:'Consumo Biancheria','conteggio-biancheria':'Conteggio Biancheria',giacenza:'Giacenza Biancheria'};
-const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',musica:'Pannello di Controllo',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
+const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',musica:'Pannello di Controllo · Applicazioni',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
 // §§ HKP OPERATIVE — Google Sheets (hkpLoad, hkpRenderAll, hkpRenderContent, hkpTab, hkpSave, hkpRestore)
 // Operativa HKP: solo SoulArt. Art Resort è stato rimosso (17/08/2026) — non più
 // necessario, quindi via anche la scelta della struttura dal menu.
@@ -2470,6 +2470,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   // si guardano di rado e per motivi diversi dall'accendere e spegnere le app.
   if(id==='sicurezza'){try{qmRenderDispositivi();}catch(e){}}
   if(id==='musica'){try{musGestioneRender();musCarica();}catch(e){}}
+  if(id==='miniapp'){try{_musStatoApp();musCarica();}catch(e){}}
   if(id==='sistema'){try{miniappRenderSalute();}catch(e){}try{qmRenderStatoSistema();}catch(e){}try{sisRenderControlli();}catch(e){}}
   if(id==='dvr'){setTimeout(dvrRender,50);dvrMarkSeen();dvrBadgeUpdate();}
 }
@@ -22290,6 +22291,7 @@ function musChiudi(){const p=document.getElementById('musPop');if(p)p.style.disp
 function _musEtichetta(i){const b=_musBrani&&_musBrani[i];return b?b.titolo:'';}
 // Aggiorna solo i pezzi che cambiano: niente ridisegno della lista.
 function _musAggiorna(){
+  try{_musStatoApp();}catch(e){}
   const suona=_musSuona&&!_musBloccata,pr=_musPref();
   const mini=document.getElementById('musMini');
   if(mini){
@@ -22395,6 +22397,18 @@ function _musListaHtml(gest){
 // Qui tutto quello che non serve per ascoltare: brani da caricare, ordine, titoli e
 // copertine, eliminare, impostazioni di questo PC, diario. Nessuna protezione: basta che
 // non sia sotto il naso della reception.
+// Si apre dalla riga «Musica lobby» delle Applicazioni (06/12/2026): nel menu resta acceso
+// «Applicazioni», da cui si torna.
+function _musNavApp(){return document.querySelector(".nav-item[onclick*=\"setView('miniapp'\"]");}
+function musApriGestione(){setView('musica',_musNavApp()||undefined);}
+function musTornaApp(){setView('miniapp',_musNavApp()||undefined);try{miniappRender();}catch(e){}}
+// Lo stato nella riga delle Applicazioni: quanti brani, se suona. Cambia solo se diverso.
+function _musStatoApp(){
+  const el=document.getElementById('miniapp-mus-status');if(!el)return;
+  const n=_musBrani?_musBrani.length:0;
+  const h=!_musBrani?'':!n?_miniappStatusHTML('amber','nessun brano','da caricare'):_miniappStatusHTML('green',n===1?'1 brano':n+' brani',_musSuona&&!_musBloccata?'in ascolto':'ferma');
+  if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}
+}
 function _musGestioneVista(){const v=document.getElementById('view-musica');return !!(v&&v.classList.contains('active'));}
 function musGestioneRender(){
   const box=document.getElementById('musGestione');if(!box)return;

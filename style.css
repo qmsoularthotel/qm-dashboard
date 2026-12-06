@@ -1356,6 +1356,9 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .ms-app{display:flex;align-items:center;gap:10px;white-space:nowrap;}
 .ms-tab td{vertical-align:middle;}
 .ms-tab .ms-chi{font-size:12.5px;color:var(--text-muted);white-space:nowrap;}
+/* Musica lobby nelle Applicazioni (06/12/2026): niente interruttore, un trattino. */
+.ms-tab .ms-nd{color:var(--text-dim);padding-left:14px;}
+.ms-tab .ms-app .nav-badge{margin-left:8px;}
 .ms-tab .miniapp-stato{margin:0;}
 .ms-tab .miniapp-st-k{margin-left:0;}
 .ms-tab .miniapp-sw{margin-left:0;}
