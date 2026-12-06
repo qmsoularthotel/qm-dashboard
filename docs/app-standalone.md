@@ -263,7 +263,7 @@ Compass QM, mai quello di un hotel.
   **Approvata dal QM il 06/12/2026** sulla copia «ANTEPRIMA chiusura – Richieste di turno»
   (id `1PKjLJZl_Jpd7vven7i0sXvjYduH_ra2QN6eXajHqp9w`, da cestinare dopo): testata
   `img/testata-richieste.png` (presa «Tramite URL» da compass-qm.com), colore `#39537a`,
-  titolo «Da oggi le richieste di turno si fanno da qui ▼» (freccia piena: centrarla non si può), messaggio di chiusura
+  titolo «Da oggi le richieste di turno si faranno solo dal nuovo link ▼» (freccia piena: centrarla non si può), messaggio di chiusura
   `https://compass-qm.com/richieste.html` + riga vuota + «Apri il link e salvalo sulla
   schermata Home del telefono.» in caratteri grassetto Unicode. Già scartati: emoji 👇
   («allucinante»), tutto nel titolo («assolutamente no»). Il messaggio di un modulo chiuso
