@@ -1251,8 +1251,8 @@ function resetTurni(){weekData=null;activeDay=0;ucSetState('turno','','Non caric
   try{localStorage.removeItem('qm_ts_turnoTs');}catch(e){}
   try{kvSet('qm_weekData',null).catch(()=>{});}catch(e){}document.getElementById('loadedInfo').classList.remove('visible');document.getElementById('weekNavWrap').style.display='none';document.getElementById('btnReload').style.display='none';const ts=document.getElementById('turnoTs');if(ts){ts.textContent='';ts.classList.remove('visible');}updateStaffPanelHeader();_setStaffAreaHTML(`<div class="ov-empty"><div class="ov-empty-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="ov-empty-text">Nessun turno caricato</div><div class="ov-empty-sub">Carica uno screenshot o PDF del planning dalla sidebar</div></div>`);}
 // §§ NAVIGAZIONE VISTE (setView, pageTitles, toggleRecGroup)
-const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Reso Biancheria',biancheria:'Consumo Biancheria','conteggio-biancheria':'Conteggio Biancheria',giacenza:'Giacenza Biancheria'};
-const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
+const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',musica:'Musica lobby',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Reso Biancheria',biancheria:'Consumo Biancheria','conteggio-biancheria':'Conteggio Biancheria',giacenza:'Giacenza Biancheria'};
+const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',musica:'Pannello di Controllo',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
 // §§ HKP OPERATIVE — Google Sheets (hkpLoad, hkpRenderAll, hkpRenderContent, hkpTab, hkpSave, hkpRestore)
 // Operativa HKP: solo SoulArt. Art Resort è stato rimosso (17/08/2026) — non più
 // necessario, quindi via anche la scelta della struttura dal menu.
@@ -2469,6 +2469,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   // Dispositivi abilitati e copia di sicurezza vivono nella vista Sicurezza (06/09/2026):
   // si guardano di rado e per motivi diversi dall'accendere e spegnere le app.
   if(id==='sicurezza'){try{qmRenderDispositivi();}catch(e){}}
+  if(id==='musica'){try{musGestioneRender();musCarica();}catch(e){}}
   if(id==='sistema'){try{miniappRenderSalute();}catch(e){}try{qmRenderStatoSistema();}catch(e){}try{sisRenderControlli();}catch(e){}}
   if(id==='dvr'){setTimeout(dvrRender,50);dvrMarkSeen();dvrBadgeUpdate();}
 }
@@ -21905,7 +21906,7 @@ async function musCarica(forza){
     }
   })();
   await _musCaricando;_musCaricando=null;
-  if(_musAperta())_musCorpo();else _musAggiorna();
+  if(_musAperta()||_musGestioneVista())_musCorpo();else _musAggiorna();
 }
 function _musSalvaElencoLoc(){try{localStorage.setItem(MUS_ELENCO_LOC,JSON.stringify(_musBrani||[]));}catch(e){}}
 // L'ordine della compilation: prima i brani messi in fila a mano (catalogo), poi gli altri per
@@ -22338,12 +22339,11 @@ function musRender(){
   const pr=_musPref(),o=pr.orari;
   box.innerHTML=`<div class="panel mus-panel">
     <div class="mus-testa" onpointerdown="musSpostaFinestra(event)" title="Trascina per spostare la finestra">
-      <img class="mus-cop" id="musCop" alt="" onclick="musModificaOra()" title="Copertina e titolo del brano">
+      <img class="mus-cop" id="musCop" alt="">
       <div class="mus-lett-c">
         <div class="mus-ora-l">Ora in lobby</div>
         <div class="mus-ora" id="musOra"></div>
         <div class="mus-barra"><span class="mus-t" id="musTa">0:00</span><div class="mus-traccia" onpointerdown="musCerca(event)" title="Clicca o trascina per spostarti nel brano"><div class="mus-pieno" id="musBar"></div></div><span class="mus-t" id="musTb">0:00</span></div>
-        <div class="mus-coda" id="musCoda" style="display:none"></div>
         <div class="mus-err" id="musErr" style="display:none"></div>
       </div>
       <div class="mus-com">
@@ -22353,35 +22353,70 @@ function musRender(){
       </div>
       <button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button>
     </div>
-    <div class="mus-cerca"><span class="mus-cerca-c" id="musCercaBox"><input class="form-input" type="search" id="musCercaIn" placeholder="Cerca un brano…" value="${_esc(_musCerca)}" oninput="musCercaTesto(this.value)"><span class="mus-conta" id="musTrovati"></span></span><span class="mus-conta" id="musConta"></span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label></div>
+    <div class="mus-cerca"><span class="mus-cerca-c" id="musCercaBox"><input class="form-input" type="search" id="musCercaIn" placeholder="Cerca un brano…" value="${_esc(_musCerca)}" oninput="musCercaTesto(this.value)"><span class="mus-conta" id="musTrovati"></span></span></div>
     <div class="mus-corpo" id="musCorpo"></div>
-    <details class="mus-diario-box"><summary>Impostazioni di questo PC</summary>
-      <div class="mus-imp-r"><span>Dissolvenza fra i brani</span><select class="form-input mus-sel" onchange="musDissolvenza(this.value)">${[[0,'Nessuna'],[3,'3 secondi'],[6,'6 secondi'],[10,'10 secondi']].map(x=>`<option value="${x[0]}"${pr.xf===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
-      <div class="mus-imp-r"><label class="mus-imp-chk"><input type="checkbox"${o.on?' checked':''} onchange="musOrari('on',this.checked)"> Orari automatici</label><span>dalle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.da)}" onchange="musOrari('da',this.value)"><span>alle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.a)}" onchange="musOrari('a',this.value)"></div>
-      <div class="mus-imp-n">All'ora d'inizio la musica parte sfumando, all'ora di fine si spegne sfumando. Vale con Compass aperto su questo PC.</div>
-      <div class="mus-imp-r"><button class="btn-ghost" onclick="musCopTutte()">Cerca le copertine nei file</button><span class="mus-imp-n" id="musCopStato"></span></div>
-    </details>
-    <details class="mus-diario-box"><summary>Diario del lettore</summary><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></details>
   </div>`;
-  _musCopK='';_musCorpo();_musCodaMostra();_musAggiorna();
+  _musCopK='';_musCorpo();_musAggiorna();
 }
 // La parte che cambia: l'elenco dei brani, oppure la scheda di un brano. La ricerca resta
 // fuori, così scrivendo non si ridisegna sotto le dita.
 function _musCorpo(){
-  const box=document.getElementById('musCorpo');if(!box)return;
-  const b=_musMod?_musModB():null;
-  if(_musMod&&!b){_musMod='';_musModProva=null;}
-  const cb=document.getElementById('musCercaBox');if(cb)cb.style.display=b||!_musBrani||!_musBrani.length?'none':'';
   const tot=_musBrani?_musBrani.reduce((t,x)=>t+(x.durata||0),0):0;
-  const co=document.getElementById('musConta');if(co)co.textContent=_musBrani&&_musBrani.length?_musBrani.length+' brani · '+Math.floor(tot/3600)+' h '+Math.round(tot%3600/60)+' min':'';
-  if(b){box.innerHTML=_musSchedaHtml(b);_musModImg();return;}
-  box.innerHTML=_musListaHtml();
-  _musFiltra();_musMiniature();_musAggiorna();
+  const conta=_musBrani&&_musBrani.length?_musBrani.length+' brani · '+Math.floor(tot/3600)+' h '+Math.round(tot%3600/60)+' min':'';
+  // Finestra della barra laterale: solo ascolto (06/12/2026, QM: «così i receptionist non
+  // mettono mano»). Si cerca e si clicca per suonare; niente modifica, ordine, elimina.
+  const box=document.getElementById('musCorpo');
+  if(box){
+    const cb=document.getElementById('musCercaBox');if(cb)cb.style.display=!_musBrani||!_musBrani.length?'none':'';
+    box.innerHTML=_musListaHtml(false);
+    _musFiltra();
+  }
+  // Pagina «Musica lobby» del Pannello di Controllo: l'elenco da sistemare o la scheda di un brano.
+  const g=document.getElementById('musGCorpo');
+  if(g){
+    const t=document.getElementById('musGTitolo');if(t)t.textContent=conta||(_musBrani?'Nessun brano':'Carico i brani…');
+    const b=_musMod?_musModB():null;
+    if(_musMod&&!b){_musMod='';_musModProva=null;}
+    if(b){g.innerHTML=_musSchedaHtml(b);_musModImg();}
+    else g.innerHTML=_musListaHtml(true);
+  }
+  _musMiniature();_musAggiorna();
 }
-function _musListaHtml(){
+// gest=true: la lista della pagina del Pannello (presa per spostare, ✎ e ×); false: quella
+// della finestra, solo per ascoltare.
+function _musListaHtml(gest){
   if(!_musBrani)return `<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico i brani…'}</div>`;
-  if(!_musBrani.length)return '<div class="panel-body mus-vuoto">Nessun brano ancora: trascina qui la cartella con gli MP3 o M4A scaricati da Suno, oppure «Aggiungi brani».</div>';
-  return `<div class="mus-lista">${_musBrani.map((b,i)=>`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" draggable="true" onclick="musSuona(${i})" ondragstart="musTrascinaInizio(event,${i})" ondragover="musTrascinaSopra(event)" ondrop="musTrascinaLascia(event,${i})" ondragend="musTrascinaFine()"><span class="mus-presa" title="Trascina per spostare il brano">⋮⋮</span><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via mus-via-mod" onclick="event.stopPropagation();musModifica(${i})" title="Titolo e copertina">✎</button><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`).join('')}</div>`;
+  if(!_musBrani.length)return `<div class="panel-body mus-vuoto">${gest?'Nessun brano ancora: trascina qui la cartella con gli MP3 o M4A scaricati da Suno, oppure «Aggiungi brani».':'Nessun brano ancora: si caricano dal Pannello di Controllo, «Musica lobby».'}</div>`;
+  return `<div class="mus-lista">${_musBrani.map((b,i)=>gest
+    ?`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" draggable="true" onclick="musSuona(${i})" ondragstart="musTrascinaInizio(event,${i})" ondragover="musTrascinaSopra(event)" ondrop="musTrascinaLascia(event,${i})" ondragend="musTrascinaFine()"><span class="mus-presa" title="Trascina per spostare il brano">⋮⋮</span><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via mus-via-mod" onclick="event.stopPropagation();musModifica(${i})" title="Titolo e copertina">✎</button><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`
+    :`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" onclick="musSuona(${i})"><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span></div>`).join('')}</div>`;
+}
+// ── Pagina «Musica lobby» del Pannello di Controllo (06/12/2026, QM: scelta 2) ──
+// Qui tutto quello che non serve per ascoltare: brani da caricare, ordine, titoli e
+// copertine, eliminare, impostazioni di questo PC, diario. Nessuna protezione: basta che
+// non sia sotto il naso della reception.
+function _musGestioneVista(){const v=document.getElementById('view-musica');return !!(v&&v.classList.contains('active'));}
+function musGestioneRender(){
+  const box=document.getElementById('musGestione');if(!box)return;
+  const pr=_musPref(),o=pr.orari;
+  box.innerHTML=`<div class="mus-g">
+    <div class="panel mus-g-brani">
+      <div class="panel-header"><span class="panel-title">Brani della compilation</span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label></div>
+      <div class="mus-g-nota">Trascina qui la cartella degli MP3 per caricarli · ⋮⋮ per cambiare l'ordine · ✎ titolo e copertina · × elimina</div>
+      <div class="mus-coda" id="musCoda" style="display:none"></div>
+      <div class="mus-corpo" id="musGCorpo"></div>
+    </div>
+    <div class="mus-g-lato">
+      <div class="panel"><div class="panel-header"><span class="panel-title">Impostazioni di questo PC</span></div><div class="panel-body mus-g-imp">
+      <div class="mus-imp-r"><span>Dissolvenza fra i brani</span><select class="form-input mus-sel" onchange="musDissolvenza(this.value)">${[[0,'Nessuna'],[3,'3 secondi'],[6,'6 secondi'],[10,'10 secondi']].map(x=>`<option value="${x[0]}"${pr.xf===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
+      <div class="mus-imp-r"><label class="mus-imp-chk"><input type="checkbox"${o.on?' checked':''} onchange="musOrari('on',this.checked)"> Orari automatici</label><span>dalle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.da)}" onchange="musOrari('da',this.value)"><span>alle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.a)}" onchange="musOrari('a',this.value)"></div>
+      <div class="mus-imp-n">All'ora d'inizio la musica parte sfumando, all'ora di fine si spegne sfumando. Vale con Compass aperto su questo PC.</div>
+      <div class="mus-imp-r"><button class="btn-ghost" onclick="musCopTutte()">Cerca le copertine nei file</button><span class="mus-imp-n" id="musCopStato"></span></div>
+      </div></div>
+      <div class="panel"><div class="panel-header"><span class="panel-title">Diario del lettore</span></div><div class="panel-body"><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></div></div>
+    </div>
+  </div>`;
+  _musCopK='';_musCorpo();_musCodaMostra();
 }
 // ── Ricerca nell'elenco ──
 let _musCerca='';
@@ -22391,9 +22426,9 @@ function _musCorrisponde(titolo,q){const t=_musNorm(titolo);return _musNorm(q).s
 function musCercaTesto(v){_musCerca=String(v||'');_musFiltra();}
 function _musFiltra(){
   let n=0;
-  document.querySelectorAll('.mus-riga[data-i]').forEach(r=>{
+  document.querySelectorAll('#musCorpo .mus-riga[data-i]').forEach(r=>{
     const b=_musBrani&&_musBrani[+r.dataset.i],si=!_musCerca||!!(b&&_musCorrisponde(b.titolo,_musCerca));
-    r.style.display=si?'':'none';r.draggable=!_musCerca;if(si)n++;
+    r.style.display=si?'':'none';if(si)n++;
   });
   const t=document.getElementById('musTrovati');if(t)t.textContent=_musCerca?(n===1?'1 trovato':n+' trovati'):'';
 }
@@ -22649,7 +22684,6 @@ async function musCopTutte(){
 let _musMod='',_musModProva=null,_musModSeme=0;
 function _musModB(){return _musBrani&&_musBrani.find(b=>b.k===_musMod)||null;}
 function musModifica(i){const b=_musBrani&&_musBrani[i];if(!b)return;_musMod=b.k;_musModProva=null;_musModSeme=0;_musCorpo();}
-function musModificaOra(){if(_musIdx>=0)musModifica(_musIdx);}
 function musModChiudi(){_musMod='';_musModProva=null;_musCorpo();}
 function _musSchedaHtml(b){
   return `<div class="panel-body mus-mod">
@@ -22810,11 +22844,12 @@ try{
   window.addEventListener('pagehide',()=>{if(_musSuona)_musSalvaOra();});
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='musModTit'){e.preventDefault();musModSalvaTitolo();}});
   document.addEventListener('visibilitychange',()=>{if(_musSuona)_musNota(document.visibilityState==='visible'?'Compass di nuovo visibile':'Compass nascosto (la musica continua)');});
-  // File trascinati sulla finestra dei brani aperta (anche un'intera cartella).
-  // Solo i file che arrivano da fuori: lo spostamento dei brani nell'elenco non passa di qui.
-  document.addEventListener('dragover',e=>{if(_musAperta()&&_musSonoFile(e)){e.preventDefault();const b=document.querySelector('.mus-pop');if(b)b.classList.add('mus-sopra');}});
-  document.addEventListener('dragleave',e=>{if(_musAperta()&&!e.relatedTarget){const b=document.querySelector('.mus-pop');if(b)b.classList.remove('mus-sopra');}});
-  document.addEventListener('drop',e=>{if(!_musAperta()||!_musSonoFile(e))return;const b=document.querySelector('.mus-pop');if(b)b.classList.remove('mus-sopra');musRilascia(e);});
+  // File trascinati sulla pagina «Musica lobby» del Pannello (anche un'intera cartella); la
+  // finestra della reception non carica niente. Solo i file che arrivano da fuori: lo
+  // spostamento dei brani nell'elenco non passa di qui.
+  document.addEventListener('dragover',e=>{if(_musGestioneVista()&&_musSonoFile(e)){e.preventDefault();const b=document.querySelector('.mus-g-brani');if(b)b.classList.add('mus-sopra');}});
+  document.addEventListener('dragleave',e=>{if(_musGestioneVista()&&!e.relatedTarget){const b=document.querySelector('.mus-g-brani');if(b)b.classList.remove('mus-sopra');}});
+  document.addEventListener('drop',e=>{if(!_musGestioneVista()||!_musSonoFile(e))return;const b=document.querySelector('.mus-g-brani');if(b)b.classList.remove('mus-sopra');musRilascia(e);});
   // Orari automatici: un controllo ogni 20 secondi (il primo dopo la ripresa).
   setTimeout(_musOrariGiro,4000);setInterval(_musOrariGiro,20000);
 }catch(e){}

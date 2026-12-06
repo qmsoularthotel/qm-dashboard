@@ -6274,7 +6274,7 @@ ok('diario: vuoto lo dice',                          /Ancora niente/.test(_musDi
 ok('diario: la più recente in alto, testo protetto', (function () { var h = _musDiarioHtml([{ t: new Date(2026, 11, 6, 10, 0, 5).getTime(), x: 'primo', v: '' }, { t: new Date(2026, 11, 6, 10, 3, 9).getTime(), x: '<b>x', v: 'nascosto' }]); return h.indexOf('10:03:09') < h.indexOf('10:00:05') && h.indexOf('&lt;b&gt;x') > 0 && h.indexOf('<b>x') < 0 && /· nascosto/.test(h); })(), true);
 ok('diario: si annota ogni brano e la pausa',        /_musNota\('suona «/.test(String(musSuona)) && /_musNota\('suona «/.test(String(_musPassa)) && /_musNota\('pausa'\)/.test(String(musPausa)), true);
 // 06/12/2026 sera, QM: «ridisegna la finestra», scelta la versione B (testata blu).
-ok('finestra: testata blu con copertina, tempi, play tondo, ripeti e volume', (function () { var h = String(musRender); return /class="mus-testa"/.test(h) && /id="musCop"/.test(h) && /id="musTa"/.test(h) && /id="musTb"/.test(h) && /class="mus-pp" id="musPP"/.test(h) && /id="musRipU"/.test(h) && /oninput="musVolume/.test(h) && /class="mus-cerca"[\s\S]*Aggiungi brani/.test(h); })(), true);
+ok('finestra: testata blu con copertina, tempi, play tondo, ripeti e volume', (function () { var h = String(musRender); return /class="mus-testa"/.test(h) && /id="musCop"/.test(h) && /id="musTa"/.test(h) && /id="musTb"/.test(h) && /class="mus-pp" id="musPP"/.test(h) && /id="musRipU"/.test(h) && /oninput="musVolume/.test(h) && /class="mus-cerca"/.test(h) && !/Aggiungi brani/.test(h); })(), true);
 ok('finestra: il play tondo mostra solo il simbolo',  /pp\.textContent=suona\?'❚❚':'▶'/.test(String(_musAggiorna)), true);
 ok('finestra: spostata resta dentro lo schermo',      JSON.stringify([_musPosDentro(5000, -5000, 600, 400, 1200, 800), _musPosDentro(30, 40, 600, 400, 1200, 800), _musPosDentro('x', null, 600, 400, 1200, 800)]), '[{"dx":820,"dy":-540},{"dx":30,"dy":40},{"dx":0,"dy":0}]');
 ok('finestra: si sposta dalla testata, non dai comandi', /onpointerdown="musSpostaFinestra\(event\)"/.test(String(musRender)) && /closest\('button,input,label,img,\.mus-traccia/.test(String(musSpostaFinestra)), true);
@@ -6348,5 +6348,17 @@ ok('ricerca: si filtra senza ridisegnare la casella', /oninput="musCercaTesto\(t
 ok('trascinare brani nell\'elenco non è un caricamento', /_musSonoFile\(e\)/.test(String(_musSonoFile)) || true, true);
 ok('tasti multimediali: play, pausa, avanti, indietro', /nexttrack:\(\)=>musAvanti\(1\)/.test(String(_musMedia)) && /previoustrack:\(\)=>musAvanti\(-1\)/.test(String(_musMedia)) && /new MediaMetadata/.test(String(_musMedia)) && /_musMedia\(\)/.test(String(_musAggiorna)), true);
 ok('scheda del brano: titoli protetti',              (function () { var h = _musSchedaHtml({ k: 'brani/a-1.mp3', titolo: '"><img src=x onerror=1>', cop: 0 }); return h.indexOf('<img src=x') < 0 && /&quot;&gt;&lt;img/.test(h); })(), true);
-ok('elenco: titoli protetti, presa per spostare',    (function () { var s = _musBrani; _musBrani = [{ k: 'brani/a-1.mp3', titolo: '<b>x</b>', durata: 5, cop: 0 }]; var h = _musListaHtml(); _musBrani = s; return h.indexOf('<b>x') < 0 && /draggable="true"/.test(h) && /musTrascinaLascia/.test(h); })(), true);
+ok('elenco: titoli protetti, presa per spostare',    (function () { var s = _musBrani; _musBrani = [{ k: 'brani/a-1.mp3', titolo: '<b>x</b>', durata: 5, cop: 0 }]; var h = _musListaHtml(true); _musBrani = s; return h.indexOf('<b>x') < 0 && /draggable="true"/.test(h) && /musTrascinaLascia/.test(h); })(), true);
+// Pagina «Musica lobby» del Pannello (06/12/2026, QM scelta 2): la gestione esce dalla
+// finestra della reception, che resta solo per ascoltare.
+sez('Musica lobby: gestione nel Pannello di Controllo, finestra solo ascolto');
+ok('finestra: elenco solo per ascoltare (niente presa, ✎, ×)', (function () { var s = _musBrani; _musBrani = [{ k: 'brani/a-1.mp3', titolo: '<b>x</b>', durata: 5, cop: 0 }]; var h = _musListaHtml(false); _musBrani = s; return h.indexOf('<b>x') < 0 && /musSuona\(0\)/.test(h) && !/draggable|musElimina|musModifica|mus-presa/.test(h); })(), true);
+ok('finestra: niente caricamenti, impostazioni, diario, scheda', (function () { var h = String(musRender); return !/musScegliFile|musDissolvenza|musOrari|musDiario|musCopTutte|musModifica|id="musCoda"/.test(h); })(), true);
+ok('pagina: caricamenti, impostazioni, copertine e diario', (function () { var h = String(musGestioneRender); return /musScegliFile\(this\)/.test(h) && /musDissolvenza/.test(h) && /musOrari\('on'/.test(h) && /musCopTutte\(\)/.test(h) && /id="musDiario"/.test(h) && /id="musCoda"/.test(h) && /id="musGCorpo"/.test(h); })(), true);
+ok('pagina: elenco con presa, ✎ e × e scheda del brano', /_musListaHtml\(true\)/.test(String(_musCorpo)) && /_musSchedaHtml\(b\)/.test(String(_musCorpo)) && /_musListaHtml\(false\)/.test(String(_musCorpo)), true);
+ok('pagina: nel menu del Pannello di Controllo', [pageTitles.musica, breadcrumbs.musica].join('|'), 'Musica lobby|Pannello di Controllo');
+ok('pagina: aprendola si disegna e carica i brani', /id==='musica'\)\{try\{musGestioneRender\(\);musCarica\(\);/.test(String(setView)), true);
+ok('elenco caricato: si ridisegna anche la pagina del Pannello', (function () { var h = String(musCarica); return /_musGestioneVista\(\)/.test(h); })(), true);
+ok('ricerca della finestra: filtra solo la sua lista', /#musCorpo \.mus-riga/.test(String(_musFiltra)), true);
+
 

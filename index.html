@@ -5,11 +5,11 @@
 <title>Compass QM</title>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=401">
+<link rel="stylesheet" href="style.css?v=402">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='794-20261206';
+  const V='795-20261206';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -148,6 +148,7 @@
 
       <div class="nav-section">Pannello di Controllo</div>
       <div class="nav-item" onclick="setView('miniapp',this)"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="#fff"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span></span>Applicazioni</div>
+      <div class="nav-item" onclick="setView('musica',this)"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="17" cy="16" r="3"></circle></svg></span></span>Musica lobby<span class="nav-badge" data-nuovo-fino="2026-12-11" style="display:none;">NEW</span></div>
       <div class="nav-item" onclick="setView('sicurezza',this)"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"></rect><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"></path><circle cx="12" cy="15.5" r="1.4" fill="#fff" stroke="none"></circle></svg></span></span>Sicurezza<span id="navSicDot" title="Controllo in corso" style="width:9px;height:9px;border-radius:50%;background:var(--border);margin-left:auto;flex-shrink:0;"></span></div>
       <div class="nav-item" onclick="setView('sistema',this)"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="11" rx="2"></rect><path d="M8 20.5h8"></path><path d="M12 16.5v4"></path></svg></span></span>Stato del sistema<span id="navStatoDot" title="Controllo in corso" style="width:9px;height:9px;border-radius:50%;background:var(--border);margin-left:auto;flex-shrink:0;"></span></div>
       <div class="nav-section" style="display:flex;align-items:center;justify-content:space-between;">
@@ -1615,6 +1616,15 @@
         <div id="qmDispositivi"></div>
       </div>
       <!-- ── SISTEMA ── -->
+      <div class="view" id="view-musica">
+        <!-- «Musica lobby» (06/12/2026, QM, scelta 2): qui si caricano, ordinano, rinominano ed
+             eliminano i brani, con le impostazioni di questo PC e il diario. La finestra della
+             barra laterale resta solo per ascoltare. Lo disegna musGestioneRender() in app.js. -->
+        <div class="inv5-cornice">
+          <div class="inv5-hero"><div><div class="inv5-k">Musica lobby · brani, copertine e impostazioni</div><div class="inv5-t" id="musGTitolo">Carico i brani…</div></div></div>
+          <div id="musGestione"></div>
+        </div>
+      </div>
       <div class="view" id="view-sistema">
         <!-- «Stato del sistema» (21/11/2026): i quattro riquadri in cima, sotto il dettaglio. -->
         <!-- Composizione della Registration Cards (26/11/2026, QM): riga oro, titolo = verdetto
@@ -1728,7 +1738,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1313-20261206"></script>
+<script src="app.js?v=1314-20261206"></script>
 <script>
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
