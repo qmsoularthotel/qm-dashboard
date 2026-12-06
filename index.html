@@ -5,7 +5,7 @@
 <title>Compass QM</title>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=407">
+<link rel="stylesheet" href="style.css?v=408">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
@@ -398,24 +398,13 @@
       </div>
     </nav>
     <div class="sidebar-bottom">
-      <!-- Musica lobby (05/12/2026, QM): niente voce nel menu, solo questo lettore sopra «Quality
-           Manager». Toccando il titolo si apre la finestra coi brani; la musica continua cambiando pagina. -->
+      <!-- Musica lobby (05/12/2026, QM): niente voce nel menu, solo questo lettore in fondo al
+           menu. Toccando il titolo si apre la finestra coi brani; la musica continua cambiando pagina. -->
       <div class="mus-mini" id="musMini" onclick="musMiniClic(event)" title="Apri la musica della lobby"></div>
-      <div class="user-row">
-        <div class="avatar">PP</div>
-        <div style="flex:1;">
-          <div class="user-name">Quality Manager</div>
-          <div class="user-role" id="paoloTurno">Quality Manager</div>
-        </div>
-      </div>
-      <div id="syncIndicator" style="display:flex;align-items:center;gap:6px;margin-top:10px;padding:6px 8px;border-radius:6px;background:var(--surface2);border:1px solid var(--border-light);">
-        <div id="syncDot" style="width:7px;height:7px;border-radius:50%;background:#aaa;flex-shrink:0;transition:background .3s;"></div>
-        <div style="font-size:9px;color:var(--text-dim);" id="syncLabel">In attesa…</div>
-        <!-- Versione del codice realmente in esecuzione. Sta qui perche' "che versione
-             stai usando?" e' stata una domanda senza risposta ogni volta che una
-             correzione sembrava non arrivare: ora si legge, non si indovina. -->
-        <div style="font-size:9px;color:var(--text-dim);opacity:.65;" id="appVer" title="Versione del codice in esecuzione"></div>
-      </div>
+      <!-- 06/12/2026, QM: tolti «Quality Manager / turno» e la riga «Sincronizzato · versione»
+           per lasciare spazio al menu. La versione si legge in Stato del sistema; una scrittura
+           non arrivata resta segnalata dalla fascia rossa. setSyncStatus, refreshOverviewForDate
+           e appVer trovano l'elemento mancante e si fermano da soli. -->
     </div>
   </aside>
   <main class="main">
