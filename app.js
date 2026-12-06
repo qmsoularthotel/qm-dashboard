@@ -22045,6 +22045,37 @@ function musVolume(v){
   const pr=_musPref();pr.vol=Math.max(0,Math.min(100,Math.round(Number(v)||0)));_musSalvaPref(pr);
   if(!_musSfumi.size){const l=_musL[_musCur];if(l)try{l.a.volume=_musVolDa(pr.vol);}catch(e){}}
   const t=document.getElementById('musVolT');if(t)t.textContent=pr.vol+'%';
+  const r=document.getElementById('musVolR');if(r)r.style.background=_musVolSfondo(pr.vol);
+}
+// Il cursore del volume pieno fino al livello (oro) e vuoto dopo. Puro.
+function _musVolSfondo(v){const n=Math.max(0,Math.min(100,Math.round(Number(v)||0)));return 'linear-gradient(to right,var(--gold) '+n+'%,rgba(255,255,255,.25) '+n+'%)';}
+// Altoparlante a linea, come le icone di Compass (niente emoji).
+const MUS_ICO_VOL='<svg class="mus-vol-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
+// Tutto il lettore della barra laterale apre la finestra, tranne i suoi pulsanti (QM, 06/12/2026).
+function musMiniClic(e){if(e&&e.target&&e.target.closest&&e.target.closest('button'))return;musApri();}
+// ── La finestra si sposta trascinando la testata blu (QM, 06/12/2026) ──
+const MUS_POS_LOC='cq_musica_pos';
+// Lo spostamento tenuto dentro lo schermo: almeno 80px di finestra restano visibili. Puro.
+function _musPosDentro(dx,dy,w,h,W,H){
+  const mx=Math.max(0,(W+w)/2-80),my=Math.max(0,(H+h)/2-60);
+  return {dx:Math.round(Math.max(-mx,Math.min(mx,Number(dx)||0))),dy:Math.round(Math.max(-my,Math.min(my,Number(dy)||0)))};
+}
+function _musPosApplica(dx,dy){
+  const b=document.querySelector('.mus-pop');if(!b)return;
+  const r=b.getBoundingClientRect(),p=_musPosDentro(dx,dy,r.width,r.height,window.innerWidth,window.innerHeight);
+  b.style.transform=p.dx||p.dy?'translate('+p.dx+'px,'+p.dy+'px)':'';b.dataset.dx=p.dx;b.dataset.dy=p.dy;
+  return p;
+}
+function musSpostaFinestra(ev){
+  if(!ev||ev.button>0||(ev.target.closest&&ev.target.closest('button,input,label,img,.mus-traccia,a')))return;
+  const b=document.querySelector('.mus-pop');if(!b)return;
+  ev.preventDefault();
+  const x0=ev.clientX,y0=ev.clientY,dx0=Number(b.dataset.dx)||0,dy0=Number(b.dataset.dy)||0;
+  let p={dx:dx0,dy:dy0};
+  const muovi=e=>{p=_musPosApplica(dx0+e.clientX-x0,dy0+e.clientY-y0)||p;};
+  const fine=()=>{document.removeEventListener('pointermove',muovi);document.removeEventListener('pointerup',fine);
+    try{localStorage.setItem(MUS_POS_LOC,JSON.stringify(p));}catch(e){}};
+  document.addEventListener('pointermove',muovi);document.addEventListener('pointerup',fine);
 }
 function musDissolvenza(v){const pr=_musPref();pr.xf=[0,3,6,10].indexOf(Number(v))>=0?Number(v):0;_musSalvaPref(pr);_musNota(pr.xf?'dissolvenza di '+pr.xf+' secondi':'dissolvenza spenta');}
 // Orari automatici: cosa fare adesso. o = {on, da, a}; `fatti` = {avvio, stop}: il giorno
@@ -22252,7 +22283,8 @@ async function musElimina(i){
 }
 // ── Finestra ──
 function _musAperta(){const p=document.getElementById('musPop');return !!(p&&p.style.display==='flex');}
-function musApri(){const p=document.getElementById('musPop');if(!p)return;p.style.display='flex';musRender();musCarica();}
+function musApri(){const p=document.getElementById('musPop');if(!p)return;p.style.display='flex';musRender();musCarica();
+  let q=null;try{q=JSON.parse(localStorage.getItem(MUS_POS_LOC)||'null');}catch(e){}if(q)_musPosApplica(q.dx,q.dy);}
 function musChiudi(){const p=document.getElementById('musPop');if(p)p.style.display='none';}
 function _musEtichetta(i){const b=_musBrani&&_musBrani[i];return b?b.titolo:'';}
 // Aggiorna solo i pezzi che cambiano: niente ridisegno della lista.
@@ -22296,8 +22328,8 @@ function _musTempoOra(){
 }
 function _musMiniHtml(){
   return `<div class="mus-mini-tit"><span>Ora in lobby</span><span class="mus-onde" id="musMiniOnde"><i></i><i></i><i></i><i></i></span></div>
-    <div class="mus-mini-r"><img class="mus-mini-vinile" id="musMiniDisco" src="img/logo-soulart-round.png" alt="" onclick="musApri()" title="Apri i brani">
-      <div class="mus-mini-c"><span class="mus-mini-t" id="musMiniTit" onclick="musApri()">Musica lobby</span>
+    <div class="mus-mini-r"><img class="mus-mini-vinile" id="musMiniDisco" src="img/logo-soulart-round.png" alt="">
+      <div class="mus-mini-c"><span class="mus-mini-t" id="musMiniTit">Musica lobby</span>
         <div class="mus-mini-com"><button class="mus-mini-b" id="musMiniPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-mini-b mus-mini-av" id="musMiniAv" onclick="musAvanti(1)" title="Brano successivo">⏭</button><span class="mus-mini-tempo" id="musMiniT"></span></div></div></div>
     <div class="mus-mini-traccia"><div class="mus-mini-pieno" id="musMiniBar"></div></div>`;
 }
@@ -22305,7 +22337,7 @@ function musRender(){
   const box=document.getElementById('musica-content');if(!box)return;
   const pr=_musPref(),o=pr.orari;
   box.innerHTML=`<div class="panel mus-panel">
-    <div class="mus-testa">
+    <div class="mus-testa" onpointerdown="musSpostaFinestra(event)" title="Trascina per spostare la finestra">
       <img class="mus-cop" id="musCop" alt="" onclick="musModificaOra()" title="Copertina e titolo del brano">
       <div class="mus-lett-c">
         <div class="mus-ora-l">Ora in lobby</div>
@@ -22317,7 +22349,7 @@ function musRender(){
       <div class="mus-com">
         <div class="mus-com-r"><button class="mus-ic" onclick="musAvanti(-1)" title="Brano precedente">⏮</button><button class="mus-pp" id="musPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-ic" onclick="musAvanti(1)" title="Brano successivo">⏭</button></div>
         <div class="mus-com-r"><button class="mus-ic${pr.caso?' on':''}" id="musCaso" onclick="musCasuale()" title="Ordine casuale">⤮</button><button class="mus-ic${pr.ripeti==='tutti'?' on':''}" id="musRipT" onclick="musRipeti('tutti')" title="Ripeti tutto: in fondo alla compilation si ricomincia">⟲</button><button class="mus-ic${pr.ripeti==='uno'?' on':''}" id="musRipU" onclick="musRipeti('uno')" title="Ripeti brano: lo stesso brano, senza fine">⟲<sup>1</sup></button></div>
-        <span class="mus-vol" title="Volume di Compass (sopra c'è quello del computer)">🔈<input type="range" min="0" max="100" step="1" value="${pr.vol}" oninput="musVolume(this.value)"><span id="musVolT">${pr.vol}%</span></span>
+        <span class="mus-vol" title="Volume di Compass (sopra c'è quello del computer)">${MUS_ICO_VOL}<input type="range" id="musVolR" min="0" max="100" step="1" value="${pr.vol}" style="background:${_musVolSfondo(pr.vol)}" oninput="musVolume(this.value)"><span id="musVolT">${pr.vol}%</span></span>
       </div>
       <button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button>
     </div>

@@ -6276,6 +6276,10 @@ ok('diario: si annota ogni brano e la pausa',        /_musNota\('suona «/.test(
 // 06/12/2026 sera, QM: «ridisegna la finestra», scelta la versione B (testata blu).
 ok('finestra: testata blu con copertina, tempi, play tondo, ripeti e volume', (function () { var h = String(musRender); return /class="mus-testa"/.test(h) && /id="musCop"/.test(h) && /id="musTa"/.test(h) && /id="musTb"/.test(h) && /class="mus-pp" id="musPP"/.test(h) && /id="musRipU"/.test(h) && /oninput="musVolume/.test(h) && /class="mus-cerca"[\s\S]*Aggiungi brani/.test(h); })(), true);
 ok('finestra: il play tondo mostra solo il simbolo',  /pp\.textContent=suona\?'❚❚':'▶'/.test(String(_musAggiorna)), true);
+ok('finestra: spostata resta dentro lo schermo',      JSON.stringify([_musPosDentro(5000, -5000, 600, 400, 1200, 800), _musPosDentro(30, 40, 600, 400, 1200, 800), _musPosDentro('x', null, 600, 400, 1200, 800)]), '[{"dx":820,"dy":-540},{"dx":30,"dy":40},{"dx":0,"dy":0}]');
+ok('finestra: si sposta dalla testata, non dai comandi', /onpointerdown="musSpostaFinestra\(event\)"/.test(String(musRender)) && /closest\('button,input,label,img,\.mus-traccia/.test(String(musSpostaFinestra)), true);
+ok('volume: oro fino al livello, altoparlante senza emoji', _musVolSfondo(140) + '|' + /🔈/.test(String(musRender)), 'linear-gradient(to right,var(--gold) 100%,rgba(255,255,255,.25) 100%)|false');
+ok('barra laterale: tutto il lettore apre la finestra, i pulsanti no', /closest\('button'\)\)return;musApri\(\)/.test(String(musMiniClic)), true);
 // 06/12/2026 sera, QM: «c con le onde senza il brano successivo».
 ok('barra laterale: «Ora in lobby», onde, niente brano dopo', (function () { var h = _musMiniHtml(); return /Ora in lobby/.test(h) && /mus-onde/.test(h) && /musMiniDisco/.test(h) && /musMiniBar/.test(h) && !/Poi:|prossimo/i.test(h); })(), true);
 ok('barra laterale: al posto della copertina il disco SoulArt', /<img class="mus-mini-vinile" id="musMiniDisco" src="img\/logo-soulart-round\.png"/.test(_musMiniHtml()) && !/mus-mini-cop/.test(_musMiniHtml()), true);

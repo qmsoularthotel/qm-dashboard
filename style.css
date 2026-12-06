@@ -1769,7 +1769,7 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-diario-r b{font-weight:600;color:var(--text);}
 .mus-diario-r i{color:var(--amber);font-style:normal;}
 /* Lettore piccolo nella barra laterale, sopra «Quality Manager»: c'e' sempre; il titolo apre la finestra coi brani. */
-.mus-mini{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding:8px 10px;border-radius:6px;background:var(--surface2);border:1px solid var(--border-light);}
+.mus-mini{cursor:pointer;display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding:8px 10px;border-radius:6px;background:var(--surface2);border:1px solid var(--border-light);}
 .mus-mini.on{background:var(--accent-bg);}
 .mus-mini-tit{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}
 .mus-onde{display:flex;align-items:flex-end;gap:2px;height:11px;visibility:hidden;}
@@ -1841,24 +1841,34 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
    pannello: la testata blu arriva fino ai bordi (QM, 06/12/2026: «si vedono i bordi bianchi»). */
 .mus-pop::before{display:none;}
 .mus-pop .mus-panel{border:none;overflow:hidden;}
-.mus-testa .mus-cop{width:88px;height:88px;border:2px solid var(--gold);}
+.mus-testa{cursor:move;}
+.mus-testa .mus-cop{width:88px;height:88px;border:none;}
 .mus-testa .mus-lett-c{gap:6px;}
 .mus-ora-l{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}
 .mus-testa .mus-ora{font-size:19px;color:#fff;}
-.mus-testa .mus-t{color:#c7d3e3;}
-.mus-testa .mus-traccia{background:rgba(255,255,255,.18);border-color:transparent;}
+.mus-testa .mus-t{color:#fff;font-size:var(--fs-xs);font-weight:500;}
+.mus-testa .mus-traccia{height:6px;background:rgba(255,255,255,.25);border:none;overflow:visible;}
+.mus-testa .mus-traccia:hover,.mus-testa .mus-traccia.mus-trascina{height:6px;}
+/* Pallina sulla barra della durata al passaggio del mouse, come quella del volume */
+.mus-testa .mus-pieno{position:relative;border-radius:3px;}
+.mus-testa .mus-pieno::after{content:'';position:absolute;right:-6px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--gold);opacity:0;transition:opacity .15s;}
+.mus-testa .mus-traccia:hover .mus-pieno::after,.mus-testa .mus-traccia.mus-trascina .mus-pieno::after{opacity:1;}
 .mus-testa .mus-pieno{background:var(--gold);}
 .mus-testa .mus-com{flex-direction:column;align-items:center;gap:10px;flex-wrap:nowrap;}
 .mus-com-r{display:flex;align-items:center;gap:10px;}
-.mus-ic{background:none;border:none;color:#c7d3e3;font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:5px;}
-.mus-ic:hover{color:#fff;background:rgba(255,255,255,.1);}
+.mus-ic{background:none;border:none;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:5px 7px;border-radius:6px;}
+.mus-ic:hover{background:rgba(255,255,255,.12);}
+.mus-com-r+.mus-com-r .mus-ic{font-size:21px;}
 .mus-ic.on{color:var(--gold);}
-.mus-ic sup{font-size:9px;}
-.mus-pp{width:42px;height:42px;border-radius:50%;border:none;background:var(--gold);color:#0c1f33;font-size:14px;cursor:pointer;}
+.mus-ic sup{font-size:11px;}
+.mus-pp{width:50px;height:50px;border-radius:50%;border:none;background:var(--gold);color:#0c1f33;font-size:17px;cursor:pointer;}
 .mus-pp:hover{filter:brightness(1.08);}
-.mus-testa .mus-vol{margin-left:0;color:#c7d3e3;}
-.mus-testa .mus-vol input{width:80px;accent-color:var(--gold);}
-.mus-testa .mus-chiudi{position:absolute;top:10px;right:12px;color:#c7d3e3;}
+.mus-testa .mus-vol{margin-left:0;color:#fff;font-size:var(--fs-xs);font-weight:500;gap:8px;}
+.mus-testa .mus-vol input{-webkit-appearance:none;appearance:none;width:90px;height:4px;border-radius:2px;outline:none;cursor:pointer;}
+.mus-testa .mus-vol input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:var(--gold);border:none;}
+.mus-testa .mus-vol input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--gold);border:none;}
+.mus-vol-ico{flex-shrink:0;}
+.mus-testa .mus-chiudi{position:absolute;top:10px;right:12px;color:#fff;}
 .mus-testa .mus-chiudi:hover{color:#fff;}
 .mus-testa .mus-coda{color:var(--gold);}
 .mus-testa .mus-err{color:#ffb4ab;}
