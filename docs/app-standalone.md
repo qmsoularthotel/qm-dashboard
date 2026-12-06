@@ -246,6 +246,13 @@ Compass QM, mai quello di un hotel.
   aggiunge nel modulo, come prima.
 - **Nessuno vede richieste di altri né l'esito** (QM: «per evitare attriti»): niente storico,
   niente «hai già una richiesta quella settimana», niente accettata/rifiutata nemmeno in mail.
+- **Ritocchi del 06/12/2026 (QM)**: testo base 17px; dalla seconda volta, se il telefono
+  ricorda nome, reparto ed email ancora validi (`_richConosciuto`), si parte dal calendario
+  con la barra `.chi` e «Cambia»; sul calendario «Puoi chiedere da lunedì …» al posto della
+  nota generica; guida «Salvala sulla schermata Home» (`_richHomeTesto`, iPhone/Android, via
+  con «Fatto», chiave `cq_rich_home`, nascosta se aperta dall'icona) e icona
+  `img/compass-home-180.png` (`apple-touch-icon` + `richieste.webmanifest`). Scartato: la
+  spiegazione delle sigle AC/AG/CC/CG.
 - **Interruttore** `qm_rich_status` nella riga «Richieste di turno» delle Applicazioni:
   **parte spento** e una chiave mancante vuol dire spenta (`richiesteAttiva`, `_richAttivaDa`).
   Spenta, la pagina dice «non ancora attiva» e il Worker accetta solo prove dal QM

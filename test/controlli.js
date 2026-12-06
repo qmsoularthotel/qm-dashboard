@@ -6390,6 +6390,10 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('pagina: giorno scritto per esteso', _richGiornoTesto('2026-12-25'), 'Venerdì 25 dicembre 2026');
   ok('pagina: testi protetti', _richEsc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
   ok('pagina: email', [_richEmailOk('a@b.it'), _richEmailOk('a@b'), _richEmailOk(' ')].join(), 'true,false,false');
+  var elP = { nomi: ['ROSSI MARIO'], reparti: ['Ricevimento'] };
+  ok('pagina: si salta «Chi sei?» solo se nome, reparto ed email sono validi e ancora in elenco', [_richConosciuto({ nome: 'ROSSI MARIO', reparto: 'Ricevimento', email: 'm@r.it' }, elP), _richConosciuto({ nome: 'BIANCHI LUCA', reparto: 'Ricevimento', email: 'm@r.it' }, elP), _richConosciuto({ nome: 'ROSSI MARIO', reparto: '', email: 'm@r.it' }, elP), _richConosciuto({ nome: 'ROSSI MARIO', reparto: 'Ricevimento', email: 'x' }, elP)].join(), 'true,false,false,false');
+  ok('pagina: guida Home giusta per iPhone e Android', [/Condividi/.test(_richHomeTesto('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)')), /tre puntini/.test(_richHomeTesto('Mozilla/5.0 (Linux; Android 14)')), /menu del browser/.test(_richHomeTesto('Mozilla/5.0 (Macintosh)'))].join(), 'true,true,true');
+  ok('pagina: icona Compass per la schermata Home', /rel="apple-touch-icon" href="img\/compass-home-180\.png"/.test(h) && /rel="manifest" href="richieste\.webmanifest"/.test(h) && /compass-home-180\.png/.test(leggi('richieste.webmanifest')), true);
   ok('pagina: niente esito né richieste degli altri', !/accettat|rifiutat|RIFIUTATA|ACCETTATA/i.test(h.replace(/<!--[\s\S]*?-->/g, '')), true);
   var gs = leggi('strumenti/richieste-foglio.gs');
   ok('script del foglio: stessa regola del mercoledì della pagina', /d\.setDate\(d\.getDate\(\) \+ \(8 - g\) \+ \(g > 3 \? 7 : 0\)\)/.test(gs) && /d\.setDate\(d\.getDate\(\)\+\(8-g\)\+\(g>3\?7:0\)\)/.test(h), true);

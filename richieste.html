@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#1c3a5e">
 <title>Richieste di turno — Compass QM</title>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/compass-home-180.png">
+<link rel="manifest" href="richieste.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Richieste turno">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <!-- Richieste di turno (06/12/2026, QM, versione B «a passi»): la pagina dei dipendenti di
      tutte le strutture al posto del modulo Google. Le richieste vanno nello STESSO foglio
      Google di prima (Worker /richieste/invia → doPost dello script del foglio), quindi
@@ -25,7 +29,7 @@
   --green:#2e7d32;--green-bg:#e8f5e9;--red:#c62828;--red-bg:#ffebee;--amber:#8a5a0b;--amber-bg:#fff4e0;
   --shadow:0 1px 4px rgba(0,0,0,.08);
 }
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;font-size:15px;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;font-size:17px;}
 button,input,select,textarea{font:inherit;color:inherit;}
 .testa{background:var(--accent);border-bottom:3px solid var(--gold);color:#fff;padding:14px 16px 16px;padding-top:max(14px,env(safe-area-inset-top));}
 .testa-logo{display:flex;align-items:center;gap:10px;}
@@ -34,42 +38,53 @@ button,input,select,textarea{font:inherit;color:inherit;}
 .logo-title span{color:var(--gold);}
 .logo-sub{font-size:11px;color:rgba(255,255,255,.75);letter-spacing:.04em;}
 .testa-k{color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.12em;margin-top:16px;}
-.testa-t{font-size:22px;font-weight:700;letter-spacing:-.01em;margin-top:2px;}
+.testa-t{font-size:24px;font-weight:700;letter-spacing:-.01em;margin-top:2px;}
 .passi{display:flex;gap:5px;margin-top:12px;}
 .passi i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.25);}
 .passi i.a{background:var(--gold);}
 .corpo{max-width:520px;margin:0 auto;padding:14px 12px 40px;}
 .card{background:var(--surface);border:1px solid var(--border-light);border-top:4px solid var(--gold);border-radius:10px;box-shadow:var(--shadow);padding:14px;margin-bottom:12px;}
-.lbl{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
-.regole{font-size:13.5px;line-height:1.5;color:var(--text-dim);}
+.lbl{font-size:12.5px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+.regole{font-size:16px;line-height:1.5;color:var(--text-dim);}
 .regole div{display:flex;gap:9px;margin-bottom:6px;}
 .regole b{color:var(--gold);font-weight:700;}
-.campo{width:100%;border:1px solid var(--border);border-radius:8px;padding:11px 12px;background:#fff;font-size:16px;}
+.campo{width:100%;border:1px solid var(--border);border-radius:8px;padding:13px 12px;background:#fff;font-size:17px;}
 .campo:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent);}
 textarea.campo{min-height:84px;resize:vertical;}
-.nota{font-size:12px;color:var(--text-muted);margin-top:6px;}
-.chip{display:inline-block;border:1px solid var(--border);border-radius:20px;padding:8px 14px;margin:0 6px 8px 0;background:#fff;font-size:14px;cursor:pointer;}
+.nota{font-size:14.5px;line-height:1.45;color:var(--text-muted);margin-top:6px;}
+.chip{display:inline-block;border:1px solid var(--border);border-radius:20px;padding:11px 16px;margin:0 6px 9px 0;background:#fff;font-size:16.5px;cursor:pointer;}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
 .bottoni{display:flex;gap:10px;margin-top:4px;}
-.btn{flex:1;border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;}
+.btn{flex:1;border:none;border-radius:10px;padding:16px;font-size:17.5px;font-weight:700;cursor:pointer;}
 .btn-oro{background:var(--gold);color:var(--accent);}
-.btn-chiaro{background:var(--surface);color:var(--accent);border:1px solid var(--border);flex:0 0 auto;padding:14px 18px;}
+.btn-chiaro{background:var(--surface);color:var(--accent);border:1px solid var(--border);flex:0 0 auto;padding:16px 18px;}
 .btn:disabled{opacity:.6;cursor:default;}
-.err{background:var(--red-bg);color:var(--red);border-radius:8px;padding:9px 11px;font-size:13.5px;margin-bottom:12px;}
-.prova{background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:9px 11px;font-size:13px;margin-bottom:12px;}
+.err{background:var(--red-bg);color:var(--red);border-radius:8px;padding:11px 12px;font-size:16px;margin-bottom:12px;}
+.prova{background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:10px 12px;font-size:15px;margin-bottom:12px;}
 .cal-testa{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.cal-testa b{font-size:15px;text-transform:capitalize;}
+.cal-testa b{font-size:17px;text-transform:capitalize;}
 .cal-nav{border:1px solid var(--border-light);background:#fff;border-radius:8px;width:38px;height:34px;font-size:16px;cursor:pointer;color:var(--accent);}
 .cal-nav:disabled{opacity:.35;cursor:default;}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;}
-.cal .gs{font-size:11px;color:var(--text-muted);font-weight:700;padding:4px 0;}
-.cal button{border:none;background:var(--surface2);border-radius:8px;padding:10px 0;font-size:15px;cursor:pointer;}
+.cal .gs{font-size:13px;color:var(--text-muted);font-weight:700;padding:4px 0;}
+.cal button{border:none;background:var(--surface2);border-radius:8px;padding:12px 0;font-size:17px;cursor:pointer;}
 .cal button.no{background:none;color:#b8c0ca;text-decoration:line-through;cursor:default;}
 .cal button.sel{background:var(--accent);color:#fff;font-weight:700;}
 .cal .vuoto{visibility:hidden;}
+.da-quando{background:var(--accent-bg);color:var(--accent);border-radius:8px;padding:10px 12px;font-size:16px;margin-bottom:12px;}
+.chi{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:11px 14px;margin-bottom:12px;font-size:16px;}
+.chi b{display:block;}
+.chi small{color:var(--text-muted);font-size:14px;}
+.chi button{border:1px solid var(--border);background:#fff;color:var(--accent);border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;flex-shrink:0;}
+.home{border-top-color:var(--accent);}
+.home-riga{display:flex;gap:12px;align-items:flex-start;}
+.home-riga img{width:48px;height:48px;border-radius:11px;flex-shrink:0;}
+.home p{font-size:16px;line-height:1.45;color:var(--text-dim);}
+.home p b{color:var(--text);}
+.home .btn{margin-top:12px;width:100%;}
 .riep{width:100%;border-collapse:collapse;}
-.riep td{padding:8px 0;border-top:1px solid var(--border-light);font-size:14px;vertical-align:top;}
-.riep td:first-child{color:var(--text-muted);width:110px;font-size:13px;}
+.riep td{padding:9px 0;border-top:1px solid var(--border-light);font-size:16px;vertical-align:top;}
+.riep td:first-child{color:var(--text-muted);width:110px;font-size:14.5px;}
 .riep td:last-child{font-weight:600;}
 .fatto{text-align:center;padding:22px 14px;}
 .fatto-ico{width:60px;height:60px;border-radius:50%;background:var(--green-bg);color:var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:30px;}
@@ -95,7 +110,7 @@ textarea.campo{min-height:84px;resize:vertical;}
 
 <script>
 // ── AGGIORNAMENTO AUTOMATICO ── (come le altre app: una copia vecchia si ricarica da sola)
-const QM_APP_BUILD='2026-12-06.2';
+const QM_APP_BUILD='2026-12-06.3';
 async function qmCheckBuild(){
   try{
     const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});
@@ -131,6 +146,12 @@ function _richGiornoTesto(iso){
 }
 function _richEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function _richEmailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e||'').trim());}
+function _richConosciuto(r,el){return !!(r&&el&&r.nome&&el.nomi.indexOf(r.nome)>=0&&r.reparto&&el.reparti.indexOf(r.reparto)>=0&&_richEmailOk(r.email));}
+function _richHomeTesto(ua){
+  if(/iPhone|iPad|iPod/i.test(ua))return 'Tocca <b>Condividi</b> (il quadrato con la freccia in su), poi <b>Aggiungi alla schermata Home</b>. La trovi con l\'icona Compass.';
+  if(/Android/i.test(ua))return 'Tocca i <b>tre puntini ⋮</b> in alto a destra, poi <b>Aggiungi a schermata Home</b>. La trovi con l\'icona Compass.';
+  return 'Dal menu del browser scegli <b>Aggiungi alla schermata Home</b>: la trovi con l\'icona Compass.';
+}
 // §§ FINE PURE
 
 const PROXY='https://anthropic-proxy.qm-d82.workers.dev';
@@ -167,7 +188,8 @@ async function richAvvia(){
   }
   if(_r.nome&&_el.nomi.indexOf(_r.nome)<0)_r.nome='';
   if(_r.reparto&&_el.reparti.indexOf(_r.reparto)<0)_r.reparto='';
-  richPasso(1);
+  // Dalla seconda volta il telefono sa già chi è: si parte dal calendario (QM, 06/12/2026).
+  richPasso(_richConosciuto(_r,_el)?2:1);
 }
 
 function richPasso(n){
@@ -177,7 +199,7 @@ function richPasso(n){
 }
 function _passo1(){
   _testa('PASSO 1 DI 3','Chi sei?',1);
-  _corpo(_avvisi()+`<div class="card regole"><div class="lbl">Come funziona</div>
+  _corpo(_avvisi()+_homeGuida()+`<div class="card regole"><div class="lbl">Come funziona</div>
     <div><b>1</b><span>Una sola preferenza a settimana: se hai più opzioni, scrivi la priorità nella motivazione.</span></div>
     <div><b>2</b><span>Entro il mercoledì della settimana prima.</span></div>
     <div><b>3</b><span>Si tiene conto delle richieste accolte nell'anno.</span></div></div>
@@ -213,9 +235,11 @@ function _passo2(){
   }
   const nomeMese=_mese.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
   _testa('PASSO 2 DI 3','Per quale giorno?',2);
-  _corpo(_avvisi()+`<div class="card"><div class="cal-testa"><button class="cal-nav" onclick="richMese(-1)"${_mese<=primoMese?' disabled':''} aria-label="Mese prima">‹</button><b>${nomeMese}</b><button class="cal-nav" onclick="richMese(1)"${new Date(a,m+1,1)>ultimo?' disabled':''} aria-label="Mese dopo">›</button></div>
+  _corpo(_avvisi()+_homeGuida()+`<div class="chi"><div><b>${_richEsc(_r.nome)}</b><small>${_richEsc(_r.reparto)}</small></div><button onclick="richPasso(1)">Cambia</button></div>
+  <div class="da-quando">Puoi chiedere da <b>${_richGiornoTesto(_richIso(primo)).toLowerCase()}</b> in poi.</div>
+  <div class="card"><div class="cal-testa"><button class="cal-nav" onclick="richMese(-1)"${_mese<=primoMese?' disabled':''} aria-label="Mese prima">‹</button><b>${nomeMese}</b><button class="cal-nav" onclick="richMese(1)"${new Date(a,m+1,1)>ultimo?' disabled':''} aria-label="Mese dopo">›</button></div>
     <div class="cal">${celle}</div>
-    <div class="nota">I giorni barrati non si possono più chiedere: la scadenza è il mercoledì della settimana prima.</div></div>
+    <div class="nota">I giorni prima non si possono più chiedere: la scadenza è il mercoledì della settimana prima.</div></div>
   ${_r.giorno?`<div class="card"><div class="lbl">Giorno scelto</div><div style="font-size:16px;font-weight:700">${_richGiornoTesto(_r.giorno)}</div></div>`:''}
   <div class="bottoni"><button class="btn btn-chiaro" onclick="richPasso(1)">Indietro</button><button class="btn btn-oro" onclick="richAvanti2()">Avanti</button></div>`);
 }
@@ -246,6 +270,17 @@ async function richInvia(){
   <div class="bottoni"><button class="btn btn-oro" onclick="richNuova()">Nuova richiesta</button></div>`);
   window.scrollTo(0,0);
 }
+// Guida per salvare la pagina sulla schermata Home (QM, 06/12/2026): solo nel browser (non
+// quando è già aperta dall'icona), solo il sistema del telefono, finché non si tocca «Fatto».
+const RICH_HOME='cq_rich_home';
+function _homeGuida(){
+  const app=(window.navigator&&navigator.standalone)||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  let fatto=false;try{fatto=localStorage.getItem(RICH_HOME)==='1';}catch(e){}
+  if(app||fatto)return '';
+  const t=_richHomeTesto(navigator.userAgent||'');
+  return `<div class="card home" id="rHome"><div class="lbl">Salvala sulla schermata Home</div><div class="home-riga"><img src="img/compass-home-180.png" alt=""><p>${t}</p></div><button class="btn btn-chiaro" onclick="richHomeFatto()">Fatto, l'ho salvata</button></div>`;
+}
+function richHomeFatto(){try{localStorage.setItem(RICH_HOME,'1');}catch(e){}const c=document.getElementById('rHome');if(c)c.remove();}
 function richNuova(){_r.giorno='';_r.preferenza='';_r.motivazione='';_mese=null;richPasso(1);}
 
 richAvvia();qmCheckBuild();

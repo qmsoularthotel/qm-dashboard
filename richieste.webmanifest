@@ -1,0 +1,10 @@
+{
+  "name": "Richieste di turno — Compass QM",
+  "short_name": "Richieste turno",
+  "start_url": "richieste.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef1f5",
+  "theme_color": "#1c3a5e",
+  "icons": [{ "src": "img/compass-home-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }]
+}
