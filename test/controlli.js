@@ -6257,5 +6257,9 @@ ok('Worker: solo la compilation del QM',             /playlist\/' \+ MUSICA_PLAY
 ok('ricaricando: riprende il brano che suonava',     _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 1000000 }, 1000000 + 60000), 'cd567018-d555-4b23-8fc1-0a8257c22786');
 ok('ricaricando: non dopo 10 minuti di silenzio',    _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 1000000 }, 1000000 + 10 * 60000), '');
 ok('ricaricando: niente stato, id strano, data futura', [_musDaRiprendere(null, 5), _musDaRiprendere({ id: '../x', t: 5 }, 5), _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 9 }, 5)].join('|'), '||');
-ok('versione nuova: con la musica si aspetta la fine del brano', /if\(_musSuona\)\{_musRicarica=true;return;\}[^\n]*\n\s*location\.reload\(\)/.test(String(qmCheckVersione)) && /if\(_musRicarica\)\{[^}]*_musSalvaOra\([^;]*;location\.reload\(\)/.test(String(musSuona)), true);
+ok('versione nuova: con la musica si aspetta la fine del brano', /if\(_musSuona\)\{[^\n]*_musRicarica=true;return;\}[^\n]*\n\s*location\.reload\(\)/.test(String(qmCheckVersione)) && /if\(_musRicarica\)\{[^}]*_musSalvaOra\([^;]*;location\.reload\(\)/.test(String(musSuona)), true);
 ok('pausa: non riparte al prossimo ricaricamento',   /_musSalvaOra\(''\)/.test(String(musStop)), true);
+// 06/12/2026: diario del lettore, per capire perché la musica si ferma a fine brano.
+ok('diario: vuoto lo dice',                          /Ancora niente/.test(_musDiarioHtml([])), true);
+ok('diario: la più recente in alto, testo protetto', (function () { var h = _musDiarioHtml([{ t: new Date(2026, 11, 6, 10, 0, 5).getTime(), x: 'primo', v: '' }, { t: new Date(2026, 11, 6, 10, 3, 9).getTime(), x: '<b>x', v: 'nascosto' }]); return h.indexOf('10:03:09') < h.indexOf('10:00:05') && h.indexOf('&lt;b&gt;x') > 0 && h.indexOf('<b>x') < 0 && /· nascosto/.test(h); })(), true);
+ok('diario: si annota ogni cambio di brano e lo stop', /_musNota\('fine del n\./.test(String(musSuona)) && /_musNota\('suona n\./.test(String(musSuona)) && /_musNota\('fermata/.test(String(musStop)), true);

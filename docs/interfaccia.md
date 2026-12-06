@@ -385,6 +385,16 @@ Come funziona (sezione `§§ MUSICA LOBBY` in `app.js`):
   c'era stato un clic; Safari solo con «Riproduzione automatica: consenti tutto»;
 - `sw.js` lascia passare senza cache tutto ciò che va verso suno.ai/suno.com/cloudfront.net.
 
+**Diario del lettore** (06/12/2026): il QM sente la musica fermarsi a fine brano in Chrome con
+Compass in primo piano, ma nelle prove — anche nel suo Chrome, in locale, con il brano lasciato
+finire e il lettore fuori dallo schermo — il successivo parte (dopo ~2 s). Attenzione: il browser
+del pannello di Claude (Electron) fa partire l'audio sempre, quindi lì le prove di riproduzione
+automatica non valgono; vale solo Chrome vero. Per capire il caso reale ogni passaggio si annota
+sul dispositivo (`cq_musica_diario`, 40 righe; `_musNota`) e si legge in fondo alla finestra dei
+brani, «Diario del lettore»: brano avviato, fine prevista, stop, pagina nascosta/visibile,
+versione nuova, ripresa dopo ricaricamento. Ipotesi da verificare col diario: Chrome non fa
+partire il lettore nuovo se la pagina risulta nascosta (anche finestra coperta da un'altra app).
+
 Provato in Chromium (partenza e passaggio al successivo). **Safari** può bloccare l'audio
 automatico: Safari → Impostazioni per questo sito → Riproduzione automatica: «Consenti tutto».
 Lo stile è da rifinire col QM dopo la prova.

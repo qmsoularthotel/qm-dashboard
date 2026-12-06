@@ -20070,7 +20070,7 @@ async function qmCheckVersione(){
     if(_qmEtag===null){_qmEtag=v;return;}  // prima lettura: è il riferimento
     if(v===_qmEtag)return;
     if(_qmOccupato())return;               // lavoro a metà: si riprova al giro dopo
-    try{if(_musSuona){_musRicarica=true;return;}}catch(e){}  // musica: si ricarica a fine brano
+    try{if(_musSuona){if(!_musRicarica)_musNota('versione nuova di Compass: ricarico a fine brano');_musRicarica=true;return;}}catch(e){}  // musica: si ricarica a fine brano
     location.reload();
   }catch(e){}                              // rete assente: si riprova
 }
@@ -21808,6 +21808,26 @@ function _musDaRiprendere(stato,ora){
   if(!/^[0-9a-f-]{36}$/.test(id))return '';
   return t<=ora&&ora-t<MUS_RIPRENDI_MS?id:'';
 }
+// Diario del lettore (06/12/2026): il QM sente la musica fermarsi a fine brano su Chrome, e
+// nelle prove (anche nel suo Chrome) il passaggio funziona. Ogni passaggio si annota sul
+// dispositivo (cq_musica_diario, ultime 40 righe) e si legge in fondo alla finestra dei brani:
+// la prossima volta che si ferma si vede cosa e' successo, invece di indovinare.
+const MUS_DIARIO_LOC='cq_musica_diario';
+function _musDiario(){try{const l=JSON.parse(localStorage.getItem(MUS_DIARIO_LOC)||'[]');return Array.isArray(l)?l:[];}catch(e){return [];}}
+function _musNota(testo){
+  try{
+    const l=_musDiario();
+    l.push({t:Date.now(),x:String(testo).slice(0,140),v:document.visibilityState==='visible'?'':'nascosto'});
+    localStorage.setItem(MUS_DIARIO_LOC,JSON.stringify(l.slice(-40)));
+  }catch(e){}
+  try{const d=document.getElementById('musDiario');if(d)d.innerHTML=_musDiarioHtml(_musDiario());}catch(e){}
+}
+// Le righe del diario, dalla piu' recente. Testi scritti da noi, ma passano da _esc lo stesso. Puro.
+function _musDiarioHtml(l){
+  if(!l||!l.length)return '<div class="mus-diario-r">Ancora niente da annotare.</div>';
+  return l.slice().reverse().map(r=>{const d=new Date(Number(r.t)||0);const h=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+    return `<div class="mus-diario-r"><b>${h}</b> ${_esc(r.x)}${r.v?' <i>· '+_esc(r.v)+'</i>':''}</div>`;}).join('');
+}
 async function _musRiprendi(){
   let st=null;try{st=JSON.parse(localStorage.getItem(MUS_ORA_LOC)||'null');}catch(e){}
   const id=_musDaRiprendere(st,Date.now());
@@ -21815,6 +21835,7 @@ async function _musRiprendi(){
   await musCarica();
   if(!_musBrani||!_musBrani.length||_musSuona)return;
   const i=_musBrani.findIndex(b=>b.id===id);
+  _musNota('pagina ricaricata: riprendo la musica'+((navigator.userActivation&&!navigator.userActivation.hasBeenActive)?' (nessun clic ancora sulla pagina)':''));
   musSuona(i>=0?i:0);
 }
 function _musPref(){try{return Object.assign({caso:false},JSON.parse(localStorage.getItem(MUS_LOC)||'{}'));}catch(e){return {caso:false};}}
@@ -21852,6 +21873,7 @@ async function musCarica(forza){
   try{
     const r=await fetch(PROXY+'/musica',{cache:'no-store'});
     const j=await r.json().catch(()=>null);
+    if(!r.ok||!j||!j.ok){_musNota('compilation non letta (errore '+r.status+')');}
     if(!r.ok||!j||!j.ok)_musErr=r.status===401?'Questo dispositivo non è abilitato a Compass.':((j&&j.error)||'Compilation non raggiungibile.');
     else{
       const prima=_musIdx>=0&&_musBrani?_musBrani[_musIdx].id:'';
@@ -21872,10 +21894,12 @@ function musSuona(i){
   clearTimeout(_musTimer);
   const ms=Math.max(5,_musBrani[i].durata||0)*1000+MUS_MARGINE_MS;
   _musSalvaOra(_musBrani[i].id);
+  _musNota('suona n. '+(i+1)+' «'+_musBrani[i].titolo+'» ('+_musTempo(_musBrani[i].durata)+')');
   _musTimer=setTimeout(()=>{
+    _musNota('fine del n. '+(i+1)+': passo al successivo');
     // Una versione nuova di Compass aspettava la fine del brano: si ricarica adesso e la
     // pagina nuova riparte dal brano successivo.
-    if(_musRicarica){const n=_musVicino(_musOrdine,_musIdx,1);_musSalvaOra(_musBrani[n]?_musBrani[n].id:'');location.reload();return;}
+    if(_musRicarica){_musNota('versione nuova di Compass: ricarico la pagina');const n=_musVicino(_musOrdine,_musIdx,1);_musSalvaOra(_musBrani[n]?_musBrani[n].id:'');location.reload();return;}
     // Alla fine di un giro si rilegge la compilation: un brano aggiunto su Suno entra da solo.
     if(_musOrdine.indexOf(_musIdx)===_musOrdine.length-1)musCarica(true);
     musAvanti(1);
@@ -21884,6 +21908,7 @@ function musSuona(i){
   _musAggiorna();
 }
 function musStop(){
+  if(_musSuona)_musNota('fermata col pulsante');
   _musSuona=false;_musSalvaOra('');clearTimeout(_musTimer);_musTimer=null;clearInterval(_musTick);_musTick=null;
   const f=document.getElementById('musMotore');if(f)f.src='about:blank';
   _musAggiorna();
@@ -21960,7 +21985,9 @@ function musRender(){
       </div>
     </div>
     ${corpo}
+    <details class="mus-diario-box"><summary>Diario del lettore</summary><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></details>
   </div>`;
   _musAggiorna();
 }
-try{setTimeout(_musAggiorna,0);setTimeout(_musRiprendi,1500);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_musAperta())musChiudi();});}catch(e){}
+try{setTimeout(_musAggiorna,0);setTimeout(_musRiprendi,1500);
+  document.addEventListener('visibilitychange',()=>{if(_musSuona)_musNota(document.visibilityState==='visible'?'Compass di nuovo visibile':'Compass nascosto (altra scheda, finestra coperta o ridotta)');});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_musAperta())musChiudi();});}catch(e){}

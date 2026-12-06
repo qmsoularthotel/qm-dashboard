@@ -1761,6 +1761,13 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-n{width:26px;text-align:right;color:var(--text-dim);font-variant-numeric:tabular-nums;}
 .mus-tit{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .mus-d{color:var(--text-muted);font-variant-numeric:tabular-nums;font-size:var(--fs-xs);}
+/* Diario del lettore (06/12/2026): in fondo alla finestra, chiuso; righe piccole, la piu' recente in alto. */
+.mus-diario-box{border-top:1px solid var(--border-light);padding:8px 20px;font-size:var(--fs-xxs);color:var(--text-muted);}
+.mus-diario-box summary{cursor:pointer;color:var(--text-dim);}
+.mus-diario{max-height:140px;overflow-y:auto;margin-top:6px;}
+.mus-diario-r{padding:2px 0;font-variant-numeric:tabular-nums;}
+.mus-diario-r b{font-weight:600;color:var(--text);}
+.mus-diario-r i{color:var(--amber);font-style:normal;}
 /* Lettore piccolo nella barra laterale, sopra «Quality Manager»: c'e' sempre; il titolo apre la finestra coi brani. */
 .mus-mini{display:flex;align-items:center;gap:6px;margin-bottom:10px;padding:6px 8px;border-radius:6px;background:var(--surface2);border:1px solid var(--border-light);}
 .mus-mini.on{background:var(--accent-bg);}
