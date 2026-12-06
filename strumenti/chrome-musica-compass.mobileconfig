@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadType</key>
+			<string>com.apple.ManagedClient.preferences</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PayloadIdentifier</key>
+			<string>com.compass-qm.chrome-musica.impostazioni</string>
+			<key>PayloadUUID</key>
+			<string>66A7C108-8937-471B-9F52-FAA27244A196</string>
+			<key>PayloadEnabled</key>
+			<true/>
+			<key>PayloadDisplayName</key>
+			<string>Chrome: audio automatico su Compass</string>
+			<key>PayloadContent</key>
+			<dict>
+				<key>com.google.Chrome</key>
+				<dict>
+					<key>Forced</key>
+					<array>
+						<dict>
+							<key>mcx_preference_settings</key>
+							<dict>
+								<key>AutoplayAllowlist</key>
+								<array>
+									<string>[*.]compass-qm.com</string>
+								</array>
+							</dict>
+						</dict>
+					</array>
+				</dict>
+			</dict>
+		</dict>
+	</array>
+	<key>PayloadDisplayName</key>
+	<string>Compass – Musica lobby in Chrome</string>
+	<key>PayloadDescription</key>
+	<string>Permette a Chrome di far ripartire da sola la Musica lobby di Compass (compass-qm.com) dopo un ricaricamento della pagina. Non cambia altro.</string>
+	<key>PayloadIdentifier</key>
+	<string>com.compass-qm.chrome-musica</string>
+	<key>PayloadOrganization</key>
+	<string>Compass QM</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>167FA79D-E6AE-4050-989E-2CA80997A9AD</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadScope</key>
+	<string>User</string>
+</dict>
+</plist>

@@ -382,6 +382,14 @@ finestra dei brani (`musApri`): elenco, «＋ Aggiungi brani», × per togliere 
   NON la cancella): la ripresa non aspetta la rete;
 - se Chrome chiede un clic per ripartire (`NotAllowedError`), il lettore dice «Tocca ▶» e
   **qualunque clic** su Compass la fa ripartire;
+- **ripartenza senza clic dopo il ↻ di Chrome**: Chrome non lascia partire l'audio dopo un
+  ricaricamento dal pulsante. Rimedio provato e funzionante sul Mac di casa (06/12/2026): il profilo
+  di configurazione `strumenti/chrome-musica-compass.mobileconfig` (criterio di Chrome
+  `AutoplayAllowlist` = `[*.]compass-qm.com`). Si installa con doppio clic → Impostazioni di
+  Sistema → Generali → Gestione dispositivi → Installa (password del Mac), poi Chrome chiuso con
+  Cmd+Q e riaperto; Chrome mostra «Gestito dalla tua organizzazione». `defaults write
+  com.google.Chrome AutoplayAllowlist` da solo NON funziona (provato: Chrome lo ignora).
+  **Da fare anche sul Mac dell'hotel/reception.**
 - Cmd+R / F5 con la musica accesa non ricaricano: aggiornano i dati (`window._qmGiroSync`) e la
   vista (`_qmRidisegnaVista`); la versione nuova di Compass (`qmCheckVersione`) aspetta la pausa;
 - tutto sul dispositivo (`cq_`), niente cloud né backup; ogni PC suona per conto suo.
