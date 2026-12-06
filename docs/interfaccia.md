@@ -376,6 +376,13 @@ Come funziona (sezione `§§ MUSICA LOBBY` in `app.js`):
 - in pausa si toglie l'iframe (Suno non accetta comandi da fuori): la ripresa riparte dall'inizio
   del brano;
 - unica preferenza ricordata sul PC: casuale sì/no (`cq_musica`); nessun dato sul cloud;
+- **ricaricando la pagina riprende da sola** (QM, 06/12/2026: «se aggiorno la pagina la musica si
+  ferma»): sul PC si tiene il brano in corso (`cq_musica_ora`, rinfrescato ogni 15 s); se suonava
+  meno di 10 minuti fa (`_musDaRiprendere`), dopo il ricaricamento riparte quel brano dall'inizio.
+  La pausa cancella il ricordo, così non riparte. Una **versione nuova di Compass** (ricarica
+  automatica di `qmCheckVersione`) con la musica accesa aspetta la fine del brano e riparte dal
+  successivo. Chrome lascia ripartire l'audio dopo un ricaricamento della stessa pagina se prima
+  c'era stato un clic; Safari solo con «Riproduzione automatica: consenti tutto»;
 - `sw.js` lascia passare senza cache tutto ciò che va verso suno.ai/suno.com/cloudfront.net.
 
 Provato in Chromium (partenza e passaggio al successivo). **Safari** può bloccare l'audio

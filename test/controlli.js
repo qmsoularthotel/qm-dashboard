@@ -4157,7 +4157,8 @@ sez('Agenda nella composizione della Registration Cards');
   ok('il testo di «Oggi» passa da _esc',            testa.indexOf('<i>Chiamare')<0&&testa.indexOf('&lt;i&gt;Chiamare')>=0, true);
   ok('«Da pianificare» a destra, sopra la settimana', /inv5-lato ag5-lato"><div class="ag-day ag-senza" data-iso="senza-data"/.test(testa), true);
   ok('tre riquadri: ritardo, fatti, prossima',      /In ritardo[\s\S]*Fatti questa settimana[\s\S]*Settimana prossima/.test(testa), true);
-  ok('la settimana prossima conta i suoi',          /inv5-pn">1<\/span><div><div class="inv5-pt">Settimana prossima/.test(testa), true);
+  // di domenica «domani» e' gia' la settimana prossima: lì gli impegni sono due (06/12/2026)
+  ok('la settimana prossima conta i suoi',          new RegExp('inv5-pn">'+(dom===lunP?2:1)+'<\\/span><div><div class="inv5-pt">Settimana prossima').test(testa), true);
   ok('niente «Rimasti indietro»',                   /Rimasti indietro/.test(h), false);
   h=disegna([{id:'o3',giorno:oggi,testo:'Fatto',fatto:true,ts:3}]);
   ok('tutto spuntato: «Tutto fatto per oggi»',      /class="inv5-t">Tutto fatto per oggi</.test(h), true);
@@ -6252,3 +6253,9 @@ ok('Worker: brano non finito o id strano → fuori',   [musicaBrano({ status: 's
 ok('Worker: copertina solo dai server di Suno',      musicaBrano({ status: 'complete', id: 'cd567018-d555-4b23-8fc1-0a8257c22786', image_url: 'javascript:alert(1)' }).img + '|' + musicaBrano({ status: 'complete', id: 'cd567018-d555-4b23-8fc1-0a8257c22786', image_url: 'https://esempio.it/a.jpg' }).img, '|');
 ok('Worker: /musica solo col lasciapassare di Compass', /url\.pathname === '\/musica'\) \{\s*(?:const|var) passM[^\n]*\n\s*if \(!\(await verificaPass\(env, passM\)\)\) return json\(\{ ok: false, error: 'Accesso non autorizzato' \}, 401\);/.test(String(_workerFetch.fetch)), true);
 ok('Worker: solo la compilation del QM',             /playlist\/' \+ MUSICA_PLAYLIST \+/.test(String(_workerFetch.fetch)) && MUSICA_PLAYLIST === '904c1e4a-0010-4f93-91b5-1371ff9277ea', true);
+// 06/12/2026, QM: «se aggiorno la pagina la musica si ferma» → riprende da sola.
+ok('ricaricando: riprende il brano che suonava',     _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 1000000 }, 1000000 + 60000), 'cd567018-d555-4b23-8fc1-0a8257c22786');
+ok('ricaricando: non dopo 10 minuti di silenzio',    _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 1000000 }, 1000000 + 10 * 60000), '');
+ok('ricaricando: niente stato, id strano, data futura', [_musDaRiprendere(null, 5), _musDaRiprendere({ id: '../x', t: 5 }, 5), _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 9 }, 5)].join('|'), '||');
+ok('versione nuova: con la musica si aspetta la fine del brano', /if\(_musSuona\)\{_musRicarica=true;return;\}[^\n]*\n\s*location\.reload\(\)/.test(String(qmCheckVersione)) && /if\(_musRicarica\)\{[^}]*_musSalvaOra\([^;]*;location\.reload\(\)/.test(String(musSuona)), true);
+ok('pausa: non riparte al prossimo ricaricamento',   /_musSalvaOra\(''\)/.test(String(musStop)), true);

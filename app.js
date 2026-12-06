@@ -20070,6 +20070,7 @@ async function qmCheckVersione(){
     if(_qmEtag===null){_qmEtag=v;return;}  // prima lettura: è il riferimento
     if(v===_qmEtag)return;
     if(_qmOccupato())return;               // lavoro a metà: si riprova al giro dopo
+    try{if(_musSuona){_musRicarica=true;return;}}catch(e){}  // musica: si ricarica a fine brano
     location.reload();
   }catch(e){}                              // rete assente: si riprova
 }
@@ -21793,7 +21794,29 @@ try{setTimeout(_qmBolliniNuovi,0);}catch(e){}
 const MUS_LOC='cq_musica';
 const MUS_MARGINE_MS=3000;   // dopo la durata: il lettore di Suno parte con ~2 s di ritardo (provato il 05/12)
 let _musBrani=null,_musNome='',_musErr='',_musIdx=-1,_musOrdine=[],_musCaricando=false;
-let _musSuona=false,_musInizio=0,_musTimer=null,_musTick=null;
+let _musSuona=false,_musInizio=0,_musTimer=null,_musTick=null,_musRicarica=false,_musSalvatoTs=0;
+// Ricaricando la pagina (a mano o per una versione nuova di Compass) la musica riprende da sola
+// (QM, 06/12/2026: «se aggiorno la pagina la musica si ferma»). Sul dispositivo si tiene il brano
+// in corso e l'ultimo «sta suonando» (cq_musica_ora): se e' di meno di 10 minuti fa, si riparte
+// da quel brano, dall'inizio (il lettore di Suno non sa partire a meta').
+const MUS_ORA_LOC='cq_musica_ora',MUS_RIPRENDI_MS=10*60*1000;
+function _musSalvaOra(id){try{if(id)localStorage.setItem(MUS_ORA_LOC,JSON.stringify({id,t:Date.now()}));else localStorage.removeItem(MUS_ORA_LOC);}catch(e){}_musSalvatoTs=Date.now();}
+// Il brano da riprendere, oppure '': solo un id vero e un «sta suonando» recente. Puro.
+function _musDaRiprendere(stato,ora){
+  if(!stato||typeof stato!=='object')return '';
+  const id=String(stato.id||''),t=Number(stato.t)||0;
+  if(!/^[0-9a-f-]{36}$/.test(id))return '';
+  return t<=ora&&ora-t<MUS_RIPRENDI_MS?id:'';
+}
+async function _musRiprendi(){
+  let st=null;try{st=JSON.parse(localStorage.getItem(MUS_ORA_LOC)||'null');}catch(e){}
+  const id=_musDaRiprendere(st,Date.now());
+  if(!id)return;
+  await musCarica();
+  if(!_musBrani||!_musBrani.length||_musSuona)return;
+  const i=_musBrani.findIndex(b=>b.id===id);
+  musSuona(i>=0?i:0);
+}
 function _musPref(){try{return Object.assign({caso:false},JSON.parse(localStorage.getItem(MUS_LOC)||'{}'));}catch(e){return {caso:false};}}
 function _musSalvaPref(p){try{localStorage.setItem(MUS_LOC,JSON.stringify(p));}catch(e){}}
 // 227 → «3:47». Puro.
@@ -21848,7 +21871,11 @@ function musSuona(i){
   _musMotore().src=_musEmbed(_musBrani[i].id);
   clearTimeout(_musTimer);
   const ms=Math.max(5,_musBrani[i].durata||0)*1000+MUS_MARGINE_MS;
+  _musSalvaOra(_musBrani[i].id);
   _musTimer=setTimeout(()=>{
+    // Una versione nuova di Compass aspettava la fine del brano: si ricarica adesso e la
+    // pagina nuova riparte dal brano successivo.
+    if(_musRicarica){const n=_musVicino(_musOrdine,_musIdx,1);_musSalvaOra(_musBrani[n]?_musBrani[n].id:'');location.reload();return;}
     // Alla fine di un giro si rilegge la compilation: un brano aggiunto su Suno entra da solo.
     if(_musOrdine.indexOf(_musIdx)===_musOrdine.length-1)musCarica(true);
     musAvanti(1);
@@ -21857,7 +21884,7 @@ function musSuona(i){
   _musAggiorna();
 }
 function musStop(){
-  _musSuona=false;clearTimeout(_musTimer);_musTimer=null;clearInterval(_musTick);_musTick=null;
+  _musSuona=false;_musSalvaOra('');clearTimeout(_musTimer);_musTimer=null;clearInterval(_musTick);_musTick=null;
   const f=document.getElementById('musMotore');if(f)f.src='about:blank';
   _musAggiorna();
 }
@@ -21899,6 +21926,7 @@ function _musAggiorna(){
   _musTempoOra();
 }
 function _musTempoOra(){
+  if(_musSuona&&Date.now()-_musSalvatoTs>15000&&_musBrani&&_musBrani[_musIdx])_musSalvaOra(_musBrani[_musIdx].id);
   const bar=document.getElementById('musBar'),t=document.getElementById('musT');
   if(!bar)return;
   const d=(_musBrani&&_musBrani[_musIdx]&&_musBrani[_musIdx].durata)||0;
@@ -21935,4 +21963,4 @@ function musRender(){
   </div>`;
   _musAggiorna();
 }
-try{setTimeout(_musAggiorna,0);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_musAperta())musChiudi();});}catch(e){}
+try{setTimeout(_musAggiorna,0);setTimeout(_musRiprendi,1500);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_musAperta())musChiudi();});}catch(e){}
