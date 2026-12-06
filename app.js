@@ -22262,7 +22262,15 @@ function _musAggiorna(){
   if(mini){
     mini.classList.toggle('on',suona);
     const tit=_musBloccata?'Tocca ▶ per far ripartire la musica':(_musIdx<0?'Musica lobby':_musEtichetta(_musIdx));
-    mini.innerHTML=`<button class="mus-mini-b" onclick="musPlayPausa()" title="${suona?'Pausa':'Play'}">${suona?'❚❚':'▶'}</button><span class="mus-mini-t" onclick="musApri()" title="Apri i brani">♪ ${_esc(tit)}</span>`+(_musIdx<0?'':`<button class="mus-mini-b" onclick="musAvanti(1)" title="Brano successivo">⏭</button>`);
+    // «Ora in lobby» (06/12/2026, QM: idea C con le onde, senza il brano dopo). Lo scheletro si
+    // fa una volta sola: la copertina non lampeggia a ogni aggiornamento.
+    if(!document.getElementById('musMiniCop'))mini.innerHTML=_musMiniHtml();
+    const mt=document.getElementById('musMiniTit');if(mt){mt.textContent=tit;mt.title=tit;}
+    const mp=document.getElementById('musMiniPP');if(mp){mp.textContent=suona?'❚❚':'▶';mp.title=suona?'Pausa':'Play';}
+    const mv=document.getElementById('musMiniAv');if(mv)mv.style.visibility=_musIdx<0?'hidden':'';
+    const on=document.getElementById('musMiniOnde');if(on)on.classList.toggle('on',suona);
+    const mc=document.getElementById('musMiniCop'),b=_musBrani&&_musBrani[_musIdx],k=b?b.k+'|'+b.titolo+'|'+(b.cop||0):'-';
+    if(mc&&mc.dataset.k!==k){mc.dataset.k=k;_musImmagine(b).then(u=>{if(mc.dataset.k===k&&u)mc.src=u;});}
   }
   const pp=document.getElementById('musPP');if(pp)pp.textContent=suona?'❚❚ Pausa':'▶ Play';
   const ca=document.getElementById('musCaso');if(ca)ca.classList.toggle('on',!!pr.caso);
@@ -22274,13 +22282,24 @@ function _musAggiorna(){
   _musTempoOra();_musCopAggiorna();_musMedia();
 }
 function _musTempoOra(){
-  const bar=document.getElementById('musBar'),t=document.getElementById('musT');
-  if(!bar||_musTrascina)return;   // mentre si trascina la barra la disegna chi trascina
   const l=_musL[_musCur],b=_musBrani&&_musBrani[_musIdx];
   const d=(l&&isFinite(l.a.duration)&&l.a.duration)||(b&&b.durata)||0;
   const s=l&&b&&l.k===b.k?Math.min(d,l.a.currentTime||0):0;
+  // Il lettore della barra laterale: quanto manca e la barra sottile.
+  const mb=document.getElementById('musMiniBar'),mt=document.getElementById('musMiniT');
+  if(mb)mb.style.width=(d?Math.round(s/d*100):0)+'%';
+  if(mt)mt.textContent=b&&d?'−'+_musTempo(d-s):'';
+  const bar=document.getElementById('musBar'),t=document.getElementById('musT');
+  if(!bar||_musTrascina)return;   // mentre si trascina la barra la disegna chi trascina
   bar.style.width=(d?Math.round(s/d*100):0)+'%';
   if(t)t.textContent=_musTempo(s)+' / '+_musTempo(d);
+}
+function _musMiniHtml(){
+  return `<div class="mus-mini-tit"><span>Ora in lobby</span><span class="mus-onde" id="musMiniOnde"><i></i><i></i><i></i><i></i></span></div>
+    <div class="mus-mini-r"><img class="mus-mini-cop" id="musMiniCop" alt="" onclick="musApri()" title="Apri i brani">
+      <div class="mus-mini-c"><span class="mus-mini-t" id="musMiniTit" onclick="musApri()">Musica lobby</span>
+        <div class="mus-mini-com"><button class="mus-mini-b" id="musMiniPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-mini-b mus-mini-av" id="musMiniAv" onclick="musAvanti(1)" title="Brano successivo">⏭</button><span class="mus-mini-tempo" id="musMiniT"></span></div></div></div>
+    <div class="mus-mini-traccia"><div class="mus-mini-pieno" id="musMiniBar"></div></div>`;
 }
 function musRender(){
   const box=document.getElementById('musica-content');if(!box)return;

@@ -6273,6 +6273,9 @@ ok('barra: si sposta il brano in ascolto e si ricorda', /l\.a\.currentTime=s/.te
 ok('diario: vuoto lo dice',                          /Ancora niente/.test(_musDiarioHtml([])), true);
 ok('diario: la più recente in alto, testo protetto', (function () { var h = _musDiarioHtml([{ t: new Date(2026, 11, 6, 10, 0, 5).getTime(), x: 'primo', v: '' }, { t: new Date(2026, 11, 6, 10, 3, 9).getTime(), x: '<b>x', v: 'nascosto' }]); return h.indexOf('10:03:09') < h.indexOf('10:00:05') && h.indexOf('&lt;b&gt;x') > 0 && h.indexOf('<b>x') < 0 && /· nascosto/.test(h); })(), true);
 ok('diario: si annota ogni brano e la pausa',        /_musNota\('suona «/.test(String(musSuona)) && /_musNota\('suona «/.test(String(_musPassa)) && /_musNota\('pausa'\)/.test(String(musPausa)), true);
+// 06/12/2026 sera, QM: «c con le onde senza il brano successivo».
+ok('barra laterale: «Ora in lobby», onde, niente brano dopo', (function () { var h = _musMiniHtml(); return /Ora in lobby/.test(h) && /mus-onde/.test(h) && /musMiniCop/.test(h) && /musMiniBar/.test(h) && !/Poi:|prossimo/i.test(h); })(), true);
+ok('barra laterale: onde solo mentre suona, copertina senza lampeggiare', /musMiniOnde[^;]*;if\(on\)on\.classList\.toggle\('on',suona\)/.test(String(_musAggiorna)) && /if\(!document\.getElementById\('musMiniCop'\)\)mini\.innerHTML=_musMiniHtml\(\)/.test(String(_musAggiorna)) && /mc\.dataset\.k!==k/.test(String(_musAggiorna)), true);
 // 06/12/2026 sera, QM: copertine, rinomina, ordine, ripeti, volume, dissolvenza, orari, ricerca, tasti del Mac.
 sez('Musica lobby: catalogo condiviso, copertine, ripeti, orari');
 (function () {
