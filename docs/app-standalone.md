@@ -271,6 +271,12 @@ Compass QM, mai quello di un hotel.
 - Il telefono ricorda nome, reparto ed email (`cq_rich_io`, solo lì).
 - Freni nello script: 5 invii l'ora per indirizzo, 60 in tutto; giorno fra la scadenza e 400
   giorni; nome, reparto e preferenza solo dagli elenchi.
+- **PASSAGGIO FATTO il 06/12/2026 sera**: interruttore acceso dal QM (`/richieste/elenco` →
+  `attiva:true`), poi sul modulo vero testata, colore, titolo e chiusura col messaggio qui
+  sotto. Verificato da fuori: il modulo mostra il rimando, la pagina nuova parte senza
+  lasciapassare, Compass legge ancora il foglio. Copia di anteprima cestinata (Drive).
+  Per riaprire il modulo vecchio in emergenza: Moduli Google → Pubblicazione → «Accetta
+  risposte» (prima rimettere il titolo «Richiesta Preferenza di Turnazione»).
 - **Passaggio** (quando il QM approva): immagine in testata del vecchio modulo con il logo
   Compass e «Le richieste si sono spostate», tema blu, modulo chiuso con il messaggio e il
   link nuovo; «Invia una copia della risposta» del modulo va spento (la conferma la manda lo
