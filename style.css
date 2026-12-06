@@ -1834,4 +1834,31 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-sel,.mus-ora-in{padding:4px 8px;font-size:var(--fs-xs);}
 .mus-imp-chk{display:flex;align-items:center;gap:6px;cursor:pointer;}
 .mus-imp-n{font-size:var(--fs-xxs);color:var(--text-dim);margin-top:4px;}
-@media(max-width:700px){.mus-vol{margin-left:0;}.mus-via,.mus-presa{visibility:visible;}.mus-mod{flex-direction:column;}.mus-cop{width:72px;height:72px;}}
+/* Finestra Musica lobby, versione B (06/12/2026 sera, QM): testata blu col brano in ascolto.
+   Blu fisso #1c3a5e come il logo della barra laterale (.sidebar .logo): resta blu anche col tema scuro. */
+.mus-testa{position:relative;display:flex;align-items:center;gap:18px;padding:18px 44px 18px 20px;background:#1c3a5e;color:#fff;border-radius:10px 10px 0 0;}
+.mus-testa .mus-cop{width:88px;height:88px;border:2px solid var(--gold);}
+.mus-testa .mus-lett-c{gap:6px;}
+.mus-ora-l{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}
+.mus-testa .mus-ora{font-size:17px;color:#fff;}
+.mus-testa .mus-t{color:#c7d3e3;}
+.mus-testa .mus-traccia{background:rgba(255,255,255,.18);border-color:transparent;}
+.mus-testa .mus-pieno{background:var(--gold);}
+.mus-testa .mus-com{flex-direction:column;align-items:center;gap:8px;flex-wrap:nowrap;}
+.mus-com-r{display:flex;align-items:center;gap:10px;}
+.mus-ic{background:none;border:none;color:#c7d3e3;font-size:16px;line-height:1;cursor:pointer;padding:3px 5px;border-radius:4px;}
+.mus-ic:hover{color:#fff;background:rgba(255,255,255,.1);}
+.mus-ic.on{color:var(--gold);}
+.mus-ic sup{font-size:9px;}
+.mus-pp{width:42px;height:42px;border-radius:50%;border:none;background:var(--gold);color:#0c1f33;font-size:14px;cursor:pointer;}
+.mus-pp:hover{filter:brightness(1.08);}
+.mus-testa .mus-vol{margin-left:0;color:#c7d3e3;}
+.mus-testa .mus-vol input{width:80px;accent-color:var(--gold);}
+.mus-testa .mus-chiudi{position:absolute;top:10px;right:12px;color:#c7d3e3;}
+.mus-testa .mus-chiudi:hover{color:#fff;}
+.mus-testa .mus-coda{color:var(--gold);}
+.mus-testa .mus-err{color:#ffb4ab;}
+.mus-cerca-c{flex:1;min-width:0;display:flex;align-items:center;gap:10px;}
+.mus-cerca .mus-conta{margin-left:0;white-space:nowrap;}
+.mus-cerca .mus-aggiungi{margin-left:auto;}
+@media(max-width:700px){.mus-vol{margin-left:0;}.mus-testa{flex-wrap:wrap;}.mus-testa .mus-com{flex-direction:row;flex-wrap:wrap;}.mus-via,.mus-presa{visibility:visible;}.mus-mod{flex-direction:column;}.mus-cop{width:72px;height:72px;}}

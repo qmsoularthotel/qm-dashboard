@@ -22270,7 +22270,7 @@ function _musAggiorna(){
     const mv=document.getElementById('musMiniAv');if(mv)mv.style.visibility=_musIdx<0?'hidden':'';
     const on=document.getElementById('musMiniOnde');if(on)on.classList.toggle('on',suona);
   }
-  const pp=document.getElementById('musPP');if(pp)pp.textContent=suona?'❚❚ Pausa':'▶ Play';
+  const pp=document.getElementById('musPP');if(pp){pp.textContent=suona?'❚❚':'▶';pp.title=suona?'Pausa':'Play';}
   const ca=document.getElementById('musCaso');if(ca)ca.classList.toggle('on',!!pr.caso);
   const rt=document.getElementById('musRipT');if(rt)rt.classList.toggle('on',pr.ripeti==='tutti');
   const ru=document.getElementById('musRipU');if(ru)ru.classList.toggle('on',pr.ripeti==='uno');
@@ -22291,6 +22291,8 @@ function _musTempoOra(){
   if(!bar||_musTrascina)return;   // mentre si trascina la barra la disegna chi trascina
   bar.style.width=(d?Math.round(s/d*100):0)+'%';
   if(t)t.textContent=_musTempo(s)+' / '+_musTempo(d);
+  const ta=document.getElementById('musTa'),tb=document.getElementById('musTb');
+  if(ta)ta.textContent=_musTempo(s);if(tb)tb.textContent=_musTempo(d);
 }
 function _musMiniHtml(){
   return `<div class="mus-mini-tit"><span>Ora in lobby</span><span class="mus-onde" id="musMiniOnde"><i></i><i></i><i></i><i></i></span></div>
@@ -22303,28 +22305,23 @@ function musRender(){
   const box=document.getElementById('musica-content');if(!box)return;
   const pr=_musPref(),o=pr.orari;
   box.innerHTML=`<div class="panel mus-panel">
-    <div class="panel-header"><span class="panel-title">Musica lobby</span><span class="mus-conta" id="musConta"></span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button></div>
-    <div class="mus-lett">
+    <div class="mus-testa">
       <img class="mus-cop" id="musCop" alt="" onclick="musModificaOra()" title="Copertina e titolo del brano">
       <div class="mus-lett-c">
+        <div class="mus-ora-l">Ora in lobby</div>
         <div class="mus-ora" id="musOra"></div>
-        <div class="mus-barra"><div class="mus-traccia" onpointerdown="musCerca(event)" title="Clicca o trascina per spostarti nel brano"><div class="mus-pieno" id="musBar"></div></div><span class="mus-t" id="musT">0:00 / 0:00</span></div>
-        <div class="mus-com">
-          <button class="btn-ghost" onclick="musAvanti(-1)" title="Brano precedente">⏮</button>
-          <button class="btn-primary" id="musPP" onclick="musPlayPausa()">▶ Play</button>
-          <button class="btn-ghost" onclick="musAvanti(1)" title="Brano successivo">⏭</button>
-          <span class="mus-vol" title="Volume di Compass (sopra c'è quello del computer)">🔈<input type="range" min="0" max="100" step="1" value="${pr.vol}" oninput="musVolume(this.value)"><span id="musVolT">${pr.vol}%</span></span>
-        </div>
-        <div class="mus-com mus-modi">
-          <button class="btn-ghost mus-caso${pr.caso?' on':''}" id="musCaso" onclick="musCasuale()" title="Ordine casuale">⤮ Casuale</button>
-          <button class="btn-ghost mus-caso${pr.ripeti==='tutti'?' on':''}" id="musRipT" onclick="musRipeti('tutti')" title="In fondo alla compilation si ricomincia">⟲ Ripeti tutto</button>
-          <button class="btn-ghost mus-caso${pr.ripeti==='uno'?' on':''}" id="musRipU" onclick="musRipeti('uno')" title="Lo stesso brano, senza fine">⟲ Ripeti brano</button>
-        </div>
+        <div class="mus-barra"><span class="mus-t" id="musTa">0:00</span><div class="mus-traccia" onpointerdown="musCerca(event)" title="Clicca o trascina per spostarti nel brano"><div class="mus-pieno" id="musBar"></div></div><span class="mus-t" id="musTb">0:00</span></div>
         <div class="mus-coda" id="musCoda" style="display:none"></div>
         <div class="mus-err" id="musErr" style="display:none"></div>
       </div>
+      <div class="mus-com">
+        <div class="mus-com-r"><button class="mus-ic" onclick="musAvanti(-1)" title="Brano precedente">⏮</button><button class="mus-pp" id="musPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-ic" onclick="musAvanti(1)" title="Brano successivo">⏭</button></div>
+        <div class="mus-com-r"><button class="mus-ic${pr.caso?' on':''}" id="musCaso" onclick="musCasuale()" title="Ordine casuale">⤮</button><button class="mus-ic${pr.ripeti==='tutti'?' on':''}" id="musRipT" onclick="musRipeti('tutti')" title="Ripeti tutto: in fondo alla compilation si ricomincia">⟲</button><button class="mus-ic${pr.ripeti==='uno'?' on':''}" id="musRipU" onclick="musRipeti('uno')" title="Ripeti brano: lo stesso brano, senza fine">⟲<sup>1</sup></button></div>
+        <span class="mus-vol" title="Volume di Compass (sopra c'è quello del computer)">🔈<input type="range" min="0" max="100" step="1" value="${pr.vol}" oninput="musVolume(this.value)"><span id="musVolT">${pr.vol}%</span></span>
+      </div>
+      <button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button>
     </div>
-    <div class="mus-cerca" id="musCercaBox"><input class="form-input" type="search" id="musCercaIn" placeholder="Cerca un brano…" value="${_esc(_musCerca)}" oninput="musCercaTesto(this.value)"><span class="mus-conta" id="musTrovati"></span></div>
+    <div class="mus-cerca"><span class="mus-cerca-c" id="musCercaBox"><input class="form-input" type="search" id="musCercaIn" placeholder="Cerca un brano…" value="${_esc(_musCerca)}" oninput="musCercaTesto(this.value)"><span class="mus-conta" id="musTrovati"></span></span><span class="mus-conta" id="musConta"></span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label></div>
     <div class="mus-corpo" id="musCorpo"></div>
     <details class="mus-diario-box"><summary>Impostazioni di questo PC</summary>
       <div class="mus-imp-r"><span>Dissolvenza fra i brani</span><select class="form-input mus-sel" onchange="musDissolvenza(this.value)">${[[0,'Nessuna'],[3,'3 secondi'],[6,'6 secondi'],[10,'10 secondi']].map(x=>`<option value="${x[0]}"${pr.xf===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
@@ -22744,7 +22741,8 @@ function musCerca(ev){
   let s=0;
   const mostra=e=>{const r=el.getBoundingClientRect();s=_musPosDa(e.clientX,r.left,r.width,d);
     const bar=document.getElementById('musBar'),t=document.getElementById('musT');
-    if(bar)bar.style.width=Math.round(s/d*100)+'%';if(t)t.textContent=_musTempo(s)+' / '+_musTempo(d);};
+    if(bar)bar.style.width=Math.round(s/d*100)+'%';if(t)t.textContent=_musTempo(s)+' / '+_musTempo(d);
+    const ta=document.getElementById('musTa');if(ta)ta.textContent=_musTempo(s);};
   const fine=()=>{
     el.removeEventListener('pointermove',mostra);el.removeEventListener('pointerup',fine);el.removeEventListener('pointercancel',fine);
     el.classList.remove('mus-trascina');_musTrascina=false;

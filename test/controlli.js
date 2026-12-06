@@ -6273,6 +6273,9 @@ ok('barra: si sposta il brano in ascolto e si ricorda', /l\.a\.currentTime=s/.te
 ok('diario: vuoto lo dice',                          /Ancora niente/.test(_musDiarioHtml([])), true);
 ok('diario: la più recente in alto, testo protetto', (function () { var h = _musDiarioHtml([{ t: new Date(2026, 11, 6, 10, 0, 5).getTime(), x: 'primo', v: '' }, { t: new Date(2026, 11, 6, 10, 3, 9).getTime(), x: '<b>x', v: 'nascosto' }]); return h.indexOf('10:03:09') < h.indexOf('10:00:05') && h.indexOf('&lt;b&gt;x') > 0 && h.indexOf('<b>x') < 0 && /· nascosto/.test(h); })(), true);
 ok('diario: si annota ogni brano e la pausa',        /_musNota\('suona «/.test(String(musSuona)) && /_musNota\('suona «/.test(String(_musPassa)) && /_musNota\('pausa'\)/.test(String(musPausa)), true);
+// 06/12/2026 sera, QM: «ridisegna la finestra», scelta la versione B (testata blu).
+ok('finestra: testata blu con copertina, tempi, play tondo, ripeti e volume', (function () { var h = String(musRender); return /class="mus-testa"/.test(h) && /id="musCop"/.test(h) && /id="musTa"/.test(h) && /id="musTb"/.test(h) && /class="mus-pp" id="musPP"/.test(h) && /id="musRipU"/.test(h) && /oninput="musVolume/.test(h) && /class="mus-cerca"[\s\S]*Aggiungi brani/.test(h); })(), true);
+ok('finestra: il play tondo mostra solo il simbolo',  /pp\.textContent=suona\?'❚❚':'▶'/.test(String(_musAggiorna)), true);
 // 06/12/2026 sera, QM: «c con le onde senza il brano successivo».
 ok('barra laterale: «Ora in lobby», onde, niente brano dopo', (function () { var h = _musMiniHtml(); return /Ora in lobby/.test(h) && /mus-onde/.test(h) && /musMiniDisco/.test(h) && /musMiniBar/.test(h) && !/Poi:|prossimo/i.test(h); })(), true);
 ok('barra laterale: al posto della copertina il disco SoulArt', /<img class="mus-mini-vinile" id="musMiniDisco" src="img\/logo-soulart-round\.png"/.test(_musMiniHtml()) && !/mus-mini-cop/.test(_musMiniHtml()), true);
