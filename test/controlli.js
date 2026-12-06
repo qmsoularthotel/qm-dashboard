@@ -6390,7 +6390,10 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('pagina: giorno scritto per esteso', _richGiornoTesto('2026-12-25'), 'Venerdì 25 dicembre 2026');
   ok('pagina: testi protetti', _richEsc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
   ok('pagina: email', [_richEmailOk('a@b.it'), _richEmailOk('a@b'), _richEmailOk(' ')].join(), 'true,false,false');
-  var elP = { nomi: ['ROSSI MARIO'], reparti: ['Ricevimento'] };
+  var sc = function (iso) { var x = _richScadenza(iso); return x.lun + '/' + x.dom + '/' + x.mer; };
+  ok('pagina: fuori tempo — settimana del giorno e mercoledì prima (QM: settimana 14–20 entro mer 9)', [sc('2026-12-14'), sc('2026-12-20'), sc('2026-12-10')].join(' '), '2026-12-14/2026-12-20/2026-12-09 2026-12-14/2026-12-20/2026-12-09 2026-12-07/2026-12-13/2026-12-02');
+  ok('pagina: i giorni scaduti aprono la finestra «Fuori tempo limite»', /d<primo\?`<button class="no" onclick="richTardi\(/.test(h) && /Fuori tempo limite/.test(h) && /non può essere accolta/.test(h), true);
+  var elP = { nomi:['ROSSI MARIO'], reparti: ['Ricevimento'] };
   ok('pagina: si salta «Chi sei?» solo se nome, reparto ed email sono validi e ancora in elenco', [_richConosciuto({ nome: 'ROSSI MARIO', reparto: 'Ricevimento', email: 'm@r.it' }, elP), _richConosciuto({ nome: 'BIANCHI LUCA', reparto: 'Ricevimento', email: 'm@r.it' }, elP), _richConosciuto({ nome: 'ROSSI MARIO', reparto: '', email: 'm@r.it' }, elP), _richConosciuto({ nome: 'ROSSI MARIO', reparto: 'Ricevimento', email: 'x' }, elP)].join(), 'true,false,false,false');
   ok('pagina: guida Home giusta per iPhone e Android', [/Condividi/.test(_richHomeTesto('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)')), /tre puntini/.test(_richHomeTesto('Mozilla/5.0 (Linux; Android 14)')), /menu del browser/.test(_richHomeTesto('Mozilla/5.0 (Macintosh)'))].join(), 'true,true,true');
   ok('pagina: icona Compass per la schermata Home', /rel="apple-touch-icon" href="img\/compass-home-180\.png"/.test(h) && /rel="manifest" href="richieste\.webmanifest"/.test(h) && /compass-home-180\.png/.test(leggi('richieste.webmanifest')), true);

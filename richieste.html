@@ -69,6 +69,14 @@ textarea.campo{min-height:84px;resize:vertical;}
 .cal .gs{font-size:13px;color:var(--text-muted);font-weight:700;padding:4px 0;}
 .cal button{border:none;background:var(--surface2);border-radius:8px;padding:12px 0;font-size:17px;cursor:pointer;}
 .cal button.no{background:none;color:#b8c0ca;text-decoration:line-through;cursor:default;}
+.cal button.no[onclick]{cursor:pointer;}
+.velo{position:fixed;inset:0;background:rgba(12,31,51,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50;}
+.finestra{background:var(--surface);border-top:4px solid var(--gold);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:22px 18px 18px;max-width:380px;width:100%;text-align:center;}
+.finestra h2{font-size:21px;margin-bottom:8px;color:var(--text);}
+.finestra p{font-size:16.5px;line-height:1.5;color:var(--text-dim);margin-bottom:10px;}
+.finestra p b{color:var(--text);}
+.finestra .btn{width:100%;margin-top:6px;}
+.finestra-ico{width:52px;height:52px;border-radius:50%;background:var(--amber-bg);color:var(--amber);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:28px;font-weight:800;}
 .cal button.sel{background:var(--accent);color:#fff;font-weight:700;}
 .cal .vuoto{visibility:hidden;}
 .da-quando{background:var(--accent-bg);color:var(--accent);border-radius:8px;padding:10px 12px;font-size:16px;margin-bottom:12px;}
@@ -110,7 +118,7 @@ textarea.campo{min-height:84px;resize:vertical;}
 
 <script>
 // ── AGGIORNAMENTO AUTOMATICO ── (come le altre app: una copia vecchia si ricarica da sola)
-const QM_APP_BUILD='2026-12-06.3';
+const QM_APP_BUILD='2026-12-06.4';
 async function qmCheckBuild(){
   try{
     const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});
@@ -151,6 +159,15 @@ function _richHomeTesto(ua){
   if(/iPhone|iPad|iPod/i.test(ua))return 'Tocca <b>Condividi</b> (il quadrato con la freccia in su), poi <b>Aggiungi alla schermata Home</b>. La trovi con l\'icona Compass.';
   if(/Android/i.test(ua))return 'Tocca i <b>tre puntini ⋮</b> in alto a destra, poi <b>Aggiungi a schermata Home</b>. La trovi con l\'icona Compass.';
   return 'Dal menu del browser scegli <b>Aggiungi alla schermata Home</b>: la trovi con l\'icona Compass.';
+}
+// Per un giorno: la sua settimana (lunedì–domenica) e il mercoledì prima, ultimo giorno utile.
+function _richScadenza(iso){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return null;
+  const d=new Date(+m[1],+m[2]-1,+m[3],12),g=d.getDay()||7;
+  const lun=new Date(d);lun.setDate(d.getDate()-(g-1));
+  const dom=new Date(lun);dom.setDate(lun.getDate()+6);
+  const mer=new Date(lun);mer.setDate(lun.getDate()-5);
+  return {lun:_richIso(lun),dom:_richIso(dom),mer:_richIso(mer)};
 }
 // §§ FINE PURE
 
@@ -231,7 +248,7 @@ function _passo2(){
   for(let i=0;i<vuoti;i++)celle+='<span class="vuoto"></span>';
   for(let g=1;g<=giorni;g++){
     const d=new Date(a,m,g,12),iso=_richIso(d),ok=_richSceglibile(d,oggi);
-    celle+=ok?`<button class="${iso===_r.giorno?'sel':''}" onclick="richGiorno('${iso}')">${g}</button>`:`<button class="no" disabled>${g}</button>`;
+    celle+=ok?`<button class="${iso===_r.giorno?'sel':''}" onclick="richGiorno('${iso}')">${g}</button>`:(d<primo?`<button class="no" onclick="richTardi('${iso}')">${g}</button>`:`<button class="no" disabled>${g}</button>`);
   }
   const nomeMese=_mese.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
   _testa('PASSO 2 DI 3','Per quale giorno?',2);
@@ -239,10 +256,23 @@ function _passo2(){
   <div class="da-quando">Puoi chiedere da <b>${_richGiornoTesto(_richIso(primo)).toLowerCase()}</b> in poi.</div>
   <div class="card"><div class="cal-testa"><button class="cal-nav" onclick="richMese(-1)"${_mese<=primoMese?' disabled':''} aria-label="Mese prima">‹</button><b>${nomeMese}</b><button class="cal-nav" onclick="richMese(1)"${new Date(a,m+1,1)>ultimo?' disabled':''} aria-label="Mese dopo">›</button></div>
     <div class="cal">${celle}</div>
-    <div class="nota">I giorni prima non si possono più chiedere: la scadenza è il mercoledì della settimana prima.</div></div>
+    <div class="nota">Le richieste per una settimana si fanno entro il mercoledì della settimana prima.</div></div>
   ${_r.giorno?`<div class="card"><div class="lbl">Giorno scelto</div><div style="font-size:16px;font-weight:700">${_richGiornoTesto(_r.giorno)}</div></div>`:''}
   <div class="bottoni"><button class="btn btn-chiaro" onclick="richPasso(1)">Indietro</button><button class="btn btn-oro" onclick="richAvanti2()">Avanti</button></div>`);
 }
+// Giorno oltre la scadenza: finestra che lo spiega, la richiesta non si accoglie (QM, 06/12/2026).
+function richTardi(iso){
+  const s=_richScadenza(iso),t=x=>_richGiornoTesto(x).toLowerCase(),oggi=new Date(),primo=_richPrimoGiorno(oggi);
+  const pass=new Date(iso+'T12:00')<new Date(oggi.getFullYear(),oggi.getMonth(),oggi.getDate(),12);
+  const v=document.createElement('div');v.className='velo';v.id='rVelo';
+  v.innerHTML=`<div class="finestra" role="alertdialog" aria-modal="true"><div class="finestra-ico">!</div><h2>Fuori tempo limite</h2>
+  <p>${pass?'Questo giorno è già passato.':`Le richieste per la settimana da <b>${t(s.lun)}</b> a <b>${t(s.dom)}</b> si potevano fare fino a <b>${t(s.mer)}</b>.`}</p>
+  <p>La richiesta non può essere accolta. Puoi chiedere da <b>${t(_richIso(primo))}</b> in poi.</p>
+  <button class="btn btn-oro" onclick="richChiudiTardi()">Ho capito</button></div>`;
+  v.addEventListener('click',e=>{if(e.target===v)richChiudiTardi();});
+  document.body.appendChild(v);
+}
+function richChiudiTardi(){const v=document.getElementById('rVelo');if(v)v.remove();}
 function richMese(n){_mese=new Date(_mese.getFullYear(),_mese.getMonth()+n,1,12);_passo2();}
 function richGiorno(iso){_r.giorno=iso;_passo2();}
 function richAvanti2(){if(!_r.giorno)return _mostraErr('Tocca il giorno nel calendario.');richPasso(3);}

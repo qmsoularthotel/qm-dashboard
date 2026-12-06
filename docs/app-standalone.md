@@ -253,6 +253,10 @@ Compass QM, mai quello di un hotel.
   con «Fatto», chiave `cq_rich_home`, nascosta se aperta dall'icona) e icona
   `img/compass-home-180.png` (`apple-touch-icon` + `richieste.webmanifest`). Scartato: la
   spiegazione delle sigle AC/AG/CC/CG.
+- **Fuori tempo limite** (06/12/2026, QM): i giorni oltre la scadenza restano barrati ma si
+  possono toccare: si apre la finestra «Fuori tempo limite» (`richTardi`, `_richScadenza`)
+  con la settimana, il mercoledì che era l'ultimo giorno utile e da quando si può chiedere; la
+  richiesta non si accoglie (lo script del foglio la rifiuta comunque).
 - **Interruttore** `qm_rich_status` nella riga «Richieste di turno» delle Applicazioni:
   **parte spento** e una chiave mancante vuol dire spenta (`richiesteAttiva`, `_richAttivaDa`).
   Spenta, la pagina dice «non ancora attiva» e il Worker accetta solo prove dal QM
