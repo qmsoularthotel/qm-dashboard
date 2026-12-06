@@ -424,3 +424,4 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
 - **Tasti multimediali / Centro di Controllo**: Media Session (`_musMedia`) con titolo e copertina.
 - **Ricerca**: `_musFiltra` nasconde le righe senza ridisegnare (la casella sta fuori da `#musCorpo`).
 - **Lettore della barra laterale** «Ora in lobby» (06/12/2026 sera, QM: idea C con le onde, senza il brano dopo): `_musMiniHtml` fa lo scheletro una volta, `_musAggiorna` cambia solo titolo, pulsante, onde (`.mus-onde.on` solo mentre suona) e copertina; `_musTempoOra` il tempo che manca e la barra.
+  Al posto della copertina c'è il disco SoulArt (`img/logo-soulart-round.png`, `.mus-mini-vinile`), che gira solo con `.mus-mini.on`, cioè mentre suona (QM, 06/12/2026, versione B fra tre proposte).
