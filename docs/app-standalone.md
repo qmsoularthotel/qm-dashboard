@@ -253,6 +253,10 @@ Compass QM, mai quello di un hotel.
   con «Fatto», chiave `cq_rich_home`, nascosta se aperta dall'icona) e icona
   `img/compass-home-180.png` (`apple-touch-icon` + `richieste.webmanifest`). Scartato: la
   spiegazione delle sigle AC/AG/CC/CG.
+- **Perché il mercoledì** (QM, 06/12/2026): il capo ricevimento controlla le richieste il
+  mercoledì e pubblica la turnazione il venerdì. Mercoledì è incluso fino a mezzanotte (ora
+  del server di Google, Europe/Rome). Esempio confermato dal QM: giovedì 10/12 non si chiede
+  più martedì 15/12, si parte da lunedì 21/12.
 - **Fuori tempo limite** (06/12/2026, QM): i giorni oltre la scadenza restano barrati ma si
   possono toccare: si apre la finestra «Fuori tempo limite» (`richTardi`, `_richScadenza`)
   con la settimana, il mercoledì che era l'ultimo giorno utile e da quando si può chiedere; la
