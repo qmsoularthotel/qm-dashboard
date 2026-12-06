@@ -148,3 +148,12 @@ function mandaConferma_(email, nome, reparto, giornoTesto, preferenza, motivazio
   try { MailApp.sendEmail(Object.assign({noReply: true}, opz)); }
   catch (x) { MailApp.sendEmail(opz); }
 }
+
+// Da eseguire una volta dall'editor (Esegui) dopo aver incollato questo codice: Google chiede
+// al QM il permesso di leggere il modulo e di mandare mail. Va fatto PRIMA di ripubblicare il
+// deployment, altrimenti anche la lettura di Compass si fermerebbe in attesa del permesso.
+function controllaPermessi() {
+  const el = elencoRichieste_();
+  Logger.log('Nomi: ' + el.nomi.length + ' · reparti: ' + el.reparti.length + ' · preferenze: ' + el.preferenze.length);
+  Logger.log('Mail ancora disponibili oggi: ' + MailApp.getRemainingDailyQuota());
+}

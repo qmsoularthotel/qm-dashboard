@@ -315,6 +315,10 @@ Come si è fatto il 05/12 (funziona, verificato):
    `atok`). Questo endpoint cambia **solo il codice**: binding KV, segreti e variabili restano.
 4. Si ricontrollano i binding (`…/settings`) e `/versione`.
 
+06/12/2026: il cookie `atok` non c'è più; il `PUT` funziona lo stesso con la sola sessione del
+pannello (senza `x-atok`). Il codice in linea da `content/v2` arriva dentro un involucro multipart:
+si confronta la parte interna.
+
 Il copia-incolla nell'editor dal browser di Claude **non funziona** (gli appunti non arrivano), e
 il vecchio copia-incolla a mano aveva rovinato gli accenti («è» → «√®») nel codice in linea.
 
