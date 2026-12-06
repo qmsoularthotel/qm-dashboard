@@ -24,7 +24,7 @@ self.addEventListener('activate', e => {
     caches.keys()
       .then(keys => Promise.all(
         // cq-musica e' la memoria dei brani della Musica lobby (app.js): non e' del service worker.
-        keys.filter(k => k !== CACHE && k !== 'cq-musica').map(k => caches.delete(k))
+        keys.filter(k => k !== CACHE && k !== 'cq-musica' && k !== 'cq-musica-cop').map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );

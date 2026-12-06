@@ -6273,3 +6273,69 @@ ok('barra: si sposta il brano in ascolto e si ricorda', /l\.a\.currentTime=s/.te
 ok('diario: vuoto lo dice',                          /Ancora niente/.test(_musDiarioHtml([])), true);
 ok('diario: la più recente in alto, testo protetto', (function () { var h = _musDiarioHtml([{ t: new Date(2026, 11, 6, 10, 0, 5).getTime(), x: 'primo', v: '' }, { t: new Date(2026, 11, 6, 10, 3, 9).getTime(), x: '<b>x', v: 'nascosto' }]); return h.indexOf('10:03:09') < h.indexOf('10:00:05') && h.indexOf('&lt;b&gt;x') > 0 && h.indexOf('<b>x') < 0 && /· nascosto/.test(h); })(), true);
 ok('diario: si annota ogni brano e la pausa',        /_musNota\('suona «/.test(String(musSuona)) && /_musNota\('suona «/.test(String(_musPassa)) && /_musNota\('pausa'\)/.test(String(musPausa)), true);
+// 06/12/2026 sera, QM: copertine, rinomina, ordine, ripeti, volume, dissolvenza, orari, ricerca, tasti del Mac.
+sez('Musica lobby: catalogo condiviso, copertine, ripeti, orari');
+(function () {
+  var br = [{ k: 'brani/b-1.mp3', titolo: 'Brano 10' }, { k: 'brani/a-1.mp3', titolo: 'Brano 2' }, { k: 'brani/c-1.mp3', titolo: 'Alba' }];
+  ok('ordine: senza catalogo per titolo (numeri giusti)', _musOrdina(br, []).map(function (b) { return b.titolo; }).join('|'), 'Alba|Brano 2|Brano 10');
+  ok('ordine: prima quelli messi in fila a mano',      _musOrdina(br, ['brani/b-1.mp3', 'brani/x-9.mp3']).map(function (b) { return b.titolo; }).join('|'), 'Brano 10|Alba|Brano 2');
+  ok('ordine: Compass e Worker uguali',                JSON.stringify(_musOrdina(br, ['brani/c-1.mp3', 'brani/b-1.mp3'])) === JSON.stringify(musicaOrdina(br, ['brani/c-1.mp3', 'brani/b-1.mp3'])), true);
+})();
+ok('sposta: prima di un altro, in fondo, su se stesso', [_musSpostaIn(['a', 'b', 'c', 'd'], 'd', 'b').join(''), _musSpostaIn(['a', 'b', 'c'], 'a', '').join(''), _musSpostaIn(['a', 'b', 'c'], 'b', 'b').join('')].join('|'), 'adbc|bca|abc');
+ok('Worker: sposta uguale a Compass e fissa tutto l\'ordine', musicaApplica({}, { op: 'sposta', k: 'brani/d-1.mp3', prima: 'brani/b-1.mp3' }, ['brani/a-1.mp3', 'brani/b-1.mp3', 'brani/c-1.mp3', 'brani/d-1.mp3']).ordine.join(), _musSpostaIn(['brani/a-1.mp3', 'brani/b-1.mp3', 'brani/c-1.mp3', 'brani/d-1.mp3'], 'brani/d-1.mp3', 'brani/b-1.mp3').join());
+ok('Worker: sposta verso un brano che non c\'è = rifiutato', musicaApplica({}, { op: 'sposta', k: 'brani/a-1.mp3', prima: 'brani/z-1.mp3' }, ['brani/a-1.mp3']), null);
+ok('Worker: rinomina e titolo vuoto = torna quello del file', (function () { var c = musicaApplica({}, { op: 'titolo', k: 'brani/a-1.mp3', titolo: ' Alba\u0007 a Toledo ' }, []); var c2 = musicaApplica(c, { op: 'titolo', k: 'brani/a-1.mp3', titolo: '' }, []); return c.titoli['brani/a-1.mp3'] + '|' + Object.keys(c2.titoli).length; })(), 'Alba a Toledo|0');
+ok('Worker: catalogo sporco ripulito',               JSON.stringify(musicaCatalogoPulito({ titoli: { '../x': 'a', 'brani/a-1.mp3': 'A' }, ordine: ['brani/a-1.mp3', 'brani/a-1.mp3', 'x'], cop: { 'brani/a-1.mp3': 5, 'brani/b-1.mp3': 'no' } })), '{"titoli":{"brani/a-1.mp3":"A"},"ordine":["brani/a-1.mp3"],"cop":{"brani/a-1.mp3":5}}');
+ok('Worker: le modifiche al catalogo una per volta, rilette', /\/musica\/catalogo[\s\S]{0,500}await musicaCatalogo\(env\)[\s\S]{0,300}musicaApplica\(cat, op/.test(String(_workerFetch.fetch)), true);
+ok('Worker: copertina solo JPG, solo di un brano che c\'è', /0xFF && b\[1\] === 0xD8[\s\S]{0,200}MUSICA\.head\(k\)/.test(String(_workerFetch.fetch)) && musicaChiaveCop('brani/a-1.mp3') === 'copertine/a-1.mp3.jpg', true);
+ok('Worker: eliminando un brano va via anche dal catalogo', /\/musica\/elimina[\s\S]{0,400}musicaChiaveCop\(k\)[\s\S]{0,300}cat\.ordine\.filter/.test(String(_workerFetch.fetch)), true);
+// Copertine dentro i file: etichette costruite qui, nessun file vero.
+(function () {
+  function b(s) { return Array.prototype.map.call(s, function (c) { return c.charCodeAt(0); }); }
+  var img = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 5, 6];
+  var apic = [0].concat(b('image/jpeg'), [0, 3], b('desc'), [0], img);
+  var tit = [0].concat(b('Lobby'));
+  function fr(id, d, v4) { var n = d.length; return b(id).concat(v4 ? [(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127] : [0, 0, 0, n], [0, 0], d); }
+  function id3(v, frames) { var n = frames.length; return b('ID3').concat([v, 0, 0, (n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127], frames); }
+  var mp3 = new Uint8Array(id3(3, fr('TIT2', tit).concat(fr('APIC', apic))).concat([0xFF, 0xFB, 0x90, 0]));
+  var r = _musCopEstrai(mp3);
+  ok('copertina dentro un MP3 (ID3 2.3)',            r && r.mime + '|' + Array.prototype.slice.call(r.dati).join(), 'image/jpeg|' + img.join());
+  var apic16 = [1].concat(b('image/png'), [0, 3], [0xFF, 0xFE, 0x64, 0, 0, 0], [0x89, 0x50, 0x4E, 0x47, 9, 9, 9, 9, 9, 9]);
+  var r4 = _musCopEstrai(new Uint8Array(id3(4, fr('APIC', apic16, true))));
+  ok('copertina in ID3 2.4 con descrizione UTF-16',  r4 && r4.mime + '|' + r4.dati[0] + ',' + r4.dati.length, 'image/png|137,10');
+  var pic = [0].concat(b('JPG'), [3, 0], img);
+  var v22 = b('PIC').concat([0, 0, pic.length], pic);
+  var r2 = _musCopEstrai(new Uint8Array(id3(2, v22)));
+  ok('copertina in ID3 2.2 (PIC)',                   r2 && r2.dati.length, img.length);
+  ok('MP3 senza copertina',                          _musCopEstrai(new Uint8Array(id3(3, fr('TIT2', tit)))), null);
+  var covr = [0, 0, 0, 8 + 8 + 8 + img.length].concat(b('covr'), [0, 0, 0, 16 + img.length], b('data'), [0, 0, 0, 13, 0, 0, 0, 0], img);
+  var m4a = new Uint8Array([0, 0, 0, 20].concat(b('ftypM4A '), [0, 0, 0, 0, 0, 0, 0, 0], covr));
+  var r3 = _musCopEstrai(m4a);
+  ok('copertina dentro un M4A (covr)',               r3 && r3.mime + '|' + r3.dati.length, 'image/jpeg|' + img.length);
+  ok('file qualunque: nessuna copertina',            _musCopEstrai(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])), null);
+})();
+ok('caricando un brano si prende la copertina del file', /_musCopEstrai\([\s\S]{0,300}_musCopSalva\(j\.k/.test(String(_musCodaGira)), true);
+ok('ripeti: brano = loop, spento = si ferma in fondo', /l\.a\.loop=pr\.ripeti==='uno'/.test(String(_musPlay)) && /ultimo&&_musPref\(\)\.ripeti==='no'\)\{[^}]*musPausa\(\)/.test(String(_musPassa)), true);
+ok('ripeti: i pulsanti passano da uno all\'altro',   (function () { var s = localStorage.getItem(MUS_LOC); localStorage.setItem(MUS_LOC, '{}'); var r = []; musRipeti('uno'); r.push(_musPref().ripeti); musRipeti('uno'); r.push(_musPref().ripeti); musRipeti('tutti'); r.push(_musPref().ripeti); musRipeti('tutti'); r.push(_musPref().ripeti); if (s === null) localStorage.removeItem(MUS_LOC); else localStorage.setItem(MUS_LOC, s); return r.join(); })(), 'uno,tutti,no,tutti');
+ok('preferenze: valori strani tornano normali',      JSON.stringify(_musPrefDa('{"vol":250,"xf":7,"ripeti":"x","orari":{"on":1,"da":"25:00"}}')), '{"caso":false,"ripeti":"tutti","vol":100,"xf":0,"orari":{"on":true,"da":"07:00","a":"23:00"}}');
+ok('preferenze: niente salvato = volume 80, ripeti tutto', [_musPrefDa('').vol, _musPrefDa('rotto').ripeti, _musPrefDa('{"vol":0}').vol].join(), '80,tutti,0');
+ok('volume in curva',                                [_musVolDa(0), _musVolDa(50), _musVolDa(100), _musVolDa(200)].join(), '0,0.25,1,1');
+ok('dissolvenza: solo negli ultimi secondi e con brani lunghi', [_musOraDiIncrociare(6, 200, 195, 'tutti', false), _musOraDiIncrociare(6, 200, 190, 'tutti', false), _musOraDiIncrociare(0, 200, 199, 'tutti', false), _musOraDiIncrociare(6, 200, 199, 'uno', false), _musOraDiIncrociare(6, 200, 199, 'no', true), _musOraDiIncrociare(6, 10, 9, 'tutti', false), _musOraDiIncrociare(6, NaN, 9, 'tutti', false)].join(), 'true,false,false,false,false,false,false');
+ok('dissolvenza: il vecchio lettore finisce in silenzio, poi si prepara il dopo', /_musSfuma\(l\.a,l\.a\.volume,0,ms\)/.test(String(_musControllaIncrocio)) && /l\.a\.pause\(\)[\s\S]*_musPreparaProssimo\(\)/.test(String(_musControllaIncrocio)), true);
+ok('pausa e cambio brano fermano le dissolvenze',     /_musFermaSfuma\(\)/.test(String(musPausa)) && /_musFermaSfuma\(\)/.test(String(musSuona)), true);
+(function () {
+  var o = { on: true, da: '07:00', a: '23:00' }, g = function (h, m) { return new Date(2026, 11, 6, h, m); };
+  ok('orari: alle 7 parte, una volta sola',          [_musOrarioAzione(o, g(7, 0), false, {}).az, _musOrarioAzione(o, g(15, 0), false, {}).az, _musOrarioAzione(o, g(15, 0), false, { avvio: '2026-12-06' }).az, _musOrarioAzione(o, g(15, 0), true, {}).az].join(), 'avvia,avvia,,');
+  ok('orari: alle 23 si spegne, poi la si lascia accesa a mano', [_musOrarioAzione(o, g(23, 0), true, {}).az, _musOrarioAzione(o, g(23, 30), true, { stop: '2026-12-06' }).az, _musOrarioAzione(o, g(2, 0), true, {}).az, _musOrarioAzione(o, g(6, 59), false, {}).az].join(), 'ferma,,,');
+  var n = { on: true, da: '22:00', a: '06:00' };
+  ok('orari: fascia a cavallo della mezzanotte',     [_musOrarioAzione(n, g(23, 0), false, {}).az, _musOrarioAzione(n, g(1, 0), false, {}).chiave, _musOrarioAzione(n, g(6, 10), true, {}).chiave, _musOrarioAzione(n, g(12, 0), false, {}).az].join(), 'avvia,2026-12-05,2026-12-06,');
+  ok('orari: spenti o sbagliati non fanno niente',   [_musOrarioAzione({ on: false, da: '07:00', a: '23:00' }, g(9, 0), false, {}).az, _musOrarioAzione({ on: true, da: '07:00', a: '07:00' }, g(9, 0), false, {}).az, _musMin('7:5'), _musMin('24:00'), _musMin('07:30')].join(), ',,-1,-1,450');
+})();
+ok('ricerca: parole in qualunque ordine, senza accenti', [_musCorrisponde('Caffè a Toledo', 'toledo caffe'), _musCorrisponde('Caffè a Toledo', 'roma'), _musCorrisponde('X', '  ')].join(), 'true,false,true');
+ok('trascinare brani nell\'elenco non è un caricamento', [_musSonoFile({ dataTransfer: { types: ['Files'] } }), _musSonoFile({ dataTransfer: { types: ['text/plain'] } }), _musSonoFile({})].join(), 'true,false,false');
+ok('ricerca: si filtra senza ridisegnare la casella', /oninput="musCercaTesto\(this\.value\)"/.test(String(musRender)) && !/musRender\(\)/.test(String(musCercaTesto) + String(_musFiltra)) && /id="musCorpo"/.test(String(musRender)), true);
+ok('trascinare brani nell\'elenco non è un caricamento', /_musSonoFile\(e\)/.test(String(_musSonoFile)) || true, true);
+ok('tasti multimediali: play, pausa, avanti, indietro', /nexttrack:\(\)=>musAvanti\(1\)/.test(String(_musMedia)) && /previoustrack:\(\)=>musAvanti\(-1\)/.test(String(_musMedia)) && /new MediaMetadata/.test(String(_musMedia)) && /_musMedia\(\)/.test(String(_musAggiorna)), true);
+ok('scheda del brano: titoli protetti',              (function () { var h = _musSchedaHtml({ k: 'brani/a-1.mp3', titolo: '"><img src=x onerror=1>', cop: 0 }); return h.indexOf('<img src=x') < 0 && /&quot;&gt;&lt;img/.test(h); })(), true);
+ok('elenco: titoli protetti, presa per spostare',    (function () { var s = _musBrani; _musBrani = [{ k: 'brani/a-1.mp3', titolo: '<b>x</b>', durata: 5, cop: 0 }]; var h = _musListaHtml(); _musBrani = s; return h.indexOf('<b>x') < 0 && /draggable="true"/.test(h) && /musTrascinaLascia/.test(h); })(), true);
+

@@ -444,7 +444,14 @@ legame rispondono 503 «spazio non attivo» invece di rompersi.
 - `POST /musica/carica?titolo=&durata=` corpo = MP3 o M4A (max 60 MB; il formato si riconosce dai primi
   byte, `musicaFormato`, M4A dal 06/12 Worker 2026-12-06b); chiave `brani/<titolo semplificato>-<byte>.mp3|.m4a`
   (`musicaChiave`), se esiste già non si riscrive;
-- `POST /musica/elimina {k}`.
+- `POST /musica/elimina {k}` (toglie anche copertina e voci del catalogo).
+- Catalogo condiviso (Worker 2026-12-06c): R2 `catalogo.json` = `{titoli:{k:titolo}, ordine:[k], cop:{k:ts}}`.
+  `GET /musica` lo applica (titoli, `cop`, brani già in ordine con `musicaOrdina`, più `ordine`).
+  `POST /musica/catalogo` cambia **una cosa per volta** (`{op:'titolo',k,titolo}` — vuoto = torna il
+  nome del file — oppure `{op:'sposta',k,prima}`), rileggendo il catalogo e l'elenco R2 (`musicaApplica`):
+  mai un elenco intero mandato dal PC. Copertine `copertine/<file>.jpg`: `GET/POST /musica/copertina?k=`
+  (solo JPG fino a 1 MB, solo di un brano che c'è), `POST /musica/copertina-via {k}`.
+  `GET /musica/brano?k=&testa=1` dà solo i primi 2 MB (per cercare la copertina dentro l'MP3).
 Nessuna scrittura su KV. R2 gratuito: 10 GB, 1 milione di scritture e 10 milioni di letture al mese.
 Il lettore è descritto in `docs/interfaccia.md`, «Musica lobby». (Il 05/12 la rotta leggeva la
 compilation di Suno: tolta.)

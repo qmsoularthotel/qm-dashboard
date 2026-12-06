@@ -403,3 +403,23 @@ fine brano. In più pause di 2-3 s e un attimo di un altro brano a ogni cambio. 
 prove: il browser del pannello di Claude (Electron) fa partire l'audio sempre; per l'audio vale
 solo il Chrome vero del QM.
 
+
+### Copertine, titoli, ordine, ripeti, volume, orari (06/12/2026 sera, QM)
+Richiesta del QM: copertine (dal file, importate, create), rinomina, ordine, ripeti brano / tutto;
+scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca.
+- **Condiviso fra i PC** (catalogo sul Worker, vedi `docs/sincronizzazione-e-accesso.md`): titoli,
+  ordine della compilation (trascinando le righe, presa ⋮⋮; non mentre si cerca), copertine.
+- **Del singolo PC** (`cq_musica`, `_musPrefDa`): casuale, ripeti (`tutti` predefinito | `uno` = `loop`
+  dell'audio | `no` = si ferma in fondo), volume 0-100 (in curva, `_musVolDa`), dissolvenza 0/3/6/10 s
+  (`_musControllaIncrocio`: il brano dopo parte a zero nell'altro lettore e i due volumi si incrociano;
+  solo se il dopo è già scaricato, altrimenti finisce normale), orari automatici (`_musOrarioAzione`,
+  ogni 20 s: avvio sfumato in 5 s una volta per fascia — una pausa a mano resta pausa; stop sfumato in
+  8 s solo nell'ora dopo la fine; `cq_musica_orari_fatti`).
+- **Copertine**: caricando un brano si prende quella dentro il file (`_musCopEstrai`: ID3 APIC/PIC,
+  M4A `covr`); nella scheda del brano (✎ o clic sulla copertina) «Dal file», «Importa immagine»,
+  «Crea» (tela: token chiari fissi + rosa dei venti oro + titolo, «Altra variante»), «Togli». Tutto
+  diventa un JPG 600×600 (`_musCopJpeg`). Senza copertina si mostra quella creata da Compass, senza
+  salvarla. In «Impostazioni» «Cerca le copertine nei file» per i brani già caricati. Memoria del
+  browser `cq-musica-cop` (sw.js la lascia stare).
+- **Tasti multimediali / Centro di Controllo**: Media Session (`_musMedia`) con titolo e copertina.
+- **Ricerca**: `_musFiltra` nasconde le righe senza ridisegnare (la casella sta fuori da `#musCorpo`).

@@ -17,7 +17,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-06b';
+const WORKER_VERSIONE = '2026-12-06c';
 
 export default {
   async fetch(request, env) {
@@ -371,30 +371,74 @@ export default {
     //   GET  /musica/brano?k=   il file (Compass lo scarica intero e lo suona da se')
     //   POST /musica/carica?titolo=&durata=   corpo = l'MP3 o l'M4A
     //   POST /musica/elimina    {k}
+    // Dal 06/12/2026 (sera) anche il catalogo condiviso fra i PC, in R2 «catalogo.json»:
+    // titoli rinominati, ordine della compilation, copertine. Si cambia UNA cosa per volta
+    // ({op:'titolo'} / {op:'sposta'}), riletto e riscritto qui: mai un elenco intero dal PC.
+    //   POST /musica/catalogo   {op:'titolo',k,titolo} | {op:'sposta',k,prima}
+    //   GET  /musica/copertina?k=        il JPG della copertina
+    //   POST /musica/copertina?k=        corpo = JPG (fatto da Compass, al massimo 1 MB)
+    //   POST /musica/copertina-via {k}
     if (url.pathname === '/musica' || url.pathname.startsWith('/musica/')) {
       const passM = request.headers.get('X-QM-Pass') || '';
       if (!(await verificaPass(env, passM))) return json({ ok: false, error: 'Accesso non autorizzato' }, 401);
       if (!env.MUSICA) return json({ ok: false, error: 'Lo spazio dei brani (R2) non è ancora attivo su Cloudflare.' }, 503);
       if (url.pathname === '/musica' && request.method === 'GET') {
-        const brani = [];
-        let cursor;
-        for (let giro = 0; giro < 10; giro++) {
-          const l = await env.MUSICA.list({ prefix: 'brani/', include: ['customMetadata'], limit: 1000, cursor });
-          l.objects.forEach(o => {
-            const m = o.customMetadata || {};
-            brani.push({ k: o.key, titolo: musicaTitolo(m.titolo || o.key), durata: musicaDurata(m.durata), dim: o.size });
-          });
-          if (!l.truncated) break;
-          cursor = l.cursor;
-        }
-        return json({ ok: true, brani });
+        const cat = await musicaCatalogo(env);
+        const brani = musicaOrdina(await musicaElenco(env, cat), cat.ordine);
+        return json({ ok: true, brani, ordine: cat.ordine });
+      }
+      if (url.pathname === '/musica/catalogo' && request.method === 'POST') {
+        let op = null;
+        try { op = await request.json(); } catch (e) {}
+        if (!op || !musicaChiaveValida(op.k)) return json({ ok: false, error: 'Richiesta non valida' }, 400);
+        const cat = await musicaCatalogo(env);
+        const brani = musicaOrdina(await musicaElenco(env, cat), cat.ordine);
+        if (!brani.some(b => b.k === op.k)) return json({ ok: false, error: 'Brano non trovato' }, 404);
+        const nuovo = musicaApplica(cat, op, brani.map(b => b.k));
+        if (!nuovo) return json({ ok: false, error: 'Richiesta non valida' }, 400);
+        await env.MUSICA.put('catalogo.json', JSON.stringify(nuovo), { httpMetadata: { contentType: 'application/json' } });
+        return json({ ok: true, ordine: nuovo.ordine, titoli: nuovo.titoli });
+      }
+      if (url.pathname === '/musica/copertina' && request.method === 'GET') {
+        const k = url.searchParams.get('k') || '';
+        if (!musicaChiaveValida(k)) return json({ ok: false, error: 'Brano non valido' }, 400);
+        const o = await env.MUSICA.get(musicaChiaveCop(k));
+        if (!o) return json({ ok: false, error: 'Copertina non trovata' }, 404);
+        return new Response(o.body, { headers: { ...corsHeaders, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=31536000' } });
+      }
+      if (url.pathname === '/musica/copertina' && request.method === 'POST') {
+        const k = url.searchParams.get('k') || '';
+        if (!musicaChiaveValida(k)) return json({ ok: false, error: 'Brano non valido' }, 400);
+        const dim = Number(request.headers.get('Content-Length') || 0);
+        if (!(dim > 0) || dim > MUSICA_COP_MAX) return json({ ok: false, error: 'Immagine troppo grande o vuota' }, 413);
+        const buf = await request.arrayBuffer();
+        const b = new Uint8Array(buf, 0, Math.min(3, buf.byteLength));
+        if (buf.byteLength !== dim || !(b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF)) return json({ ok: false, error: 'Non è un JPG' }, 415);
+        if (!(await env.MUSICA.head(k))) return json({ ok: false, error: 'Brano non trovato' }, 404);
+        await env.MUSICA.put(musicaChiaveCop(k), buf, { httpMetadata: { contentType: 'image/jpeg' } });
+        const cat = await musicaCatalogo(env);
+        const ts = Date.now();
+        cat.cop[k] = ts;
+        await env.MUSICA.put('catalogo.json', JSON.stringify(cat), { httpMetadata: { contentType: 'application/json' } });
+        return json({ ok: true, cop: ts });
+      }
+      if (url.pathname === '/musica/copertina-via' && request.method === 'POST') {
+        let k = '';
+        try { k = String((await request.json()).k || ''); } catch (e) {}
+        if (!musicaChiaveValida(k)) return json({ ok: false, error: 'Brano non valido' }, 400);
+        await env.MUSICA.delete(musicaChiaveCop(k));
+        const cat = await musicaCatalogo(env);
+        if (cat.cop[k]) { delete cat.cop[k]; await env.MUSICA.put('catalogo.json', JSON.stringify(cat), { httpMetadata: { contentType: 'application/json' } }); }
+        return json({ ok: true });
       }
       if (url.pathname === '/musica/brano' && request.method === 'GET') {
         const k = url.searchParams.get('k') || '';
         if (!musicaChiaveValida(k)) return json({ ok: false, error: 'Brano non valido' }, 400);
-        const o = await env.MUSICA.get(k);
+        // ?testa=1: solo i primi 2 MB (dove un MP3 tiene la copertina), per non scaricare tutto.
+        const testa = url.searchParams.get('testa') === '1';
+        const o = await env.MUSICA.get(k, testa ? { range: { offset: 0, length: 2 * 1024 * 1024 } } : undefined);
         if (!o) return json({ ok: false, error: 'Brano non trovato' }, 404);
-        return new Response(o.body, { headers: { ...corsHeaders, 'Content-Type': /\.m4a$/.test(k) ? 'audio/mp4' : 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' } });
+        return new Response(o.body, { headers: { ...corsHeaders, 'Content-Type': /\.m4a$/.test(k) ? 'audio/mp4' : 'audio/mpeg', 'Cache-Control': testa ? 'no-store' : 'private, max-age=86400' } });
       }
       if (url.pathname === '/musica/carica' && request.method === 'POST') {
         const dim = Number(request.headers.get('Content-Length') || 0);
@@ -413,6 +457,12 @@ export default {
         try { k = String((await request.json()).k || ''); } catch (e) {}
         if (!musicaChiaveValida(k)) return json({ ok: false, error: 'Brano non valido' }, 400);
         await env.MUSICA.delete(k);
+        await env.MUSICA.delete(musicaChiaveCop(k));
+        const cat = await musicaCatalogo(env);
+        if (cat.titoli[k] || cat.cop[k] || cat.ordine.includes(k)) {
+          delete cat.titoli[k]; delete cat.cop[k]; cat.ordine = cat.ordine.filter(x => x !== k);
+          await env.MUSICA.put('catalogo.json', JSON.stringify(cat), { httpMetadata: { contentType: 'application/json' } });
+        }
         return json({ ok: true });
       }
       return json({ ok: false, error: 'Richiesta non valida' }, 404);
@@ -503,6 +553,71 @@ function musicaFormato(b) {
   if ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)) return 'mp3';
   if (b.length >= 8 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'm4a';
   return '';
+}
+
+// Catalogo condiviso della musica (06/12/2026): {titoli:{k:titolo}, ordine:[k], cop:{k:ts}}.
+const MUSICA_COP_MAX = 1024 * 1024;
+function musicaChiaveCop(k) { return 'copertine/' + String(k).replace(/^brani\//, '') + '.jpg'; }
+function musicaCatalogoPulito(c) {
+  c = c && typeof c === 'object' ? c : {};
+  const titoli = {}, cop = {};
+  Object.keys(c.titoli || {}).forEach(k => { if (musicaChiaveValida(k)) titoli[k] = musicaTitolo(c.titoli[k]); });
+  Object.keys(c.cop || {}).forEach(k => { const t = Number(c.cop[k]) || 0; if (musicaChiaveValida(k) && t > 0) cop[k] = t; });
+  const ordine = Array.isArray(c.ordine) ? c.ordine.filter((k, i, a) => musicaChiaveValida(k) && a.indexOf(k) === i) : [];
+  return { titoli, ordine, cop };
+}
+async function musicaCatalogo(env) {
+  const o = await env.MUSICA.get('catalogo.json');
+  if (!o) return musicaCatalogoPulito(null);
+  let c = null;
+  try { c = JSON.parse(await o.text()); } catch (e) { c = null; }
+  return musicaCatalogoPulito(c);
+}
+async function musicaElenco(env, cat) {
+  const brani = [];
+  let cursor;
+  for (let giro = 0; giro < 10; giro++) {
+    const l = await env.MUSICA.list({ prefix: 'brani/', include: ['customMetadata'], limit: 1000, cursor });
+    l.objects.forEach(o => {
+      const m = o.customMetadata || {};
+      brani.push({ k: o.key, titolo: cat.titoli[o.key] || musicaTitolo(m.titolo || o.key), durata: musicaDurata(m.durata), dim: o.size, cop: cat.cop[o.key] || 0 });
+    });
+    if (!l.truncated) break;
+    cursor = l.cursor;
+  }
+  return brani;
+}
+// L'ordine della compilation: prima i brani messi in fila a mano (nell'ordine del catalogo),
+// poi tutti gli altri per titolo. La stessa funzione sta in Compass (_musOrdina). Puro.
+function musicaOrdina(brani, ordine) {
+  const pos = {};
+  (ordine || []).forEach((k, i) => { if (!(k in pos)) pos[k] = i; });
+  return (brani || []).slice().sort((a, b) => {
+    const pa = a.k in pos ? pos[a.k] : Infinity, pb = b.k in pos ? pos[b.k] : Infinity;
+    if (pa !== pb) return pa < pb ? -1 : 1;
+    return String(a.titolo).localeCompare(String(b.titolo), 'it', { numeric: true }) || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0);
+  });
+}
+// Una modifica al catalogo. `chiavi` = tutti i brani nell'ordine che si vede adesso.
+// 'sposta' mette k prima di `prima` ('' = in fondo) e fissa l'ordine di tutta la compilation. Puro.
+function musicaApplica(cat, op, chiavi) {
+  const c = musicaCatalogoPulito(JSON.parse(JSON.stringify(cat || {})));
+  if (op.op === 'titolo') {
+    const t = String(op.titolo == null ? '' : op.titolo).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 120);
+    if (t) c.titoli[op.k] = t; else delete c.titoli[op.k];
+    return c;
+  }
+  if (op.op === 'sposta') {
+    const prima = String(op.prima || '');
+    if (prima === op.k) return c;
+    const resto = (chiavi || []).filter(k => k !== op.k);
+    const i = prima ? resto.indexOf(prima) : -1;
+    if (prima && i < 0) return null;
+    if (i < 0) resto.push(op.k); else resto.splice(i, 0, op.k);
+    c.ordine = resto;
+    return c;
+  }
+  return null;
 }
 
 async function chiaveHmac(env) {

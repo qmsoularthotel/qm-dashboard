@@ -5934,7 +5934,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-12-06b';
+const WORKER_VERSIONE_ATTESA='2026-12-06c';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -21796,7 +21796,11 @@ try{setTimeout(_qmBolliniNuovi,0);}catch(e){}
 // all'uscita dalla pagina). L'ultimo brano ascoltato resta in memoria del browser
 // (cache cq-musica): la ripresa non aspetta lo scaricamento.
 // Tutto sul dispositivo (cq_, non qm_): niente cloud né backup. Ogni PC suona per conto suo.
+// Dal 06/12/2026 (sera, QM) il catalogo è condiviso fra i PC tramite il Worker (R2
+// «catalogo.json»): titoli rinominati, ordine della compilation, copertine. Restano del PC:
+// casuale, ripeti, volume, dissolvenza, orari automatici (cq_musica).
 const MUS_LOC='cq_musica';
+const MUS_COP_CACHE='cq-musica-cop',MUS_FATTI_LOC='cq_musica_orari_fatti';
 const MUS_ORA_LOC='cq_musica_ora',MUS_RIPRENDI_MS=10*60*1000;
 const MUS_ELENCO_LOC='cq_musica_elenco';
 const MUS_DIARIO_LOC='cq_musica_diario';
@@ -21805,7 +21809,23 @@ let _musBrani=null,_musErr='',_musCaricando=null,_musIdx=-1,_musOrdine=[];
 let _musSuona=false,_musRicarica=false,_musSalvatoTs=0,_musBloccata=false,_musGiro=0,_musFalliti=0;
 let _musCur=0;
 const _musL=[null,null];   // i due lettori: {a:<audio>, k:chiave del brano, url:blob}
-function _musPref(){try{return Object.assign({caso:false},JSON.parse(localStorage.getItem(MUS_LOC)||'{}'));}catch(e){return {caso:false};}}
+// Preferenze del PC: casuale, ripeti ('tutti' | 'uno' | 'no'), volume 0-100, dissolvenza in
+// secondi, orari automatici. Pura sul testo salvato.
+function _musPrefDa(testo){
+  let p={};try{p=JSON.parse(testo||'{}')||{};}catch(e){p={};}
+  const o=Object.assign({on:false,da:'07:00',a:'23:00'},p.orari&&typeof p.orari==='object'?p.orari:{});
+  const vol=Number(p.vol);
+  return {caso:!!p.caso,ripeti:['tutti','uno','no'].indexOf(p.ripeti)>=0?p.ripeti:'tutti',
+    vol:isFinite(vol)&&p.vol!==null&&p.vol!==''?Math.max(0,Math.min(100,Math.round(vol))):80,
+    xf:[0,3,6,10].indexOf(Number(p.xf))>=0?Number(p.xf):0,
+    orari:{on:!!o.on,da:_musMin(o.da)>=0?String(o.da):'07:00',a:_musMin(o.a)>=0?String(o.a):'23:00'}};
+}
+function _musPref(){let t='';try{t=localStorage.getItem(MUS_LOC)||'';}catch(e){}return _musPrefDa(t);}
+// «07:30» → 450 minuti; -1 se non è un'ora. Puro.
+function _musMin(hhmm){const m=/^(\d{1,2}):(\d{2})$/.exec(String(hhmm||''));return m&&+m[1]<24&&+m[2]<60?(+m[1])*60+(+m[2]):-1;}
+// Volume dell'elemento audio dal cursore 0-100: in curva (al quadrato), come l'orecchio. Puro.
+function _musVolDa(v){const n=Math.max(0,Math.min(100,Number(v)||0))/100;return n*n;}
+function _musVolume(){return _musVolDa(_musPref().vol);}
 function _musSalvaPref(p){try{localStorage.setItem(MUS_LOC,JSON.stringify(p));}catch(e){}}
 // 227 → «3:47». Puro.
 function _musTempo(s){s=Math.max(0,Math.floor(Number(s)||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
@@ -21876,8 +21896,8 @@ async function musCarica(forza){
     else if(!r.ok||!j||!j.ok){_musErr=r.status===401?'Questo dispositivo non è abilitato a Compass.':((j&&j.error)||'Brani non raggiungibili.');_musNota('elenco non letto (errore '+r.status+')');}
     else{
       const prima=_musIdx>=0&&_musBrani&&_musBrani[_musIdx]?_musBrani[_musIdx].k:'';
-      _musBrani=(j.brani||[]).filter(b=>b&&_musChiaveOk(b.k)).sort((a,b)=>String(a.titolo).localeCompare(String(b.titolo),'it',{numeric:true})||a.k.localeCompare(b.k));
-      try{localStorage.setItem(MUS_ELENCO_LOC,JSON.stringify(_musBrani));}catch(e){}
+      _musBrani=_musOrdina((j.brani||[]).filter(b=>b&&_musChiaveOk(b.k)),j.ordine||[]);
+      _musSalvaElencoLoc();
       // L'elenco è cambiato mentre suonava: il brano in corso resta, col suo nuovo posto.
       _musIdx=prima?_musBrani.findIndex(b=>b.k===prima):_musIdx;
       if(_musIdx>=_musBrani.length)_musIdx=-1;
@@ -21885,14 +21905,26 @@ async function musCarica(forza){
     }
   })();
   await _musCaricando;_musCaricando=null;
-  if(_musAperta())musRender();else _musAggiorna();
+  if(_musAperta())_musCorpo();else _musAggiorna();
+}
+function _musSalvaElencoLoc(){try{localStorage.setItem(MUS_ELENCO_LOC,JSON.stringify(_musBrani||[]));}catch(e){}}
+// L'ordine della compilation: prima i brani messi in fila a mano (catalogo), poi gli altri per
+// titolo. Identica a musicaOrdina del Worker. Pura.
+function _musOrdina(brani,ordine){
+  const pos={};
+  (ordine||[]).forEach((k,i)=>{if(!(k in pos))pos[k]=i;});
+  return (brani||[]).slice().sort((a,b)=>{
+    const pa=a.k in pos?pos[a.k]:Infinity,pb=b.k in pos?pos[b.k]:Infinity;
+    if(pa!==pb)return pa<pb?-1:1;
+    return String(a.titolo).localeCompare(String(b.titolo),'it',{numeric:true})||(a.k<b.k?-1:a.k>b.k?1:0);
+  });
 }
 // ── I due lettori ──
 function _musLettore(n){
   if(_musL[n])return _musL[n];
   const a=new Audio();a.preload='auto';
   const l={a,k:'',url:''};
-  a.addEventListener('timeupdate',()=>{if(n!==_musCur)return;if(_musSuona&&Date.now()-_musSalvatoTs>5000)_musSalvaOra();_musTempoOra();});
+  a.addEventListener('timeupdate',()=>{if(n!==_musCur)return;if(_musSuona&&Date.now()-_musSalvatoTs>5000)_musSalvaOra();_musTempoOra();_musControllaIncrocio(n);});
   a.addEventListener('ended',()=>{if(n===_musCur&&_musSuona)_musPassa();});
   a.addEventListener('error',()=>{if(n===_musCur&&_musSuona&&l.url){_musNota('il brano non si legge: passo al successivo');_musPassa();}});
   _musL[n]=l;return l;
@@ -21928,19 +21960,134 @@ function _musPreparaProssimo(){
   if(j<0||j===_musIdx)return;
   _musPrepara(1-_musCur,j);
 }
-async function _musPlay(l){
-  try{await l.a.play();_musBloccata=false;return true;}
+// `muto`: parte a volume zero (la dissolvenza lo alza). Con _musEntrata (orari automatici)
+// parte a zero e sale in 5 secondi.
+async function _musPlay(l,muto){
+  const pr=_musPref(),vol=_musVolDa(pr.vol),entra=_musEntrata&&!muto;
+  try{l.a.loop=pr.ripeti==='uno';}catch(e){}
+  l.a.volume=muto||entra?0:vol;
+  try{await l.a.play();_musBloccata=false;}
   catch(e){
+    _musEntrata=false;if(!muto)l.a.volume=vol;
     if(e&&e.name==='NotAllowedError'){_musBloccata=true;_musNota('Chrome chiede un clic prima di far ripartire la musica');_musAggiorna();}
     return false;
   }
+  if(entra){_musEntrata=false;_musSfuma(l.a,0,vol,5000);}
+  return true;
+}
+// ── Volume, dissolvenze, ripeti ──
+let _musEntrata=false,_musIncrocio=false;
+const _musSfumi=new Set();
+function _musFermaSfuma(){_musSfumi.forEach(t=>clearInterval(t));_musSfumi.clear();_musIncrocio=false;}
+function _musVolumiPieni(){const v=_musVolume();_musL.forEach(l=>{if(l)try{l.a.volume=v;}catch(e){}});}
+// Porta il volume di `a` da `da` a `fino` in `ms` millisecondi. Con la musica accesa Chrome non
+// rallenta i timer della pagina, nemmeno nascosta.
+function _musSfuma(a,da,fino,ms){
+  return new Promise(ok=>{
+    const t0=Date.now();try{a.volume=da;}catch(e){}
+    const t=setInterval(()=>{
+      const f=Math.min(1,(Date.now()-t0)/Math.max(1,ms));
+      try{a.volume=Math.max(0,Math.min(1,da+(fino-da)*f));}catch(e){}
+      if(f>=1){clearInterval(t);_musSfumi.delete(t);ok(true);}
+    },80);
+    _musSfumi.add(t);
+  });
+}
+// Se è il momento di far partire il brano dopo sovrapposto (dissolvenza di xf secondi). Puro.
+function _musOraDiIncrociare(xf,durata,ora,ripeti,ultimo){
+  if(!(xf>0)||ripeti==='uno'||(ripeti==='no'&&ultimo))return false;
+  if(!isFinite(durata)||durata<xf*2+2)return false;
+  return durata-ora<=xf;
+}
+function _musControllaIncrocio(n){
+  if(n!==_musCur||!_musSuona||_musIncrocio||_musBloccata||!_musBrani)return;
+  const pr=_musPref(),l=_musL[n];
+  const ultimo=_musOrdine.indexOf(_musIdx)===_musOrdine.length-1;
+  if(!_musOraDiIncrociare(pr.xf,l.a.duration,l.a.currentTime,pr.ripeti,ultimo))return;
+  const j=_musVicino(_musOrdine,_musIdx,1),b=_musBrani[j],l2=_musL[1-n];
+  if(j===_musIdx||!b||!l2||l2.k!==b.k||!l2.url)return;      // il dopo non è ancora pronto: finirà normale
+  _musIncrocio=true;
+  if(ultimo)musCarica(true);
+  const mio=++_musGiro,prima=_musIdx,vol=_musVolDa(pr.vol),ms=pr.xf*1000;
+  _musCur=1-n;_musIdx=j;
+  try{l2.a.currentTime=0;}catch(e){}
+  _musNota('dissolvenza verso «'+b.titolo+'»');
+  _musPlay(l2,true).then(ok=>{
+    if(mio!==_musGiro)return;
+    if(!ok){_musCur=n;_musIdx=prima;_musIncrocio=false;_musAggiorna();return;}
+    _musSfuma(l.a,l.a.volume,0,ms);
+    _musSfuma(l2.a,0,vol,ms).then(()=>{
+      if(mio!==_musGiro)return;
+      try{l.a.pause();l.a.volume=_musVolume();}catch(e){}
+      _musIncrocio=false;_musSalvaOra();_musPreparaProssimo();
+    });
+    _musSalvaOra();_musAggiorna();
+  });
+  _musAggiorna();
+}
+// Orari automatici e «sfuma e ferma».
+async function _musSfumaEFerma(){
+  const l=_musL[_musCur];
+  if(!l||!_musSuona){musPausa();return;}
+  _musFermaSfuma();const mio=_musGiro;
+  await _musSfuma(l.a,l.a.volume,0,8000);
+  if(mio===_musGiro&&_musSuona)musPausa();
+}
+function musRipeti(modo){
+  const pr=_musPref();
+  pr.ripeti=pr.ripeti===modo?(modo==='uno'?'tutti':'no'):modo;
+  _musSalvaPref(pr);
+  _musL.forEach(l=>{if(l)try{l.a.loop=pr.ripeti==='uno'&&l===_musL[_musCur];}catch(e){}});
+  _musNota(pr.ripeti==='uno'?'ripeti il brano':pr.ripeti==='tutti'?'ripeti tutta la compilation':'ripeti spento: si ferma in fondo');
+  _musAggiorna();
+}
+function musVolume(v){
+  const pr=_musPref();pr.vol=Math.max(0,Math.min(100,Math.round(Number(v)||0)));_musSalvaPref(pr);
+  if(!_musSfumi.size){const l=_musL[_musCur];if(l)try{l.a.volume=_musVolDa(pr.vol);}catch(e){}}
+  const t=document.getElementById('musVolT');if(t)t.textContent=pr.vol+'%';
+}
+function musDissolvenza(v){const pr=_musPref();pr.xf=[0,3,6,10].indexOf(Number(v))>=0?Number(v):0;_musSalvaPref(pr);_musNota(pr.xf?'dissolvenza di '+pr.xf+' secondi':'dissolvenza spenta');}
+// Orari automatici: cosa fare adesso. o = {on, da, a}; `fatti` = {avvio, stop}: il giorno
+// dell'ultimo avvio e dell'ultimo stop già fatti (così una pausa a mano resta pausa).
+// L'avvio vale per tutta la fascia; lo stop solo nell'ora dopo la fine (dopo, chi accende a
+// mano la musica la tiene). Anche fasce a cavallo della mezzanotte. Puro.
+function _musOrarioAzione(o,ora,suona,fatti){
+  const no={az:'',chiave:''};
+  if(!o||!o.on)return no;
+  const da=_musMin(o.da),a=_musMin(o.a);if(da<0||a<0||da===a)return no;
+  const m=ora.getHours()*60+ora.getMinutes();
+  const ultimo=min=>{const d=new Date(ora.getFullYear(),ora.getMonth(),ora.getDate(),12);if(m<min)d.setDate(d.getDate()-1);
+    return {g:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),fa:(m-min+1440)%1440};};
+  const ua=ultimo(da),us=ultimo(a),dentro=ua.fa<us.fa;
+  fatti=fatti||{};
+  if(dentro&&!suona&&fatti.avvio!==ua.g)return {az:'avvia',chiave:ua.g};
+  if(!dentro&&suona&&fatti.stop!==us.g&&us.fa<60)return {az:'ferma',chiave:us.g};
+  return no;
+}
+function _musFatti(){try{return JSON.parse(localStorage.getItem(MUS_FATTI_LOC)||'{}')||{};}catch(e){return {};}}
+async function _musOrariGiro(){
+  const f=_musFatti(),r=_musOrarioAzione(_musPref().orari,new Date(),_musSuona,f);
+  if(!r.az)return;
+  if(r.az==='avvia')f.avvio=r.chiave;else f.stop=r.chiave;
+  try{localStorage.setItem(MUS_FATTI_LOC,JSON.stringify(f));}catch(e){}
+  if(r.az==='avvia'){_musNota('orario: la musica parte');_musEntrata=true;await musPlayPausa();_musEntrata=false;}
+  else{_musNota('orario: la musica si spegne');_musSfumaEFerma();}
+}
+function musOrari(campo,v){
+  const pr=_musPref();
+  if(campo==='on')pr.orari.on=!!v;else if(_musMin(v)>=0)pr.orari[campo]=v;
+  _musSalvaPref(pr);
+  // Accendendo gli orari (o cambiandoli) l'avvio di oggi non è ancora «fatto».
+  try{localStorage.removeItem(MUS_FATTI_LOC);}catch(e){}
+  _musNota(pr.orari.on?'orari automatici: '+pr.orari.da+'–'+pr.orari.a:'orari automatici spenti');
 }
 async function musSuona(i,pos){
   if(!_musBrani||!_musBrani[i])return;
   const pr=_musPref();
   if(_musOrdine.length!==_musBrani.length||_musOrdine.indexOf(i)<0)_musOrdine=_musFaiOrdine(_musBrani.length,i,pr.caso,Math.random);
   const mio=++_musGiro;
-  _musL.forEach(l=>{if(l)l.a.pause();});
+  _musFermaSfuma();
+  _musL.forEach(l=>{if(l)l.a.pause();});_musVolumiPieni();
   // Il brano scelto può essere già pronto nell'altro lettore (il «dopo»): lo si usa.
   const b=_musBrani[i];
   if(_musL[1-_musCur]&&_musL[1-_musCur].k===b.k)_musCur=1-_musCur;
@@ -21962,7 +22109,12 @@ async function musSuona(i,pos){
 // Fine di un brano: parte subito quello già pronto nell'altro lettore.
 function _musPassa(){
   if(!_musBrani||!_musBrani.length)return;
-  if(_musOrdine.indexOf(_musIdx)===_musOrdine.length-1)musCarica(true);  // fine del giro: si rilegge l'elenco
+  const ultimo=_musOrdine.indexOf(_musIdx)===_musOrdine.length-1;
+  if(ultimo&&_musPref().ripeti==='no'){
+    _musNota('fine della compilation (Ripeti spento)');musPausa();
+    _musIdx=_musOrdine[0];_musAggiorna();return;
+  }
+  if(ultimo)musCarica(true);  // fine del giro: si rilegge l'elenco
   const j=_musVicino(_musOrdine,_musIdx,1);
   const l2=_musL[1-_musCur],b=_musBrani[j];
   if(!b)return;
@@ -21977,8 +22129,9 @@ function _musPassa(){
 }
 function musPausa(){
   if(_musSuona)_musNota('pausa');
-  _musSuona=false;_musBloccata=false;_musGiro++;
-  _musL.forEach(l=>{if(l)l.a.pause();});
+  _musSuona=false;_musBloccata=false;_musGiro++;_musEntrata=false;
+  _musFermaSfuma();
+  _musL.forEach(l=>{if(l)l.a.pause();});_musVolumiPieni();
   _musSalvaOra();_musAggiorna();
   // Una versione nuova di Compass aspettava la pausa.
   if(_musRicarica){try{location.reload();}catch(e){}}
@@ -22019,12 +22172,12 @@ async function _musRiprendi(){
   if(_musBrani)setTimeout(()=>musCarica(true),5000);   // e poi l'elenco aggiornato
 }
 // ── Caricamento dei brani: si trascina la cartella (o si scelgono i file) ──
-const _musCoda=[];let _musCodaAttiva=false,_musCodaFatti=0,_musCodaTot=0,_musCodaErr=0,_musCodaNuovi=0;
+const _musCoda=[];let _musCodaAttiva=false,_musCodaFatti=0,_musCodaTot=0,_musCodaErr=0,_musCodaNuovi=0,_musCodaCop=0;
 function musScegliFile(inp){musAggiungiFile(inp.files);try{inp.value='';}catch(e){}}
 function musAggiungiFile(lista){
   const f=Array.prototype.slice.call(lista||[]).filter(_musFileAudio);
   if(!f.length){cqAvviso('Nessun brano','Si caricano solo file MP3 o M4A.');return;}
-  if(!_musCodaAttiva){_musCodaFatti=0;_musCodaTot=0;_musCodaErr=0;_musCodaNuovi=0;}
+  if(!_musCodaAttiva){_musCodaFatti=0;_musCodaTot=0;_musCodaErr=0;_musCodaNuovi=0;_musCodaCop=0;}
   f.forEach(x=>_musCoda.push(x));_musCodaTot+=f.length;
   _musCodaMostra();
   if(!_musCodaAttiva)_musCodaGira();
@@ -22066,7 +22219,14 @@ async function _musCodaGira(){
       let r=null;try{r=await fetch(PROXY+'/musica/carica?titolo='+encodeURIComponent(titolo)+'&durata='+durata,{method:'POST',headers:{'Content-Type':/\.m4a$/i.test(f.name)?'audio/mp4':'audio/mpeg'},body:f});}catch(e){r=null;}
       let j=null;if(r){try{j=await r.json();}catch(e){j=null;}}
       if(!r||!r.ok||!j||!j.ok){_musCodaErr++;_musNota('non caricato: «'+titolo+'»'+(j&&j.error?' — '+j.error:''));}
-      else{_musCodaNuovi++;if(_musBrani&&!_musBrani.some(b=>b.k===j.k))_musBrani.push({k:j.k,titolo,durata,dim:f.size});}
+      else{
+        _musCodaNuovi++;if(_musBrani&&!_musBrani.some(b=>b.k===j.k))_musBrani.push({k:j.k,titolo,durata,dim:f.size,cop:0});
+        // La copertina dentro il file (se c'è) diventa quella del brano.
+        if(!j.gia){
+          let x=null;try{x=_musCopEstrai(new Uint8Array(await (/\.m4a$/i.test(f.name)?f:f.slice(0,4*1024*1024)).arrayBuffer()));}catch(e){x=null;}
+          if(x&&await _musCopSalva(j.k,await _musCopJpeg(new Blob([x.dati],{type:x.mime}),600)))_musCodaCop++;
+        }
+      }
     }
     _musCodaFatti++;_musCodaMostra();
   }
@@ -22078,7 +22238,7 @@ async function _musCodaGira(){
 function _musCodaTesto(){
   if(!_musCodaTot)return '';
   if(_musCodaAttiva)return 'Carico i brani: '+_musCodaFatti+' di '+_musCodaTot+'… puoi continuare a lavorare';
-  return 'Caricamento finito: '+_musCodaNuovi+' brani nuovi'+(_musCodaTot-_musCodaNuovi-_musCodaErr>0?', '+(_musCodaTot-_musCodaNuovi-_musCodaErr)+' già presenti':'')+(_musCodaErr?', '+_musCodaErr+' non riusciti (vedi Diario)':'');
+  return 'Caricamento finito: '+_musCodaNuovi+' brani nuovi'+(_musCodaCop?' ('+_musCodaCop+' con la copertina del file)':'')+(_musCodaTot-_musCodaNuovi-_musCodaErr>0?', '+(_musCodaTot-_musCodaNuovi-_musCodaErr)+' già presenti':'')+(_musCodaErr?', '+_musCodaErr+' non riusciti (vedi Diario)':'');
 }
 function _musCodaMostra(){const el=document.getElementById('musCoda');if(el){const t=_musCodaTesto();el.textContent=t;el.style.display=t?'':'none';}}
 async function musElimina(i){
@@ -22087,6 +22247,7 @@ async function musElimina(i){
   let r=null;try{r=await fetch(PROXY+'/musica/elimina',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:b.k})});}catch(e){r=null;}
   if(!r||!r.ok){cqAvviso('Non eliminato','Il brano non si è potuto togliere: riprova fra poco.');return;}
   _musNota('eliminato «'+b.titolo+'»');
+  if(_musMod===b.k)_musMod='';
   await musCarica(true);
 }
 // ── Finestra ──
@@ -22105,10 +22266,12 @@ function _musAggiorna(){
   }
   const pp=document.getElementById('musPP');if(pp)pp.textContent=suona?'❚❚ Pausa':'▶ Play';
   const ca=document.getElementById('musCaso');if(ca)ca.classList.toggle('on',!!pr.caso);
+  const rt=document.getElementById('musRipT');if(rt)rt.classList.toggle('on',pr.ripeti==='tutti');
+  const ru=document.getElementById('musRipU');if(ru)ru.classList.toggle('on',pr.ripeti==='uno');
   const ora=document.getElementById('musOra');if(ora)ora.textContent=_musIdx<0?'Nessun brano in ascolto':_musEtichetta(_musIdx);
   const er=document.getElementById('musErr');if(er){er.textContent=_musErr;er.style.display=_musErr?'':'none';}
   document.querySelectorAll('.mus-riga[data-i]').forEach(r=>r.classList.toggle('on',+r.dataset.i===_musIdx));
-  _musTempoOra();
+  _musTempoOra();_musCopAggiorna();_musMedia();
 }
 function _musTempoOra(){
   const bar=document.getElementById('musBar'),t=document.getElementById('musT');
@@ -22121,15 +22284,11 @@ function _musTempoOra(){
 }
 function musRender(){
   const box=document.getElementById('musica-content');if(!box)return;
-  const pr=_musPref();
-  let corpo;
-  if(!_musBrani)corpo=`<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico i brani…'}</div>`;
-  else if(!_musBrani.length)corpo='<div class="panel-body mus-vuoto">Nessun brano ancora: trascina qui la cartella con gli MP3 o M4A scaricati da Suno, oppure «Aggiungi brani».</div>';
-  else corpo=`<div class="mus-lista">${_musBrani.map((b,i)=>`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" onclick="musSuona(${i})"><span class="mus-n">${i+1}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`).join('')}</div>`;
-  const tot=_musBrani?_musBrani.reduce((t,b)=>t+(b.durata||0),0):0;
+  const pr=_musPref(),o=pr.orari;
   box.innerHTML=`<div class="panel mus-panel">
-    <div class="panel-header"><span class="panel-title">Musica lobby</span>${_musBrani&&_musBrani.length?`<span class="mus-conta">${_musBrani.length} brani · ${Math.floor(tot/3600)} h ${Math.round(tot%3600/60)} min</span>`:''}<label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button></div>
+    <div class="panel-header"><span class="panel-title">Musica lobby</span><span class="mus-conta" id="musConta"></span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button></div>
     <div class="mus-lett">
+      <img class="mus-cop" id="musCop" alt="" onclick="musModificaOra()" title="Copertina e titolo del brano">
       <div class="mus-lett-c">
         <div class="mus-ora" id="musOra"></div>
         <div class="mus-barra"><div class="mus-traccia" onpointerdown="musCerca(event)" title="Clicca o trascina per spostarti nel brano"><div class="mus-pieno" id="musBar"></div></div><span class="mus-t" id="musT">0:00 / 0:00</span></div>
@@ -22137,17 +22296,418 @@ function musRender(){
           <button class="btn-ghost" onclick="musAvanti(-1)" title="Brano precedente">⏮</button>
           <button class="btn-primary" id="musPP" onclick="musPlayPausa()">▶ Play</button>
           <button class="btn-ghost" onclick="musAvanti(1)" title="Brano successivo">⏭</button>
+          <span class="mus-vol" title="Volume di Compass (sopra c'è quello del computer)">🔈<input type="range" min="0" max="100" step="1" value="${pr.vol}" oninput="musVolume(this.value)"><span id="musVolT">${pr.vol}%</span></span>
+        </div>
+        <div class="mus-com mus-modi">
           <button class="btn-ghost mus-caso${pr.caso?' on':''}" id="musCaso" onclick="musCasuale()" title="Ordine casuale">⤮ Casuale</button>
-          <span class="mus-nota">Volume dalle casse del computer</span>
+          <button class="btn-ghost mus-caso${pr.ripeti==='tutti'?' on':''}" id="musRipT" onclick="musRipeti('tutti')" title="In fondo alla compilation si ricomincia">⟲ Ripeti tutto</button>
+          <button class="btn-ghost mus-caso${pr.ripeti==='uno'?' on':''}" id="musRipU" onclick="musRipeti('uno')" title="Lo stesso brano, senza fine">⟲ Ripeti brano</button>
         </div>
         <div class="mus-coda" id="musCoda" style="display:none"></div>
         <div class="mus-err" id="musErr" style="display:none"></div>
       </div>
     </div>
-    ${corpo}
+    <div class="mus-cerca" id="musCercaBox"><input class="form-input" type="search" id="musCercaIn" placeholder="Cerca un brano…" value="${_esc(_musCerca)}" oninput="musCercaTesto(this.value)"><span class="mus-conta" id="musTrovati"></span></div>
+    <div class="mus-corpo" id="musCorpo"></div>
+    <details class="mus-diario-box"><summary>Impostazioni di questo PC</summary>
+      <div class="mus-imp-r"><span>Dissolvenza fra i brani</span><select class="form-input mus-sel" onchange="musDissolvenza(this.value)">${[[0,'Nessuna'],[3,'3 secondi'],[6,'6 secondi'],[10,'10 secondi']].map(x=>`<option value="${x[0]}"${pr.xf===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
+      <div class="mus-imp-r"><label class="mus-imp-chk"><input type="checkbox"${o.on?' checked':''} onchange="musOrari('on',this.checked)"> Orari automatici</label><span>dalle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.da)}" onchange="musOrari('da',this.value)"><span>alle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.a)}" onchange="musOrari('a',this.value)"></div>
+      <div class="mus-imp-n">All'ora d'inizio la musica parte sfumando, all'ora di fine si spegne sfumando. Vale con Compass aperto su questo PC.</div>
+      <div class="mus-imp-r"><button class="btn-ghost" onclick="musCopTutte()">Cerca le copertine nei file</button><span class="mus-imp-n" id="musCopStato"></span></div>
+    </details>
     <details class="mus-diario-box"><summary>Diario del lettore</summary><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></details>
   </div>`;
-  _musCodaMostra();_musAggiorna();
+  _musCopK='';_musCorpo();_musCodaMostra();_musAggiorna();
+}
+// La parte che cambia: l'elenco dei brani, oppure la scheda di un brano. La ricerca resta
+// fuori, così scrivendo non si ridisegna sotto le dita.
+function _musCorpo(){
+  const box=document.getElementById('musCorpo');if(!box)return;
+  const b=_musMod?_musModB():null;
+  if(_musMod&&!b){_musMod='';_musModProva=null;}
+  const cb=document.getElementById('musCercaBox');if(cb)cb.style.display=b||!_musBrani||!_musBrani.length?'none':'';
+  const tot=_musBrani?_musBrani.reduce((t,x)=>t+(x.durata||0),0):0;
+  const co=document.getElementById('musConta');if(co)co.textContent=_musBrani&&_musBrani.length?_musBrani.length+' brani · '+Math.floor(tot/3600)+' h '+Math.round(tot%3600/60)+' min':'';
+  if(b){box.innerHTML=_musSchedaHtml(b);_musModImg();return;}
+  box.innerHTML=_musListaHtml();
+  _musFiltra();_musMiniature();_musAggiorna();
+}
+function _musListaHtml(){
+  if(!_musBrani)return `<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico i brani…'}</div>`;
+  if(!_musBrani.length)return '<div class="panel-body mus-vuoto">Nessun brano ancora: trascina qui la cartella con gli MP3 o M4A scaricati da Suno, oppure «Aggiungi brani».</div>';
+  return `<div class="mus-lista">${_musBrani.map((b,i)=>`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" draggable="true" onclick="musSuona(${i})" ondragstart="musTrascinaInizio(event,${i})" ondragover="musTrascinaSopra(event)" ondrop="musTrascinaLascia(event,${i})" ondragend="musTrascinaFine()"><span class="mus-presa" title="Trascina per spostare il brano">⋮⋮</span><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via mus-via-mod" onclick="event.stopPropagation();musModifica(${i})" title="Titolo e copertina">✎</button><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`).join('')}</div>`;
+}
+// ── Ricerca nell'elenco ──
+let _musCerca='';
+function _musNorm(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();}
+// Tutte le parole cercate dentro il titolo, senza badare ad accenti e maiuscole. Puro.
+function _musCorrisponde(titolo,q){const t=_musNorm(titolo);return _musNorm(q).split(/\s+/).filter(Boolean).every(p=>t.indexOf(p)>=0);}
+function musCercaTesto(v){_musCerca=String(v||'');_musFiltra();}
+function _musFiltra(){
+  let n=0;
+  document.querySelectorAll('.mus-riga[data-i]').forEach(r=>{
+    const b=_musBrani&&_musBrani[+r.dataset.i],si=!_musCerca||!!(b&&_musCorrisponde(b.titolo,_musCerca));
+    r.style.display=si?'':'none';r.draggable=!_musCerca;if(si)n++;
+  });
+  const t=document.getElementById('musTrovati');if(t)t.textContent=_musCerca?(n===1?'1 trovato':n+' trovati'):'';
+}
+// ── Spostare i brani nella successione (trascinandoli) ──
+let _musTrasK='';
+// L'elenco con il brano k messo prima di `prima` ('' = in fondo). Come musicaApplica. Pura.
+function _musSpostaIn(chiavi,k,prima){
+  if(prima===k)return chiavi.slice();
+  const r=chiavi.filter(x=>x!==k),i=prima?r.indexOf(prima):-1;
+  if(i<0)r.push(k);else r.splice(i,0,k);
+  return r;
+}
+function _musPulisciTras(){document.querySelectorAll('.mus-riga.mus-su,.mus-riga.mus-giu,.mus-riga.mus-tras').forEach(x=>x.classList.remove('mus-su','mus-giu','mus-tras'));}
+function musTrascinaInizio(ev,i){
+  const b=_musBrani&&_musBrani[i];
+  if(_musCerca||!b){ev.preventDefault();return;}
+  _musTrasK=b.k;
+  try{ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',b.titolo);}catch(e){}
+  ev.currentTarget.classList.add('mus-tras');
+}
+function musTrascinaSopra(ev){
+  if(!_musTrasK)return;
+  ev.preventDefault();ev.stopPropagation();
+  const r=ev.currentTarget.getBoundingClientRect(),sotto=ev.clientY>r.top+r.height/2;
+  document.querySelectorAll('.mus-riga.mus-su,.mus-riga.mus-giu').forEach(x=>{if(x!==ev.currentTarget)x.classList.remove('mus-su','mus-giu');});
+  ev.currentTarget.classList.toggle('mus-giu',sotto);ev.currentTarget.classList.toggle('mus-su',!sotto);
+}
+function musTrascinaLascia(ev,i){
+  if(!_musTrasK)return;
+  ev.preventDefault();ev.stopPropagation();
+  const sotto=ev.currentTarget.classList.contains('mus-giu'),k=_musTrasK;
+  musTrascinaFine();
+  const dest=_musBrani[sotto?i+1:i];
+  _musSposta(k,dest?dest.k:'');
+}
+function musTrascinaFine(){_musTrasK='';_musPulisciTras();}
+async function _musSposta(k,prima){
+  if(!_musBrani)return;
+  const vecchie=_musBrani.map(b=>b.k),nuove=_musSpostaIn(vecchie,k,prima);
+  if(nuove.join('|')===vecchie.join('|'))return;
+  // Subito qui (il brano in corso resta lo stesso), poi sul cloud.
+  const perK={};_musBrani.forEach(b=>{perK[b.k]=b;});
+  const cur=_musIdx>=0&&_musBrani[_musIdx]?_musBrani[_musIdx].k:'',ord=_musOrdine.map(i=>vecchie[i]);
+  _musBrani=nuove.map(x=>perK[x]);
+  _musIdx=cur?nuove.indexOf(cur):-1;
+  _musOrdine=_musPref().caso?ord.map(x=>nuove.indexOf(x)).filter(i=>i>=0):_musFaiOrdine(nuove.length,_musIdx,false,Math.random);
+  _musSalvaElencoLoc();_musCorpo();_musPreparaProssimo();
+  const b=perK[k];_musNota('spostato «'+(b?b.titolo:k)+'»');
+  const j=await _musCatalogo({op:'sposta',k,prima});
+  if(!j){cqAvviso('Ordine non salvato','Lo spostamento non è arrivato al cloud: riprova fra poco.');await musCarica(true);}
+}
+async function _musCatalogo(op){
+  let r=null;try{r=await fetch(PROXY+'/musica/catalogo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(op)});}catch(e){r=null;}
+  let j=null;if(r){try{j=await r.json();}catch(e){j=null;}}
+  return r&&r.ok&&j&&j.ok?j:null;
+}
+function _musSonoFile(e){try{return Array.prototype.indexOf.call((e.dataTransfer&&e.dataTransfer.types)||[],'Files')>=0;}catch(x){return false;}}
+// ── Copertine ──
+// Dentro un MP3 (etichetta ID3, riquadro APIC/PIC) o un M4A (atomo «covr»): {mime, dati} o null. Pura.
+function _musCopEstrai(u){
+  if(!u||u.length<10)return null;
+  const s=(i,n)=>String.fromCharCode.apply(null,Array.prototype.slice.call(u.subarray(i,i+n)));
+  if(s(0,3)==='ID3'){
+    const ver=u[3],sync=i=>(u[i]&127)<<21|(u[i+1]&127)<<14|(u[i+2]&127)<<7|(u[i+3]&127);
+    const fine=Math.min(10+sync(6),u.length);
+    let p=10;
+    if(u[5]&0x40)p+=ver===4?sync(10):(u[10]*16777216+(u[11]<<16|u[12]<<8|u[13]))+4;
+    while(p+(ver===2?6:10)<=fine){
+      if(ver===2){
+        const id=s(p,3),n=u[p+3]<<16|u[p+4]<<8|u[p+5];
+        if(!/^[A-Z0-9]{3}$/.test(id)||n<=0)break;
+        if(id==='PIC'){const r=_musApic(u.subarray(p+6,Math.min(p+6+n,u.length)),true);if(r)return r;}
+        p+=6+n;continue;
+      }
+      const id=s(p,4),n=ver===4?sync(p+4):u[p+4]*16777216+(u[p+5]<<16|u[p+6]<<8|u[p+7]);
+      if(!/^[A-Z0-9]{4}$/.test(id)||n<=0)break;
+      if(id==='APIC'){const r=_musApic(u.subarray(p+10,Math.min(p+10+n,u.length)),false);if(r)return r;}
+      p+=10+n;
+    }
+    return null;
+  }
+  for(let i=4;i+20<u.length;i++){
+    if(u[i]===0x63&&u[i+1]===0x6f&&u[i+2]===0x76&&u[i+3]===0x72&&s(i+8,4)==='data'){
+      const n=u[i+4]*16777216+(u[i+5]<<16|u[i+6]<<8|u[i+7]);
+      const d=u.subarray(i+20,Math.min(i+4+n,u.length));
+      return d.length>8?{mime:_musMimeImg(d,u[i+15]===14?'image/png':'image/jpeg'),dati:d}:null;
+    }
+  }
+  return null;
+}
+function _musMimeImg(d,poi){return d[0]===0xFF&&d[1]===0xD8?'image/jpeg':d[0]===0x89&&d[1]===0x50?'image/png':poi;}
+// Il contenuto di un riquadro APIC (v2.3/2.4) o PIC (v2.2). Pura.
+function _musApic(f,v22){
+  if(!f||f.length<6)return null;
+  const enc=f[0];let p=1,mime='';
+  if(v22){mime=String.fromCharCode(f[1],f[2],f[3]).toUpperCase()==='PNG'?'image/png':'image/jpeg';p=4;}
+  else{while(p<f.length&&f[p]!==0)mime+=String.fromCharCode(f[p++]);p++;mime=mime.toLowerCase();if(mime==='-->')return null;if(mime.indexOf('/')<0)mime=/png/.test(mime)?'image/png':'image/jpeg';}
+  p++;                                         // tipo d'immagine (3 = copertina)
+  if(enc===1||enc===2){while(p+1<f.length&&!(f[p]===0&&f[p+1]===0))p+=2;p+=2;}
+  else{while(p<f.length&&f[p]!==0)p++;p++;}
+  const d=f.subarray(p);
+  return d.length>8?{mime:_musMimeImg(d,mime),dati:d}:null;
+}
+// Qualunque immagine → JPG quadrato lato×lato, ritagliato al centro.
+function _musCopJpeg(blob,lato){
+  return new Promise(ok=>{
+    if(!blob)return ok(null);
+    const u=URL.createObjectURL(blob),im=new Image();
+    im.onload=()=>{
+      try{const cv=document.createElement('canvas');cv.width=cv.height=lato;const g=cv.getContext('2d');
+        const m=Math.min(im.naturalWidth,im.naturalHeight);
+        g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,lato,lato);
+        URL.revokeObjectURL(u);cv.toBlob(b=>ok(b),'image/jpeg',0.86);}
+      catch(e){URL.revokeObjectURL(u);ok(null);}
+    };
+    im.onerror=()=>{URL.revokeObjectURL(u);ok(null);};
+    im.src=u;
+  });
+}
+async function _musCopSalva(k,jpg){
+  if(!jpg)return false;
+  let r=null;try{r=await fetch(PROXY+'/musica/copertina?k='+encodeURIComponent(k),{method:'POST',headers:{'Content-Type':'image/jpeg'},body:jpg});}catch(e){r=null;}
+  let j=null;if(r){try{j=await r.json();}catch(e){j=null;}}
+  if(!r||!r.ok||!j||!j.ok)return false;
+  const b=_musBrani&&_musBrani.find(x=>x.k===k);if(b)b.cop=j.cop;
+  _musSalvaElencoLoc();_musCopK='';_musMediaK='';
+  return true;
+}
+// La copertina salvata di un brano, come indirizzo da mostrare (memoria del browser, poi Worker).
+const _musCopMem={},_musCopInCorso={};
+async function _musCopertina(b){
+  if(!b||!b.cop)return '';
+  const m=_musCopMem[b.k];if(m&&m.ts===b.cop)return m.url;
+  const chiave=b.k+'|'+b.cop;
+  if(_musCopInCorso[chiave])return _musCopInCorso[chiave];
+  _musCopInCorso[chiave]=(async()=>{
+    const url=PROXY+'/musica/copertina?k='+encodeURIComponent(b.k)+'&t='+b.cop;
+    let c=null;try{c=await caches.open(MUS_COP_CACHE);}catch(e){c=null;}
+    let blob=null;
+    if(c){try{const r=await c.match(url);if(r)blob=await r.blob();}catch(e){blob=null;}}
+    if(!blob){
+      let r=null;try{r=await fetch(url);}catch(e){r=null;}
+      if(!r||!r.ok)return '';
+      try{blob=await r.blob();}catch(e){return '';}
+      if(c){try{await c.put(url,new Response(blob,{headers:{'Content-Type':'image/jpeg'}}));}catch(e){}}
+    }
+    const v=_musCopMem[b.k];if(v&&v.url)URL.revokeObjectURL(v.url);
+    const u=URL.createObjectURL(blob);_musCopMem[b.k]={ts:b.cop,url:u};return u;
+  })();
+  const u=await _musCopInCorso[chiave];delete _musCopInCorso[chiave];return u;
+}
+// Copertina creata da Compass: colori Compass, rosa dei venti oro, titolo. Varia col titolo
+// (e con `seme`, «Altra variante»). Tinte = token chiari (--accent, --text, --green, --blue,
+// --red, --amber) fissi: la copertina non cambia col tema scuro.
+const MUS_TINTE=[['#1c3a5e','#0c1f33'],['#1c3a5e','#2e7d32'],['#0c1f33','#1565c0'],['#1c3a5e','#c62828'],['#0c1f33','#e65100'],['#1565c0','#0c1f33']];
+function _musHash(s){let h=2166136261;s=String(s||'');for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function _musACapo(g,testo,max){
+  const r=[];let cur='';
+  String(testo||'').split(/\s+/).filter(Boolean).forEach(p=>{const prova=cur?cur+' '+p:p;if(cur&&g.measureText(prova).width>max){r.push(cur);cur=p;}else cur=prova;});
+  if(cur)r.push(cur);return r;
+}
+function _musCopDisegna(cv,titolo,lato,seme){
+  cv.width=cv.height=lato;
+  const g=cv.getContext('2d'),h=_musHash(String(titolo)+'|'+(seme|0)),t=MUS_TINTE[h%MUS_TINTE.length],oro='#c9952f',u=lato/100;
+  const gr=g.createLinearGradient(0,0,lato,lato);gr.addColorStop(0,t[0]);gr.addColorStop(1,t[1]);g.fillStyle=gr;g.fillRect(0,0,lato,lato);
+  const cx=(52+(h>>>4)%22)*u,cy=(30+(h>>>9)%14)*u,R=(22+(h>>>13)%8)*u,rot=((h>>>17)%4)*Math.PI/16;
+  g.strokeStyle=oro;g.lineWidth=0.4*u;
+  [1.55,1.2,0.82].forEach((f,i)=>{g.globalAlpha=0.14+i*0.1;g.beginPath();g.arc(cx,cy,R*f,0,Math.PI*2);g.stroke();});
+  g.globalAlpha=1;
+  g.save();g.translate(cx,cy);g.rotate(rot);
+  const punta=(ang,len,lar)=>[[oro,1],['#8a6420',-1]].forEach(x=>{g.fillStyle=x[0];g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(ang)*len,Math.sin(ang)*len);g.lineTo(Math.cos(ang+x[1]*Math.PI/2)*lar,Math.sin(ang+x[1]*Math.PI/2)*lar);g.closePath();g.fill();});
+  for(let i=0;i<4;i++)punta(Math.PI/4+i*Math.PI/2,R*0.55,R*0.1);
+  for(let i=0;i<4;i++)punta(i*Math.PI/2-Math.PI/2,R,R*0.14);
+  g.fillStyle='#fff';g.beginPath();g.arc(0,0,R*0.05,0,Math.PI*2);g.fill();
+  g.restore();
+  let font='sans-serif';try{font=getComputedStyle(document.body).fontFamily||font;}catch(e){}
+  g.textBaseline='alphabetic';g.fillStyle=oro;g.font='600 '+(3.4*u)+'px '+font;
+  try{g.letterSpacing=(0.9*u)+'px';}catch(e){}
+  g.fillText('MUSICA LOBBY',8*u,12*u);
+  try{g.letterSpacing='0px';}catch(e){}
+  let fs=8.5*u;g.font='700 '+fs+'px '+font;
+  let righe=_musACapo(g,titolo,84*u);
+  while(righe.length>3&&fs>5*u){fs-=0.5*u;g.font='700 '+fs+'px '+font;righe=_musACapo(g,titolo,84*u);}
+  if(righe.length>3){righe=righe.slice(0,3);righe[2]+='…';}
+  const y0=91*u-(righe.length-1)*fs*1.15;
+  g.fillStyle=oro;g.fillRect(8*u,y0-fs-3*u,12*u,0.7*u);
+  g.fillStyle='#fff';righe.forEach((r,i)=>g.fillText(r,8*u,y0+i*fs*1.15));
+}
+const _musGenMem={};
+function _musCopGenerata(titolo){
+  const k=String(titolo||'Musica lobby');
+  if(_musGenMem[k])return _musGenMem[k];
+  try{const cv=document.createElement('canvas');_musCopDisegna(cv,k,300,0);_musGenMem[k]=cv.toDataURL('image/jpeg',0.86);}catch(e){return '';}
+  return _musGenMem[k];
+}
+// La copertina da mostrare: quella salvata, altrimenti quella creata da Compass.
+async function _musImmagine(b){
+  if(!b)return _musCopGenerata('Musica lobby');
+  return (b.cop&&await _musCopertina(b))||_musCopGenerata(b.titolo);
+}
+let _musCopK='';
+function _musCopAggiorna(){
+  const im=document.getElementById('musCop');if(!im)return;
+  const b=_musBrani&&_musBrani[_musIdx],k=b?b.k+'|'+b.titolo+'|'+(b.cop||0):'-';
+  if(k===_musCopK)return;
+  _musCopK=k;
+  _musImmagine(b).then(u=>{if(_musCopK===k&&u)im.src=u;});
+}
+let _musOss=null;
+function _musMiniature(){
+  const box=document.querySelector('#musCorpo .mus-lista');if(!box)return;
+  if(_musOss)_musOss.disconnect();
+  if(!('IntersectionObserver' in window))return;
+  _musOss=new IntersectionObserver(es=>es.forEach(e=>{
+    if(!e.isIntersecting)return;
+    _musOss.unobserve(e.target);
+    const b=_musBrani&&_musBrani.find(x=>x.k===e.target.dataset.k);
+    if(b)_musCopertina(b).then(u=>{if(u){e.target.style.backgroundImage='url("'+u+'")';e.target.classList.add('img');}});
+  }),{root:box,rootMargin:'300px'});
+  box.querySelectorAll('.mus-tn[data-k]').forEach(el=>_musOss.observe(el));
+}
+// Il file del brano per cercarci la copertina: dalla memoria del browser se c'è, altrimenti
+// solo l'inizio (un M4A può averla in fondo: allora tutto).
+async function _musCopDalBrano(b){
+  const leggi=async url=>{let r=null;try{r=await fetch(url);}catch(e){r=null;}if(!r||!r.ok)return null;try{return new Uint8Array(await r.arrayBuffer());}catch(e){return null;}};
+  let u=null;
+  try{const c=await caches.open(MUS_CACHE);const m=await c.match(b.k);if(m)u=new Uint8Array(await m.arrayBuffer());}catch(e){u=null;}
+  if(!u)u=await leggi(PROXY+'/musica/brano?k='+encodeURIComponent(b.k)+'&testa=1');
+  let x=u?_musCopEstrai(u):null;
+  if(!x&&/\.m4a$/.test(b.k)&&u&&u.length>=2*1024*1024){const t=await leggi(PROXY+'/musica/brano?k='+encodeURIComponent(b.k));x=t?_musCopEstrai(t):null;}
+  return x?new Blob([x.dati],{type:x.mime}):null;
+}
+let _musCopGiro=false;
+async function musCopTutte(){
+  if(_musCopGiro)return;
+  if(!_musBrani)await musCarica();
+  const da=(_musBrani||[]).filter(b=>!b.cop);
+  if(!da.length){cqAvviso('Copertine','Tutti i brani hanno già una copertina.');return;}
+  _musCopGiro=true;let fatti=0,trovate=0;
+  const st=t=>{const el=document.getElementById('musCopStato');if(el)el.textContent=t;};
+  for(const b of da){
+    st('Cerco: '+fatti+' di '+da.length+' ('+trovate+' trovate)… puoi continuare a lavorare');
+    const bl=await _musCopDalBrano(b);
+    if(bl&&await _musCopSalva(b.k,await _musCopJpeg(bl,600)))trovate++;
+    fatti++;
+  }
+  _musCopGiro=false;
+  st('Fatto: '+trovate+' copertine trovate su '+da.length+' brani'+(da.length>trovate?'; gli altri usano quella creata da Compass':'')+'.');
+  _musNota('copertine dai file: '+trovate+' su '+da.length);
+  await musCarica(true);
+}
+// ── Scheda di un brano: titolo e copertina ──
+let _musMod='',_musModProva=null,_musModSeme=0;
+function _musModB(){return _musBrani&&_musBrani.find(b=>b.k===_musMod)||null;}
+function musModifica(i){const b=_musBrani&&_musBrani[i];if(!b)return;_musMod=b.k;_musModProva=null;_musModSeme=0;_musCorpo();}
+function musModificaOra(){if(_musIdx>=0)musModifica(_musIdx);}
+function musModChiudi(){_musMod='';_musModProva=null;_musCorpo();}
+function _musSchedaHtml(b){
+  return `<div class="panel-body mus-mod">
+    <img class="mus-cop mus-cop-g" id="musModImg" alt="">
+    <div class="mus-mod-c">
+      <div class="mus-mod-l">Titolo</div>
+      <div class="mus-mod-r"><input class="form-input" id="musModTit" maxlength="120" value="${_esc(b.titolo)}"><button class="btn-primary" onclick="musModSalvaTitolo()">Salva</button></div>
+      <div class="mus-mod-l">Copertina</div>
+      <div class="mus-mod-r">
+        <button class="btn-ghost" onclick="musModDalFile()" title="La copertina che c'è dentro l'MP3 o l'M4A">Dal file</button>
+        <label class="btn-ghost" title="Un'immagine JPG o PNG dal computer">Importa immagine<input type="file" accept="image/*" hidden onchange="musModImporta(this)"></label>
+        <button class="btn-ghost" onclick="musModCrea()" title="Una copertina nello stile Compass">Crea</button>
+        ${b.cop?'<button class="btn-ghost mus-mod-via" onclick="musModTogli()">Togli</button>':''}
+      </div>
+      <div class="mus-mod-r" id="musModProva" style="display:none"><button class="btn-ghost" onclick="musModCrea()">↻ Altra variante</button><button class="btn-primary" onclick="musModUsa()">Usa questa</button><button class="btn-ghost" onclick="musModAnnulla()">Annulla</button></div>
+      <div class="mus-mod-msg" id="musModMsg"></div>
+      <div class="mus-mod-r mus-mod-fondo"><button class="btn-ghost" onclick="musModChiudi()">← Torna all'elenco</button></div>
+    </div>
+  </div>`;
+}
+async function _musModImg(){
+  const b=_musModB(),im=document.getElementById('musModImg'),pv=document.getElementById('musModProva');
+  if(pv)pv.style.display=_musModProva?'':'none';
+  if(!b||!im)return;
+  if(_musModProva){im.src=_musModProva.toDataURL('image/jpeg',0.86);return;}
+  const u=await _musImmagine(b);if(u&&_musModB()===b)im.src=u;
+}
+function _musModMsg(t,err){const m=document.getElementById('musModMsg');if(m){m.textContent=t||'';m.classList.toggle('err',!!err);}}
+async function musModSalvaTitolo(){
+  const b=_musModB(),inp=document.getElementById('musModTit');if(!b||!inp)return;
+  const t=inp.value.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,120);
+  if(t===b.titolo){_musModMsg('Il titolo è già questo.');return;}
+  _musModMsg('Salvo…');
+  if(!await _musCatalogo({op:'titolo',k:b.k,titolo:t})){_musModMsg('Titolo non salvato: riprova fra poco.',true);return;}
+  _musNota('rinominato «'+b.titolo+'»'+(t?' in «'+t+'»':': torna il nome del file'));
+  await musCarica(true);
+  _musModMsg('Titolo salvato su tutti i PC.');
+}
+async function _musModSalvaCop(jpg,cosa){
+  const b=_musModB();if(!b)return;
+  if(!jpg){_musModMsg('Immagine non leggibile.',true);return;}
+  _musModMsg('Salvo la copertina…');
+  if(!await _musCopSalva(b.k,jpg)){_musModMsg('Copertina non salvata: riprova fra poco.',true);return;}
+  _musModProva=null;_musNota('copertina '+cosa+' per «'+b.titolo+'»');
+  _musCorpo();_musAggiorna();_musModMsg('Copertina salvata su tutti i PC.');
+}
+async function musModDalFile(){
+  const b=_musModB();if(!b)return;
+  _musModMsg('Cerco la copertina nel file…');
+  const bl=await _musCopDalBrano(b);
+  if(!bl){_musModMsg('Questo file non contiene una copertina: puoi importarne una o crearla.',true);return;}
+  _musModSalvaCop(await _musCopJpeg(bl,600),'presa dal file');
+}
+async function musModImporta(inp){
+  const f=inp.files&&inp.files[0];try{inp.value='';}catch(e){}
+  if(!f)return;
+  if(!/^image\//.test(f.type)){_musModMsg('Scegli un\'immagine JPG o PNG.',true);return;}
+  _musModSalvaCop(await _musCopJpeg(f,600),'importata');
+}
+function musModCrea(){
+  const b=_musModB();if(!b)return;
+  const cv=document.createElement('canvas');
+  _musCopDisegna(cv,b.titolo,600,_musModSeme++);
+  _musModProva=cv;_musModMsg('');_musModImg();
+}
+function musModAnnulla(){_musModProva=null;_musModMsg('');_musModImg();}
+function musModUsa(){
+  const cv=_musModProva;if(!cv)return;
+  cv.toBlob(bl=>_musModSalvaCop(bl,'creata da Compass'),'image/jpeg',0.86);
+}
+async function musModTogli(){
+  const b=_musModB();if(!b)return;
+  if(!await cqConferma('Togliere la copertina?',_esc(b.titolo)+'<br>Al suo posto torna quella creata da Compass.',{ok:'Togli'}))return;
+  let r=null;try{r=await fetch(PROXY+'/musica/copertina-via',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:b.k})});}catch(e){r=null;}
+  if(!r||!r.ok){_musModMsg('Copertina non tolta: riprova fra poco.',true);return;}
+  b.cop=0;_musSalvaElencoLoc();_musCopK='';_musMediaK='';
+  _musNota('tolta la copertina di «'+b.titolo+'»');
+  _musCorpo();_musAggiorna();
+}
+// ── Tasti multimediali del Mac e Centro di Controllo (Media Session) ──
+let _musMediaK='',_musMediaPronta=false;
+function _musMedia(){
+  if(!('mediaSession' in navigator))return;
+  const ms=navigator.mediaSession;
+  if(!_musMediaPronta){
+    _musMediaPronta=true;
+    const az={
+      play:()=>{if(!_musSuona||_musBloccata)musPlayPausa();},
+      pause:()=>{if(_musSuona)musPausa();},
+      nexttrack:()=>musAvanti(1),
+      previoustrack:()=>musAvanti(-1),
+      seekto:d=>{const l=_musL[_musCur];if(l&&d&&isFinite(d.seekTime)){try{l.a.currentTime=d.seekTime;}catch(e){}_musSalvaOra();_musTempoOra();}}
+    };
+    Object.keys(az).forEach(k=>{try{ms.setActionHandler(k,az[k]);}catch(e){}});
+  }
+  try{ms.playbackState=_musSuona&&!_musBloccata?'playing':(_musIdx<0?'none':'paused');}catch(e){}
+  const b=_musBrani&&_musBrani[_musIdx],k=b?b.k+'|'+b.titolo+'|'+(b.cop||0):'';
+  if(k===_musMediaK)return;
+  _musMediaK=k;
+  if(!b){try{ms.metadata=null;}catch(e){}return;}
+  _musImmagine(b).then(u=>{
+    if(_musMediaK!==k)return;
+    try{ms.metadata=new MediaMetadata({title:b.titolo,artist:'Musica lobby',album:'Compass',artwork:u?[{src:u,sizes:b.cop?'600x600':'300x300',type:'image/jpeg'}]:[]});}catch(e){}
+  });
 }
 // Spostarsi nel brano (06/12/2026, QM): clic o trascinamento sulla barra di avanzamento.
 let _musTrascina=false;
@@ -22201,9 +22761,13 @@ try{
     if(_musBloccata&&_musSuona){const l=_musL[_musCur];if(l&&l.url){_musNota('ripartita al clic');_musPlay(l).then(_musAggiorna);}}
   },true));
   window.addEventListener('pagehide',()=>{if(_musSuona)_musSalvaOra();});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='musModTit'){e.preventDefault();musModSalvaTitolo();}});
   document.addEventListener('visibilitychange',()=>{if(_musSuona)_musNota(document.visibilityState==='visible'?'Compass di nuovo visibile':'Compass nascosto (la musica continua)');});
   // File trascinati sulla finestra dei brani aperta (anche un'intera cartella).
-  document.addEventListener('dragover',e=>{if(_musAperta()){e.preventDefault();const b=document.querySelector('.mus-pop');if(b)b.classList.add('mus-sopra');}});
+  // Solo i file che arrivano da fuori: lo spostamento dei brani nell'elenco non passa di qui.
+  document.addEventListener('dragover',e=>{if(_musAperta()&&_musSonoFile(e)){e.preventDefault();const b=document.querySelector('.mus-pop');if(b)b.classList.add('mus-sopra');}});
   document.addEventListener('dragleave',e=>{if(_musAperta()&&!e.relatedTarget){const b=document.querySelector('.mus-pop');if(b)b.classList.remove('mus-sopra');}});
-  document.addEventListener('drop',e=>{if(!_musAperta())return;const b=document.querySelector('.mus-pop');if(b)b.classList.remove('mus-sopra');musRilascia(e);});
+  document.addEventListener('drop',e=>{if(!_musAperta()||!_musSonoFile(e))return;const b=document.querySelector('.mus-pop');if(b)b.classList.remove('mus-sopra');musRilascia(e);});
+  // Orari automatici: un controllo ogni 20 secondi (il primo dopo la ripresa).
+  setTimeout(_musOrariGiro,4000);setInterval(_musOrariGiro,20000);
 }catch(e){}

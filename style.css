@@ -1733,7 +1733,7 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 /* ── Musica lobby (05/12/2026): lettore della compilation dentro Compass ── */
 .mus-panel{border-radius:10px;display:flex;flex-direction:column;max-height:85vh;}
 .mus-dialog{z-index:9000;}
-.mus-pop{width:560px;padding:0;text-align:left;background:transparent;border:none;}
+.mus-pop{width:620px;padding:0;text-align:left;background:transparent;border:none;}
 .mus-pop .mus-lista{overflow-y:auto;flex:1;min-height:0;}
 .mus-chiudi{background:none;border:none;font-size:20px;line-height:1;color:var(--text-muted);cursor:pointer;padding:0 2px;}
 .mus-chiudi:hover{color:var(--text);}
@@ -1752,7 +1752,6 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-com{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .mus-com .btn-ghost,.mus-com .btn-primary{padding:6px 12px;}
 .mus-caso.on{background:var(--accent);color:#fff;}
-.mus-nota{margin-left:auto;font-size:var(--fs-xxs);color:var(--text-dim);}
 .mus-err{font-size:var(--fs-xs);color:var(--red);}
 .mus-vuoto{color:var(--text-muted);font-size:var(--fs-sm);}
 .mus-lista{max-height:none;}
@@ -1783,4 +1782,34 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-riga:hover .mus-via{visibility:visible;}
 .mus-via:hover{color:var(--red);}
 .mus-pop.mus-sopra .mus-panel{outline:2px dashed var(--accent);outline-offset:-6px;}
-@media(max-width:700px){.mus-nota{margin-left:0;}.mus-via{visibility:visible;}}
+/* Musica lobby, 06/12/2026 sera: copertine, scheda del brano, ricerca, spostamento, volume, impostazioni */
+.mus-cop{width:96px;height:96px;border-radius:8px;object-fit:cover;background:var(--accent);flex-shrink:0;cursor:pointer;border:1px solid var(--border-light);}
+.mus-modi .btn-ghost{padding:4px 10px;font-size:var(--fs-xs);}
+.mus-vol{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:var(--fs-xxs);color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.mus-vol input{width:90px;accent-color:var(--accent);cursor:pointer;}
+.mus-cerca{display:flex;align-items:center;gap:10px;padding:8px 20px;border-bottom:1px solid var(--border-light);}
+.mus-cerca .form-input{flex:1;min-width:0;padding:6px 10px;}
+.mus-corpo{display:flex;flex-direction:column;flex:1;min-height:0;}
+.mus-presa{color:var(--text-dim);cursor:grab;font-size:12px;letter-spacing:-2px;visibility:hidden;}
+.mus-riga:hover .mus-presa{visibility:visible;}
+.mus-tn{width:28px;height:28px;border-radius:4px;flex-shrink:0;background:var(--accent) center/cover no-repeat;color:var(--gold);font-size:12px;display:flex;align-items:center;justify-content:center;}
+.mus-riga.mus-su{box-shadow:inset 0 2px 0 var(--accent);}
+.mus-riga.mus-giu{box-shadow:inset 0 -2px 0 var(--accent);}
+.mus-riga.mus-tras{opacity:.4;}
+.mus-via-mod:hover{color:var(--accent);}
+.mus-mod{display:flex;gap:20px;align-items:flex-start;}
+.mus-cop.mus-cop-g{width:180px;height:180px;cursor:default;}
+.mus-mod-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
+.mus-mod-l{font-size:var(--fs-xxs);color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;}
+.mus-mod-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.mus-mod-r .form-input{flex:1;min-width:0;}
+.mus-mod-r .btn-ghost,.mus-mod-r .btn-primary{padding:6px 12px;cursor:pointer;}
+.mus-mod-via:hover{color:var(--red);}
+.mus-mod-msg{font-size:var(--fs-xs);color:var(--accent);min-height:1em;}
+.mus-mod-msg.err{color:var(--red);}
+.mus-mod-fondo{margin-top:8px;}
+.mus-imp-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:var(--fs-xs);color:var(--text);}
+.mus-sel,.mus-ora-in{padding:4px 8px;font-size:var(--fs-xs);}
+.mus-imp-chk{display:flex;align-items:center;gap:6px;cursor:pointer;}
+.mus-imp-n{font-size:var(--fs-xxs);color:var(--text-dim);margin-top:4px;}
+@media(max-width:700px){.mus-vol{margin-left:0;}.mus-via,.mus-presa{visibility:visible;}.mus-mod{flex-direction:column;}.mus-cop{width:72px;height:72px;}}
