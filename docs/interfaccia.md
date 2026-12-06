@@ -436,3 +436,10 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   controllano che l'elemento esista e si fermano da soli. La versione si legge in Stato del
   sistema («Compass v…»); una scrittura non arrivata la dice la fascia rossa. Restano in
   attesa le proposte 3 (lettore nella barra in alto) e 4 (lettore richiudibile su una riga).
+- **Titoli nuovi** (06/12/2026 sera, QM: «rinominare in blocco i titoli dei brani, li inventi tu,
+  in inglese», stile Suno nu-disco lounge house con voce soprano): pulsante «Titoli nuovi» nella
+  pagina Musica lobby → `musTitoliNuovi()`. Chiede conferma, poi dà a ogni brano, nell'ordine
+  dell'elenco, un titolo di `MUS_TITOLI_NU` (60 titoli inventati; oltre si riparte con
+  «(Reprise)», `_musTitoliNuovi`). Si salva un brano alla volta con `_musCatalogo({op:'titolo'})`,
+  quindi una scrittura per brano. Quelli non salvati si dicono. Il singolo titolo si cambia
+  ancora con ✎.

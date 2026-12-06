@@ -22447,7 +22447,7 @@ function musGestioneRender(){
   const pr=_musPref(),o=pr.orari;
   box.innerHTML=`<div class="mus-g">
     <div class="panel mus-g-brani">
-      <div class="panel-header"><span class="panel-title">Brani della compilation</span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label></div>
+      <div class="panel-header"><span class="panel-title">Brani della compilation</span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="btn-ghost" onclick="musTitoliNuovi()" title="Dà a tutti i brani un titolo inventato in inglese">Titoli nuovi</button></div>
       <div class="mus-g-nota">Trascina qui la cartella degli MP3 per caricarli · ⋮⋮ per cambiare l'ordine · ✎ titolo e copertina · × elimina</div>
       <div class="mus-coda" id="musCoda" style="display:none"></div>
       <div class="mus-corpo" id="musGCorpo"></div>
@@ -22463,6 +22463,33 @@ function musGestioneRender(){
     </div>
   </div>`;
   _musCopK='';_musCorpo();_musCodaMostra();
+}
+// Titoli inventati in inglese per la compilation (06/12/2026, QM: stile Suno «nu-disco lounge
+// house, 118 BPM, voce femminile soprano»). Il pulsante «Titoli nuovi» li dà a tutti i brani
+// nell'ordine dell'elenco; oltre la lista si riparte con «Reprise».
+const MUS_TITOLI_NU=['Golden Hour Gallery','Velvet Skyline','Neon Terrace','Lift Me Higher','Sunlit Arcade','Midnight in Marble','Dancing on the Balcony','Silk and Sirens','Champagne Echoes','Moonlight Elevator','Starlight Lobby','Coastline Groove','Heartbeat Boulevard','Feel the Glow','Rooftop Rendezvous','Shimmer All Night','Satin Horizon','Electric Riviera','Higher Than the Dome','Sweet Mediterranean','Via Toledo Lights','Gold in the Gallery','Late Check-Out Love','Do Not Disturb the Groove','Room With a View','Bella Notte Disco','Vesuvio Sunset','Keep Me Dancing','Crystal Chandelier','Weightless','Ocean Air Romance','Glitter on the Bay','Afterglow Avenue','Turn the Lights Up','Summer in Your Eyes','Breathe the Night','Endless Weekend','Mosaic Heart','Twilight Promenade','Saturday Satellites','Copper Moon','Golden Thread','Kaleidoscope Kiss','Sparks Over Naples','Paradise Express','Sway With Me','Disco Postcard','Soft Focus Love','Wonderland Nights','Lemon Tree Rhythm','Brighter Every Day','Stardust Reception','Velvet Rope','Hold the Feeling','Infinity Pool','Ride the Sunset','Baroque Boogie','Riviera Heartbeat','Lantern Light','One More Song'];
+// I primi n titoli, tutti diversi. Pura.
+function _musTitoliNuovi(n){
+  const out=[],L=MUS_TITOLI_NU.length;
+  for(let i=0;i<Math.max(0,n|0);i++)out.push(MUS_TITOLI_NU[i%L]+(i>=L?' (Reprise'+(i>=2*L?' '+Math.floor(i/L):'')+')':''));
+  return out;
+}
+async function musTitoliNuovi(){
+  await musCarica(true);
+  const br=(_musBrani||[]).slice();
+  if(!br.length){cqAvviso('Nessun brano','Prima carica gli MP3 della compilation.');return;}
+  if(!await cqConferma('Titoli nuovi a tutti i '+br.length+' brani?','Ogni brano prende un titolo inventato in inglese, nell\'ordine dell\'elenco. I titoli di adesso si perdono (si possono sempre cambiare con ✎).',{ok:'Rinomina tutti'}))return;
+  const nuovi=_musTitoliNuovi(br.length);let fatti=0,falliti=0;
+  const st=document.getElementById('musCoda');
+  for(let i=0;i<br.length;i++){
+    if(st){st.style.display='';st.textContent='Rinomino '+(i+1)+' di '+br.length+'…';}
+    if(br[i].titolo===nuovi[i]){fatti++;continue;}
+    if(await _musCatalogo({op:'titolo',k:br[i].k,titolo:nuovi[i]}))fatti++;else falliti++;
+  }
+  if(st){st.textContent='';st.style.display='none';}
+  _musNota('titoli nuovi a '+fatti+' brani'+(falliti?' ('+falliti+' non salvati)':''));
+  await musCarica(true);
+  if(falliti)cqAvviso('Titoli non salvati','{n} brani hanno ancora il titolo vecchio: riprova fra poco.'.replace('{n}',falliti));
 }
 // ── Ricerca nell'elenco ──
 let _musCerca='';

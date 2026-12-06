@@ -6258,6 +6258,8 @@ ok('Worker: /musica solo col lasciapassare di Compass', /url\.pathname === '\/mu
 ok('Worker: senza spazio R2 lo dice, non si rompe',  /if \(!env\.MUSICA\) return json\(\{ ok: false[^}]*\}, 503\)/.test(String(_workerFetch.fetch)), true);
 ok('Worker: niente più Suno',                         /suno\.(com|ai)|studio-api/i.test(String(_workerFetch.fetch)), false);
 ok('nome del file → titolo',                         [_musTitoloFile('Lobby 03.mp3'), _musTitoloFile('a\u0007b.MP3'), _musTitoloFile('')].join('|'), 'Lobby 03|ab|Senza titolo');
+ok('titoli nuovi: tanti quanti i brani, tutti diversi',  (() => { const t = _musTitoliNuovi(130); return t.length + ',' + new Set(t).size; })(), '130,130');
+ok('titoli nuovi: oltre la lista si riparte con Reprise', [_musTitoliNuovi(MUS_TITOLI_NU.length + 1).pop() === MUS_TITOLI_NU[0] + ' (Reprise)', _musTitoliNuovi(0).length, _musTitoliNuovi(2)[0] === MUS_TITOLI_NU[0]].join(), 'true,0,true');
 ok('lo stesso file non si carica due volte',         [_musGiaCaricato([{ titolo: 'Lobby', dim: 10 }], 'Lobby', 10), _musGiaCaricato([{ titolo: 'Lobby', dim: 10 }], 'Lobby', 11), _musGiaCaricato(null, 'Lobby', 10)].join(), 'true,false,false');
 // 06/12/2026, QM: «non deve ripartire dal primo brano ogni volta che tocco Compass».
 ok('ricaricando: stesso brano, stesso secondo',      JSON.stringify(_musDaRiprendere({ k: 'brani/lobby-12.mp3', pos: 83.7, t: 1000000 }, 1000000 + 60000)), '{"k":"brani/lobby-12.mp3","pos":83}');
