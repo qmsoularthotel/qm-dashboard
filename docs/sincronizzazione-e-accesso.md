@@ -434,9 +434,19 @@ davvero, perché rimette l'archivio in chiaro per chiunque.
 è cambiare `QM_AUTH_SECRET`, che rimette fuori *tutti* e obbliga a rifare il giro. I codici
 per persona sono stati discussi e rimandati.
 
-### Rotta `/musica` (05/12/2026)
+### Rotte `/musica` (06/12/2026) e lo spazio file R2
 
-Dietro la porta come le altre (401 senza lasciapassare). Legge fino a 10 pagine della playlist pubblica di Suno `MUSICA_PLAYLIST` (cache di Cloudflare 10 minuti) e restituisce solo `{id, titolo, durata, img}` dei brani completi (`musicaBrano`: id a 36 caratteri, copertina solo da domini Suno/cloudfront). Nessuna scrittura su KV. Il lettore è descritto in `docs/interfaccia.md`, «Musica lobby».
+Tutte dietro la porta (401 senza lasciapassare di Compass; il codice della Galleria non basta).
+Usano lo spazio file **R2** legato al Worker come `MUSICA` (secchio `compass-musica`); senza
+legame rispondono 503 «spazio non attivo» invece di rompersi.
+- `GET /musica` → `{brani:[{k,titolo,durata,dim}]}` (lista R2 con i metadati);
+- `GET /musica/brano?k=` → il file (Compass lo scarica intero: un `<audio>` non può mandare `X-QM-Pass`);
+- `POST /musica/carica?titolo=&durata=` corpo = MP3 (max 60 MB, controllo dei primi byte
+  `musicaEMp3`); chiave `brani/<titolo semplificato>-<byte>.mp3` (`musicaChiave`), se esiste già non si riscrive;
+- `POST /musica/elimina {k}`.
+Nessuna scrittura su KV. R2 gratuito: 10 GB, 1 milione di scritture e 10 milioni di letture al mese.
+Il lettore è descritto in `docs/interfaccia.md`, «Musica lobby». (Il 05/12 la rotta leggeva la
+compilation di Suno: tolta.)
 
 ### Cosa resta fuori dalla porta
 

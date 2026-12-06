@@ -5934,7 +5934,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-12-05b';
+const WORKER_VERSIONE_ATTESA='2026-12-06a';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -7085,7 +7085,7 @@ document.querySelector('.content').addEventListener('scroll',function(){
   // Giro di sincronizzazione dal cloud. Passa da `_qmPolling`, quindi si ferma quando la
   // scheda è nascosta e riparte al ritorno in primo piano: sette letture KV per giro su
   // una postazione che nessuno sta guardando erano il grosso del consumo giornaliero.
-  _qmPolling(async()=>{
+  window._qmGiroSync=_qmPolling(async()=>{
     // Segna se questo giro ha portato dati nuovi: la vista attiva si ridisegna solo
     // allora. Ridisegnare a vuoto a ogni giro darebbe fastidio a chi ci sta lavorando
     // (accordion che si richiudono, giorno del turno che torna a oggi).
@@ -20070,7 +20070,7 @@ async function qmCheckVersione(){
     if(_qmEtag===null){_qmEtag=v;return;}  // prima lettura: è il riferimento
     if(v===_qmEtag)return;
     if(_qmOccupato())return;               // lavoro a metà: si riprova al giro dopo
-    try{if(_musSuona){if(!_musRicarica)_musNota('versione nuova di Compass: ricarico a fine brano');_musRicarica=true;return;}}catch(e){}  // musica: si ricarica a fine brano
+    try{if(_musSuona){if(!_musRicarica)_musNota('versione nuova di Compass: la carico alla pausa della musica');_musRicarica=true;return;}}catch(e){}  // musica: si ricarica a fine brano
     location.reload();
   }catch(e){}                              // rete assente: si riprova
 }
@@ -21780,69 +21780,36 @@ function _qmBolliniNuovi(){
 }
 try{setTimeout(_qmBolliniNuovi,0);}catch(e){}
 
-// §§ MUSICA LOBBY — la compilation di Suno suonata dentro Compass (05/12/2026)
-// QM: «compilation su Suno per la musica della lobby, ho le licenze; accedere solo da Compass,
-// senza passare da Suno, solo col link; la compilation la cambio di continuo».
-// I file audio di Suno sono cifrati: si sentono solo col LORO lettore (suno.com/embed/<brano>).
-// Quindi: il Worker (/musica, col lasciapassare) legge la compilation dal link — sempre quella
-// aggiornata — e qui un lettore di Suno nascosto (un iframe creato una volta, fuori dalle viste:
-// cambiando pagina la musica continua) suona un brano alla volta. Il lettore di Suno non dice
-// quando un brano finisce: Compass conosce la durata e carica il successivo da solo.
-// Limiti accettati: volume dal computer, «pausa» = stop (si riprende dall'inizio del brano),
-// un attimo di silenzio fra un brano e l'altro. Ogni PC suona per conto suo. L'ordine casuale si
-// ricorda sul dispositivo (cq_musica, NON qm_: non va sul cloud ne' nel backup).
+// §§ MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026)
+// QM: musica della lobby dal PC della reception, dentro Compass; «deve essere una cosa
+// professionale»: non deve fermarsi né ripartire dal primo brano, niente pause fra i brani.
+// Storia: il 05/12 suonava il lettore di Suno in un riquadro nascosto, un brano per riquadro.
+// Il diario del 06/12 ha mostrato perché si fermava: a pagina nascosta (altra scheda, finestra
+// coperta) Chrome non fa partire un riquadro nuovo. Più pause, ripartenze e un attimo di un
+// altro brano a ogni cambio. Ora gli MP3 stanno nello spazio file R2 di Cloudflare (Worker,
+// /musica) e qui suonano DUE lettori nostri: mentre uno suona l'altro ha già scaricato il
+// brano dopo, e alla fine del primo il secondo parte subito. Una pagina che ha già suonato
+// può far partire altri brani anche nascosta.
+// Ricaricando: Cmd+R/F5 con la musica accesa aggiornano i dati senza ricaricare la pagina; le
+// versioni nuove di Compass aspettano la pausa; il pulsante ↻ del browser non si può fermare,
+// ma si riparte dallo stesso brano e dallo stesso secondo (cq_musica_ora, salvato anche
+// all'uscita dalla pagina). L'ultimo brano ascoltato resta in memoria del browser
+// (cache cq-musica): la ripresa non aspetta lo scaricamento.
+// Tutto sul dispositivo (cq_, non qm_): niente cloud né backup. Ogni PC suona per conto suo.
 const MUS_LOC='cq_musica';
-const MUS_MARGINE_MS=3000;   // dopo la durata: il lettore di Suno parte con ~2 s di ritardo (provato il 05/12)
-let _musBrani=null,_musNome='',_musErr='',_musIdx=-1,_musOrdine=[],_musCaricando=false;
-let _musSuona=false,_musInizio=0,_musTimer=null,_musTick=null,_musRicarica=false,_musSalvatoTs=0;
-// Ricaricando la pagina (a mano o per una versione nuova di Compass) la musica riprende da sola
-// (QM, 06/12/2026: «se aggiorno la pagina la musica si ferma»). Sul dispositivo si tiene il brano
-// in corso e l'ultimo «sta suonando» (cq_musica_ora): se e' di meno di 10 minuti fa, si riparte
-// da quel brano, dall'inizio (il lettore di Suno non sa partire a meta').
 const MUS_ORA_LOC='cq_musica_ora',MUS_RIPRENDI_MS=10*60*1000;
-function _musSalvaOra(id){try{if(id)localStorage.setItem(MUS_ORA_LOC,JSON.stringify({id,t:Date.now()}));else localStorage.removeItem(MUS_ORA_LOC);}catch(e){}_musSalvatoTs=Date.now();}
-// Il brano da riprendere, oppure '': solo un id vero e un «sta suonando» recente. Puro.
-function _musDaRiprendere(stato,ora){
-  if(!stato||typeof stato!=='object')return '';
-  const id=String(stato.id||''),t=Number(stato.t)||0;
-  if(!/^[0-9a-f-]{36}$/.test(id))return '';
-  return t<=ora&&ora-t<MUS_RIPRENDI_MS?id:'';
-}
-// Diario del lettore (06/12/2026): il QM sente la musica fermarsi a fine brano su Chrome, e
-// nelle prove (anche nel suo Chrome) il passaggio funziona. Ogni passaggio si annota sul
-// dispositivo (cq_musica_diario, ultime 40 righe) e si legge in fondo alla finestra dei brani:
-// la prossima volta che si ferma si vede cosa e' successo, invece di indovinare.
+const MUS_ELENCO_LOC='cq_musica_elenco';
 const MUS_DIARIO_LOC='cq_musica_diario';
-function _musDiario(){try{const l=JSON.parse(localStorage.getItem(MUS_DIARIO_LOC)||'[]');return Array.isArray(l)?l:[];}catch(e){return [];}}
-function _musNota(testo){
-  try{
-    const l=_musDiario();
-    l.push({t:Date.now(),x:String(testo).slice(0,140),v:document.visibilityState==='visible'?'':'nascosto'});
-    localStorage.setItem(MUS_DIARIO_LOC,JSON.stringify(l.slice(-40)));
-  }catch(e){}
-  try{const d=document.getElementById('musDiario');if(d)d.innerHTML=_musDiarioHtml(_musDiario());}catch(e){}
-}
-// Le righe del diario, dalla piu' recente. Testi scritti da noi, ma passano da _esc lo stesso. Puro.
-function _musDiarioHtml(l){
-  if(!l||!l.length)return '<div class="mus-diario-r">Ancora niente da annotare.</div>';
-  return l.slice().reverse().map(r=>{const d=new Date(Number(r.t)||0);const h=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
-    return `<div class="mus-diario-r"><b>${h}</b> ${_esc(r.x)}${r.v?' <i>· '+_esc(r.v)+'</i>':''}</div>`;}).join('');
-}
-async function _musRiprendi(){
-  let st=null;try{st=JSON.parse(localStorage.getItem(MUS_ORA_LOC)||'null');}catch(e){}
-  const id=_musDaRiprendere(st,Date.now());
-  if(!id)return;
-  await musCarica();
-  if(!_musBrani||!_musBrani.length||_musSuona)return;
-  const i=_musBrani.findIndex(b=>b.id===id);
-  _musNota('pagina ricaricata: riprendo la musica'+((navigator.userActivation&&!navigator.userActivation.hasBeenActive)?' (nessun clic ancora sulla pagina)':''));
-  musSuona(i>=0?i:0);
-}
+const MUS_CACHE='cq-musica',MUS_CACHE_MAX=4;
+let _musBrani=null,_musErr='',_musCaricando=null,_musIdx=-1,_musOrdine=[];
+let _musSuona=false,_musRicarica=false,_musSalvatoTs=0,_musBloccata=false,_musGiro=0,_musFalliti=0;
+let _musCur=0;
+const _musL=[null,null];   // i due lettori: {a:<audio>, k:chiave del brano, url:blob}
 function _musPref(){try{return Object.assign({caso:false},JSON.parse(localStorage.getItem(MUS_LOC)||'{}'));}catch(e){return {caso:false};}}
 function _musSalvaPref(p){try{localStorage.setItem(MUS_LOC,JSON.stringify(p));}catch(e){}}
 // 227 → «3:47». Puro.
 function _musTempo(s){s=Math.max(0,Math.floor(Number(s)||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
-// Ordine di ascolto: in fila, oppure mescolato partendo dal brano scelto. `caso` da' un numero
+// Ordine di ascolto: in fila, oppure mescolato partendo dal brano scelto. `caso` dà un numero
 // fra 0 e 1 (Math.random; nei controlli una fissa). Puro.
 function _musFaiOrdine(n,da,mescola,caso){
   const o=[];for(let i=0;i<n;i++)o.push(i);
@@ -21858,65 +21825,172 @@ function _musVicino(ordine,idx,passo){
   if(p<0)return ordine[0];
   return ordine[(p+passo+ordine.length)%ordine.length];
 }
-// Indirizzo del lettore di Suno per un brano: solo id veri (finisce nel src di un iframe). Puro.
-function _musEmbed(id){return /^[0-9a-f-]{36}$/.test(String(id||''))?'https://suno.com/embed/'+id+'?autoplay=1':'';}
-// Il lettore nascosto: fuori dallo schermo ma vivo, cosi' suona anche cambiando pagina.
-function _musMotore(){
-  let f=document.getElementById('musMotore');
-  if(!f){f=document.createElement('iframe');f.id='musMotore';f.className='mus-motore';f.title='Musica lobby';
-    f.setAttribute('allow','autoplay; encrypted-media');f.setAttribute('aria-hidden','true');f.tabIndex=-1;document.body.appendChild(f);}
-  return f;
+// Chiave di un brano nello spazio file: la stessa regola del Worker (musicaChiaveValida). Puro.
+function _musChiaveOk(k){return /^brani\/[a-z0-9-]{1,80}-\d{1,9}\.mp3$/.test(String(k||''));}
+// «Lobby 03.mp3» → «Lobby 03». Puro.
+function _musTitoloFile(n){return String(n||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,120)||'Senza titolo';}
+// Già caricato: stesso titolo e stessa dimensione (lo stesso file trascinato due volte). Puro.
+function _musGiaCaricato(brani,titolo,dim){return (brani||[]).some(b=>b&&b.titolo===titolo&&Number(b.dim)===Number(dim));}
+// Da dove riprendere dopo un ricaricamento: {k,pos} se suonava meno di 10 minuti fa. Puro.
+function _musDaRiprendere(st,ora){
+  if(!st||typeof st!=='object')return null;
+  const k=String(st.k||''),t=Number(st.t)||0,pos=Math.max(0,Math.floor(Number(st.pos)||0));
+  if(!_musChiaveOk(k))return null;
+  return t<=ora&&ora-t<MUS_RIPRENDI_MS?{k,pos}:null;
 }
-async function musCarica(forza){
-  if(_musCaricando||(_musBrani&&!forza))return;
-  _musCaricando=true;_musErr='';
+function _musSalvaOra(){
   try{
-    const r=await fetch(PROXY+'/musica',{cache:'no-store'});
-    const j=await r.json().catch(()=>null);
-    if(!r.ok||!j||!j.ok){_musNota('compilation non letta (errore '+r.status+')');}
-    if(!r.ok||!j||!j.ok)_musErr=r.status===401?'Questo dispositivo non è abilitato a Compass.':((j&&j.error)||'Compilation non raggiungibile.');
-    else{
-      const prima=_musIdx>=0&&_musBrani?_musBrani[_musIdx].id:'';
-      _musBrani=(j.brani||[]).filter(b=>b&&_musEmbed(b.id));_musNome=String(j.nome||'');
-      // La compilation e' cambiata mentre suonava: il brano in corso resta, col suo nuovo posto.
-      if(prima){_musIdx=_musBrani.findIndex(b=>b.id===prima);_musOrdine=[];}
-    }
-  }catch(e){_musErr='Compilation non raggiungibile: controlla la connessione.';}
-  _musCaricando=false;
-  if(_musAperta())musRender();
+    const l=_musL[_musCur];
+    if(_musSuona&&l&&l.k)localStorage.setItem(MUS_ORA_LOC,JSON.stringify({k:l.k,pos:Math.floor(l.a.currentTime||0),t:Date.now()}));
+    else localStorage.removeItem(MUS_ORA_LOC);
+  }catch(e){}
+  _musSalvatoTs=Date.now();
 }
-function musSuona(i){
+// Diario del lettore: ogni passaggio, con l'ora, in fondo alla finestra dei brani (40 righe).
+function _musDiario(){try{const l=JSON.parse(localStorage.getItem(MUS_DIARIO_LOC)||'[]');return Array.isArray(l)?l:[];}catch(e){return [];}}
+function _musNota(testo){
+  try{
+    const l=_musDiario();
+    l.push({t:Date.now(),x:String(testo).slice(0,140),v:document.visibilityState==='visible'?'':'nascosto'});
+    localStorage.setItem(MUS_DIARIO_LOC,JSON.stringify(l.slice(-40)));
+  }catch(e){}
+  try{const d=document.getElementById('musDiario');if(d)d.innerHTML=_musDiarioHtml(_musDiario());}catch(e){}
+}
+// Le righe del diario, dalla più recente. Passano da _esc (ci finiscono i titoli dei file). Puro.
+function _musDiarioHtml(l){
+  if(!l||!l.length)return '<div class="mus-diario-r">Ancora niente da annotare.</div>';
+  return l.slice().reverse().map(r=>{const d=new Date(Number(r.t)||0);const h=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+    return `<div class="mus-diario-r"><b>${h}</b> ${_esc(r.x)}${r.v?' <i>· '+_esc(r.v)+'</i>':''}</div>`;}).join('');
+}
+// ── Elenco dei brani ──
+async function musCarica(forza){
+  if(_musCaricando)return _musCaricando;
+  if(_musBrani&&!forza)return;
+  _musCaricando=(async()=>{
+    _musErr='';
+    let r=null;try{r=await fetch(PROXY+'/musica',{cache:'no-store'});}catch(e){r=null;}
+    let j=null;if(r){try{j=await r.json();}catch(e){j=null;}}
+    if(!r)_musErr='Brani non raggiungibili: controlla la connessione.';
+    else if(!r.ok||!j||!j.ok){_musErr=r.status===401?'Questo dispositivo non è abilitato a Compass.':((j&&j.error)||'Brani non raggiungibili.');_musNota('elenco non letto (errore '+r.status+')');}
+    else{
+      const prima=_musIdx>=0&&_musBrani&&_musBrani[_musIdx]?_musBrani[_musIdx].k:'';
+      _musBrani=(j.brani||[]).filter(b=>b&&_musChiaveOk(b.k)).sort((a,b)=>String(a.titolo).localeCompare(String(b.titolo),'it',{numeric:true})||a.k.localeCompare(b.k));
+      try{localStorage.setItem(MUS_ELENCO_LOC,JSON.stringify(_musBrani));}catch(e){}
+      // L'elenco è cambiato mentre suonava: il brano in corso resta, col suo nuovo posto.
+      _musIdx=prima?_musBrani.findIndex(b=>b.k===prima):_musIdx;
+      if(_musIdx>=_musBrani.length)_musIdx=-1;
+      _musOrdine=_musFaiOrdine(_musBrani.length,_musIdx,_musPref().caso,Math.random);
+    }
+  })();
+  await _musCaricando;_musCaricando=null;
+  if(_musAperta())musRender();else _musAggiorna();
+}
+// ── I due lettori ──
+function _musLettore(n){
+  if(_musL[n])return _musL[n];
+  const a=new Audio();a.preload='auto';
+  const l={a,k:'',url:''};
+  a.addEventListener('timeupdate',()=>{if(n!==_musCur)return;if(_musSuona&&Date.now()-_musSalvatoTs>5000)_musSalvaOra();_musTempoOra();});
+  a.addEventListener('ended',()=>{if(n===_musCur&&_musSuona)_musPassa();});
+  a.addEventListener('error',()=>{if(n===_musCur&&_musSuona&&l.url){_musNota('il brano non si legge: passo al successivo');_musPassa();}});
+  _musL[n]=l;return l;
+}
+// Il file di un brano: dalla memoria del browser se c'è, altrimenti dal Worker (e lo si tiene).
+async function _musFile(k){
+  let c=null;try{c=await caches.open(MUS_CACHE);}catch(e){c=null;}
+  if(c){let m=null;try{m=await c.match(k);}catch(e){m=null;}if(m){try{return await m.blob();}catch(e){}}}
+  let r=null;try{r=await fetch(PROXY+'/musica/brano?k='+encodeURIComponent(k));}catch(e){r=null;}
+  if(!r||!r.ok)return null;
+  let b=null;try{b=await r.blob();}catch(e){b=null;}
+  if(b&&c){
+    try{await c.put(k,new Response(b,{headers:{'Content-Type':'audio/mpeg'}}));const ks=await c.keys();for(let i=0;i<ks.length-MUS_CACHE_MAX;i++)await c.delete(ks[i]);}catch(e){}
+  }
+  return b;
+}
+// Mette il brano i nel lettore n. true se è pronto.
+async function _musPrepara(n,i){
+  const b=_musBrani&&_musBrani[i];if(!b)return false;
+  const l=_musLettore(n);
+  if(l.k===b.k&&l.url)return true;
+  l.k=b.k;
+  const blob=await _musFile(b.k);
+  if(l.k!==b.k)return false;                 // nel frattempo gli è stato chiesto un altro brano
+  if(!blob){l.k='';return false;}
+  const vecchio=l.url;
+  l.url=URL.createObjectURL(blob);l.a.src=l.url;l.a.load();
+  if(vecchio)URL.revokeObjectURL(vecchio);
+  return true;
+}
+function _musPreparaProssimo(){
+  const j=_musVicino(_musOrdine,_musIdx,1);
+  if(j<0||j===_musIdx)return;
+  _musPrepara(1-_musCur,j);
+}
+async function _musPlay(l){
+  try{await l.a.play();_musBloccata=false;return true;}
+  catch(e){
+    if(e&&e.name==='NotAllowedError'){_musBloccata=true;_musNota('Chrome chiede un clic prima di far ripartire la musica');_musAggiorna();}
+    return false;
+  }
+}
+async function musSuona(i,pos){
   if(!_musBrani||!_musBrani[i])return;
   const pr=_musPref();
   if(_musOrdine.length!==_musBrani.length||_musOrdine.indexOf(i)<0)_musOrdine=_musFaiOrdine(_musBrani.length,i,pr.caso,Math.random);
-  _musIdx=i;_musSuona=true;_musInizio=Date.now();
-  _musMotore().src=_musEmbed(_musBrani[i].id);
-  clearTimeout(_musTimer);
-  const ms=Math.max(5,_musBrani[i].durata||0)*1000+MUS_MARGINE_MS;
-  _musSalvaOra(_musBrani[i].id);
-  _musNota('suona n. '+(i+1)+' «'+_musBrani[i].titolo+'» ('+_musTempo(_musBrani[i].durata)+')');
-  _musTimer=setTimeout(()=>{
-    _musNota('fine del n. '+(i+1)+': passo al successivo');
-    // Una versione nuova di Compass aspettava la fine del brano: si ricarica adesso e la
-    // pagina nuova riparte dal brano successivo.
-    if(_musRicarica){_musNota('versione nuova di Compass: ricarico la pagina');const n=_musVicino(_musOrdine,_musIdx,1);_musSalvaOra(_musBrani[n]?_musBrani[n].id:'');location.reload();return;}
-    // Alla fine di un giro si rilegge la compilation: un brano aggiunto su Suno entra da solo.
-    if(_musOrdine.indexOf(_musIdx)===_musOrdine.length-1)musCarica(true);
-    musAvanti(1);
-  },ms);
-  if(!_musTick)_musTick=setInterval(_musTempoOra,1000);
-  _musAggiorna();
+  const mio=++_musGiro;
+  _musL.forEach(l=>{if(l)l.a.pause();});
+  // Il brano scelto può essere già pronto nell'altro lettore (il «dopo»): lo si usa.
+  const b=_musBrani[i];
+  if(_musL[1-_musCur]&&_musL[1-_musCur].k===b.k)_musCur=1-_musCur;
+  _musIdx=i;_musSuona=true;_musAggiorna();
+  const ok=await _musPrepara(_musCur,i);
+  if(mio!==_musGiro||!_musSuona)return;
+  if(!ok){
+    _musNota('brano non scaricato: «'+b.titolo+'»');
+    if(++_musFalliti>=3){_musFalliti=0;_musErr='Brani non raggiungibili: controlla la connessione.';musPausa();return;}
+    musSuona(_musVicino(_musOrdine,i,1));return;
+  }
+  _musFalliti=0;
+  const l=_musL[_musCur];
+  try{l.a.currentTime=pos>0?pos:0;}catch(e){}
+  _musNota('suona «'+b.titolo+'» ('+_musTempo(b.durata)+')'+(pos>0?' da '+_musTempo(pos):''));
+  await _musPlay(l);
+  _musSalvaOra();_musAggiorna();_musPreparaProssimo();
 }
-function musStop(){
-  if(_musSuona)_musNota('fermata col pulsante');
-  _musSuona=false;_musSalvaOra('');clearTimeout(_musTimer);_musTimer=null;clearInterval(_musTick);_musTick=null;
-  const f=document.getElementById('musMotore');if(f)f.src='about:blank';
-  _musAggiorna();
+// Fine di un brano: parte subito quello già pronto nell'altro lettore.
+function _musPassa(){
+  if(!_musBrani||!_musBrani.length)return;
+  if(_musOrdine.indexOf(_musIdx)===_musOrdine.length-1)musCarica(true);  // fine del giro: si rilegge l'elenco
+  const j=_musVicino(_musOrdine,_musIdx,1);
+  const l2=_musL[1-_musCur],b=_musBrani[j];
+  if(!b)return;
+  if(l2&&l2.k===b.k&&l2.url){
+    _musGiro++;
+    _musCur=1-_musCur;_musIdx=j;
+    try{l2.a.currentTime=0;}catch(e){}
+    _musNota('suona «'+b.titolo+'» ('+_musTempo(b.durata)+')');
+    _musPlay(l2).then(()=>{_musSalvaOra();_musAggiorna();_musPreparaProssimo();});
+    _musAggiorna();
+  }else musSuona(j);                         // non ancora scaricato: lo si scarica adesso
+}
+function musPausa(){
+  if(_musSuona)_musNota('pausa');
+  _musSuona=false;_musBloccata=false;_musGiro++;
+  _musL.forEach(l=>{if(l)l.a.pause();});
+  _musSalvaOra();_musAggiorna();
+  // Una versione nuova di Compass aspettava la pausa.
+  if(_musRicarica){try{location.reload();}catch(e){}}
 }
 async function musPlayPausa(){
-  if(_musSuona){musStop();return;}
+  if(_musSuona&&!_musBloccata){musPausa();return;}
+  if(_musBloccata){_musBloccata=false;const l=_musL[_musCur];if(l&&l.url){await _musPlay(l);_musAggiorna();return;}}
   if(!_musBrani)await musCarica();
-  if(!_musBrani||!_musBrani.length){if(_musErr)musApri();return;}
+  if(!_musBrani||!_musBrani.length){musApri();return;}
+  const l=_musL[_musCur],b=_musBrani[_musIdx];
+  if(b&&l&&l.k===b.k&&l.url){        // in pausa: riprende dal punto in cui era
+    _musSuona=true;_musNota('ripresa «'+b.titolo+'»');
+    await _musPlay(l);_musSalvaOra();_musAggiorna();_musPreparaProssimo();return;
+  }
   if(_musIdx>=0){musSuona(_musIdx);return;}
   const pr=_musPref();_musOrdine=_musFaiOrdine(_musBrani.length,-1,pr.caso,Math.random);musSuona(_musOrdine[0]);
 }
@@ -21926,36 +22000,120 @@ function musAvanti(passo){
 }
 function musCasuale(){
   const pr=_musPref();pr.caso=!pr.caso;_musSalvaPref(pr);
-  if(_musBrani)_musOrdine=_musFaiOrdine(_musBrani.length,_musIdx,pr.caso,Math.random);
+  if(_musBrani){_musOrdine=_musFaiOrdine(_musBrani.length,_musIdx,pr.caso,Math.random);_musPreparaProssimo();}
   _musAggiorna();
 }
+// Dopo un ricaricamento: lo stesso brano, dallo stesso secondo.
+async function _musRiprendi(){
+  let st=null;try{st=JSON.parse(localStorage.getItem(MUS_ORA_LOC)||'null');}catch(e){}
+  const r=_musDaRiprendere(st,Date.now());
+  if(!r)return;
+  if(!_musBrani){try{const l=JSON.parse(localStorage.getItem(MUS_ELENCO_LOC)||'null');if(Array.isArray(l))_musBrani=l.filter(b=>b&&_musChiaveOk(b.k));}catch(e){}}
+  if(!_musBrani||!_musBrani.some(b=>b.k===r.k))await musCarica(true);
+  if(!_musBrani||!_musBrani.length||_musSuona)return;
+  const i=_musBrani.findIndex(b=>b.k===r.k);
+  _musNota('pagina ricaricata: riprendo');
+  musSuona(i>=0?i:0,i>=0?r.pos:0);
+  if(_musBrani)setTimeout(()=>musCarica(true),5000);   // e poi l'elenco aggiornato
+}
+// ── Caricamento dei brani: si trascina la cartella (o si scelgono i file) ──
+const _musCoda=[];let _musCodaAttiva=false,_musCodaFatti=0,_musCodaTot=0,_musCodaErr=0,_musCodaNuovi=0;
+function musScegliFile(inp){musAggiungiFile(inp.files);try{inp.value='';}catch(e){}}
+function musAggiungiFile(lista){
+  const f=Array.prototype.slice.call(lista||[]).filter(x=>x&&(/\.mp3$/i.test(x.name)||x.type==='audio/mpeg'));
+  if(!f.length){cqAvviso('Nessun MP3','Si caricano solo file MP3.');return;}
+  if(!_musCodaAttiva){_musCodaFatti=0;_musCodaTot=0;_musCodaErr=0;_musCodaNuovi=0;}
+  f.forEach(x=>_musCoda.push(x));_musCodaTot+=f.length;
+  _musCodaMostra();
+  if(!_musCodaAttiva)_musCodaGira();
+}
+// Le cartelle trascinate: si entra dentro e si prendono tutti i file.
+function _musLeggiVoce(v,out){
+  return new Promise(ok=>{
+    if(!v)return ok();
+    if(v.isFile)return v.file(f=>{out.push(f);ok();},()=>ok());
+    if(!v.isDirectory)return ok();
+    const r=v.createReader();const tutte=[];
+    const giro=()=>r.readEntries(async es=>{if(!es.length){for(const e of tutte)await _musLeggiVoce(e,out);ok();}else{tutte.push(...es);giro();}},()=>ok());
+    giro();
+  });
+}
+async function musRilascia(ev){
+  ev.preventDefault();
+  const dt=ev.dataTransfer;if(!dt)return;
+  const out=[];
+  const voci=Array.prototype.slice.call(dt.items||[]).map(it=>it.webkitGetAsEntry&&it.webkitGetAsEntry()).filter(Boolean);
+  if(voci.length){for(const v of voci)await _musLeggiVoce(v,out);}
+  else Array.prototype.push.apply(out,Array.prototype.slice.call(dt.files||[]));
+  musAggiungiFile(out);
+}
+function _musDurataFile(f){
+  return new Promise(ok=>{
+    const u=URL.createObjectURL(f),a=new Audio();let fatto=false;
+    const fine=d=>{if(fatto)return;fatto=true;try{URL.revokeObjectURL(u);}catch(e){}ok(Math.round(Number(d)||0));};
+    a.preload='metadata';a.onloadedmetadata=()=>fine(a.duration);a.onerror=()=>fine(0);setTimeout(()=>fine(0),8000);a.src=u;
+  });
+}
+async function _musCodaGira(){
+  _musCodaAttiva=true;
+  if(!_musBrani)await musCarica(true);
+  while(_musCoda.length){
+    const f=_musCoda.shift(),titolo=_musTitoloFile(f.name);
+    if(!_musGiaCaricato(_musBrani,titolo,f.size)){
+      const durata=await _musDurataFile(f);
+      let r=null;try{r=await fetch(PROXY+'/musica/carica?titolo='+encodeURIComponent(titolo)+'&durata='+durata,{method:'POST',headers:{'Content-Type':'audio/mpeg'},body:f});}catch(e){r=null;}
+      let j=null;if(r){try{j=await r.json();}catch(e){j=null;}}
+      if(!r||!r.ok||!j||!j.ok){_musCodaErr++;_musNota('non caricato: «'+titolo+'»'+(j&&j.error?' — '+j.error:''));}
+      else{_musCodaNuovi++;if(_musBrani&&!_musBrani.some(b=>b.k===j.k))_musBrani.push({k:j.k,titolo,durata,dim:f.size});}
+    }
+    _musCodaFatti++;_musCodaMostra();
+  }
+  _musCodaAttiva=false;
+  _musNota('caricamento finito: '+_musCodaNuovi+' nuovi'+(_musCodaErr?', '+_musCodaErr+' non riusciti':''));
+  await musCarica(true);
+  _musCodaMostra();
+}
+function _musCodaTesto(){
+  if(!_musCodaTot)return '';
+  if(_musCodaAttiva)return 'Carico i brani: '+_musCodaFatti+' di '+_musCodaTot+'… puoi continuare a lavorare';
+  return 'Caricamento finito: '+_musCodaNuovi+' brani nuovi'+(_musCodaTot-_musCodaNuovi-_musCodaErr>0?', '+(_musCodaTot-_musCodaNuovi-_musCodaErr)+' già presenti':'')+(_musCodaErr?', '+_musCodaErr+' non riusciti (vedi Diario)':'');
+}
+function _musCodaMostra(){const el=document.getElementById('musCoda');if(el){const t=_musCodaTesto();el.textContent=t;el.style.display=t?'':'none';}}
+async function musElimina(i){
+  const b=_musBrani&&_musBrani[i];if(!b)return;
+  if(!await cqConferma('Eliminare questo brano?',_esc(b.titolo)+' · '+_musTempo(b.durata)+'<br>Lo si toglie da Compass su tutti i PC.',{ok:'Elimina'}))return;
+  let r=null;try{r=await fetch(PROXY+'/musica/elimina',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:b.k})});}catch(e){r=null;}
+  if(!r||!r.ok){cqAvviso('Non eliminato','Il brano non si è potuto togliere: riprova fra poco.');return;}
+  _musNota('eliminato «'+b.titolo+'»');
+  await musCarica(true);
+}
+// ── Finestra ──
 function _musAperta(){const p=document.getElementById('musPop');return !!(p&&p.style.display==='flex');}
 function musApri(){const p=document.getElementById('musPop');if(!p)return;p.style.display='flex';musRender();musCarica();}
 function musChiudi(){const p=document.getElementById('musPop');if(p)p.style.display='none';}
-function _musEtichetta(i){const b=_musBrani&&_musBrani[i];return b?(i+1)+' · '+b.titolo:'';}
-// Aggiorna solo i pezzi che cambiano (stato, brano in corso, mini lettore): niente ridisegno della lista.
+function _musEtichetta(i){const b=_musBrani&&_musBrani[i];return b?b.titolo:'';}
+// Aggiorna solo i pezzi che cambiano: niente ridisegno della lista.
 function _musAggiorna(){
-  const suona=_musSuona,pr=_musPref();
+  const suona=_musSuona&&!_musBloccata,pr=_musPref();
   const mini=document.getElementById('musMini');
   if(mini){
     mini.classList.toggle('on',suona);
-    mini.innerHTML=`<button class="mus-mini-b" onclick="musPlayPausa()" title="${suona?'Stop':'Play'}">${suona?'■':'▶'}</button><span class="mus-mini-t" onclick="musApri()" title="Apri i brani">♪ ${_musIdx<0?'Musica lobby':_esc(_musEtichetta(_musIdx))}</span>`+(_musIdx<0?'':`<button class="mus-mini-b" onclick="musAvanti(1)" title="Brano successivo">⏭</button>`);
+    const tit=_musBloccata?'Tocca ▶ per far ripartire la musica':(_musIdx<0?'Musica lobby':_musEtichetta(_musIdx));
+    mini.innerHTML=`<button class="mus-mini-b" onclick="musPlayPausa()" title="${suona?'Pausa':'Play'}">${suona?'❚❚':'▶'}</button><span class="mus-mini-t" onclick="musApri()" title="Apri i brani">♪ ${_esc(tit)}</span>`+(_musIdx<0?'':`<button class="mus-mini-b" onclick="musAvanti(1)" title="Brano successivo">⏭</button>`);
   }
-  const pp=document.getElementById('musPP');if(pp)pp.textContent=suona?'■ Stop':'▶ Play';
+  const pp=document.getElementById('musPP');if(pp)pp.textContent=suona?'❚❚ Pausa':'▶ Play';
   const ca=document.getElementById('musCaso');if(ca)ca.classList.toggle('on',!!pr.caso);
   const ora=document.getElementById('musOra');if(ora)ora.textContent=_musIdx<0?'Nessun brano in ascolto':_musEtichetta(_musIdx);
-  const im=document.getElementById('musImg');
-  if(im){const b=_musBrani&&_musBrani[_musIdx];if(b&&b.img){im.src=b.img;im.style.visibility='';}else im.style.visibility='hidden';}
   const er=document.getElementById('musErr');if(er){er.textContent=_musErr;er.style.display=_musErr?'':'none';}
   document.querySelectorAll('.mus-riga[data-i]').forEach(r=>r.classList.toggle('on',+r.dataset.i===_musIdx));
   _musTempoOra();
 }
 function _musTempoOra(){
-  if(_musSuona&&Date.now()-_musSalvatoTs>15000&&_musBrani&&_musBrani[_musIdx])_musSalvaOra(_musBrani[_musIdx].id);
   const bar=document.getElementById('musBar'),t=document.getElementById('musT');
   if(!bar)return;
-  const d=(_musBrani&&_musBrani[_musIdx]&&_musBrani[_musIdx].durata)||0;
-  const s=_musSuona?Math.min(d,(Date.now()-_musInizio)/1000):0;
+  const l=_musL[_musCur],b=_musBrani&&_musBrani[_musIdx];
+  const d=(l&&isFinite(l.a.duration)&&l.a.duration)||(b&&b.durata)||0;
+  const s=l&&b&&l.k===b.k?Math.min(d,l.a.currentTime||0):0;
   bar.style.width=(d?Math.round(s/d*100):0)+'%';
   if(t)t.textContent=_musTempo(s)+' / '+_musTempo(d);
 }
@@ -21963,14 +22121,13 @@ function musRender(){
   const box=document.getElementById('musica-content');if(!box)return;
   const pr=_musPref();
   let corpo;
-  if(!_musBrani)corpo=`<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico la compilation…'}</div>`;
-  else if(!_musBrani.length)corpo='<div class="panel-body mus-vuoto">La compilation è vuota.</div>';
-  else corpo=`<div class="mus-lista">${_musBrani.map((b,i)=>`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" onclick="musSuona(${i})"><span class="mus-n">${i+1}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span></div>`).join('')}</div>`;
+  if(!_musBrani)corpo=`<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico i brani…'}</div>`;
+  else if(!_musBrani.length)corpo='<div class="panel-body mus-vuoto">Nessun brano ancora: trascina qui la cartella con gli MP3 scaricati da Suno, oppure «Aggiungi brani».</div>';
+  else corpo=`<div class="mus-lista">${_musBrani.map((b,i)=>`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" onclick="musSuona(${i})"><span class="mus-n">${i+1}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`).join('')}</div>`;
   const tot=_musBrani?_musBrani.reduce((t,b)=>t+(b.durata||0),0):0;
   box.innerHTML=`<div class="panel mus-panel">
-    <div class="panel-header"><span class="panel-title">${_esc(_musNome||'Musica lobby')}</span>${_musBrani?`<span class="mus-conta">${_musBrani.length} brani · ${Math.floor(tot/3600)} h ${Math.round(tot%3600/60)} min</span>`:''}<button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button></div>
+    <div class="panel-header"><span class="panel-title">Musica lobby</span>${_musBrani&&_musBrani.length?`<span class="mus-conta">${_musBrani.length} brani · ${Math.floor(tot/3600)} h ${Math.round(tot%3600/60)} min</span>`:''}<label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,audio/mpeg" multiple onchange="musScegliFile(this)" hidden></label><button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button></div>
     <div class="mus-lett">
-      <img class="mus-img" id="musImg" alt="" style="visibility:hidden">
       <div class="mus-lett-c">
         <div class="mus-ora" id="musOra"></div>
         <div class="mus-barra"><div class="mus-traccia"><div class="mus-pieno" id="musBar"></div></div><span class="mus-t" id="musT">0:00 / 0:00</span></div>
@@ -21981,13 +22138,42 @@ function musRender(){
           <button class="btn-ghost mus-caso${pr.caso?' on':''}" id="musCaso" onclick="musCasuale()" title="Ordine casuale">⤮ Casuale</button>
           <span class="mus-nota">Volume dalle casse del computer</span>
         </div>
+        <div class="mus-coda" id="musCoda" style="display:none"></div>
         <div class="mus-err" id="musErr" style="display:none"></div>
       </div>
     </div>
     ${corpo}
     <details class="mus-diario-box"><summary>Diario del lettore</summary><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></details>
   </div>`;
-  _musAggiorna();
+  _musCodaMostra();_musAggiorna();
 }
-try{setTimeout(_musAggiorna,0);setTimeout(_musRiprendi,1500);
-  document.addEventListener('visibilitychange',()=>{if(_musSuona)_musNota(document.visibilityState==='visible'?'Compass di nuovo visibile':'Compass nascosto (altra scheda, finestra coperta o ridotta)');});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_musAperta())musChiudi();});}catch(e){}
+// Cmd+R / F5 con la musica accesa: si aggiornano i dati senza ricaricare la pagina (la
+// musica non si interrompe). Il pulsante ↻ del browser non passa di qui: lì si riprende.
+function _musTastoRicarica(e){
+  if(!e)return false;
+  const k=String(e.key||'').toLowerCase();
+  return k==='f5'||(!!(e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&k==='r');
+}
+try{
+  setTimeout(_musAggiorna,0);setTimeout(_musRiprendi,300);
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&_musAperta())musChiudi();
+    if(_musSuona&&_musTastoRicarica(e)){
+      e.preventDefault();
+      _musNota('Cmd+R: aggiorno i dati senza fermare la musica');
+      try{if(window._qmGiroSync)window._qmGiroSync();}catch(x){}
+      try{_qmRidisegnaVista(_qmVistaAttiva());}catch(x){}
+    }
+  },true);
+  // Chrome a volte chiede un clic prima di far ripartire l'audio dopo un ricaricamento:
+  // qualunque clic su Compass la fa ripartire, senza cercare il pulsante.
+  ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{
+    if(_musBloccata&&_musSuona){const l=_musL[_musCur];if(l&&l.url){_musNota('ripartita al clic');_musPlay(l).then(_musAggiorna);}}
+  },true));
+  window.addEventListener('pagehide',()=>{if(_musSuona)_musSalvaOra();});
+  document.addEventListener('visibilitychange',()=>{if(_musSuona)_musNota(document.visibilityState==='visible'?'Compass di nuovo visibile':'Compass nascosto (la musica continua)');});
+  // File trascinati sulla finestra dei brani aperta (anche un'intera cartella).
+  document.addEventListener('dragover',e=>{if(_musAperta()){e.preventDefault();const b=document.querySelector('.mus-pop');if(b)b.classList.add('mus-sopra');}});
+  document.addEventListener('dragleave',e=>{if(_musAperta()&&!e.relatedTarget){const b=document.querySelector('.mus-pop');if(b)b.classList.remove('mus-sopra');}});
+  document.addEventListener('drop',e=>{if(!_musAperta())return;const b=document.querySelector('.mus-pop');if(b)b.classList.remove('mus-sopra');musRilascia(e);});
+}catch(e){}

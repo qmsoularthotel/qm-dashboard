@@ -358,43 +358,38 @@ Le altre pagine non sono state toccate: se una si schiaccia, si aggiunge la sua 
   grandi»; alla loro misura allineati a destra, «incolonna meglio», QM) e nome e «Chi la usa» vanno a capo; con `.pag-strettissima` «Chi la usa»
   si toglie, come su smartphone. Provata in Chrome a 880, 1000, 1150 e 1300px: niente più sbordo.
 
-## Musica lobby (05/12/2026, QM)
+## Musica lobby (05-06/12/2026, QM)
 
-Il QM ha una compilation su Suno (con licenze) e la vuole suonare da qualsiasi PC con Compass aperto,
-senza passare da Suno. Scelte del QM:
-- **niente MP3 caricati** (la compilation cambia di continuo) e **niente lettore Suno a mano** (si
-  lavora, il brano successivo deve partire da solo);
-- **solo un lettore fisso** in fondo alla barra laterale, sopra «Quality Manager», **senza voce nel
-  menu**: ▶/❚❚ suona o mette in pausa, il titolo apre la finestra coi brani (`musApri`).
+Musica della lobby suonata **dentro Compass, sul PC della reception**, in sottofondo mentre si
+lavora. Il QM ha escluso: app di Suno sul PC, dispositivo dedicato, finestre da tenere in primo
+piano. Richiesta (06/12): «deve essere una cosa professionale» — non fermarsi, non ripartire dal
+primo brano ricaricando, niente pause o brani che partono e si fermano fra un brano e l'altro.
 
-Come funziona (sezione `§§ MUSICA LOBBY` in `app.js`):
-- l'elenco arriva dal Worker, rotta `/musica` (legge la playlist pubblica di Suno, `MUSICA_PLAYLIST`
-  in `worker.js`): si cambia la compilation su Suno e Compass la vede da solo (cache 10 minuti);
-- i file audio di Suno sono cifrati e non si suonano direttamente: suona il **lettore ufficiale di
-  Suno** (`suno.com/embed/<id>?autoplay=1`) in un iframe nascosto (`.mus-motore`); il brano
-  successivo parte dopo la durata + 3 s (`MUS_MARGINE_MS`); a fine giro si rilegge la compilation;
-- in pausa si toglie l'iframe (Suno non accetta comandi da fuori): la ripresa riparte dall'inizio
-  del brano;
-- unica preferenza ricordata sul PC: casuale sì/no (`cq_musica`); nessun dato sul cloud;
-- **ricaricando la pagina riprende da sola** (QM, 06/12/2026: «se aggiorno la pagina la musica si
-  ferma»): sul PC si tiene il brano in corso (`cq_musica_ora`, rinfrescato ogni 15 s); se suonava
-  meno di 10 minuti fa (`_musDaRiprendere`), dopo il ricaricamento riparte quel brano dall'inizio.
-  La pausa cancella il ricordo, così non riparte. Una **versione nuova di Compass** (ricarica
-  automatica di `qmCheckVersione`) con la musica accesa aspetta la fine del brano e riparte dal
-  successivo. Chrome lascia ripartire l'audio dopo un ricaricamento della stessa pagina se prima
-  c'era stato un clic; Safari solo con «Riproduzione automatica: consenti tutto»;
-- `sw.js` lascia passare senza cache tutto ciò che va verso suno.ai/suno.com/cloudfront.net.
+Lettore piccolo fisso sopra «Quality Manager» (▶/❚❚/⏭), senza voce nel menu; il titolo apre la
+finestra dei brani (`musApri`): elenco, «＋ Aggiungi brani», × per togliere un brano, Diario.
 
-**Diario del lettore** (06/12/2026): il QM sente la musica fermarsi a fine brano in Chrome con
-Compass in primo piano, ma nelle prove — anche nel suo Chrome, in locale, con il brano lasciato
-finire e il lettore fuori dallo schermo — il successivo parte (dopo ~2 s). Attenzione: il browser
-del pannello di Claude (Electron) fa partire l'audio sempre, quindi lì le prove di riproduzione
-automatica non valgono; vale solo Chrome vero. Per capire il caso reale ogni passaggio si annota
-sul dispositivo (`cq_musica_diario`, 40 righe; `_musNota`) e si legge in fondo alla finestra dei
-brani, «Diario del lettore»: brano avviato, fine prevista, stop, pagina nascosta/visibile,
-versione nuova, ripresa dopo ricaricamento. Ipotesi da verificare col diario: Chrome non fa
-partire il lettore nuovo se la pagina risulta nascosta (anche finestra coperta da un'altra app).
+**Come funziona dal 06/12** (sezione `§§ MUSICA LOBBY` in `app.js`):
+- gli MP3 (scaricati da Suno dal QM, che ha le licenze) stanno nello spazio file **R2** di
+  Cloudflare, legato al Worker come `MUSICA` (rotte `/musica…`, vedi `docs/sincronizzazione-e-accesso.md`);
+- si caricano trascinando la cartella sulla finestra o con «Aggiungi brani»: uno alla volta in
+  sottofondo, lo stesso file (stesso nome e dimensione) non si carica due volte;
+- **due lettori** `<audio>` (`_musL`): mentre uno suona l'altro ha già scaricato il brano dopo
+  (`_musPreparaProssimo`); all'evento `ended` parte subito (`_musPassa`). Misurato nel Chrome del
+  QM: 1-5 ms fra un brano e l'altro, **anche con Compass nascosto**;
+- ripresa: `cq_musica_ora` ({k,pos}) salvato ogni 5 s e all'uscita dalla pagina; ricaricando si
+  riparte dallo stesso brano e secondo (`_musDaRiprendere`, 10 minuti). L'elenco è anche in
+  `cq_musica_elenco` e gli ultimi 4 brani nella cache del browser `cq-musica` (il service worker
+  NON la cancella): la ripresa non aspetta la rete;
+- se Chrome chiede un clic per ripartire (`NotAllowedError`), il lettore dice «Tocca ▶» e
+  **qualunque clic** su Compass la fa ripartire;
+- Cmd+R / F5 con la musica accesa non ricaricano: aggiornano i dati (`window._qmGiroSync`) e la
+  vista (`_qmRidisegnaVista`); la versione nuova di Compass (`qmCheckVersione`) aspetta la pausa;
+- tutto sul dispositivo (`cq_`), niente cloud né backup; ogni PC suona per conto suo.
 
-Provato in Chromium (partenza e passaggio al successivo). **Safari** può bloccare l'audio
-automatico: Safari → Impostazioni per questo sito → Riproduzione automatica: «Consenti tutto».
-Lo stile è da rifinire col QM dopo la prova.
+**Perché non più il lettore di Suno (05/12)**: i file di Suno sono cifrati, si suonano solo col
+loro lettore in un riquadro, uno per brano. Il **Diario del lettore** (`cq_musica_diario`, resta)
+ha mostrato che a pagina nascosta Chrome non fa partire un riquadro nuovo: la musica si fermava a
+fine brano. In più pause di 2-3 s e un attimo di un altro brano a ogni cambio. Attenzione alle
+prove: il browser del pannello di Claude (Electron) fa partire l'audio sempre; per l'audio vale
+solo il Chrome vero del QM.
+

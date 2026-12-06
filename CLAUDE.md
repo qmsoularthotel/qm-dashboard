@@ -214,7 +214,7 @@ quelle già provate e scartate.
 ## §§ Section Map (app.js)
 
 Si rigenera con `grep -n "// §§" app.js | sed 's|// §§||'`. Un controllo in `test/esegui.sh`
-verifica che ogni sezione compaia qui. Rigenerata il 05/12/2026 — 21939 righe.
+verifica che ogni sezione compaia qui. Rigenerata il 06/12/2026 — 22180 righe.
 
 | Riga | Sezione |
 |------|---------|
@@ -264,7 +264,7 @@ verifica che ogni sezione compaia qui. Rigenerata il 05/12/2026 — 21939 righe.
 | 19050 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
 | 19505 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
 | 19602 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
-| 20093 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
-| 20286 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
-| 20838 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
-| 21782 | MUSICA LOBBY — la compilation di Suno suonata dentro Compass (05/12/2026) |
+| 20094 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
+| 20287 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
+| 20839 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
+| 21783 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |

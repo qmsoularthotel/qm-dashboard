@@ -17,7 +17,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-05b';
+const WORKER_VERSIONE = '2026-12-06a';
 
 export default {
   async fetch(request, env) {
@@ -361,31 +361,60 @@ export default {
     // dato di ospiti: solo quanti sono stati gli accessi all'archivio. Se le variabili non ci
     // sono, o il piano non espone quei dati, si risponde `disponibile:false` e Compass non
     // mostra la riga — meglio niente che un numero inventato.
-    // ── MUSICA LOBBY (05/12/2026, QM) ──
-    // La compilation di Suno «SoulArt Hotel Naples - Lobby Sessions» (licenze del QM) si ascolta
-    // dentro Compass, senza passare dal sito di Suno. Qui si legge la compilation dal suo link
-    // pubblico e si restituisce l'elenco dei brani (id, titolo, durata): Compass li suona uno
-    // dopo l'altro col lettore di Suno nascosto. Solo col lasciapassare di Compass (non col codice della Galleria), e
-    // solo QUESTA compilation: il Worker non diventa un passaggio verso Suno per chiunque.
-    // Aggiungendo brani su Suno, Compass li vede da solo (la lettura resta in memoria 10 minuti).
-    if (url.pathname === '/musica') {
-      const passM = request.headers.get('X-QM-Pass') || url.searchParams.get('pass') || '';
+    // ── MUSICA LOBBY (06/12/2026, QM) ──
+    // Gli MP3 della compilation della lobby (licenze del QM) stanno nello spazio file R2 di
+    // Cloudflare, legato qui come env.MUSICA. Il lettore di Suno e' stato tolto: suonava un
+    // brano per volta in un riquadro nuovo, che Chrome non fa partire a pagina nascosta, e
+    // lasciava pause e ripartenze (QM: «deve essere una cosa professionale»). Solo col
+    // lasciapassare di Compass, non col codice della Galleria.
+    //   GET  /musica            elenco {k, titolo, durata, dim}
+    //   GET  /musica/brano?k=   il file (Compass lo scarica intero e lo suona da se')
+    //   POST /musica/carica?titolo=&durata=   corpo = l'MP3
+    //   POST /musica/elimina    {k}
+    if (url.pathname === '/musica' || url.pathname.startsWith('/musica/')) {
+      const passM = request.headers.get('X-QM-Pass') || '';
       if (!(await verificaPass(env, passM))) return json({ ok: false, error: 'Accesso non autorizzato' }, 401);
-      const brani = [];
-      let nome = '';
-      try {
-        for (let pagina = 1; pagina <= 10; pagina++) {
-          const r = await fetch('https://studio-api.prod.suno.com/api/playlist/' + MUSICA_PLAYLIST + '/?page=' + pagina,
-            { headers: { 'Accept': 'application/json' }, cf: { cacheTtl: 600, cacheEverything: true } });
-          if (!r.ok) { if (pagina === 1) return json({ ok: false, error: 'Suno non risponde (' + r.status + ')' }, 502); break; }
-          const d = await r.json();
-          if (pagina === 1) nome = String(d.name || '');
-          const clip = Array.isArray(d.playlist_clips) ? d.playlist_clips : [];
-          clip.forEach(x => { const b = musicaBrano(x && x.clip); if (b && !brani.some(y => y.id === b.id)) brani.push(b); });
-          if (!clip.length || brani.length >= Number(d.num_total_results || 0)) break;
+      if (!env.MUSICA) return json({ ok: false, error: 'Lo spazio dei brani (R2) non è ancora attivo su Cloudflare.' }, 503);
+      if (url.pathname === '/musica' && request.method === 'GET') {
+        const brani = [];
+        let cursor;
+        for (let giro = 0; giro < 10; giro++) {
+          const l = await env.MUSICA.list({ prefix: 'brani/', include: ['customMetadata'], limit: 1000, cursor });
+          l.objects.forEach(o => {
+            const m = o.customMetadata || {};
+            brani.push({ k: o.key, titolo: musicaTitolo(m.titolo || o.key), durata: musicaDurata(m.durata), dim: o.size });
+          });
+          if (!l.truncated) break;
+          cursor = l.cursor;
         }
-      } catch (e) { return json({ ok: false, error: 'Suno non risponde' }, 502); }
-      return json({ ok: true, nome, brani });
+        return json({ ok: true, brani });
+      }
+      if (url.pathname === '/musica/brano' && request.method === 'GET') {
+        const k = url.searchParams.get('k') || '';
+        if (!musicaChiaveValida(k)) return json({ ok: false, error: 'Brano non valido' }, 400);
+        const o = await env.MUSICA.get(k);
+        if (!o) return json({ ok: false, error: 'Brano non trovato' }, 404);
+        return new Response(o.body, { headers: { ...corsHeaders, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' } });
+      }
+      if (url.pathname === '/musica/carica' && request.method === 'POST') {
+        const dim = Number(request.headers.get('Content-Length') || 0);
+        if (!(dim > 0) || dim > MUSICA_MAX_BYTE) return json({ ok: false, error: 'File troppo grande o vuoto' }, 413);
+        const titolo = musicaTitolo(url.searchParams.get('titolo'));
+        const k = musicaChiave(titolo, dim);
+        if (await env.MUSICA.head(k)) return json({ ok: true, k, gia: true });
+        const buf = await request.arrayBuffer();
+        if (buf.byteLength !== dim || !musicaEMp3(new Uint8Array(buf, 0, Math.min(4, buf.byteLength)))) return json({ ok: false, error: 'Non è un MP3' }, 415);
+        await env.MUSICA.put(k, buf, { httpMetadata: { contentType: 'audio/mpeg' }, customMetadata: { titolo, durata: String(musicaDurata(url.searchParams.get('durata'))) } });
+        return json({ ok: true, k });
+      }
+      if (url.pathname === '/musica/elimina' && request.method === 'POST') {
+        let k = '';
+        try { k = String((await request.json()).k || ''); } catch (e) {}
+        if (!musicaChiaveValida(k)) return json({ ok: false, error: 'Brano non valido' }, 400);
+        await env.MUSICA.delete(k);
+        return json({ ok: true });
+      }
+      return json({ ok: false, error: 'Richiesta non valida' }, 404);
     }
 
     if (url.pathname === '/consumo') {
@@ -453,19 +482,21 @@ export default {
 // ────────────────────────────────────────────────────────────────────────────
 // Lasciapassare = scadenza + firma HMAC-SHA256 con QM_AUTH_SECRET. Non contiene dati e non
 // si puo' fabbricare senza il segreto, che vive solo qui sul Worker.
-// Musica lobby: la compilation di Suno da leggere (il QM ha le licenze; 05/12/2026).
-const MUSICA_PLAYLIST = '904c1e4a-0010-4f93-91b5-1371ff9277ea';
-// Un brano della compilation → {id, titolo, durata, img}, oppure null. I file audio di Suno sono
-// cifrati: Compass li suona col lettore di Suno (suno.com/embed/<id>), quindi qui servono solo id
-// e durata. La copertina si tiene solo se e' un indirizzo https di Suno: finisce in un <img>.
-function musicaBrano(c) {
-  if (!c || typeof c !== 'object' || c.status !== 'complete') return null;
-  const id = String(c.id || '');
-  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
-  const sicuro = u => { const x = String(u || ''); return /^https:\/\/([a-z0-9-]+\.)*(suno\.ai|suno\.com|cloudfront\.net)\/[^\s"'<>]*$/i.test(x) ? x : ''; };
-  const durata = Number(c.metadata && c.metadata.duration) || 0;
-  return { id, titolo: String(c.title || 'Senza titolo').slice(0, 120), durata: Math.round(durata), img: sicuro(c.image_url) };
+// Musica lobby (06/12/2026): gli MP3 nello spazio file R2. Chiave = brani/<titolo semplificato>-
+// <byte>.mp3: lo stesso file caricato due volte (stesso nome, stessa dimensione) non si doppia.
+const MUSICA_MAX_BYTE = 60 * 1024 * 1024;
+function musicaTitolo(t) {
+  const x = String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, '').replace(/^brani\//, '').replace(/-\d+\.mp3$/i, '').trim();
+  return (x || 'Senza titolo').slice(0, 120);
 }
+function musicaDurata(d) { const n = Math.round(Number(d) || 0); return n > 0 && n < 7200 ? n : 0; }
+function musicaChiave(titolo, dim) {
+  const s = String(titolo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'brano';
+  return 'brani/' + s + '-' + Math.max(0, Math.floor(Number(dim) || 0)) + '.mp3';
+}
+function musicaChiaveValida(k) { return /^brani\/[a-z0-9-]{1,80}-\d{1,9}\.mp3$/.test(String(k || '')); }
+// Un MP3 comincia con «ID3» (etichette) oppure con un fotogramma audio (0xFF 0xE?/0xF?).
+function musicaEMp3(b) { return !!b && b.length >= 3 && ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)); }
 
 async function chiaveHmac(env) {
   return crypto.subtle.importKey('raw', new TextEncoder().encode(String(env.QM_AUTH_SECRET || '')),

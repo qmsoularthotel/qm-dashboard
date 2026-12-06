@@ -1739,7 +1739,6 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-chiudi:hover{color:var(--text);}
 .mus-conta{font-size:var(--fs-xxs);color:var(--text-dim);}
 .mus-lett{display:flex;gap:16px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border-light);}
-.mus-img{width:96px;height:96px;border-radius:8px;object-fit:cover;flex-shrink:0;background:var(--surface2);border:1px solid var(--border-light);}
 .mus-lett-c{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
 .mus-ora{font-size:var(--fs-sm);font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .mus-barra{display:flex;align-items:center;gap:10px;}
@@ -1750,8 +1749,6 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-com .btn-ghost,.mus-com .btn-primary{padding:6px 12px;}
 .mus-caso.on{background:var(--accent);color:#fff;}
 .mus-nota{margin-left:auto;font-size:var(--fs-xxs);color:var(--text-dim);}
-/* Il lettore di Suno che suona davvero: fuori dallo schermo, ma vivo. */
-.mus-motore{position:fixed;left:-10000px;top:0;width:320px;height:200px;border:0;}
 .mus-err{font-size:var(--fs-xs);color:var(--red);}
 .mus-vuoto{color:var(--text-muted);font-size:var(--fs-sm);}
 .mus-lista{max-height:none;}
@@ -1773,4 +1770,13 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-mini.on{background:var(--accent-bg);}
 .mus-mini-t{flex:1;min-width:0;font-size:var(--fs-xxs);color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
 .mus-mini-b{background:var(--accent);color:#fff;border:none;border-radius:50%;width:22px;height:22px;font-size:9px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
-@media(max-width:700px){.mus-lett{flex-direction:column;align-items:stretch;}.mus-img{width:100%;height:160px;}.mus-nota{margin-left:0;}}
+/* Caricamento e gestione dei brani (06/12/2026): «Aggiungi brani» in testa, × per togliere un brano,
+   riga di avanzamento del caricamento; la finestra si illumina quando ci si trascina sopra una cartella. */
+.mus-aggiungi{margin-left:auto;padding:4px 10px;font-size:var(--fs-xs);cursor:pointer;}
+.mus-conta{margin-left:10px;}
+.mus-coda{font-size:var(--fs-xs);color:var(--accent);}
+.mus-via{background:none;border:none;color:var(--text-dim);font-size:16px;line-height:1;cursor:pointer;padding:0 2px;visibility:hidden;}
+.mus-riga:hover .mus-via{visibility:visible;}
+.mus-via:hover{color:var(--red);}
+.mus-pop.mus-sopra .mus-panel{outline:2px dashed var(--accent);outline-offset:-6px;}
+@media(max-width:700px){.mus-nota{margin-left:0;}.mus-via{visibility:visible;}}

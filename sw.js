@@ -23,7 +23,8 @@ self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(k => k !== CACHE).map(k => caches.delete(k))
+        // cq-musica e' la memoria dei brani della Musica lobby (app.js): non e' del service worker.
+        keys.filter(k => k !== CACHE && k !== 'cq-musica').map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
@@ -47,10 +48,10 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Musica lobby (05/12/2026): i brani e le copertine stanno sui server di Suno. Non si
-  // toccano: l'audio arriva a pezzi (risposte 206, che la cache rifiuta) e 47 brani da
-  // 4 MB riempirebbero la memoria del browser. Ci pensa il browser da solo.
-  if (e.request.destination === 'audio' || /(^|\.)(suno\.ai|suno\.com|cloudfront\.net)$/.test(new URL(url).hostname)) return;
+  // Musica lobby (06/12/2026): i brani arrivano dal Worker (ramo sopra, sempre dalla rete) e
+  // Compass li tiene da sé nella cache cq-musica; un eventuale audio diretto non si tocca
+  // (risposte 206 a pezzi, che la cache rifiuta).
+  if (e.request.destination === 'audio') return;
 
   // HTML (incluso root con query param tipo /?v=...): network-first
   if (

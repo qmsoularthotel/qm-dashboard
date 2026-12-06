@@ -6240,26 +6240,32 @@ sez('Nuovo turno: riposi alternati forzati di Ruggiero B. dal 07/12/2026');
   ok('il pallino dice «riposi alternati»',                                 /riposi alternati dal 07\/12\/2026/.test(_tcRipHtml(s('2026-12-14', uno)['Ruggiero B.'])), true);
 })();
 
-// Musica lobby (05/12/2026): lettore della compilation di Suno sopra «Quality Manager».
-sez('Musica lobby: ordine dei brani, indirizzi del lettore, Worker');
+// Musica lobby (06/12/2026): MP3 nello spazio file R2, due lettori di Compass, ripresa al secondo.
+// (Il lettore di Suno del 05/12 è stato tolto: a pagina nascosta Chrome non lo faceva ripartire.)
+sez('Musica lobby: MP3 nello spazio file, due lettori, ripresa dopo un ricaricamento');
 ok('durata in minuti',                               _musTempo(227) + ' ' + _musTempo(0) + ' ' + _musTempo(3600), '3:47 0:00 60:00');
 ok('in fila senza casuale',                          _musFaiOrdine(5, 2, false, function () { return 0; }).join(), '0,1,2,3,4');
 ok('casuale: parte dal brano scelto, li tiene tutti', (function () { var o = _musFaiOrdine(6, 3, true, function () { return 0.3; }); return o[0] + '|' + o.slice().sort().join(); })(), '3|0,1,2,3,4,5');
 ok('casuale: mescola davvero',                       _musFaiOrdine(6, 0, true, function () { return 0; }).join() !== '0,1,2,3,4,5', true);
 ok('dopo l\'ultimo si ricomincia',                    _musVicino([4, 1, 0], 0, 1) + ',' + _musVicino([4, 1, 0], 4, -1) + ',' + _musVicino([4, 1, 0], 9, 1), '4,0,4');
-ok('lettore di Suno solo con un id vero',            [_musEmbed('cd567018-d555-4b23-8fc1-0a8257c22786'), _musEmbed('x" onload="alert(1)'), _musEmbed('')].join('|'), 'https://suno.com/embed/cd567018-d555-4b23-8fc1-0a8257c22786?autoplay=1||');
-ok('Worker: brano completo → id, titolo, durata',    JSON.stringify(musicaBrano({ status: 'complete', id: 'cd567018-d555-4b23-8fc1-0a8257c22786', title: 'Lobby', metadata: { duration: 227.2 }, image_url: 'https://cdn2.suno.ai/a.jpeg' })), '{"id":"cd567018-d555-4b23-8fc1-0a8257c22786","titolo":"Lobby","durata":227,"img":"https://cdn2.suno.ai/a.jpeg"}');
-ok('Worker: brano non finito o id strano → fuori',   [musicaBrano({ status: 'streaming', id: 'cd567018-d555-4b23-8fc1-0a8257c22786' }), musicaBrano({ status: 'complete', id: '../x' })].join(), ',');
-ok('Worker: copertina solo dai server di Suno',      musicaBrano({ status: 'complete', id: 'cd567018-d555-4b23-8fc1-0a8257c22786', image_url: 'javascript:alert(1)' }).img + '|' + musicaBrano({ status: 'complete', id: 'cd567018-d555-4b23-8fc1-0a8257c22786', image_url: 'https://esempio.it/a.jpg' }).img, '|');
-ok('Worker: /musica solo col lasciapassare di Compass', /url\.pathname === '\/musica'\) \{\s*(?:const|var) passM[^\n]*\n\s*if \(!\(await verificaPass\(env, passM\)\)\) return json\(\{ ok: false, error: 'Accesso non autorizzato' \}, 401\);/.test(String(_workerFetch.fetch)), true);
-ok('Worker: solo la compilation del QM',             /playlist\/' \+ MUSICA_PLAYLIST \+/.test(String(_workerFetch.fetch)) && MUSICA_PLAYLIST === '904c1e4a-0010-4f93-91b5-1371ff9277ea', true);
-// 06/12/2026, QM: «se aggiorno la pagina la musica si ferma» → riprende da sola.
-ok('ricaricando: riprende il brano che suonava',     _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 1000000 }, 1000000 + 60000), 'cd567018-d555-4b23-8fc1-0a8257c22786');
-ok('ricaricando: non dopo 10 minuti di silenzio',    _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 1000000 }, 1000000 + 10 * 60000), '');
-ok('ricaricando: niente stato, id strano, data futura', [_musDaRiprendere(null, 5), _musDaRiprendere({ id: '../x', t: 5 }, 5), _musDaRiprendere({ id: 'cd567018-d555-4b23-8fc1-0a8257c22786', t: 9 }, 5)].join('|'), '||');
-ok('versione nuova: con la musica si aspetta la fine del brano', /if\(_musSuona\)\{[^\n]*_musRicarica=true;return;\}[^\n]*\n\s*location\.reload\(\)/.test(String(qmCheckVersione)) && /if\(_musRicarica\)\{[^}]*_musSalvaOra\([^;]*;location\.reload\(\)/.test(String(musSuona)), true);
-ok('pausa: non riparte al prossimo ricaricamento',   /_musSalvaOra\(''\)/.test(String(musStop)), true);
-// 06/12/2026: diario del lettore, per capire perché la musica si ferma a fine brano.
+ok('Worker: chiave del brano dal nome e dalla dimensione', musicaChiave('Soul Art Hotel (1)', 4123456) + '|' + musicaChiave('Caffè à la Toledo', 9) + '|' + musicaChiave('', 3), 'brani/soul-art-hotel-1-4123456.mp3|brani/caffe-a-la-toledo-9.mp3|brani/brano-3.mp3');
+ok('chiave: Compass e Worker con la stessa regola',  [_musChiaveOk(musicaChiave('Lobby 03', 5)), musicaChiaveValida(musicaChiave('Lobby 03', 5)), _musChiaveOk('../qm_turni'), musicaChiaveValida('brani/../x-1.mp3'), _musChiaveOk('brani/x-1.mp3" onerror="x')].join(), 'true,true,false,false,false');
+ok('Worker: titolo pulito',                          [musicaTitolo('a\u0007b'), musicaTitolo(''), musicaTitolo('brani/lobby-03-4123.mp3'), musicaTitolo(new Array(200).join('x')).length].join('|'), 'ab|Senza titolo|lobby-03|120');
+ok('Worker: durata solo se sensata',                 [musicaDurata(227.4), musicaDurata(-1), musicaDurata('x'), musicaDurata(99999)].join(), '227,0,0,0');
+ok('Worker: si accettano solo MP3',                  [musicaEMp3([0x49, 0x44, 0x33, 4]), musicaEMp3([0xFF, 0xFB, 0x90]), musicaEMp3([0x3C, 0x68, 0x74, 0x6D]), musicaEMp3([])].join(), 'true,true,false,false');
+ok('Worker: /musica solo col lasciapassare di Compass', /url\.pathname === '\/musica' \|\| url\.pathname\.startsWith\('\/musica\/'\)\) \{\s*(?:const|var) passM[^\n]*\n\s*if \(!\(await verificaPass\(env, passM\)\)\) return json\(\{ ok: false, error: 'Accesso non autorizzato' \}, 401\);/.test(String(_workerFetch.fetch)), true);
+ok('Worker: senza spazio R2 lo dice, non si rompe',  /if \(!env\.MUSICA\) return json\(\{ ok: false[^}]*\}, 503\)/.test(String(_workerFetch.fetch)), true);
+ok('Worker: niente più Suno',                         /suno\.(com|ai)|studio-api/i.test(String(_workerFetch.fetch)), false);
+ok('nome del file → titolo',                         [_musTitoloFile('Lobby 03.mp3'), _musTitoloFile('a\u0007b.MP3'), _musTitoloFile('')].join('|'), 'Lobby 03|ab|Senza titolo');
+ok('lo stesso file non si carica due volte',         [_musGiaCaricato([{ titolo: 'Lobby', dim: 10 }], 'Lobby', 10), _musGiaCaricato([{ titolo: 'Lobby', dim: 10 }], 'Lobby', 11), _musGiaCaricato(null, 'Lobby', 10)].join(), 'true,false,false');
+// 06/12/2026, QM: «non deve ripartire dal primo brano ogni volta che tocco Compass».
+ok('ricaricando: stesso brano, stesso secondo',      JSON.stringify(_musDaRiprendere({ k: 'brani/lobby-12.mp3', pos: 83.7, t: 1000000 }, 1000000 + 60000)), '{"k":"brani/lobby-12.mp3","pos":83}');
+ok('ricaricando: non dopo 10 minuti di silenzio',    _musDaRiprendere({ k: 'brani/lobby-12.mp3', pos: 5, t: 1000000 }, 1000000 + 10 * 60000), null);
+ok('ricaricando: niente stato, chiave strana, data futura', [_musDaRiprendere(null, 5), _musDaRiprendere({ k: '../x', t: 5 }, 5), _musDaRiprendere({ k: 'brani/lobby-12.mp3', t: 9 }, 5)].join('|'), '||');
+ok('Cmd+R e F5 non ricaricano con la musica accesa', [_musTastoRicarica({ key: 'r', metaKey: true }), _musTastoRicarica({ key: 'R', ctrlKey: true }), _musTastoRicarica({ key: 'F5' }), _musTastoRicarica({ key: 'r', metaKey: true, shiftKey: true }), _musTastoRicarica({ key: 'r' })].join(), 'true,true,true,false,false');
+ok('versione nuova: con la musica si aspetta la pausa', /if\(_musSuona\)\{[^\n]*_musRicarica=true;return;\}[^\n]*\n\s*location\.reload\(\)/.test(String(qmCheckVersione)) && /if\(_musRicarica\)\{try\{location\.reload\(\)/.test(String(musPausa)), true);
+ok('pausa: non riparte al prossimo ricaricamento',   /_musSuona=false[\s\S]*_musSalvaOra\(\)/.test(String(musPausa)) && /removeItem\(MUS_ORA_LOC\)/.test(String(_musSalvaOra)), true);
+ok('fine brano: parte quello già pronto, senza pause', /'ended',\(\)=>\{if\(n===_musCur&&_musSuona\)_musPassa\(\);\}/.test(String(_musLettore)) && /l2\.k===b\.k&&l2\.url/.test(String(_musPassa)) && /_musPreparaProssimo\(\)/.test(String(musSuona)), true);
 ok('diario: vuoto lo dice',                          /Ancora niente/.test(_musDiarioHtml([])), true);
 ok('diario: la più recente in alto, testo protetto', (function () { var h = _musDiarioHtml([{ t: new Date(2026, 11, 6, 10, 0, 5).getTime(), x: 'primo', v: '' }, { t: new Date(2026, 11, 6, 10, 3, 9).getTime(), x: '<b>x', v: 'nascosto' }]); return h.indexOf('10:03:09') < h.indexOf('10:00:05') && h.indexOf('&lt;b&gt;x') > 0 && h.indexOf('<b>x') < 0 && /· nascosto/.test(h); })(), true);
-ok('diario: si annota ogni cambio di brano e lo stop', /_musNota\('fine del n\./.test(String(musSuona)) && /_musNota\('suona n\./.test(String(musSuona)) && /_musNota\('fermata/.test(String(musStop)), true);
+ok('diario: si annota ogni brano e la pausa',        /_musNota\('suona «/.test(String(musSuona)) && /_musNota\('suona «/.test(String(_musPassa)) && /_musNota\('pausa'\)/.test(String(musPausa)), true);
