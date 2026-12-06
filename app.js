@@ -22457,7 +22457,7 @@ function musGestioneRender(){
       <div class="mus-imp-r"><span>Dissolvenza fra i brani</span><select class="form-input mus-sel" onchange="musDissolvenza(this.value)">${[[0,'Nessuna'],[3,'3 secondi'],[6,'6 secondi'],[10,'10 secondi']].map(x=>`<option value="${x[0]}"${pr.xf===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
       <div class="mus-imp-r"><label class="mus-imp-chk"><input type="checkbox"${o.on?' checked':''} onchange="musOrari('on',this.checked)"> Orari automatici</label><span>dalle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.da)}" onchange="musOrari('da',this.value)"><span>alle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.a)}" onchange="musOrari('a',this.value)"></div>
       <div class="mus-imp-n">All'ora d'inizio la musica parte sfumando, all'ora di fine si spegne sfumando. Vale con Compass aperto su questo PC.</div>
-      <div class="mus-imp-r"><button class="btn-ghost" onclick="musCopTutte()">Cerca le copertine nei file</button><span class="mus-imp-n" id="musCopStato"></span></div>
+      <div class="mus-imp-r"><button class="btn-ghost" onclick="musCopNuove()" title="Una copertina disegnata da Compass per ogni brano">Copertine nuove</button><button class="btn-ghost" onclick="musCopTutte()">Cerca le copertine nei file</button><span class="mus-imp-n" id="musCopStato"></span></div>
       </div></div>
       <div class="panel"><div class="panel-header"><span class="panel-title">Diario del lettore</span></div><div class="panel-body"><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></div></div>
     </div>
@@ -22656,39 +22656,120 @@ async function _musCopertina(b){
 // Copertina creata da Compass: colori Compass, rosa dei venti oro, titolo. Varia col titolo
 // (e con `seme`, «Altra variante»). Tinte = token chiari (--accent, --text, --green, --blue,
 // --red, --amber) fissi: la copertina non cambia col tema scuro.
-const MUS_TINTE=[['#1c3a5e','#0c1f33'],['#1c3a5e','#2e7d32'],['#0c1f33','#1565c0'],['#1c3a5e','#c62828'],['#0c1f33','#e65100'],['#1565c0','#0c1f33']];
 function _musHash(s){let h=2166136261;s=String(s||'');for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function _musACapo(g,testo,max){
   const r=[];let cur='';
   String(testo||'').split(/\s+/).filter(Boolean).forEach(p=>{const prova=cur?cur+' '+p:p;if(cur&&g.measureText(prova).width>max){r.push(cur);cur=p;}else cur=prova;});
   if(cur)r.push(cur);return r;
 }
-function _musCopDisegna(cv,titolo,lato,seme){
+// Copertine inventate (06/12/2026, QM: «copertine dei brani con grafica inventata»). Ogni brano
+// prende un disegno e una tavolozza dal suo titolo: sole con griglia, palla da discoteca, vinile,
+// onde, forme geometriche, archi al neon, Vesuvio. Stesso titolo = stessa copertina su tutti i PC.
+function _musRng(h){let a=h>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+const MUS_COP_STILI=['sole','palla','vinile','onde','forme','archi','vesuvio'];
+const MUS_COP_TAVOLE=[['#2b1055','#d53369','#ffb86b','#ff5e8a','#7afcff'],['#0f2027','#2c5364','#f8c25c','#ff7e5f','#ffffff'],['#1c3a5e','#0c1f33','#c9952f','#e8c372','#f4efe6'],['#5b2a86','#ff6a88','#fff1c1','#ff9a8b','#ffffff'],['#141e30','#243b55','#00f5d4','#f15bb5','#fee440'],['#3a1c71','#d76d77','#ffaf7b','#ffe29f','#ffffff'],['#004e64','#00a5cf','#ffd166','#ef476f','#f7f7f7'],['#232526','#414345','#e94560','#f5c518','#ffffff']];
+// Disegno e tavolozza di un titolo: {stile, tavola} (indici). Pura.
+// Con `idx` (posto nell'elenco, per «Copertine nuove») i disegni girano in ordine, così brani
+// vicini non si somigliano; senza, decide solo il titolo.
+function _musCopScelta(titolo,seme,idx){
+  const h=_musHash(String(titolo||'')+'|'+(seme|0)),S=MUS_COP_STILI.length,T=MUS_COP_TAVOLE.length;
+  if(typeof idx==='number'&&idx>=0)return {stile:idx%S,tavola:(idx*3+((idx/S)|0))%T,h};
+  return {stile:h%S,tavola:(h>>>8)%T,h};
+}
+function _musCopFondo(g,L,p,r,stile){
+  const lin=(x0,y0,x1,y1,c0,c1)=>{const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,c0);gr.addColorStop(1,c1);return gr;};
+  const cerchio=(x,y,R)=>{g.beginPath();g.arc(x,y,R,0,Math.PI*2);};
+  if(stile==='sole'){
+    const oriz=L*0.66;
+    g.fillStyle=lin(0,0,0,oriz,p[0],p[1]);g.fillRect(0,0,L,oriz);
+    const cx=L*(0.4+r()*0.2),R=L*(0.22+r()*0.08),cy=oriz-R*0.35;
+    g.save();cerchio(cx,cy,R);g.clip();g.fillStyle=lin(0,cy-R,0,cy+R,p[2],p[3]);g.fillRect(0,0,L,L);
+    g.fillStyle=p[1];for(let i=0;i<6;i++){const y=cy+R*(0.05+i*0.17),hh=R*(0.02+i*0.018);g.fillRect(0,y,L,hh);}
+    g.restore();
+    g.fillStyle=p[0];g.fillRect(0,oriz,L,L-oriz);
+    g.strokeStyle=p[4];g.globalAlpha=0.45;g.lineWidth=L*0.003;
+    for(let i=1;i<9;i++){const y=oriz+(L-oriz)*Math.pow(i/8,1.8);g.beginPath();g.moveTo(0,y);g.lineTo(L,y);g.stroke();}
+    for(let i=-8;i<=8;i++){g.beginPath();g.moveTo(L/2+i*L*0.04,oriz);g.lineTo(L/2+i*L*0.22,L);g.stroke();}
+    g.globalAlpha=1;
+  }else if(stile==='palla'){
+    const gr=g.createRadialGradient(L/2,L*0.4,L*0.05,L/2,L*0.4,L*0.8);gr.addColorStop(0,p[1]);gr.addColorStop(1,p[0]);g.fillStyle=gr;g.fillRect(0,0,L,L);
+    const cx=L/2,cy=L*0.4,R=L*(0.24+r()*0.05);
+    for(let i=0;i<10;i++){const a=Math.PI*(0.15+r()*0.7),w=0.04+r()*0.05;g.fillStyle=i%2?p[2]:p[3];g.globalAlpha=0.12+r()*0.1;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a-w)*L*1.2,cy+Math.sin(a-w)*L*1.2);g.lineTo(cx+Math.cos(a+w)*L*1.2,cy+Math.sin(a+w)*L*1.2);g.closePath();g.fill();}
+    g.globalAlpha=1;
+    g.strokeStyle=p[4];g.lineWidth=L*0.004;g.beginPath();g.moveTo(cx,0);g.lineTo(cx,cy-R);g.stroke();
+    g.save();cerchio(cx,cy,R);g.clip();
+    const n=14,s=R*2/n;
+    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=r();g.fillStyle=v>0.85?p[4]:v>0.6?p[2]:v>0.35?'#9aa3b5':'#5c6478';g.fillRect(cx-R+i*s+1,cy-R+j*s+1,s-2,s-2);}
+    const sh=g.createRadialGradient(cx-R*0.35,cy-R*0.35,R*0.1,cx,cy,R);sh.addColorStop(0,'rgba(255,255,255,.35)');sh.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=sh;g.fillRect(cx-R,cy-R,R*2,R*2);
+    g.restore();
+    g.fillStyle=p[4];for(let i=0;i<5;i++){const x=L*(0.1+r()*0.8),y=L*(0.08+r()*0.6),k=L*(0.01+r()*0.015);g.beginPath();g.moveTo(x,y-k*3);g.lineTo(x+k,y);g.lineTo(x,y+k*3);g.lineTo(x-k,y);g.closePath();g.fill();g.beginPath();g.moveTo(x-k*3,y);g.lineTo(x,y+k);g.lineTo(x+k*3,y);g.lineTo(x,y-k);g.closePath();g.fill();}
+  }else if(stile==='vinile'){
+    g.fillStyle=lin(0,0,L,L,p[0],p[1]);g.fillRect(0,0,L,L);
+    g.fillStyle=p[3];g.globalAlpha=0.85;g.beginPath();g.moveTo(0,L*0.55);g.lineTo(L,L*0.25);g.lineTo(L,L*0.4);g.lineTo(0,L*0.7);g.closePath();g.fill();g.globalAlpha=1;
+    const cx=L*(0.55+r()*0.12),cy=L*0.42,R=L*0.4;
+    g.fillStyle='#111';cerchio(cx,cy,R);g.fill();
+    g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;for(let k=R*0.32;k<R*0.97;k+=L*0.008){cerchio(cx,cy,k);g.stroke();}
+    g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=L*0.012;g.beginPath();g.arc(cx,cy,R*0.75,-2.4,-1.7);g.stroke();
+    g.fillStyle=p[2];cerchio(cx,cy,R*0.3);g.fill();g.fillStyle=p[0];cerchio(cx,cy,R*0.04);g.fill();
+    g.strokeStyle=p[0];g.lineWidth=L*0.004;cerchio(cx,cy,R*0.2);g.stroke();
+  }else if(stile==='onde'){
+    g.fillStyle=lin(0,0,0,L,p[0],p[1]);g.fillRect(0,0,L,L);
+    g.fillStyle=p[4];g.globalAlpha=0.9;cerchio(L*(0.25+r()*0.5),L*(0.16+r()*0.1),L*(0.07+r()*0.04));g.fill();g.globalAlpha=1;
+    const col=[p[2],p[3],p[1],p[2],p[3],p[0]];
+    for(let i=0;i<6;i++){const base=L*(0.38+i*0.1),amp=L*(0.02+r()*0.03),fr=(1.5+r()*2)*Math.PI*2/L,fa=r()*6;g.fillStyle=col[i];g.globalAlpha=0.55+i*0.08;g.beginPath();g.moveTo(0,L);for(let x=0;x<=L;x+=L/60)g.lineTo(x,base+Math.sin(x*fr+fa)*amp);g.lineTo(L,L);g.closePath();g.fill();}
+    g.globalAlpha=1;
+  }else if(stile==='forme'){
+    g.fillStyle=p[0];g.fillRect(0,0,L,L);
+    const c=[p[1],p[2],p[3],p[4]],s=L/3;
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+      if(r()<0.2)continue;
+      const x=i*s,y=j*s,t=Math.floor(r()*4),rot=Math.floor(r()*4)*Math.PI/2;g.fillStyle=c[Math.floor(r()*c.length)];
+      g.save();g.translate(x+s/2,y+s/2);g.rotate(rot);
+      if(t===0){cerchio(0,0,s*0.42);g.fill();}
+      else if(t===1){g.beginPath();g.arc(0,s/2,s/2,Math.PI,0);g.fill();}
+      else if(t===2){g.beginPath();g.moveTo(-s/2,-s/2);g.arc(-s/2,-s/2,s,0,Math.PI/2);g.closePath();g.fill();}
+      else{g.fillRect(-s/2,-s/2,s,s/2);}
+      g.restore();
+    }
+    g.strokeStyle=p[4];g.lineWidth=L*0.006;g.globalAlpha=0.6;cerchio(L*(0.2+r()*0.6),L*(0.2+r()*0.4),L*0.12);g.stroke();g.globalAlpha=1;
+  }else if(stile==='archi'){
+    g.fillStyle=lin(0,0,0,L,p[0],'#05070d');g.fillRect(0,0,L,L);
+    const cx=L/2,base=L*0.72;
+    g.lineCap='round';
+    for(let i=0;i<5;i++){const w=L*(0.12+i*0.075),col=i%2?p[3]:p[2];g.strokeStyle=col;g.lineWidth=L*0.008;g.shadowColor=col;g.shadowBlur=L*0.03;g.beginPath();g.moveTo(cx-w,base);g.lineTo(cx-w,base-L*0.18);g.arc(cx,base-L*0.18,w,Math.PI,0);g.lineTo(cx+w,base);g.stroke();}
+    g.shadowBlur=0;
+    g.globalAlpha=0.25;for(let i=0;i<5;i++){const w=L*(0.12+i*0.075);g.strokeStyle=i%2?p[3]:p[2];g.lineWidth=L*0.006;g.beginPath();g.moveTo(cx-w,base+L*0.01);g.lineTo(cx-w,base+L*0.12);g.moveTo(cx+w,base+L*0.01);g.lineTo(cx+w,base+L*0.12);g.stroke();}
+    g.globalAlpha=1;g.strokeStyle=p[4];g.lineWidth=L*0.003;g.beginPath();g.moveTo(0,base);g.lineTo(L,base);g.stroke();
+  }else{ // vesuvio
+    const oriz=L*0.6;
+    g.fillStyle=lin(0,0,0,oriz,p[0],p[3]);g.fillRect(0,0,L,oriz);
+    const sx=L*(0.6+r()*0.25),sy=oriz*(0.35+r()*0.2);
+    g.fillStyle=p[2];g.globalAlpha=0.9;cerchio(sx,sy,L*0.09);g.fill();g.globalAlpha=1;
+    g.fillStyle=p[1];g.beginPath();g.moveTo(-L*0.05,oriz);g.lineTo(L*0.18,oriz-L*0.2);g.lineTo(L*0.26,oriz-L*0.26);g.lineTo(L*0.33,oriz-L*0.22);g.lineTo(L*0.4,oriz-L*0.27);g.lineTo(L*0.48,oriz-L*0.24);g.lineTo(L*0.78,oriz);g.closePath();g.fill();
+    g.fillStyle=p[0];g.fillRect(0,oriz,L,L-oriz);
+    g.strokeStyle=p[2];for(let i=0;i<14;i++){const y=oriz+L*0.02+i*L*0.022,w=L*(0.12-i*0.006)*(0.6+r()*0.6);g.globalAlpha=0.7-i*0.04;g.lineWidth=L*0.006;g.beginPath();g.moveTo(sx-w/2,y);g.lineTo(sx+w/2,y);g.stroke();}
+    g.globalAlpha=1;
+  }
+}
+function _musCopDisegna(cv,titolo,lato,seme,idx){
   cv.width=cv.height=lato;
-  const g=cv.getContext('2d'),h=_musHash(String(titolo)+'|'+(seme|0)),t=MUS_TINTE[h%MUS_TINTE.length],oro='#c9952f',u=lato/100;
-  const gr=g.createLinearGradient(0,0,lato,lato);gr.addColorStop(0,t[0]);gr.addColorStop(1,t[1]);g.fillStyle=gr;g.fillRect(0,0,lato,lato);
-  const cx=(52+(h>>>4)%22)*u,cy=(30+(h>>>9)%14)*u,R=(22+(h>>>13)%8)*u,rot=((h>>>17)%4)*Math.PI/16;
-  g.strokeStyle=oro;g.lineWidth=0.4*u;
-  [1.55,1.2,0.82].forEach((f,i)=>{g.globalAlpha=0.14+i*0.1;g.beginPath();g.arc(cx,cy,R*f,0,Math.PI*2);g.stroke();});
-  g.globalAlpha=1;
-  g.save();g.translate(cx,cy);g.rotate(rot);
-  const punta=(ang,len,lar)=>[[oro,1],['#8a6420',-1]].forEach(x=>{g.fillStyle=x[0];g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(ang)*len,Math.sin(ang)*len);g.lineTo(Math.cos(ang+x[1]*Math.PI/2)*lar,Math.sin(ang+x[1]*Math.PI/2)*lar);g.closePath();g.fill();});
-  for(let i=0;i<4;i++)punta(Math.PI/4+i*Math.PI/2,R*0.55,R*0.1);
-  for(let i=0;i<4;i++)punta(i*Math.PI/2-Math.PI/2,R,R*0.14);
-  g.fillStyle='#fff';g.beginPath();g.arc(0,0,R*0.05,0,Math.PI*2);g.fill();
-  g.restore();
+  const g=cv.getContext('2d'),L=lato,u=L/100,sc=_musCopScelta(titolo,seme,idx),p=MUS_COP_TAVOLE[sc.tavola],r=_musRng(sc.h);
+  _musCopFondo(g,L,p,r,MUS_COP_STILI[sc.stile]);
+  const ve=g.createLinearGradient(0,L*0.55,0,L);ve.addColorStop(0,'rgba(0,0,0,0)');ve.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=ve;g.fillRect(0,L*0.55,L,L*0.45);
   let font='sans-serif';try{font=getComputedStyle(document.body).fontFamily||font;}catch(e){}
-  g.textBaseline='alphabetic';g.fillStyle=oro;g.font='600 '+(3.4*u)+'px '+font;
-  try{g.letterSpacing=(0.9*u)+'px';}catch(e){}
-  g.fillText('MUSICA LOBBY',8*u,12*u);
-  try{g.letterSpacing='0px';}catch(e){}
+  g.textBaseline='alphabetic';
   let fs=8.5*u;g.font='700 '+fs+'px '+font;
   let righe=_musACapo(g,titolo,84*u);
   while(righe.length>3&&fs>5*u){fs-=0.5*u;g.font='700 '+fs+'px '+font;righe=_musACapo(g,titolo,84*u);}
   if(righe.length>3){righe=righe.slice(0,3);righe[2]+='…';}
-  const y0=91*u-(righe.length-1)*fs*1.15;
-  g.fillStyle=oro;g.fillRect(8*u,y0-fs-3*u,12*u,0.7*u);
-  g.fillStyle='#fff';righe.forEach((r,i)=>g.fillText(r,8*u,y0+i*fs*1.15));
+  const y0=92*u-(righe.length-1)*fs*1.15;
+  g.fillStyle='#c9952f';g.font='600 '+(3.2*u)+'px '+font;
+  try{g.letterSpacing=(0.9*u)+'px';}catch(e){}
+  g.fillText('LOBBY SESSIONS',8*u,y0-fs-2.5*u);
+  try{g.letterSpacing='0px';}catch(e){}
+  g.font='700 '+fs+'px '+font;g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=u;
+  righe.forEach((x,i)=>g.fillText(x,8*u,y0+i*fs*1.15));
+  g.shadowBlur=0;
 }
 const _musGenMem={};
 function _musCopGenerata(titolo){
@@ -22735,6 +22816,27 @@ async function _musCopDalBrano(b){
   return x?new Blob([x.dati],{type:x.mime}):null;
 }
 let _musCopGiro=false;
+// Copertine nuove a tutti i brani (06/12/2026, QM): il disegno inventato, salvato su tutti i PC.
+// Sostituisce anche quelle prese dai file. Una alla volta, come i titoli.
+async function musCopNuove(){
+  if(_musCopGiro)return;
+  await musCarica(true);
+  const br=(_musBrani||[]).slice();
+  if(!br.length){cqAvviso('Nessun brano','Prima carica gli MP3 della compilation.');return;}
+  if(!await cqConferma('Copertine nuove a tutti i '+br.length+' brani?','Ogni brano prende una copertina disegnata da Compass (sole, vinile, palla da discoteca, onde, Vesuvio…), diversa da quella dei vicini. Le copertine di adesso, anche quelle prese dai file, si perdono.',{ok:'Crea copertine'}))return;
+  _musCopGiro=true;let fatti=0,falliti=0;
+  const st=t=>{const el=document.getElementById('musCopStato');if(el)el.textContent=t;};
+  for(let i=0;i<br.length;i++){
+    st('Disegno '+(i+1)+' di '+br.length+'… puoi continuare a lavorare');
+    const cv=document.createElement('canvas');_musCopDisegna(cv,br[i].titolo,600,0,i);
+    const bl=await new Promise(ok=>{try{cv.toBlob(b=>ok(b),'image/jpeg',0.86);}catch(e){ok(null);}});
+    if(bl&&await _musCopSalva(br[i].k,bl))fatti++;else falliti++;
+  }
+  _musCopGiro=false;
+  st('Fatto: '+fatti+' copertine nuove'+(falliti?', '+falliti+' non salvate: riprova':'')+'.');
+  _musNota('copertine nuove: '+fatti+' su '+br.length);
+  await musCarica(true);_musCopK='';_musAggiorna();
+}
 async function musCopTutte(){
   if(_musCopGiro)return;
   if(!_musBrani)await musCarica();

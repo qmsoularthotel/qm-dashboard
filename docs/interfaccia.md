@@ -443,3 +443,12 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   «(Reprise)», `_musTitoliNuovi`). Si salva un brano alla volta con `_musCatalogo({op:'titolo'})`,
   quindi una scrittura per brano. Quelli non salvati si dicono. Il singolo titolo si cambia
   ancora con ✎.
+- **Copertine inventate** (06/12/2026 sera, QM: «copertine dei brani con grafica inventata»):
+  `_musCopDisegna` ora disegna sette soggetti in stile nu-disco (`MUS_COP_STILI`: sole con griglia,
+  palla da discoteca, vinile, onde, forme, archi al neon, Vesuvio) con otto tavolozze
+  (`MUS_COP_TAVOLE`), «LOBBY SESSIONS» e il titolo. Senza indice decide il titolo (stessa copertina
+  su tutti i PC); il pulsante «Copertine nuove» (`musCopNuove`, in «Impostazioni di questo PC»)
+  passa il posto nell'elenco (`_musCopScelta(…, idx)`), così i disegni girano in ordine e due brani
+  vicini non hanno mai la stessa tavolozza. Le salva tutte con `_musCopSalva` (una scrittura per
+  brano) e sostituisce anche quelle prese dai file. «Crea» nella scheda del brano usa lo stesso
+  disegno, cambiando seme a ogni clic.
