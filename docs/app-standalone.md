@@ -260,6 +260,15 @@ Compass QM, mai quello di un hotel.
   Compass e «Le richieste si sono spostate», tema blu, modulo chiuso con il messaggio e il
   link nuovo; «Invia una copia della risposta» del modulo va spento (la conferma la manda lo
   script).
+  **Approvata dal QM il 06/12/2026** sulla copia «ANTEPRIMA chiusura – Richieste di turno»
+  (id `1PKjLJZl_Jpd7vven7i0sXvjYduH_ra2QN6eXajHqp9w`, da cestinare dopo): testata
+  `img/testata-richieste.png` (presa «Tramite URL» da compass-qm.com), colore `#39537a`,
+  titolo «Da oggi le richieste di turno si fanno da qui ↓», messaggio di chiusura
+  `https://compass-qm.com/richieste.html` + riga vuota + «Apri il link e salvalo sulla
+  schermata Home del telefono.» in caratteri grassetto Unicode. Già scartati: emoji 👇
+  («allucinante»), tutto nel titolo («assolutamente no»). Il messaggio di un modulo chiuso
+  ha misura fissa (14px, il tema non lo tocca) e niente formattazione; «Riprendi la
+  raccolta…» lo vede solo il proprietario.
 
 ## Pannello di Controllo — due voci: Applicazioni e Sicurezza
 
