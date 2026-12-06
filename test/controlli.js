@@ -6359,6 +6359,8 @@ ok('pagina: elenco con presa, ✎ e × e scheda del brano', /_musListaHtml\(true
 ok('pagina: dentro le Applicazioni del Pannello', [pageTitles.musica, breadcrumbs.musica].join('|'), 'Musica lobby|Pannello di Controllo · Applicazioni');
 ok('Applicazioni: «Gestisci» apre la pagina, «← Applicazioni» torna', /setView\('musica'/.test(String(musApriGestione)) && /setView\('miniapp'/.test(String(musTornaApp)), true);
 ok('Applicazioni: stato della musica (brani, in ascolto)', (function () { var d = { dataset: {}, innerHTML: '' }, g = document.getElementById; document.getElementById = function () { return d; }; var s = _musBrani; _musBrani = [{ k: 'brani/a.mp3', titolo: 'a', durata: 1 }, { k: 'brani/b.mp3', titolo: 'b', durata: 1 }]; _musStatoApp(); var t = d.innerHTML; _musBrani = []; _musStatoApp(); var v = d.innerHTML; _musBrani = s; document.getElementById = g; return /2 brani/.test(t) && /nessun brano/.test(v); })(), true);
+ok('elenco: onde al posto del numero nel brano in corso', [/mus-onde mus-riga-onde on/.test(_musNumeroHtml(1, true, true)), /mus-riga-onde"/.test(_musNumeroHtml(1, true, false)), _musNumeroHtml(4, false, true)].join(), 'true,true,5');
+ok('elenco: le onde seguono play e pausa senza ridisegnare', /_musNumeroHtml\(i,on,suona\)/.test(String(_musAggiorna)), true);
 ok('Applicazioni: lo stato segue la musica', /_musStatoApp\(\)/.test(String(_musAggiorna)), true);
 ok('pagina: aprendola si disegna e carica i brani', /id==='musica'\)\{try\{musGestioneRender\(\);musCarica\(\);/.test(String(setView)), true);
 ok('elenco caricato: si ridisegna anche la pagina del Pannello', (function () { var h = String(musCarica); return /_musGestioneVista\(\)/.test(h); })(), true);

@@ -22288,6 +22288,7 @@ function _musAperta(){const p=document.getElementById('musPop');return !!(p&&p.s
 function musApri(){const p=document.getElementById('musPop');if(!p)return;p.style.display='flex';musRender();musCarica();
   let q=null;try{q=JSON.parse(localStorage.getItem(MUS_POS_LOC)||'null');}catch(e){}if(q)_musPosApplica(q.dx,q.dy);}
 function musChiudi(){const p=document.getElementById('musPop');if(p)p.style.display='none';}
+function _musNumeroHtml(i,on,suona){return on?`<span class="mus-onde mus-riga-onde${suona?' on':''}" title="${suona?'In ascolto':'In pausa'}"><i></i><i></i><i></i><i></i></span>`:String(i+1);}
 function _musEtichetta(i){const b=_musBrani&&_musBrani[i];return b?b.titolo:'';}
 // Aggiorna solo i pezzi che cambiano: niente ridisegno della lista.
 function _musAggiorna(){
@@ -22311,7 +22312,13 @@ function _musAggiorna(){
   const ru=document.getElementById('musRipU');if(ru)ru.classList.toggle('on',pr.ripeti==='uno');
   const ora=document.getElementById('musOra');if(ora)ora.textContent=_musIdx<0?'Nessun brano in ascolto':_musEtichetta(_musIdx);
   const er=document.getElementById('musErr');if(er){er.textContent=_musErr;er.style.display=_musErr?'':'none';}
-  document.querySelectorAll('.mus-riga[data-i]').forEach(r=>r.classList.toggle('on',+r.dataset.i===_musIdx));
+  // Nel brano in corso, al posto del numero le onde oro (06/12/2026, QM): si muovono mentre
+  // suona, ferme in pausa. Si tocca solo la casella che cambia.
+  document.querySelectorAll('.mus-riga[data-i]').forEach(r=>{
+    const i=+r.dataset.i,on=i===_musIdx;r.classList.toggle('on',on);
+    const n=r.querySelector('.mus-n');if(!n)return;
+    const h=_musNumeroHtml(i,on,suona);if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h;}
+  });
   _musTempoOra();_musCopAggiorna();_musMedia();
 }
 function _musTempoOra(){
