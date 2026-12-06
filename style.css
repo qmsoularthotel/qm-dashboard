@@ -1783,7 +1783,7 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 @media(prefers-reduced-motion:reduce){.mus-onde.on i{animation:none;height:7px;}}
 .mus-mini-r{display:flex;align-items:center;gap:10px;}
 /* Il disco SoulArt al posto della copertina: gira solo mentre suona (06/12/2026, QM, versione B) */
-.mus-mini-vinile{width:48px;height:48px;border-radius:50%;flex-shrink:0;cursor:pointer;animation:mus-gira 4s linear infinite;animation-play-state:paused;}
+.mus-mini-vinile{width:38px;height:38px;border-radius:50%;flex-shrink:0;cursor:pointer;animation:mus-gira 4s linear infinite;animation-play-state:paused;}
 .mus-mini.on .mus-mini-vinile{animation-play-state:running;}
 @keyframes mus-gira{to{transform:rotate(360deg);}}
 @media(prefers-reduced-motion:reduce){.mus-mini-vinile{animation:none;}}
