@@ -1879,6 +1879,12 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-com-r+.mus-com-r .mus-ic{font-size:21px;}
 .mus-ic.on{color:var(--gold);}
 .mus-ic sup{font-size:11px;}
+/* Comandi della testata tutti centrati (06/12/2026, QM: «centra tutto»): l'«1» di ripeti
+   brano non allarga il pulsante, altoparlante e percentuale hanno la stessa larghezza. */
+.mus-testa .mus-ic{position:relative;}
+.mus-testa .mus-ic sup{position:absolute;top:0;right:-2px;}
+.mus-testa .mus-vol .mus-vol-ico{margin-left:20px;}
+.mus-testa .mus-vol #musVolT{width:36px;}
 .mus-pp{width:50px;height:50px;border-radius:50%;border:none;background:var(--gold);color:#0c1f33;font-size:17px;cursor:pointer;}
 .mus-pp:hover{filter:brightness(1.08);}
 .mus-testa .mus-vol{margin-left:0;color:#fff;font-size:var(--fs-xs);font-weight:500;gap:8px;}
