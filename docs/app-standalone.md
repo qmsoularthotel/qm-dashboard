@@ -222,6 +222,42 @@ export — da sistemare solo se lo chiedono:
 
 ---
 
+## Richieste di turno — `richieste.html` (06/12/2026, QM)
+
+La pagina con cui i dipendenti di **tutte** le strutture chiedono una preferenza di turno, al
+posto del modulo Google «Richiesta Preferenza di Turnazione» (che non controllava l'anno: «26»
+o «0026» passavano e la mail di conferma partiva lo stesso). Il QM ha scelto la versione **B
+a passi**: 1) nome, reparto, email; 2) calendario con barrati i giorni oltre la scadenza del
+mercoledì della settimana prima (`_richPrimoGiorno`); 3) preferenza e motivazione. Logo
+Compass QM, mai quello di un hotel.
+
+- **Stesso foglio di prima**: Worker `/richieste/invia` → `doPost` dello script del foglio
+  «RISPOSTE AL LINK TURNAZIONE», che aggiunge una riga a «Risposte del modulo 1» con le
+  colonne del modulo (ora, nome, reparto, data della richiesta, giorno, preferenza,
+  motivazione, email) e manda la mail di conferma. Compass e OPS leggono come sempre
+  (`doGet` invariato). Copia dello script in `strumenti/richieste-foglio.gs`: si incolla
+  nell'editor Apps Script del foglio e si ripubblica **lo stesso deployment** (Gestisci
+  deployment → modifica → nuova versione), così l'indirizzo `TURNI_PREF_URL` non cambia.
+- **Elenchi** (nomi, reparti, preferenze): `doGet ?elenco=1` li legge **dal modulo Google**
+  (menu a tendina dei nomi, «Reparto», «preferenza»), tenuti 10 minuti. Un collega nuovo si
+  aggiunge nel modulo, come prima.
+- **Nessuno vede richieste di altri né l'esito** (QM: «per evitare attriti»): niente storico,
+  niente «hai già una richiesta quella settimana», niente accettata/rifiutata nemmeno in mail.
+- **Interruttore** `qm_rich_status` nella riga «Richieste di turno» delle Applicazioni:
+  **parte spento** e una chiave mancante vuol dire spenta (`richiesteAttiva`, `_richAttivaDa`).
+  Spenta, la pagina dice «non ancora attiva» e il Worker accetta solo prove dal QM
+  (`richiesteAmmessa`). Accenderla chiede conferma. Fuori da `qm_app_status`/`MS_APPS`, dove
+  una chiave mancante vale accesa.
+- **Prova**: pulsante «Prova» della riga → `richieste.html?prova=1` col lasciapassare del QM:
+  niente riga nel foglio, solo la mail con «[PROVA]».
+- Il telefono ricorda nome, reparto ed email (`cq_rich_io`, solo lì).
+- Freni nello script: 5 invii l'ora per indirizzo, 60 in tutto; giorno fra la scadenza e 400
+  giorni; nome, reparto e preferenza solo dagli elenchi.
+- **Passaggio** (quando il QM approva): immagine in testata del vecchio modulo con il logo
+  Compass e «Le richieste si sono spostate», tema blu, modulo chiuso con il messaggio e il
+  link nuovo; «Invia una copia della risposta» del modulo va spento (la conferma la manda lo
+  script).
+
 ## Pannello di Controllo — due voci: Applicazioni e Sicurezza
 
 Dal **06/09/2026** la sezione di menu si chiama **Pannello di Controllo** e contiene tre voci:

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c3a5e">
+<title>Richieste di turno — Compass QM</title>
+<link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
+<!-- Richieste di turno (06/12/2026, QM, versione B «a passi»): la pagina dei dipendenti di
+     tutte le strutture al posto del modulo Google. Le richieste vanno nello STESSO foglio
+     Google di prima (Worker /richieste/invia → doPost dello script del foglio), quindi
+     Compass e OPS le leggono come sempre. Nessuno vede le richieste di un altro né l'esito
+     delle proprie (QM: «per evitare attriti»). Interruttore nel Pannello App (qm_rich_status),
+     SPENTO finché il QM non approva: spenta, la pagina dice che non è attiva; con ?prova=1 su
+     un dispositivo del QM si prova tutto senza scrivere nel foglio. Dettaglio in
+     docs/app-standalone.md, «Richieste di turno». Questa pagina non carica style.css: i colori
+     sono quelli di Compass copiati qui sotto. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#eef1f5;--surface:#fff;--surface2:#f4f6f9;
+  --border:#cdd4de;--border-light:#dde2ea;
+  --text:#0c1f33;--text-dim:#4a5568;--text-muted:#7a8594;
+  --accent:#1c3a5e;--accent-bg:#e3eaf4;--gold:#c9952f;
+  --green:#2e7d32;--green-bg:#e8f5e9;--red:#c62828;--red-bg:#ffebee;--amber:#8a5a0b;--amber-bg:#fff4e0;
+  --shadow:0 1px 4px rgba(0,0,0,.08);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;font-size:15px;}
+button,input,select,textarea{font:inherit;color:inherit;}
+.testa{background:var(--accent);border-bottom:3px solid var(--gold);color:#fff;padding:14px 16px 16px;padding-top:max(14px,env(safe-area-inset-top));}
+.testa-logo{display:flex;align-items:center;gap:10px;}
+.testa-logo img{width:34px;height:34px;object-fit:contain;transform:rotate(22deg);flex-shrink:0;}
+.logo-title{font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:18px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;}
+.logo-title span{color:var(--gold);}
+.logo-sub{font-size:11px;color:rgba(255,255,255,.75);letter-spacing:.04em;}
+.testa-k{color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.12em;margin-top:16px;}
+.testa-t{font-size:22px;font-weight:700;letter-spacing:-.01em;margin-top:2px;}
+.passi{display:flex;gap:5px;margin-top:12px;}
+.passi i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.25);}
+.passi i.a{background:var(--gold);}
+.corpo{max-width:520px;margin:0 auto;padding:14px 12px 40px;}
+.card{background:var(--surface);border:1px solid var(--border-light);border-top:4px solid var(--gold);border-radius:10px;box-shadow:var(--shadow);padding:14px;margin-bottom:12px;}
+.lbl{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+.regole{font-size:13.5px;line-height:1.5;color:var(--text-dim);}
+.regole div{display:flex;gap:9px;margin-bottom:6px;}
+.regole b{color:var(--gold);font-weight:700;}
+.campo{width:100%;border:1px solid var(--border);border-radius:8px;padding:11px 12px;background:#fff;font-size:16px;}
+.campo:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent);}
+textarea.campo{min-height:84px;resize:vertical;}
+.nota{font-size:12px;color:var(--text-muted);margin-top:6px;}
+.chip{display:inline-block;border:1px solid var(--border);border-radius:20px;padding:8px 14px;margin:0 6px 8px 0;background:#fff;font-size:14px;cursor:pointer;}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+.bottoni{display:flex;gap:10px;margin-top:4px;}
+.btn{flex:1;border:none;border-radius:10px;padding:14px;font-size:16px;font-weight:700;cursor:pointer;}
+.btn-oro{background:var(--gold);color:var(--accent);}
+.btn-chiaro{background:var(--surface);color:var(--accent);border:1px solid var(--border);flex:0 0 auto;padding:14px 18px;}
+.btn:disabled{opacity:.6;cursor:default;}
+.err{background:var(--red-bg);color:var(--red);border-radius:8px;padding:9px 11px;font-size:13.5px;margin-bottom:12px;}
+.prova{background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:9px 11px;font-size:13px;margin-bottom:12px;}
+.cal-testa{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-testa b{font-size:15px;text-transform:capitalize;}
+.cal-nav{border:1px solid var(--border-light);background:#fff;border-radius:8px;width:38px;height:34px;font-size:16px;cursor:pointer;color:var(--accent);}
+.cal-nav:disabled{opacity:.35;cursor:default;}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;}
+.cal .gs{font-size:11px;color:var(--text-muted);font-weight:700;padding:4px 0;}
+.cal button{border:none;background:var(--surface2);border-radius:8px;padding:10px 0;font-size:15px;cursor:pointer;}
+.cal button.no{background:none;color:#b8c0ca;text-decoration:line-through;cursor:default;}
+.cal button.sel{background:var(--accent);color:#fff;font-weight:700;}
+.cal .vuoto{visibility:hidden;}
+.riep{width:100%;border-collapse:collapse;}
+.riep td{padding:8px 0;border-top:1px solid var(--border-light);font-size:14px;vertical-align:top;}
+.riep td:first-child{color:var(--text-muted);width:110px;font-size:13px;}
+.riep td:last-child{font-weight:600;}
+.fatto{text-align:center;padding:22px 14px;}
+.fatto-ico{width:60px;height:60px;border-radius:50%;background:var(--green-bg);color:var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:30px;}
+.fatto h2{font-size:20px;margin-bottom:6px;}
+.fatto p{font-size:14px;color:var(--text-dim);line-height:1.5;}
+.firma{margin:26px auto 8px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;line-height:1.7;color:var(--text-muted);text-align:center;}
+.firma-marchio{display:block;font-size:12px;font-weight:700;color:var(--text-dim);letter-spacing:-.01em;margin-bottom:3px;}
+.firma-marchio span{color:var(--gold);}
+</style>
+</head>
+<body>
+<div class="testa">
+  <div class="testa-logo"><img src="img/compass-stella-chiara.png" alt=""><div><div class="logo-title">Compass <span>QM</span></div><div class="logo-sub">Richieste di turno</div></div></div>
+  <div class="testa-k" id="rTk"></div>
+  <div class="testa-t" id="rTt">Un momento…</div>
+  <div class="passi" id="rPassi"></div>
+</div>
+<div class="corpo"><div id="rCorpo"></div>
+<div class="firma">
+  <span class="firma-marchio">Compass <span>QM</span></span>
+  Richieste di turno fa parte della Suite Compass QM, interamente ideata e creata dal Quality Manager Pierpaolo Presta. Per esclusivo uso interno.
+</div></div>
+
+<script>
+// ── AGGIORNAMENTO AUTOMATICO ── (come le altre app: una copia vecchia si ricarica da sola)
+const QM_APP_BUILD='2026-12-06.2';
+async function qmCheckBuild(){
+  try{
+    const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});
+    const m=(await r.text()).match(/QM_APP_BUILD='([^']+)'/);
+    if(m&&m[1]&&m[1]!==QM_APP_BUILD){
+      try{if(sessionStorage.getItem('qm_ricaricata'))return;sessionStorage.setItem('qm_ricaricata','1');}catch(e){}
+      location.replace(location.pathname+'?v='+Date.now()+(_richProva?'&prova=1':''));
+    }
+  }catch(e){}
+}
+
+// §§ PURE — controllate in test/controlli.js (le legge da qui)
+// Il primo giorno che si può ancora chiedere: entro il mercoledì della settimana prima. Da
+// lunedì a mercoledì vale da lunedì prossimo, da giovedì a domenica da lunedì fra due
+// settimane. Identica a primoGiorno_ dello script del foglio.
+function _richPrimoGiorno(oggi){
+  const d=new Date(oggi.getFullYear(),oggi.getMonth(),oggi.getDate(),12);
+  const g=d.getDay()||7;
+  d.setDate(d.getDate()+(8-g)+(g>3?7:0));
+  return d;
+}
+function _richIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// Il giorno si può scegliere: dal primo giorno valido a 400 giorni da oggi.
+function _richSceglibile(d,oggi){
+  const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
+  return t>=_richPrimoGiorno(oggi)&&t<=new Date(oggi.getTime()+400*86400000);
+}
+function _richGiornoTesto(iso){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');if(!m)return '';
+  const d=new Date(+m[1],+m[2]-1,+m[3],12);
+  return ['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'][d.getDay()]+' '+d.getDate()+' '+
+    ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'][d.getMonth()]+' '+d.getFullYear();
+}
+function _richEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function _richEmailOk(e){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e||'').trim());}
+// §§ FINE PURE
+
+const PROXY='https://anthropic-proxy.qm-d82.workers.dev';
+const RICH_IO='cq_rich_io';          // nome, reparto, email: solo su questo telefono
+const _richProva=/[?&]prova=1(&|$)/.test(location.search);
+let _richPass='';try{_richPass=localStorage.getItem('qm_pass')||'';}catch(e){}
+let _el=null,_passo=1,_mese=null,_invio=false,_err='';
+let _r={nome:'',reparto:'',email:'',giorno:'',preferenza:'',motivazione:''};
+try{const s=JSON.parse(localStorage.getItem(RICH_IO)||'null');if(s){_r.nome=s.nome||'';_r.reparto=s.reparto||'';_r.email=s.email||'';}}catch(e){}
+
+function _testa(k,t,passo){
+  document.getElementById('rTk').textContent=k;
+  document.getElementById('rTt').textContent=t;
+  document.getElementById('rPassi').innerHTML=passo?[1,2,3].map(i=>`<i class="${i<=passo?'a':''}"></i>`).join(''):'';
+}
+function _corpo(h){document.getElementById('rCorpo').innerHTML=h;}
+function _avvisi(){return (_richProva?'<div class="prova"><b>Modalità prova</b>: la richiesta non va nel foglio, arriva solo la mail di prova.</div>':'')+(_err?`<div class="err">${_richEsc(_err)}</div>`:'');}
+
+async function richAvvia(){
+  try{
+    const r=await fetch(PROXY+'/richieste/elenco',{cache:'no-store'});
+    const j=await r.json();
+    if(!j||!j.ok)throw new Error((j&&j.error)||'');
+    _el=j;
+  }catch(e){
+    _testa('','Pagina non raggiungibile',0);
+    _corpo(`<div class="card"><div class="regole">Non riesco a leggere l'elenco dei colleghi. Controlla la connessione e riprova.</div><div class="bottoni" style="margin-top:12px"><button class="btn btn-oro" onclick="location.reload()">Riprova</button></div></div>`);
+    return;
+  }
+  if(!_el.attiva&&!(_richProva&&_richPass)){
+    _testa('','Pagina non ancora attiva',0);
+    _corpo(`<div class="card"><div class="regole">Le richieste di turno per ora si fanno con il modulo di sempre.</div></div>`);
+    return;
+  }
+  if(_r.nome&&_el.nomi.indexOf(_r.nome)<0)_r.nome='';
+  if(_r.reparto&&_el.reparti.indexOf(_r.reparto)<0)_r.reparto='';
+  richPasso(1);
+}
+
+function richPasso(n){
+  _passo=n;_err='';
+  if(n===1)_passo1();else if(n===2)_passo2();else if(n===3)_passo3();
+  window.scrollTo(0,0);
+}
+function _passo1(){
+  _testa('PASSO 1 DI 3','Chi sei?',1);
+  _corpo(_avvisi()+`<div class="card regole"><div class="lbl">Come funziona</div>
+    <div><b>1</b><span>Una sola preferenza a settimana: se hai più opzioni, scrivi la priorità nella motivazione.</span></div>
+    <div><b>2</b><span>Entro il mercoledì della settimana prima.</span></div>
+    <div><b>3</b><span>Si tiene conto delle richieste accolte nell'anno.</span></div></div>
+  <div class="card"><div class="lbl">Nome e cognome</div><select class="campo" id="rNome" onchange="_r.nome=this.value"><option value="">Scegli il tuo nome</option>${_el.nomi.map(n=>`<option${n===_r.nome?' selected':''}>${_richEsc(n)}</option>`).join('')}</select></div>
+  <div class="card"><div class="lbl">Reparto</div><div id="rRep">${_el.reparti.map((x,i)=>`<span class="chip${x===_r.reparto?' on':''}" onclick="richScegli('reparto',${i},this)">${_richEsc(x)}</span>`).join('')}</div></div>
+  <div class="card"><div class="lbl">Email per la conferma</div><input class="campo" id="rEmail" type="email" inputmode="email" autocomplete="email" placeholder="nome@esempio.it" value="${_richEsc(_r.email)}" oninput="_r.email=this.value.trim()"><div class="nota">Ricevi il riepilogo di ciò che hai inviato.</div></div>
+  <div class="bottoni"><button class="btn btn-oro" onclick="richAvanti1()">Avanti</button></div>`);
+}
+function richScegli(campo,i,el){
+  _r[campo]=(campo==='reparto'?_el.reparti:_el.preferenze)[i];
+  el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el));
+}
+function _mostraErr(t){_err=t;const c=document.getElementById('rCorpo');const v=c.querySelector('.err');if(v)v.remove();const d=document.createElement('div');d.className='err';d.textContent=t;c.insertBefore(d,c.firstChild);window.scrollTo(0,0);}
+function richAvanti1(){
+  if(!_r.nome)return _mostraErr('Scegli il tuo nome dall\'elenco.');
+  if(!_r.reparto)return _mostraErr('Scegli il reparto.');
+  if(!_richEmailOk(_r.email))return _mostraErr('Scrivi un indirizzo email valido.');
+  try{localStorage.setItem(RICH_IO,JSON.stringify({nome:_r.nome,reparto:_r.reparto,email:_r.email}));}catch(e){}
+  richPasso(2);
+}
+function _passo2(){
+  const oggi=new Date(),primo=_richPrimoGiorno(oggi);
+  if(!_mese){const b=_r.giorno?new Date(_r.giorno+'T12:00'):primo;_mese=new Date(b.getFullYear(),b.getMonth(),1,12);}
+  const a=_mese.getFullYear(),m=_mese.getMonth();
+  const primoMese=new Date(primo.getFullYear(),primo.getMonth(),1,12);
+  const ultimo=new Date(oggi.getTime()+400*86400000);
+  const vuoti=(new Date(a,m,1).getDay()+6)%7,giorni=new Date(a,m+1,0).getDate();
+  let celle=['L','M','M','G','V','S','D'].map(x=>`<span class="gs">${x}</span>`).join('');
+  for(let i=0;i<vuoti;i++)celle+='<span class="vuoto"></span>';
+  for(let g=1;g<=giorni;g++){
+    const d=new Date(a,m,g,12),iso=_richIso(d),ok=_richSceglibile(d,oggi);
+    celle+=ok?`<button class="${iso===_r.giorno?'sel':''}" onclick="richGiorno('${iso}')">${g}</button>`:`<button class="no" disabled>${g}</button>`;
+  }
+  const nomeMese=_mese.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+  _testa('PASSO 2 DI 3','Per quale giorno?',2);
+  _corpo(_avvisi()+`<div class="card"><div class="cal-testa"><button class="cal-nav" onclick="richMese(-1)"${_mese<=primoMese?' disabled':''} aria-label="Mese prima">‹</button><b>${nomeMese}</b><button class="cal-nav" onclick="richMese(1)"${new Date(a,m+1,1)>ultimo?' disabled':''} aria-label="Mese dopo">›</button></div>
+    <div class="cal">${celle}</div>
+    <div class="nota">I giorni barrati non si possono più chiedere: la scadenza è il mercoledì della settimana prima.</div></div>
+  ${_r.giorno?`<div class="card"><div class="lbl">Giorno scelto</div><div style="font-size:16px;font-weight:700">${_richGiornoTesto(_r.giorno)}</div></div>`:''}
+  <div class="bottoni"><button class="btn btn-chiaro" onclick="richPasso(1)">Indietro</button><button class="btn btn-oro" onclick="richAvanti2()">Avanti</button></div>`);
+}
+function richMese(n){_mese=new Date(_mese.getFullYear(),_mese.getMonth()+n,1,12);_passo2();}
+function richGiorno(iso){_r.giorno=iso;_passo2();}
+function richAvanti2(){if(!_r.giorno)return _mostraErr('Tocca il giorno nel calendario.');richPasso(3);}
+function _passo3(){
+  _testa('PASSO 3 DI 3','Quale preferenza?',3);
+  _corpo(_avvisi()+`<div class="card"><div class="lbl">Preferenza per ${_richEsc(_richGiornoTesto(_r.giorno))}</div><div>${_el.preferenze.map((x,i)=>`<span class="chip${x===_r.preferenza?' on':''}" onclick="richScegli('preferenza',${i},this)">${_richEsc(x)}</span>`).join('')}</div></div>
+  <div class="card"><div class="lbl">Motivazione (facoltativa)</div><textarea class="campo" maxlength="500" placeholder="Se vuoi, spiega il motivo o la priorità" oninput="_r.motivazione=this.value">${_richEsc(_r.motivazione)}</textarea></div>
+  <div class="bottoni"><button class="btn btn-chiaro" onclick="richPasso(2)">Indietro</button><button class="btn btn-oro" id="rInvia" onclick="richInvia()">Invia richiesta</button></div>`);
+}
+async function richInvia(){
+  if(_invio)return;
+  if(!_r.preferenza)return _mostraErr('Scegli la preferenza.');
+  _invio=true;const b=document.getElementById('rInvia');if(b){b.disabled=true;b.textContent='Invio…';}
+  let j=null;
+  try{
+    const h={'Content-Type':'application/json'};if(_richPass)h['X-QM-Pass']=_richPass;
+    const r=await fetch(PROXY+'/richieste/invia',{method:'POST',headers:h,body:JSON.stringify(Object.assign({},_r,{prova:_richProva}))});
+    j=await r.json();
+  }catch(e){j={ok:false,error:'Connessione assente: la richiesta non è partita. Riprova.'};}
+  _invio=false;
+  if(!j||!j.ok){if(b){b.disabled=false;b.textContent='Invia richiesta';}return _mostraErr((j&&j.error)||'La richiesta non è partita. Riprova.');}
+  _testa('',j.prova?'Prova riuscita':'Richiesta inviata',0);
+  _corpo(`<div class="card fatto"><div class="fatto-ico">✓</div><h2>${j.prova?'Prova riuscita':'Richiesta inviata'}</h2><p>${j.prova?'Niente è stato scritto nel foglio.':'La tua richiesta è arrivata.'} ${j.mail===false?'La mail di conferma non è partita: controlla l\'indirizzo.':'Ti abbiamo mandato il riepilogo per mail.'}</p></div>
+  <div class="card"><table class="riep"><tr><td>Nome</td><td>${_richEsc(_r.nome)}</td></tr><tr><td>Giorno</td><td>${_richEsc(j.giorno||_richGiornoTesto(_r.giorno))}</td></tr><tr><td>Preferenza</td><td>${_richEsc(_r.preferenza)}</td></tr><tr><td>Reparto</td><td>${_richEsc(_r.reparto)}</td></tr>${_r.motivazione.trim()?`<tr><td>Motivazione</td><td>${_richEsc(_r.motivazione.trim())}</td></tr>`:''}</table></div>
+  <div class="bottoni"><button class="btn btn-oro" onclick="richNuova()">Nuova richiesta</button></div>`);
+  window.scrollTo(0,0);
+}
+function richNuova(){_r.giorno='';_r.preferenza='';_r.motivazione='';_mese=null;richPasso(1);}
+
+richAvvia();qmCheckBuild();
+</script>
+</body>
+</html>

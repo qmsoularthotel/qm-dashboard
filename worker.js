@@ -17,7 +17,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-06c';
+const WORKER_VERSIONE = '2026-12-06d';
 
 export default {
   async fetch(request, env) {
@@ -241,6 +241,45 @@ export default {
         return json({ ok: true, bozze: lista });
       }
       return json({ ok: false, error: 'Azione sconosciuta' }, 400);
+    }
+
+    // ── RICHIESTE DI TURNO (06/12/2026, QM) ──
+    // La pagina richieste.html dei dipendenti (tutte le strutture) al posto del modulo Google.
+    // Le richieste finiscono nello STESSO foglio di prima, attraverso lo script del foglio
+    // (doPost), così Compass e OPS continuano a leggerle da lì. Senza lasciapassare: i
+    // colleghi non hanno codici. L'interruttore è qm_rich_status e parte SPENTO (QM: «per
+    // loro non cambierà niente finché non avrò approvato tutto»): spenta, la pagina dice che
+    // non è attiva e l'invio si accetta solo come PROVA da un dispositivo del QM (niente riga
+    // nel foglio, solo la mail di prova).
+    if (url.pathname === '/richieste/elenco' || url.pathname === '/richieste/invia') {
+      const script = env.TURNI_PREF_URL || TURNI_PREF_URL_PREDEFINITO;
+      let st = null; try { st = JSON.parse(await env.QM_STORAGE.get('qm_rich_status') || 'null'); } catch (e) {}
+      const attiva = richiesteAttiva(st);
+      if (url.pathname === '/richieste/elenco') {
+        try {
+          const r = await fetch(script + '?elenco=1');
+          const j = await r.json();
+          if (!j || !Array.isArray(j.nomi)) throw new Error('elenco');
+          return json({ ok: true, attiva, nomi: j.nomi, reparti: j.reparti || [], preferenze: j.preferenze || [] });
+        } catch (e) {
+          return json({ ok: false, attiva, error: 'Il foglio delle richieste non risponde' }, 502);
+        }
+      }
+      if (request.method !== 'POST') return json({ ok: false, error: 'Solo POST' }, 405);
+      const testo = await request.text();
+      if (testo.length > 4000) return json({ ok: false, error: 'Richiesta troppo lunga' }, 413);
+      let corpo; try { corpo = JSON.parse(testo); } catch (e) { return json({ ok: false, error: 'Richiesta non leggibile' }, 400); }
+      const delQm = await verificaPass(env, request.headers.get('X-QM-Pass') || '');
+      const esito = richiesteAmmessa(attiva, !!corpo.prova, delQm);
+      if (!esito.ok) return json({ ok: false, spenta: !attiva, error: esito.error }, esito.status);
+      corpo.prova = esito.prova;
+      try {
+        const r = await fetch(script, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo), redirect: 'follow' });
+        const j = await r.json();
+        return json(j, j && j.ok ? 200 : 400);
+      } catch (e) {
+        return json({ ok: false, error: 'Il foglio delle richieste non risponde: riprova fra poco' }, 502);
+      }
     }
 
     // Vale per tutti i percorsi /kv/*. Finche' QM_AUTH_OBBLIGATORIA non e' 'si' non blocca
@@ -668,6 +707,19 @@ async function verificaPassBg(env, pass) {
 function permessoGalleria(percorso, chiave) {
   if (percorso !== '/kv/get' && percorso !== '/kv/set') return false;
   return /^bg_[A-Za-z0-9_]+$/.test(String(chiave || ''));
+}
+
+// ── Richieste di turno (06/12/2026) ──
+// Accesa solo se il QM l'ha accesa davvero: una chiave mancante o rovinata vuol dire spenta.
+function richiesteAttiva(st) { return !!(st && st.attiva === true); }
+// Chi può mandare cosa. Accesa: tutti, davvero; la prova solo dal QM. Spenta: solo la prova,
+// solo dal QM — anche se la pagina chiede un invio vero, diventa una prova.
+function richiesteAmmessa(attiva, prova, delQm) {
+  if (prova || !attiva) {
+    if (!delQm) return { ok: false, status: attiva ? 403 : 423, error: attiva ? 'La prova si fa solo dai dispositivi del Quality Manager' : 'La pagina delle richieste non è ancora attiva' };
+    return { ok: true, prova: true };
+  }
+  return { ok: true, prova: false };
 }
 
 // ── PIN e permesso delle Preferenze Turnazione (16/11/2026) ──

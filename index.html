@@ -9,7 +9,7 @@
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='799-20261206';
+  const V='800-20261206';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -1542,7 +1542,7 @@
               <div class="ms-gal"><span class="miniapp-ico miniapp-ico-badge ms-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h6"/><path d="M14 17h3"/></svg></span><div class="ms-gal-c"><b>Registration Cards</b><div id="miniapp-rc-status" class="miniapp-stato"></div></div></div>
             </div>
           </div>
-          <div class="inv5-tutti"><div class="inv5-ll">Tutte le app · 8</div><div class="inv5-tw">
+          <div class="inv5-tutti"><div class="inv5-ll">Tutte le app · 9</div><div class="inv5-tw">
             <table class="inv5-tab ms-tab"><thead><tr><th>App</th><th>Chi la usa</th><th>Stato</th><th>Accesa</th><th class="r"></th></tr></thead><tbody>
               <tr data-ms="bkf"><td><div class="ms-app"><span class="miniapp-ico miniapp-ico-badge ms-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a5 5 0 0 1-5 5H8a4 4 0 0 1-4-4z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2"/><path d="M6 5c0-.8.5-1 1-2M10 5c0-.8.5-1 1-2"/></svg></span><b>Breakfast</b></div></td>
                 <td class="ms-chi">Responsabile colazione</td><td><div id="miniapp-bkf-status" class="miniapp-stato"></div></td>
@@ -1571,6 +1571,13 @@
                 <td class="ms-chi">Reception SoulArt</td><td><div id="miniapp-mus-status" class="miniapp-stato"></div></td>
                 <td><span class="ms-nd" title="Suona dentro Compass: non c'è niente da accendere">—</span></td>
                 <td class="r"><div class="miniapp-azioni"><button onclick="musApriGestione()" class="miniapp-btn miniapp-btn-primario">Gestisci</button></div></td></tr>
+              <!-- Richieste di turno (06/12/2026, QM): la pagina dei dipendenti al posto del modulo Google.
+                   Interruttore proprio (qm_rich_status), SPENTO finché il QM non approva: fuori da
+                   MS_APPS e da qm_app_status, dove una chiave mancante vuol dire accesa. -->
+              <tr data-ms="rich"><td><div class="ms-app"><span class="miniapp-ico miniapp-ico-badge ms-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M9 15l2 2 4-4"/></svg></span><b>Richieste di turno</b><span class="nav-badge" data-nuovo-fino="2026-12-11" style="display:none;">NEW</span></div></td>
+                <td class="ms-chi">Tutti i dipendenti</td><td><div id="miniapp-rich-status" class="miniapp-stato"></div></td>
+                <td><button id="miniapp-rich-toggle" onclick="miniappToggleRich()" class="miniapp-sw" title="Accendi o spegni la pagina per i colleghi"><span class="miniapp-toggle-knob"></span></button></td>
+                <td class="r"><input id="rich-url-input" type="hidden" value="https://compass-qm.com/richieste.html"><div class="miniapp-azioni"><button onclick="miniappCopy('rich-url-input',this)" class="miniapp-btn">Copia link</button><button onclick="miniappProvaRich()" class="miniapp-btn miniapp-btn-primario" title="Apre la pagina in prova: niente va nel foglio">Prova</button></div></td></tr>
               <tr data-ms="bg"><td><div class="ms-app"><span class="miniapp-ico miniapp-ico-badge ms-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M2 16h20"/><path d="M6 9V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/></svg></span><b>Compass OPS</b></div></td>
                 <td class="ms-chi">Galleria · Front Office Manager</td><td><div id="ms-bg-breve" class="miniapp-stato"></div></td>
                 <td><button id="miniapp-bg-toggle" onclick="miniappToggleGalleria()" class="miniapp-sw" title="Accendi o spegni l'app"><span class="miniapp-toggle-knob"></span></button></td>
@@ -1744,7 +1751,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1318-20261206"></script>
+<script src="app.js?v=1319-20261206"></script>
 <script>
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});

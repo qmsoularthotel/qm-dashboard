@@ -6368,3 +6368,30 @@ ok('elenco caricato: si ridisegna anche la pagina del Pannello', (function () { 
 ok('ricerca della finestra: filtra solo la sua lista', /#musCorpo \.mus-riga/.test(String(_musFiltra)), true);
 
 
+
+// Richieste di turno (06/12/2026, QM): pagina dei dipendenti al posto del modulo Google.
+// Deve restare SPENTA per i colleghi finché il QM non la accende.
+sez('Richieste di turno: interruttore spento finché il QM non approva, scadenza del mercoledì');
+ok('Worker: chiave mancante, rovinata o diversa da true = spenta', [richiesteAttiva(null), richiesteAttiva({}), richiesteAttiva({ attiva: 'si' }), richiesteAttiva({ attiva: true })].join(), 'false,false,false,true');
+ok('Worker: spenta, i colleghi non possono inviare', (function () { var e = richiesteAmmessa(false, false, false); return e.ok + '|' + e.status; })(), 'false|423');
+ok('Worker: spenta, il QM manda solo prove (anche se chiede un invio vero)', (function () { var e = richiesteAmmessa(false, false, true); return e.ok + '|' + e.prova; })(), 'true|true');
+ok('Worker: accesa, i colleghi inviano davvero', (function () { var e = richiesteAmmessa(true, false, false); return e.ok + '|' + e.prova; })(), 'true|false');
+ok('Worker: accesa, la prova solo dal QM', [richiesteAmmessa(true, true, false).ok, richiesteAmmessa(true, true, true).prova].join(), 'false,true');
+ok('Compass: interruttore spento se la chiave manca', [_richAttivaDa(null), _richAttivaDa({ attiva: false }), _richAttivaDa({ attiva: true })].join(), 'false,false,true');
+ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di turno\?'/.test(String(miniappToggleRich)), true);
+(function () {
+  var h = leggi('richieste.html'), i = h.indexOf('// §§ PURE'), f = h.indexOf('// §§ FINE PURE');
+  if (i < 0 || f < 0) { ok('pagina: funzioni pure trovate', false, true); return; }
+  eval(h.slice(i, f).replace(/^(\s*)(const|let)\s/gm, '$1var ').replace(/^function (\w+)/gm, 'var $1 = function $1'));
+  var g = function (a, m, d) { return _richIso(_richPrimoGiorno(new Date(a, m - 1, d, 9))); };
+  ok('pagina: scadenza del mercoledì (lun, mer → lunedì dopo; gio, dom → fra due settimane)', [g(2026, 12, 7), g(2026, 12, 9), g(2026, 12, 10), g(2026, 12, 13)].join(), '2026-12-14,2026-12-14,2026-12-21,2026-12-21');
+  var oggi = new Date(2026, 11, 10, 9);
+  ok('pagina: niente giorni passati né oltre la scadenza, niente anno 26', [_richSceglibile(new Date(2026, 11, 20, 12), oggi), _richSceglibile(new Date(2026, 11, 21, 12), oggi), _richSceglibile(new Date(26, 11, 25, 12), oggi), _richSceglibile(new Date(2028, 2, 1, 12), oggi)].join(), 'false,true,false,false');
+  ok('pagina: giorno scritto per esteso', _richGiornoTesto('2026-12-25'), 'Venerdì 25 dicembre 2026');
+  ok('pagina: testi protetti', _richEsc('<b>"x"</b>'), '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
+  ok('pagina: email', [_richEmailOk('a@b.it'), _richEmailOk('a@b'), _richEmailOk(' ')].join(), 'true,false,false');
+  ok('pagina: niente esito né richieste degli altri', !/accettat|rifiutat|RIFIUTATA|ACCETTATA/i.test(h.replace(/<!--[\s\S]*?-->/g, '')), true);
+  var gs = leggi('strumenti/richieste-foglio.gs');
+  ok('script del foglio: stessa regola del mercoledì della pagina', /d\.setDate\(d\.getDate\(\) \+ \(8 - g\) \+ \(g > 3 \? 7 : 0\)\)/.test(gs) && /d\.setDate\(d\.getDate\(\)\+\(8-g\)\+\(g>3\?7:0\)\)/.test(h), true);
+  ok('script del foglio: colonne nell\'ordine del modulo, lettura di Compass invariata', /appendRow\(\[oggi, nome, reparto, oggi12, giorno, preferenza, motivazione, email\]\)/.test(gs) && /giornoRichiesto: fmt\(row\[4\]\)/.test(gs), true);
+})();

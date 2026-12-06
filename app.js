@@ -3004,6 +3004,7 @@ function miniappOpen(inputId){
 // §§ MINI APP — PANNELLO DI CONTROLLO (stato colorato per app standalone, mosaico)
 function miniappRender(){
   try{_msOsserva();_msRiepilogo();}catch(e){}
+  try{miniappLoadRich();}catch(e){}
   miniappRenderStatus();
   miniappLoadAppStatus();
   miniappLoadGalleria();
@@ -3122,6 +3123,30 @@ function miniappVai(vista){
 // "in aggiornamento" invece della UI normale).
 const MINIAPP_KEYS=['hk','bkf','cm','inv','dvr'];
 let _appStatus={};
+// ── Richieste di turno (06/12/2026, QM) ──
+// Interruttore della pagina richieste.html: qm_rich_status, {attiva:true} = accesa. Parte
+// SPENTO e una chiave mancante o rovinata vuol dire spenta (come richiesteAttiva nel Worker):
+// i colleghi non devono vedere niente finché il QM non approva.
+let _richAttiva=false;
+function _richAttivaDa(v){return !!(v&&v.attiva===true);}
+async function miniappLoadRich(){
+  try{const v=await kvGet('qm_rich_status');_richAttiva=_richAttivaDa(typeof v==='string'?JSON.parse(v):v);}catch(e){}
+  miniappRenderRich();
+}
+function miniappRenderRich(){
+  const btn=document.getElementById('miniapp-rich-toggle');
+  if(btn){btn.style.background=_richAttiva?'var(--green)':'var(--border)';const k=btn.querySelector('.miniapp-toggle-knob');if(k)k.style.left=_richAttiva?'17px':'2px';}
+  const st=document.getElementById('miniapp-rich-status');
+  if(st)st.innerHTML=_richAttiva?_miniappStatusHTML('green','accesa','i colleghi la usano'):_miniappStatusHTML('amber','spenta','i colleghi usano il modulo');
+}
+async function miniappToggleRich(){
+  const nuova=!_richAttiva;
+  if(nuova&&!(await cqConferma('Accendere le Richieste di turno?','Da adesso i colleghi che aprono la pagina possono mandare richieste vere, che vanno nel foglio. Ricordati di chiudere il vecchio modulo Google con il messaggio che rimanda qui.',{ok:'Accendi'})))return;
+  const prima=_richAttiva;_richAttiva=nuova;miniappRenderRich();
+  const ok=await kvSet('qm_rich_status',JSON.stringify({attiva:nuova})).catch(()=>false);
+  if(ok===false){_richAttiva=prima;miniappRenderRich();cqAvviso('Non salvato','L\'interruttore non è arrivato al cloud: riprova.');}
+}
+function miniappProvaRich(){window.open('richieste.html?prova=1','_blank');}
 async function miniappLoadAppStatus(){
   try{
     const r=await fetch(PROXY+'/kv/get?key=qm_app_status',{cache:'no-store'});
@@ -5848,7 +5873,7 @@ const QM_BACKUP_MAGAZZINI=['sa','ar'];
 // Elenco esplicito, non dedotto: una chiave dimenticata qui e' una chiave che nel backup non
 // c'e', e non lo scopriresti fino al giorno in cui serve. Il controllo in test/esegui.sh
 // verifica che ogni chiave scritta da Compass compaia in questo elenco.
-const QM_BACKUP_FISSE=['qm_bkf_intolleranze','qm_presenze_cascione',
+const QM_BACKUP_FISSE=['qm_bkf_intolleranze','qm_rich_status','qm_presenze_cascione',
   'qm_piano','qm_bg_turnazione','qm_pin_ultimo','qm_weekData','qm_turni_storico','qm_arriviData','qm_rcGuests',
   'qm_pulData','qm_bkfData','qm_bkfGroups','qm_bkfNotes','qm_bkfChartData','qm_bkfARChartData',
   'qm_bkfSheetARData','qm_bkf_monthly_history','qm_bkf_banner',
@@ -5936,7 +5961,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-12-06c';
+const WORKER_VERSIONE_ATTESA='2026-12-06d';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si

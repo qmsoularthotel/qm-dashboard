@@ -734,7 +734,7 @@ a=s.find('<div class="view" id="view-miniapp">');c=s.find('<!-- ── INVENTARI
 if a<0 or c<a: print('vista mancante');raise SystemExit
 v=s[a:c]
 ordine=re.findall(r'miniapp-([a-z]+)-toggle"',v)
-ok=ordine==['bkf','cm','dvr','hk','inv','bg','rc'] and 'id="msDaGuardare"' in v
+ok=ordine==['bkf','cm','dvr','hk','inv','rich','bg','rc'] and 'id="msDaGuardare"' in v
 print('ok' if ok else 'ordine '+','.join(ordine))
 PY
 )
