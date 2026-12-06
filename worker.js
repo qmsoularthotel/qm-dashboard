@@ -17,7 +17,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-06a';
+const WORKER_VERSIONE = '2026-12-06b';
 
 export default {
   async fetch(request, env) {
@@ -362,14 +362,14 @@ export default {
     // sono, o il piano non espone quei dati, si risponde `disponibile:false` e Compass non
     // mostra la riga — meglio niente che un numero inventato.
     // ── MUSICA LOBBY (06/12/2026, QM) ──
-    // Gli MP3 della compilation della lobby (licenze del QM) stanno nello spazio file R2 di
+    // Gli MP3 (e gli M4A, dal 06/12) della compilation della lobby (licenze del QM) stanno nello spazio file R2 di
     // Cloudflare, legato qui come env.MUSICA. Il lettore di Suno e' stato tolto: suonava un
     // brano per volta in un riquadro nuovo, che Chrome non fa partire a pagina nascosta, e
     // lasciava pause e ripartenze (QM: «deve essere una cosa professionale»). Solo col
     // lasciapassare di Compass, non col codice della Galleria.
     //   GET  /musica            elenco {k, titolo, durata, dim}
     //   GET  /musica/brano?k=   il file (Compass lo scarica intero e lo suona da se')
-    //   POST /musica/carica?titolo=&durata=   corpo = l'MP3
+    //   POST /musica/carica?titolo=&durata=   corpo = l'MP3 o l'M4A
     //   POST /musica/elimina    {k}
     if (url.pathname === '/musica' || url.pathname.startsWith('/musica/')) {
       const passM = request.headers.get('X-QM-Pass') || '';
@@ -394,17 +394,18 @@ export default {
         if (!musicaChiaveValida(k)) return json({ ok: false, error: 'Brano non valido' }, 400);
         const o = await env.MUSICA.get(k);
         if (!o) return json({ ok: false, error: 'Brano non trovato' }, 404);
-        return new Response(o.body, { headers: { ...corsHeaders, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' } });
+        return new Response(o.body, { headers: { ...corsHeaders, 'Content-Type': /\.m4a$/.test(k) ? 'audio/mp4' : 'audio/mpeg', 'Cache-Control': 'private, max-age=86400' } });
       }
       if (url.pathname === '/musica/carica' && request.method === 'POST') {
         const dim = Number(request.headers.get('Content-Length') || 0);
         if (!(dim > 0) || dim > MUSICA_MAX_BYTE) return json({ ok: false, error: 'File troppo grande o vuoto' }, 413);
         const titolo = musicaTitolo(url.searchParams.get('titolo'));
-        const k = musicaChiave(titolo, dim);
-        if (await env.MUSICA.head(k)) return json({ ok: true, k, gia: true });
         const buf = await request.arrayBuffer();
-        if (buf.byteLength !== dim || !musicaEMp3(new Uint8Array(buf, 0, Math.min(4, buf.byteLength)))) return json({ ok: false, error: 'Non è un MP3' }, 415);
-        await env.MUSICA.put(k, buf, { httpMetadata: { contentType: 'audio/mpeg' }, customMetadata: { titolo, durata: String(musicaDurata(url.searchParams.get('durata'))) } });
+        const formato = musicaFormato(new Uint8Array(buf, 0, Math.min(12, buf.byteLength)));
+        if (buf.byteLength !== dim || !formato) return json({ ok: false, error: 'Non è un MP3 né un M4A' }, 415);
+        const k = musicaChiave(titolo, dim, formato);
+        if (await env.MUSICA.head(k)) return json({ ok: true, k, gia: true });
+        await env.MUSICA.put(k, buf, { httpMetadata: { contentType: formato === 'm4a' ? 'audio/mp4' : 'audio/mpeg' }, customMetadata: { titolo, durata: String(musicaDurata(url.searchParams.get('durata'))) } });
         return json({ ok: true, k });
       }
       if (url.pathname === '/musica/elimina' && request.method === 'POST') {
@@ -482,21 +483,27 @@ export default {
 // ────────────────────────────────────────────────────────────────────────────
 // Lasciapassare = scadenza + firma HMAC-SHA256 con QM_AUTH_SECRET. Non contiene dati e non
 // si puo' fabbricare senza il segreto, che vive solo qui sul Worker.
-// Musica lobby (06/12/2026): gli MP3 nello spazio file R2. Chiave = brani/<titolo semplificato>-
-// <byte>.mp3: lo stesso file caricato due volte (stesso nome, stessa dimensione) non si doppia.
+// Musica lobby (06/12/2026): gli MP3 e gli M4A nello spazio file R2. Chiave = brani/<titolo
+// semplificato>-<byte>.mp3 (o .m4a): lo stesso file caricato due volte (stesso nome, stessa dimensione) non si doppia.
 const MUSICA_MAX_BYTE = 60 * 1024 * 1024;
 function musicaTitolo(t) {
-  const x = String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, '').replace(/^brani\//, '').replace(/-\d+\.mp3$/i, '').trim();
+  const x = String(t == null ? '' : t).replace(/[\u0000-\u001f\u007f]/g, '').replace(/^brani\//, '').replace(/-\d+\.(mp3|m4a)$/i, '').trim();
   return (x || 'Senza titolo').slice(0, 120);
 }
 function musicaDurata(d) { const n = Math.round(Number(d) || 0); return n > 0 && n < 7200 ? n : 0; }
-function musicaChiave(titolo, dim) {
+function musicaChiave(titolo, dim, formato) {
   const s = String(titolo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'brano';
-  return 'brani/' + s + '-' + Math.max(0, Math.floor(Number(dim) || 0)) + '.mp3';
+  return 'brani/' + s + '-' + Math.max(0, Math.floor(Number(dim) || 0)) + (formato === 'm4a' ? '.m4a' : '.mp3');
 }
-function musicaChiaveValida(k) { return /^brani\/[a-z0-9-]{1,80}-\d{1,9}\.mp3$/.test(String(k || '')); }
-// Un MP3 comincia con «ID3» (etichette) oppure con un fotogramma audio (0xFF 0xE?/0xF?).
-function musicaEMp3(b) { return !!b && b.length >= 3 && ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)); }
+function musicaChiaveValida(k) { return /^brani\/[a-z0-9-]{1,80}-\d{1,9}\.(mp3|m4a)$/.test(String(k || '')); }
+// Che file e' dai primi byte: un MP3 comincia con «ID3» (etichette) o con un fotogramma audio
+// (0xFF 0xE?/0xF?); un M4A ha «ftyp» dal quinto byte. Altrimenti ''.
+function musicaFormato(b) {
+  if (!b || b.length < 3) return '';
+  if ((b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0)) return 'mp3';
+  if (b.length >= 8 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) return 'm4a';
+  return '';
+}
 
 async function chiaveHmac(env) {
   return crypto.subtle.importKey('raw', new TextEncoder().encode(String(env.QM_AUTH_SECRET || '')),

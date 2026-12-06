@@ -441,8 +441,9 @@ Usano lo spazio file **R2** legato al Worker come `MUSICA` (secchio `compass-mus
 legame rispondono 503 «spazio non attivo» invece di rompersi.
 - `GET /musica` → `{brani:[{k,titolo,durata,dim}]}` (lista R2 con i metadati);
 - `GET /musica/brano?k=` → il file (Compass lo scarica intero: un `<audio>` non può mandare `X-QM-Pass`);
-- `POST /musica/carica?titolo=&durata=` corpo = MP3 (max 60 MB, controllo dei primi byte
-  `musicaEMp3`); chiave `brani/<titolo semplificato>-<byte>.mp3` (`musicaChiave`), se esiste già non si riscrive;
+- `POST /musica/carica?titolo=&durata=` corpo = MP3 o M4A (max 60 MB; il formato si riconosce dai primi
+  byte, `musicaFormato`, M4A dal 06/12 Worker 2026-12-06b); chiave `brani/<titolo semplificato>-<byte>.mp3|.m4a`
+  (`musicaChiave`), se esiste già non si riscrive;
 - `POST /musica/elimina {k}`.
 Nessuna scrittura su KV. R2 gratuito: 10 GB, 1 milione di scritture e 10 milioni di letture al mese.
 Il lettore è descritto in `docs/interfaccia.md`, «Musica lobby». (Il 05/12 la rotta leggeva la

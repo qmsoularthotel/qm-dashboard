@@ -5934,7 +5934,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-12-06a';
+const WORKER_VERSIONE_ATTESA='2026-12-06b';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -21826,9 +21826,11 @@ function _musVicino(ordine,idx,passo){
   return ordine[(p+passo+ordine.length)%ordine.length];
 }
 // Chiave di un brano nello spazio file: la stessa regola del Worker (musicaChiaveValida). Puro.
-function _musChiaveOk(k){return /^brani\/[a-z0-9-]{1,80}-\d{1,9}\.mp3$/.test(String(k||''));}
+function _musChiaveOk(k){return /^brani\/[a-z0-9-]{1,80}-\d{1,9}\.(mp3|m4a)$/.test(String(k||''));}
 // «Lobby 03.mp3» → «Lobby 03». Puro.
 function _musTitoloFile(n){return String(n||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,120)||'Senza titolo';}
+// File che si possono caricare: MP3 e M4A (06/12/2026, QM: «alcuni sono m4a»). Puro.
+function _musFileAudio(x){return !!x&&(/\.(mp3|m4a)$/i.test(String(x.name||''))||/^audio\/(mpeg|mp4|x-m4a)$/.test(String(x.type||'')));}
 // Già caricato: stesso titolo e stessa dimensione (lo stesso file trascinato due volte). Puro.
 function _musGiaCaricato(brani,titolo,dim){return (brani||[]).some(b=>b&&b.titolo===titolo&&Number(b.dim)===Number(dim));}
 // Da dove riprendere dopo un ricaricamento: {k,pos} se suonava meno di 10 minuti fa. Puro.
@@ -21903,7 +21905,7 @@ async function _musFile(k){
   if(!r||!r.ok)return null;
   let b=null;try{b=await r.blob();}catch(e){b=null;}
   if(b&&c){
-    try{await c.put(k,new Response(b,{headers:{'Content-Type':'audio/mpeg'}}));const ks=await c.keys();for(let i=0;i<ks.length-MUS_CACHE_MAX;i++)await c.delete(ks[i]);}catch(e){}
+    try{await c.put(k,new Response(b,{headers:{'Content-Type':/\.m4a$/.test(k)?'audio/mp4':'audio/mpeg'}}));const ks=await c.keys();for(let i=0;i<ks.length-MUS_CACHE_MAX;i++)await c.delete(ks[i]);}catch(e){}
   }
   return b;
 }
@@ -22020,8 +22022,8 @@ async function _musRiprendi(){
 const _musCoda=[];let _musCodaAttiva=false,_musCodaFatti=0,_musCodaTot=0,_musCodaErr=0,_musCodaNuovi=0;
 function musScegliFile(inp){musAggiungiFile(inp.files);try{inp.value='';}catch(e){}}
 function musAggiungiFile(lista){
-  const f=Array.prototype.slice.call(lista||[]).filter(x=>x&&(/\.mp3$/i.test(x.name)||x.type==='audio/mpeg'));
-  if(!f.length){cqAvviso('Nessun MP3','Si caricano solo file MP3.');return;}
+  const f=Array.prototype.slice.call(lista||[]).filter(_musFileAudio);
+  if(!f.length){cqAvviso('Nessun brano','Si caricano solo file MP3 o M4A.');return;}
   if(!_musCodaAttiva){_musCodaFatti=0;_musCodaTot=0;_musCodaErr=0;_musCodaNuovi=0;}
   f.forEach(x=>_musCoda.push(x));_musCodaTot+=f.length;
   _musCodaMostra();
@@ -22061,7 +22063,7 @@ async function _musCodaGira(){
     const f=_musCoda.shift(),titolo=_musTitoloFile(f.name);
     if(!_musGiaCaricato(_musBrani,titolo,f.size)){
       const durata=await _musDurataFile(f);
-      let r=null;try{r=await fetch(PROXY+'/musica/carica?titolo='+encodeURIComponent(titolo)+'&durata='+durata,{method:'POST',headers:{'Content-Type':'audio/mpeg'},body:f});}catch(e){r=null;}
+      let r=null;try{r=await fetch(PROXY+'/musica/carica?titolo='+encodeURIComponent(titolo)+'&durata='+durata,{method:'POST',headers:{'Content-Type':/\.m4a$/i.test(f.name)?'audio/mp4':'audio/mpeg'},body:f});}catch(e){r=null;}
       let j=null;if(r){try{j=await r.json();}catch(e){j=null;}}
       if(!r||!r.ok||!j||!j.ok){_musCodaErr++;_musNota('non caricato: «'+titolo+'»'+(j&&j.error?' — '+j.error:''));}
       else{_musCodaNuovi++;if(_musBrani&&!_musBrani.some(b=>b.k===j.k))_musBrani.push({k:j.k,titolo,durata,dim:f.size});}
@@ -22122,11 +22124,11 @@ function musRender(){
   const pr=_musPref();
   let corpo;
   if(!_musBrani)corpo=`<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico i brani…'}</div>`;
-  else if(!_musBrani.length)corpo='<div class="panel-body mus-vuoto">Nessun brano ancora: trascina qui la cartella con gli MP3 scaricati da Suno, oppure «Aggiungi brani».</div>';
+  else if(!_musBrani.length)corpo='<div class="panel-body mus-vuoto">Nessun brano ancora: trascina qui la cartella con gli MP3 o M4A scaricati da Suno, oppure «Aggiungi brani».</div>';
   else corpo=`<div class="mus-lista">${_musBrani.map((b,i)=>`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" onclick="musSuona(${i})"><span class="mus-n">${i+1}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`).join('')}</div>`;
   const tot=_musBrani?_musBrani.reduce((t,b)=>t+(b.durata||0),0):0;
   box.innerHTML=`<div class="panel mus-panel">
-    <div class="panel-header"><span class="panel-title">Musica lobby</span>${_musBrani&&_musBrani.length?`<span class="mus-conta">${_musBrani.length} brani · ${Math.floor(tot/3600)} h ${Math.round(tot%3600/60)} min</span>`:''}<label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,audio/mpeg" multiple onchange="musScegliFile(this)" hidden></label><button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button></div>
+    <div class="panel-header"><span class="panel-title">Musica lobby</span>${_musBrani&&_musBrani.length?`<span class="mus-conta">${_musBrani.length} brani · ${Math.floor(tot/3600)} h ${Math.round(tot%3600/60)} min</span>`:''}<label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="mus-chiudi" onclick="musChiudi()" title="Chiudi">×</button></div>
     <div class="mus-lett">
       <div class="mus-lett-c">
         <div class="mus-ora" id="musOra"></div>

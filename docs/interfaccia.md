@@ -369,7 +369,7 @@ Lettore piccolo fisso sopra «Quality Manager» (▶/❚❚/⏭), senza voce nel
 finestra dei brani (`musApri`): elenco, «＋ Aggiungi brani», × per togliere un brano, Diario.
 
 **Come funziona dal 06/12** (sezione `§§ MUSICA LOBBY` in `app.js`):
-- gli MP3 (scaricati da Suno dal QM, che ha le licenze) stanno nello spazio file **R2** di
+- gli MP3 e gli M4A (scaricati da Suno dal QM, che ha le licenze; M4A accettati dal 06/12) stanno nello spazio file **R2** di
   Cloudflare, legato al Worker come `MUSICA` (rotte `/musica…`, vedi `docs/sincronizzazione-e-accesso.md`);
 - si caricano trascinando la cartella sulla finestra o con «Aggiungi brani»: uno alla volta in
   sottofondo, lo stesso file (stesso nome e dimensione) non si carica due volte;
