@@ -261,6 +261,14 @@ Compass QM, mai quello di un hotel.
   possono toccare: si apre la finestra «Fuori tempo limite» (`richTardi`, `_richScadenza`)
   con la settimana, il mercoledì che era l'ultimo giorno utile e da quando si può chiedere; la
   richiesta non si accoglie (lo script del foglio la rifiuta comunque).
+- **Più giorni solo per le ferie** (06/12/2026, QM): scegliendo una preferenza con «ferie»
+  compare il calendario «Altri giorni di ferie (facoltativo)» (`_ferieHtml`,
+  `richFerieGiorno`, al massimo 15, `RICH_MAX_FERIE`); per le altre preferenze una nota dice
+  che si può solo per le ferie. La pagina manda `giorni` (`_richGiorniInvio`, ordinati e senza
+  doppioni); lo script scrive **una riga per giorno** nel foglio (Compass le legge come
+  sempre) e manda **una sola mail** con tutti i giorni. Lo script rifiuta più giorni se la
+  preferenza non è ferie. Script pubblicato come **Versione 4** (06/12/2026 20:32) sullo
+  stesso deployment `AKfycbzCbHx…`; accetta ancora il vecchio `giorno` singolo.
 - **Interruttore** `qm_rich_status` nella riga «Richieste di turno» delle Applicazioni:
   **parte spento** e una chiave mancante vuol dire spenta (`richiesteAttiva`, `_richAttivaDa`).
   Spenta, la pagina dice «non ancora attiva» e il Worker accetta solo prove dal QM

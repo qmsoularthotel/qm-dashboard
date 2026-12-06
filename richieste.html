@@ -79,6 +79,10 @@ textarea.campo{min-height:84px;resize:vertical;}
 .finestra-ico{width:52px;height:52px;border-radius:50%;background:var(--amber-bg);color:var(--amber);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:28px;font-weight:800;}
 .cal button.sel{background:var(--accent);color:#fff;font-weight:700;}
 .cal .vuoto{visibility:hidden;}
+.cal button.fisso{opacity:.75;cursor:default;}
+.nota-su{margin:0 0 10px;}
+.ferie-elenco{margin-top:10px;font-size:15.5px;line-height:1.5;color:var(--text-dim);}
+.ferie-elenco b{color:var(--text);}
 .da-quando{background:var(--accent-bg);color:var(--accent);border-radius:8px;padding:10px 12px;font-size:16px;margin-bottom:12px;}
 .chi{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:11px 14px;margin-bottom:12px;font-size:16px;}
 .chi b{display:block;}
@@ -118,7 +122,7 @@ textarea.campo{min-height:84px;resize:vertical;}
 
 <script>
 // ── AGGIORNAMENTO AUTOMATICO ── (come le altre app: una copia vecchia si ricarica da sola)
-const QM_APP_BUILD='2026-12-06.5';
+const QM_APP_BUILD='2026-12-06.7';
 async function qmCheckBuild(){
   try{
     const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});
@@ -169,6 +173,14 @@ function _richScadenza(iso){
   const mer=new Date(lun);mer.setDate(lun.getDate()-5);
   return {lun:_richIso(lun),dom:_richIso(dom),mer:_richIso(mer)};
 }
+function _richFerie(p){return /ferie/i.test(String(p||''));}
+// I giorni da mandare: per le ferie il giorno del passo 2 più gli altri, in ordine e senza
+// doppioni; per tutto il resto solo il giorno del passo 2.
+function _richGiorniInvio(r){
+  if(!_richFerie(r.preferenza))return [r.giorno];
+  const t=[r.giorno].concat(r.altri||[]).filter(Boolean);
+  return t.filter((x,i)=>t.indexOf(x)===i).sort();
+}
 // §§ FINE PURE
 
 const PROXY='https://anthropic-proxy.qm-d82.workers.dev';
@@ -176,7 +188,7 @@ const RICH_IO='cq_rich_io';          // nome, reparto, email: solo su questo tel
 const _richProva=/[?&]prova=1(&|$)/.test(location.search);
 let _richPass='';try{_richPass=localStorage.getItem('qm_pass')||'';}catch(e){}
 let _el=null,_passo=1,_mese=null,_invio=false,_err='';
-let _r={nome:'',reparto:'',email:'',giorno:'',preferenza:'',motivazione:''};
+let _r={nome:'',reparto:'',email:'',giorno:'',altri:[],preferenza:'',motivazione:''},_fMese=null;
 try{const s=JSON.parse(localStorage.getItem(RICH_IO)||'null');if(s){_r.nome=s.nome||'';_r.reparto=s.reparto||'';_r.email=s.email||'';}}catch(e){}
 
 function _testa(k,t,passo){
@@ -219,7 +231,8 @@ function _passo1(){
   _corpo(_avvisi()+_homeGuida()+`<div class="card regole"><div class="lbl">Come funziona</div>
     <div><b>1</b><span>Una sola preferenza a settimana: se hai più opzioni, scrivi la priorità nella motivazione.</span></div>
     <div><b>2</b><span>Entro il mercoledì della settimana prima.</span></div>
-    <div><b>3</b><span>Si tiene conto delle richieste accolte nell'anno.</span></div></div>
+    <div><b>3</b><span>Si tiene conto delle richieste accolte nell'anno.</span></div>
+    <div><b>4</b><span>Solo per le ferie puoi indicare più giorni in una sola richiesta.</span></div></div>
   <div class="card"><div class="lbl">Nome e cognome</div><select class="campo" id="rNome" onchange="_r.nome=this.value"><option value="">Scegli il tuo nome</option>${_el.nomi.map(n=>`<option${n===_r.nome?' selected':''}>${_richEsc(n)}</option>`).join('')}</select></div>
   <div class="card"><div class="lbl">Reparto</div><div id="rRep">${_el.reparti.map((x,i)=>`<span class="chip${x===_r.reparto?' on':''}" onclick="richScegli('reparto',${i},this)">${_richEsc(x)}</span>`).join('')}</div></div>
   <div class="card"><div class="lbl">Email per la conferma</div><input class="campo" id="rEmail" type="email" inputmode="email" autocomplete="email" placeholder="nome@esempio.it" value="${_richEsc(_r.email)}" oninput="_r.email=this.value.trim()"><div class="nota">Ricevi il riepilogo di ciò che hai inviato.</div></div>
@@ -227,6 +240,7 @@ function _passo1(){
 }
 function richScegli(campo,i,el){
   _r[campo]=(campo==='reparto'?_el.reparti:_el.preferenze)[i];
+  if(campo==='preferenza'){_err='';_passo3();return;}
   el.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===el));
 }
 function _mostraErr(t){_err=t;const c=document.getElementById('rCorpo');const v=c.querySelector('.err');if(v)v.remove();const d=document.createElement('div');d.className='err';d.textContent=t;c.insertBefore(d,c.firstChild);window.scrollTo(0,0);}
@@ -273,12 +287,44 @@ function richTardi(iso){
   document.body.appendChild(v);
 }
 function richChiudiTardi(){const v=document.getElementById('rVelo');if(v)v.remove();}
+// Ferie: altri giorni nella stessa richiesta (QM, 06/12/2026). Stesse regole del calendario
+// del passo 2; il giorno scelto al passo 2 resta segnato e non si toglie da qui.
+const RICH_MAX_FERIE=15;
+function _ferieHtml(){
+  const oggi=new Date(),primo=_richPrimoGiorno(oggi),ultimo=new Date(oggi.getTime()+400*86400000);
+  if(!_fMese){const b=new Date(_r.giorno+'T12:00');_fMese=new Date(b.getFullYear(),b.getMonth(),1,12);}
+  const a=_fMese.getFullYear(),m=_fMese.getMonth(),primoMese=new Date(primo.getFullYear(),primo.getMonth(),1,12);
+  const vuoti=(new Date(a,m,1).getDay()+6)%7,giorni=new Date(a,m+1,0).getDate();
+  let celle=['L','M','M','G','V','S','D'].map(x=>`<span class="gs">${x}</span>`).join('');
+  for(let i=0;i<vuoti;i++)celle+='<span class="vuoto"></span>';
+  for(let g=1;g<=giorni;g++){
+    const d=new Date(a,m,g,12),iso=_richIso(d);
+    if(iso===_r.giorno)celle+=`<button class="sel fisso" disabled>${g}</button>`;
+    else if(_richSceglibile(d,oggi))celle+=`<button class="${_r.altri.indexOf(iso)>=0?'sel':''}" onclick="richFerieGiorno('${iso}')">${g}</button>`;
+    else celle+=d<primo?`<button class="no" onclick="richTardi('${iso}')">${g}</button>`:`<button class="no" disabled>${g}</button>`;
+  }
+  const tutti=_richGiorniInvio(_r),nomeMese=_fMese.toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+  return `<div class="card"><div class="lbl">Altri giorni di ferie (facoltativo)</div>
+  <div class="nota nota-su">Solo per le ferie puoi chiedere più giorni insieme: tocca i giorni da aggiungere, ritocca per toglierli.</div>
+  <div class="cal-testa"><button class="cal-nav" onclick="richFerieMese(-1)"${_fMese<=primoMese?' disabled':''} aria-label="Mese prima">‹</button><b>${nomeMese}</b><button class="cal-nav" onclick="richFerieMese(1)"${new Date(a,m+1,1)>ultimo?' disabled':''} aria-label="Mese dopo">›</button></div>
+  <div class="cal">${celle}</div>
+  <div class="ferie-elenco"><b>${tutti.length===1?'1 giorno':tutti.length+' giorni'} di ferie:</b> ${tutti.map(x=>_richEsc(_richGiornoTesto(x))).join(' · ')}</div></div>`;
+}
+function richFerieGiorno(iso){
+  _err='';const i=_r.altri.indexOf(iso);
+  if(i>=0)_r.altri.splice(i,1);
+  else{if(_r.altri.length+1>=RICH_MAX_FERIE)return _mostraErr('Al massimo '+RICH_MAX_FERIE+' giorni di ferie per richiesta.');_r.altri.push(iso);}
+  _passo3();
+}
+function richFerieMese(n){_fMese=new Date(_fMese.getFullYear(),_fMese.getMonth()+n,1,12);_passo3();}
 function richMese(n){_mese=new Date(_mese.getFullYear(),_mese.getMonth()+n,1,12);_passo2();}
-function richGiorno(iso){_r.giorno=iso;_passo2();}
+function richGiorno(iso){_r.giorno=iso;_r.altri=_r.altri.filter(x=>x!==iso);_fMese=null;_passo2();}
 function richAvanti2(){if(!_r.giorno)return _mostraErr('Tocca il giorno nel calendario.');richPasso(3);}
 function _passo3(){
   _testa('PASSO 3 DI 3','Quale preferenza?',3);
-  _corpo(_avvisi()+`<div class="card"><div class="lbl">Preferenza per ${_richEsc(_richGiornoTesto(_r.giorno))}</div><div>${_el.preferenze.map((x,i)=>`<span class="chip${x===_r.preferenza?' on':''}" onclick="richScegli('preferenza',${i},this)">${_richEsc(x)}</span>`).join('')}</div></div>
+  const fer=_richFerie(_r.preferenza);
+  _corpo(_avvisi()+`<div class="card"><div class="lbl">Preferenza per ${_richEsc(_richGiornoTesto(_r.giorno))}</div><div>${_el.preferenze.map((x,i)=>`<span class="chip${x===_r.preferenza?' on':''}" onclick="richScegli('preferenza',${i},this)">${_richEsc(x)}</span>`).join('')}</div>${fer?'':'<div class="nota">Solo per le ferie puoi aggiungere altri giorni nella stessa richiesta.</div>'}</div>
+  ${fer?_ferieHtml():''}
   <div class="card"><div class="lbl">Motivazione (facoltativa)</div><textarea class="campo" maxlength="500" placeholder="Se vuoi, spiega il motivo o la priorità" oninput="_r.motivazione=this.value">${_richEsc(_r.motivazione)}</textarea></div>
   <div class="bottoni"><button class="btn btn-chiaro" onclick="richPasso(2)">Indietro</button><button class="btn btn-oro" id="rInvia" onclick="richInvia()">Invia richiesta</button></div>`);
 }
@@ -289,14 +335,14 @@ async function richInvia(){
   let j=null;
   try{
     const h={'Content-Type':'application/json'};if(_richPass)h['X-QM-Pass']=_richPass;
-    const r=await fetch(PROXY+'/richieste/invia',{method:'POST',headers:h,body:JSON.stringify(Object.assign({},_r,{prova:_richProva}))});
+    const r=await fetch(PROXY+'/richieste/invia',{method:'POST',headers:h,body:JSON.stringify(Object.assign({},_r,{giorni:_richGiorniInvio(_r),prova:_richProva}))});
     j=await r.json();
   }catch(e){j={ok:false,error:'Connessione assente: la richiesta non è partita. Riprova.'};}
   _invio=false;
   if(!j||!j.ok){if(b){b.disabled=false;b.textContent='Invia richiesta';}return _mostraErr((j&&j.error)||'La richiesta non è partita. Riprova.');}
   _testa('',j.prova?'Prova riuscita':'Richiesta inviata',0);
   _corpo(`<div class="card fatto"><div class="fatto-ico">✓</div><h2>${j.prova?'Prova riuscita':'Richiesta inviata'}</h2><p>${j.prova?'Niente è stato scritto nel foglio.':'La tua richiesta è arrivata.'} ${j.mail===false?'La mail di conferma non è partita: controlla l\'indirizzo.':'Ti abbiamo mandato il riepilogo per mail.'}</p></div>
-  <div class="card"><table class="riep"><tr><td>Nome</td><td>${_richEsc(_r.nome)}</td></tr><tr><td>Giorno</td><td>${_richEsc(j.giorno||_richGiornoTesto(_r.giorno))}</td></tr><tr><td>Preferenza</td><td>${_richEsc(_r.preferenza)}</td></tr><tr><td>Reparto</td><td>${_richEsc(_r.reparto)}</td></tr>${_r.motivazione.trim()?`<tr><td>Motivazione</td><td>${_richEsc(_r.motivazione.trim())}</td></tr>`:''}</table></div>
+  <div class="card"><table class="riep"><tr><td>Nome</td><td>${_richEsc(_r.nome)}</td></tr>${(j.giorni&&j.giorni.length>1)?`<tr><td>Giorni</td><td>${j.giorni.map(_richEsc).join('<br>')}</td></tr>`:`<tr><td>Giorno</td><td>${_richEsc(j.giorno||_richGiornoTesto(_r.giorno))}</td></tr>`}<tr><td>Preferenza</td><td>${_richEsc(_r.preferenza)}</td></tr><tr><td>Reparto</td><td>${_richEsc(_r.reparto)}</td></tr>${_r.motivazione.trim()?`<tr><td>Motivazione</td><td>${_richEsc(_r.motivazione.trim())}</td></tr>`:''}</table></div>
   <div class="bottoni"><button class="btn btn-oro" onclick="richNuova()">Nuova richiesta</button></div>`);
   window.scrollTo(0,0);
 }
@@ -311,7 +357,7 @@ function _homeGuida(){
   return `<div class="card home" id="rHome"><div class="lbl">Salvala sulla schermata Home</div><div class="home-riga"><img src="img/compass-home-180.png" alt=""><p>${t}</p></div><button class="btn btn-chiaro" onclick="richHomeFatto()">Fatto, l'ho salvata</button></div>`;
 }
 function richHomeFatto(){try{localStorage.setItem(RICH_HOME,'1');}catch(e){}const c=document.getElementById('rHome');if(c)c.remove();}
-function richNuova(){_r.giorno='';_r.preferenza='';_r.motivazione='';_mese=null;richPasso(1);}
+function richNuova(){_r.giorno='';_r.altri=[];_fMese=null;_r.preferenza='';_r.motivazione='';_mese=null;richPasso(1);}
 
 richAvvia();qmCheckBuild();
 </script>
