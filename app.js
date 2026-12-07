@@ -7850,6 +7850,51 @@ function _bsheetRighe(linee,oggiIso){
   const sel=Object.values(per).filter(x=>x.iso>=da).sort((a,b)=>a.iso<b.iso?-1:1).slice(0,BSHEET_N);
   return{da,righe:sel.map(({iso,...r})=>r),primo:sel.length?sel[0].iso:null,ultimo:sel.length?sel[sel.length-1].iso:null,tutti:Object.keys(per).length};
 }
+// ── Correzione dell'archivio colazioni dal Report pasti (07/12/2026, QM: «aggiungi la correzione») ──
+// Il Report pasti del PMS e' il numero vero. I giorni GIA' PASSATI (oggi compreso) che il PDF
+// di SoulArt contiene correggono l'archivio mensile e la serie dell'app Breakfast, e restano
+// segnati {pms:true}: i calcoli dal file Prenotazioni non li riscrivono piu'. Caso vero: il
+// 06/12 l'archivio diceva 43, il Report pasti 64. Vale per qualunque giorno passato: e' il
+// QM che carica il dato del PMS, non una cache rimasta su un telefono.
+function _bsheetPassati(linee,oggiIso){
+  const RE=/\b(Lun|Mar|Mer|Gio|Ven|Sab|Dom)\s+(\d{2})\/(\d{2})\/(\d{4})\s+(\d+)(?:\s*\([^)]*\))?\s+(\d+)/;
+  const per={};
+  (linee||[]).forEach(l=>{const m=String(l).match(RE);if(!m)return;
+    const iso=m[4]+'-'+m[3]+'-'+m[2];if(iso<=oggiIso&&!per[iso])per[iso]={iso,ro:+m[5],bb:+m[6]};});
+  return Object.values(per).sort((a,b)=>a.iso<b.iso?-1:1);
+}
+// Applica i giorni del PMS a un archivio e a una serie bkfData (in memoria). Restituisce i cambi.
+function _bkfApplicaPms(hist,serie,giorni,ts){
+  const cambi=[];
+  (giorni||[]).forEach(g=>{
+    const pr=hist[g.iso];
+    if(!pr||pr.bb!==g.bb||pr.ro!==g.ro||!pr.pms)cambi.push({iso:g.iso,prima:pr?pr.bb:null,dopo:g.bb});
+    hist[g.iso]={bb:g.bb,ro:g.ro,ts:ts,pms:true};
+    (serie||[]).forEach(d=>{if(bkfHistChiave(d)===g.iso){d.adulti=g.bb;d.bambini=0;d.colTot=g.bb;d.noCol=g.ro;}});
+  });
+  return cambi;
+}
+async function _bkfCorreggiDaPms(giorni){
+  if(!giorni||!giorni.length)return{cambi:[]};
+  // Si legge il cloud prima di scrivere; se non risponde (o e' vuoto) non si scrive niente.
+  let v=null;
+  try{v=await kvGet('qm_bkf_monthly_history');}catch(e){v=null;}
+  if(!v)return{errore:'archivio sul cloud non leggibile, nessuna correzione salvata'};
+  let hist;try{hist=JSON.parse(v)||{};}catch(e){return{errore:'archivio sul cloud illeggibile'};}
+  const cambi=_bkfApplicaPms(hist,Array.isArray(bkfData)?bkfData:null,giorni,Date.now());
+  const json=JSON.stringify(hist);
+  try{localStorage.setItem('qm_bkf_monthly_history',json);}catch(e){}
+  await kvSet('qm_bkf_monthly_history',json);
+  if(Array.isArray(bkfData)&&bkfData.length){
+    let bd=null;try{bd=JSON.parse(localStorage.getItem('qm_bkfData')||'null');}catch(e){}
+    bd=bd&&typeof bd==='object'?bd:{activeDay:0,ts:Date.now()};
+    bd.data=bkfData;
+    try{localStorage.setItem('qm_bkfData',JSON.stringify(bd));}catch(e){}
+    kvSet('qm_bkfData',JSON.stringify(bd)).catch(()=>{});
+    try{renderBkfData();}catch(e){}
+  }
+  return{cambi:cambi};
+}
 async function _bsheetLinee(file){
   const pdf=await _pdfApri(await file.arrayBuffer());const out=[];
   for(let p=1;p<=pdf.numPages;p++){
@@ -7894,8 +7939,21 @@ async function bsheetHandle(quale,file){
   const nome=quale==='ar'?'Galleria':'SoulArt';
   try{
     msg('Lettura del PDF '+nome+'…');
-    const res=_bsheetRighe(await _bsheetLinee(file),_prenOggiIso());
+    const linee=await _bsheetLinee(file);
+    const res=_bsheetRighe(linee,_prenOggiIso());
     const gg=iso=>{const[a,m,g]=iso.split('-');return g+'/'+m;};
+    // SoulArt: i giorni gia' passati del PDF correggono l'archivio colazioni (_bkfCorreggiDaPms).
+    let corr='';
+    if(quale==='sa'){
+      const pas=_bsheetPassati(linee,_prenOggiIso());
+      if(pas.length){
+        let r;try{r=await _bkfCorreggiDaPms(pas);}catch(e){r={errore:String(e&&e.message||e)};}
+        corr=r.errore?' ⚠️ Archivio colazioni NON corretto: '+r.errore+'.'
+          :r.cambi.length?' Archivio colazioni corretto dal PMS: '+r.cambi.map(c=>gg(c.iso)+' '+(c.prima==null?'':c.prima+' → ')+c.dopo).join(', ')+'.'
+          :' Archivio colazioni già uguale al PMS ('+pas.map(p=>gg(p.iso)).join(', ')+').';
+        if(!res.righe.length){msg('SoulArt:'+corr,r.errore?'error':'success');return;}
+      }
+    }
     if(!res.righe.length){msg(nome+': nel PDF non ci sono giorni dal '+gg(res.da)+'. Stampa il Report pasti dal '+gg(res.da)+' per 8 giorni.','error');return;}
     const avviso=res.primo!==res.da?' Attenzione: il PDF parte dal '+gg(res.primo)+' invece che dal '+gg(res.da)+'.':res.righe.length<BSHEET_N?' Attenzione: il PDF arriva solo al '+gg(res.ultimo)+' ('+res.righe.length+' giorni su 8).':'';
     let ok;
@@ -7907,8 +7965,8 @@ async function bsheetHandle(quale,file){
       bkfSheetData=res.righe;bkfSheetRenderTable();bkfChartData=bkfSheetData;LS.set('bkfChartData',bkfChartData);bkfSheetSetStatus('ready');try{bkfRenderChart();}catch(e){}
       msg(nome+': invio al foglio Google…');ok=await bkfSheetSync();
     }
-    msg(ok?nome+': '+res.righe.length+' giorni ('+res.righe[0].d+' – '+res.righe[res.righe.length-1].d+') inviati al foglio Google.'+avviso
-          :nome+': PDF letto ma l\'invio al foglio Google non è riuscito. Riprova, oppure dal Breakfast Sheet premi «Sincronizza».'+avviso,ok&&!avviso?'success':'error');
+    msg((ok?nome+': '+res.righe.length+' giorni ('+res.righe[0].d+' – '+res.righe[res.righe.length-1].d+') inviati al foglio Google.'+avviso
+          :nome+': PDF letto ma l\'invio al foglio Google non è riuscito. Riprova, oppure dal Breakfast Sheet premi «Sincronizza».'+avviso)+corr,ok&&!avviso&&!/⚠️/.test(corr)?'success':'error');
   }catch(err){msg(nome+': errore nella lettura del PDF ('+(err&&err.message?err.message:err)+').','error');}
 }
 (function initBsheet(){
@@ -9697,6 +9755,7 @@ async function bkfSaveMonthlyHistory(){
   bkfData.forEach(d=>{
     const key=bkfHistChiave(d);
     if(!key||key>_oggi||key<_daQuando)return;
+    if(hist[key]&&hist[key].pms)return;   // corretto dal Report pasti: vale quello (_bkfCorreggiDaPms)
     hist[key]={bb:(d.adulti||0)+(d.bambini||0),ro:(d.noCol||0),ts:Date.now()};
   });
   // Ripulisce le previsioni archiviate dal comportamento precedente: senza questo, i giorni

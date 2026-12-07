@@ -3074,6 +3074,31 @@ sez('Prenotazioni: un file che parte da dopodomani non riscrive le colazioni di 
   ok('chi parte domani resta nell\'ultimo caricamento', !!(salvato&&salvato.righe.some(function(x){return x.codice==='P2';})),true);
 })();
 
+sez('Colazioni: il Report pasti del PMS corregge l\'archivio dei giorni passati');
+(function(){
+  // 07/12/2026: archivio del 06/12 a 43, Report pasti 64. Riga com'e' nel PDF vero.
+  var linee=['Data No colazione Colazione Pranzo Cena',
+             'Dom 06/12/2026 3 (2 a + 1 b) 64 (61 a + 3 b) 0 0',
+             'Lun 07/12/2026 3 (3 a + 0 b) 57 (57 a + 0 b) 0 0',
+             'Mar 08/12/2026 3 (3 a + 0 b) 68 (68 a + 0 b) 0 0'];
+  var pas=_bsheetPassati(linee,'2026-12-07');
+  ok('prende solo i giorni passati, oggi compreso',   pas.map(function(p){return p.iso;}).join(','),'2026-12-06,2026-12-07');
+  ok('colazioni e room only al posto giusto',         pas[0].bb+'/'+pas[0].ro,'64/3');
+  var hist={'2026-12-05':{bb:58,ro:0},'2026-12-06':{bb:43,ro:3}};
+  var serie=[{data:'06/12/2026',adulti:43,bambini:0,noCol:3},{data:'07/12/2026',adulti:36,bambini:0,noCol:3}];
+  var c=_bkfApplicaPms(hist,serie,pas,1);
+  ok('archivio corretto',                             hist['2026-12-06'].bb,64);
+  ok('e segnato come dato del PMS',                   hist['2026-12-06'].pms,true);
+  ok('gli altri giorni non si toccano',               hist['2026-12-05'].bb,58);
+  ok('anche l\'app Breakfast vede il numero giusto',  serie[0].adulti+serie[0].bambini,64);
+  ok('il messaggio dice da quanto a quanto',          c[0].prima+'>'+c[0].dopo,'43>64');
+  ok('ricaricato uguale: nessun cambio',              _bkfApplicaPms(hist,serie,pas,2).length,0);
+  // Un giorno corretto dal PMS non lo riscrivono i calcoli dal file Prenotazioni, ne' in
+  // Compass ne' nell'app Breakfast.
+  ok('Compass non riscrive un giorno del PMS',        /hist\[key\]&&hist\[key\]\.pms\)return/.test(String(bkfSaveMonthlyHistory)),true);
+  ok('l\'app Breakfast neppure',                      /_bkfHistory\[key\]&&_bkfHistory\[key\]\.pms\)return/.test(leggi('breakfast.html')),true);
+})();
+
 sez('Upload Center: il contatore conta le caselle che si usano davvero');
 ok('conta la casella Prenotazioni',               _ucVisibile('pren'), true);
 ok('non le caselle nascoste Arrivi e Report pasti', _ucVisibile('arrivi')||_ucVisibile('bkf'), false);

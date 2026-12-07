@@ -249,6 +249,22 @@ c'erano come fermate. Il messaggio dello slot dice quante ne ha riprese.
 partenza del file è proprio quella che manca dopo i check-out (errore commesso e colto dai
 controlli). 9 controlli.
 
+### Il Report pasti corregge l'archivio colazioni (07/12/2026)
+
+Richiesta del QM dopo il caso del 06/12 (archivio 43, PMS 64). Nella tessera **Breakfast
+Sheet** dell'Upload Center, riquadro **SoulArt**: i giorni **già passati, oggi compreso**, che
+il Report pasti contiene (`_bsheetPassati`) correggono l'archivio mensile
+(`qm_bkf_monthly_history`) e la serie dell'app Breakfast (`qm_bkfData`), con
+`_bkfCorreggiDaPms`. Basta un Report pasti anche di **un giorno solo** (es. «ieri»): se non ha
+giorni futuri non va al foglio Google, corregge e basta. Il messaggio dice cosa è cambiato
+(«06/12 43 → 64»). Qualunque giorno passato, anche lontano: è il dato del PMS caricato a mano,
+non una cache (la finestra di due giorni vale per i calcoli dalle Prenotazioni).
+- Il cloud si legge prima di scrivere; se non risponde, nessuna correzione (e lo dice).
+- I giorni corretti restano segnati `pms:true`: `bkfSaveMonthlyHistory` (Compass) e
+  `bkfAggiornaHistoryInMemoria` (app) **non li riscrivono** col calcolo dalle Prenotazioni.
+- Galleria esclusa: l'archivio è solo SoulArt + Boutique.
+Controlli in `test/controlli.js` («il Report pasti del PMS corregge…»), verificati con due sabotaggi.
+
 ### Un file che parte da dopodomani non riscrive oggi (07/12/2026)
 
 **Caso vero**: domenica 06/12 alle 18:09 si è caricato un export senza nessuna partenza del 07

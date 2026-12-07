@@ -526,7 +526,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-02.4';
+const QM_APP_BUILD='2026-12-07.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1244,6 +1244,7 @@ function bkfAggiornaHistoryInMemoria(){
   (bkfData||[]).forEach(d=>{
     const key=_bkfChiaveGiorno(d);
     if(!key||key>oggi||key<daQuando)return;   // confronto fra stringhe ISO: l'ordine è quello giusto
+    if(_bkfHistory[key]&&_bkfHistory[key].pms)return;   // corretto in Compass dal Report pasti del PMS
     _bkfHistory[key]={bb:(d.adulti||0)+(d.bambini||0),ro:(d.noCol||0),ts:Date.now()};
   });
 }

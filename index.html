@@ -9,7 +9,7 @@
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='805-20261207';
+  const V='806-20261207';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -263,7 +263,7 @@
             <div class="upload-ts" id="pianoTs"></div>
           </div>
           <div class="uc-panel" id="uc-bsheet-panel">
-            <div class="uc-feeds-line">→ Fogli Google · 8 giorni</div>
+            <div class="uc-feeds-line">→ Fogli Google · 8 giorni · SoulArt: i giorni passati nel PDF correggono l'archivio colazioni</div>
             <div class="bsheet-box">
               <div class="upload-box" id="bsheetBoxSa">
                 <input type="file" id="bsheetInSa" accept="application/pdf,.pdf" style="display:none">
@@ -1740,7 +1740,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1324-20261207"></script>
+<script src="app.js?v=1325-20261207"></script>
 <script>
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
