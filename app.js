@@ -19347,15 +19347,42 @@ function _prenRecuperaPartenze(pren,prec,iso){
     r&&r.partenza===iso&&r.arrivo<iso&&!pren.some(p=>_prenStessa(p,r)));
   return{pren:pren.concat(recuperate.map(r=>({...r,recuperata:true}))),recuperate:recuperate};
 }
+// ── Un file che parte da domani non dice niente su oggi (07/12/2026) ──
+// Caso vero: domenica 06/12 alle 18:09 si e' caricato un export che partiva dall'08/12 (nessuna
+// partenza del 07). Le partenze di oggi le ha riprese _prenRecuperaPartenze, cosi' l'intervallo
+// cominciava dal 06 e il 06 e' stato RICALCOLATO senza chi partiva il 07 ed era in casa:
+// 43 colazioni invece di 64 (il Report pasti del PMS), in app, in Overview e nell'archivio.
+// La colazione del giorno G conta chi parte da G in poi: il file la conosce tutta solo se la
+// sua prima partenza VERA (prima del recupero) e' <= G. Unica eccezione oggi, quando la prima
+// partenza e' domani: chi parte oggi e' gia' uscito e il recupero lo rimette.
+// Restituisce il primo giorno (ISO) che il file conta per intero.
+function _prenPrimoGiornoCompleto(letti,iso){
+  if(!letti||!letti.length)return null;
+  const dal=letti.map(p=>p.partenza).sort()[0];
+  const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+1);
+  const domani=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  return dal<=domani?(dal<iso?dal:iso):dal;
+}
+function _prenSoloGiorniCompleti(giorni,completoDal){
+  const k=d=>bkfHistChiave(d)||'';
+  if(!completoDal)return{tenuti:giorni||[],saltati:[]};
+  return{tenuti:(giorni||[]).filter(d=>k(d)>=completoDal),
+         saltati:(giorni||[]).filter(d=>k(d)<completoDal).map(d=>d.label)};
+}
 async function _prenLeggiUltimo(){
   let v=null;
   try{const c=await kvGet(PREN_ULTIMO_KEY);if(c)v=JSON.parse(c);}catch(e){}
   if(!v){try{v=JSON.parse(localStorage.getItem(PREN_ULTIMO_KEY)||'null');}catch(e){}}
   return v;
 }
-function _prenSalvaUltimo(pren,iso){
+function _prenSalvaUltimo(pren,iso,prec,completoDal){
   // Servono solo le prenotazioni che partono da oggi in poi: le altre non torneranno utili.
   const righe=pren.filter(p=>p.partenza>=iso).map(p=>{const{recuperata,...r}=p;return r;});
+  // Un file che parte da domani o dopo non ha chi parte prima: si tengono quelle del
+  // caricamento precedente, altrimenti domattina il recupero delle partenze non le trova.
+  if(completoDal&&prec&&Array.isArray(prec.righe))prec.righe.forEach(r=>{
+    if(r&&r.partenza>=iso&&r.partenza<completoDal&&!righe.some(p=>_prenStessa(p,r)))righe.push(r);
+  });
   const v=JSON.stringify({ts:Date.now(),righe:righe});
   try{localStorage.setItem(PREN_ULTIMO_KEY,v);}catch(e){}
   kvSet(PREN_ULTIMO_KEY,v).catch(()=>{});
@@ -19395,7 +19422,8 @@ async function prenHandlePdf(file){
     const _precUlt=await _prenLeggiUltimo();
     const _rec=_prenRecuperaPartenze(letti,_precUlt,iso);
     const pren=_rec.pren;
-    _prenSalvaUltimo(pren,iso);
+    const _completoDal=_prenPrimoGiornoCompleto(letti,iso);
+    _prenSalvaUltimo(pren,iso,_precUlt,_completoDal);
     const per=_prenIntervallo(pren);
     const dmy=s=>{const[a,m,g]=s.split('-');return g+'/'+m;};
     const riass=pren.length+' prenotazioni · '+dmy(per.dal)+'–'+dmy(per.al);
@@ -19423,6 +19451,9 @@ async function prenHandlePdf(file){
 
     // 2. Colazioni per tutto l'intervallo (ex Report pasti)
     const bd=_prenBkfData(pren);
+    // I giorni che il file non conosce per intero non si scrivono: resta il dato di prima.
+    let _bkfSaltati=[];
+    if(bd){const _sg=_prenSoloGiorniCompleti(bd.data,_completoDal);bd.data=_sg.tenuti;_bkfSaltati=_sg.saltati;}
     if(bd&&bd.data.length){
       // I giorni caricati si FONDONO con quelli già presenti, non li sostituiscono.
       // Il grafico della previsione è lo strumento su cui la responsabile organizza il
@@ -19447,7 +19478,8 @@ async function prenHandlePdf(file){
       :_rcEsito==='nessuna'?'nessuna registration card (solo Principe/Mastrangelo)'
       :'⚠️ registration card NON aggiornate: nessun arrivo valido per oggi';
     msg('Caricato: '+ad.arrivi.length+' arrivi oggi, '+(bd?bd.data.length:0)+' giorni di colazioni. '+rcNota+'.'
-      +(_rec.recuperate.length?' '+_rec.recuperate.length+' partenze di oggi già in check-out riprese dal caricamento precedente.':''));
+      +(_rec.recuperate.length?' '+_rec.recuperate.length+' partenze di oggi già in check-out riprese dal caricamento precedente.':'')
+      +(_bkfSaltati.length?' ⚠️ Il file parte dal '+dmy(_completoDal)+': colazioni di '+_bkfSaltati.join(', ')+' NON aggiornate (manca chi parte prima). Per aggiornarle esporta «Presenti» da oggi.':''));
     uc('loaded',riass);
     setUploadTs('prenTs');
     // Senza questa riga, dopo un Cmd+R la tessera torna a "Non caricato" pur essendo stati

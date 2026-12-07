@@ -3042,6 +3042,38 @@ sez('Prenotazioni: un caricamento dopo i check-out non perde le partenze di oggi
   ok('senza caricamento precedente: nessun errore', _prenRecuperaPartenze(pomeriggio,null,oggi).recuperate.length,0);
 })();
 
+sez('Prenotazioni: un file che parte da dopodomani non riscrive le colazioni di oggi');
+(function(){
+  // 07/12/2026: caricato domenica sera un file senza le partenze del lunedi'. Le partenze di
+  // oggi tornavano col recupero, e la domenica si ricalcolava senza chi partiva lunedi':
+  // 43 colazioni invece di 64. Nomi inventati.
+  var R=function(cod,osp,cam,arr,par,pax){return{codice:cod,ospite:osp,camera:cam,arrivo:arr,partenza:par,pax:pax||2,tratt:'BB',struttura:'SA',alloggio:cam,stato:'Valido',origine:'Booking.com'};};
+  var oggi='2026-12-06';
+  var prima=[R('P1','Verdi Ugo','Art 3','2026-12-04',oggi),        // parte oggi
+             R('P2','Gialli Ada','Art 8','2026-12-05','2026-12-07'),// parte domani: in casa stanotte
+             R('P3','Rosa Ivo','Art 9','2026-12-05','2026-12-08')];
+  // Il file della sera: nessuna partenza del 07, Verdi gia' uscito.
+  var sera=[prima[2],R('P4','Viola Eva','Art 8','2026-12-07','2026-12-09'),R('P5','Bruni Lia','Art 4','2026-12-09','2026-12-10')];
+  var dal=_prenPrimoGiornoCompleto(sera,oggi);
+  ok('la prima partenza vera e\' dopodomani',          dal,'2026-12-08');
+  var r=_prenRecuperaPartenze(sera,{righe:prima},oggi);
+  var sg=_prenSoloGiorniCompleti(_prenBkfData(r.pren).data,dal);
+  ok('oggi e domani non si riscrivono',                sg.saltati.join(','),'Dom 06/12,Lun 07/12');
+  ok('dall\'08 in poi si', sg.tenuti.map(function(d){return d.data;})[0],'08/12/2026');
+  // Prima della correzione il 06 si scriveva con 2 colazioni invece di 6.
+  ok('nessun giorno con i conti a meta\'',              sg.tenuti.filter(function(d){return d.data==='06/12/2026';}).length,0);
+  // Dopo i check-out, file "da oggi": la prima partenza vera e' domani e oggi resta buono
+  // (le partenze di oggi le rimette il recupero).
+  ok('file da oggi dopo i check-out: oggi vale',       _prenPrimoGiornoCompleto([prima[1],prima[2]],oggi),oggi);
+  ok('file con le partenze di oggi: oggi vale',        _prenPrimoGiornoCompleto(prima,oggi),oggi);
+  ok('file che parte da giorni fa: tutti i giorni',    _prenPrimoGiornoCompleto([R('X','Neri','Art 1','2026-12-01','2026-12-04')].concat(prima),oggi),'2026-12-04');
+  // L'ultimo caricamento salvato tiene chi parte il 07, che il file non ha: domattina serve.
+  var salvato=null,ls=localStorage.setItem;
+  localStorage.setItem=function(k,v){if(k===PREN_ULTIMO_KEY)salvato=JSON.parse(v);};
+  try{_prenSalvaUltimo(r.pren,oggi,{righe:prima},dal);}finally{localStorage.setItem=ls;}
+  ok('chi parte domani resta nell\'ultimo caricamento', !!(salvato&&salvato.righe.some(function(x){return x.codice==='P2';})),true);
+})();
+
 sez('Upload Center: il contatore conta le caselle che si usano davvero');
 ok('conta la casella Prenotazioni',               _ucVisibile('pren'), true);
 ok('non le caselle nascoste Arrivi e Report pasti', _ucVisibile('arrivi')||_ucVisibile('bkf'), false);

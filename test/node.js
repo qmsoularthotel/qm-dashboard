@@ -37,6 +37,11 @@ const galleria = galleriaHtml.slice(gInizio + 8, gFine)
   .replace(/^(\s*)(const|let)\s/gm, '$1var ');
 const casi     = leggi('test/controlli.js') + '\n' + leggi('test/galleria.js');
 
+// I controlli leggono anche altri file (richieste.html…) con leggi(), come in esegui.sh su Mac:
+// qui la const resta chiusa nel modulo, quindi va resa globale (07/12/2026).
+globalThis.leggi = leggi;
+globalThis.gHtml = galleriaHtml;   // in esegui.sh si chiama cosi' e i controlli la usano
+
 try {
   // indirect eval: esegue nello scope globale, così le funzioni restano raggiungibili
   const globalEval = eval;

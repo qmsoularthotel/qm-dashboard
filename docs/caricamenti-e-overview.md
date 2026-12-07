@@ -249,6 +249,26 @@ c'erano come fermate. Il messaggio dello slot dice quante ne ha riprese.
 partenza del file è proprio quella che manca dopo i check-out (errore commesso e colto dai
 controlli). 9 controlli.
 
+### Un file che parte da dopodomani non riscrive oggi (07/12/2026)
+
+**Caso vero**: domenica 06/12 alle 18:09 si è caricato un export senza nessuna partenza del 07
+(prima partenza: 08/12). `_prenRecuperaPartenze` ha rimesso le partenze del 06, quindi
+l'intervallo partiva dal 06 e il 06 è stato **ricalcolato senza chi partiva il 07** ed era in
+casa: l'app Breakfast diceva **43 colazioni**, il Report pasti del PMS **64** (21 coperti di
+SoulArt e Boutique in partenza il 07). Il numero sbagliato è finito anche nell'archivio
+mensile (`qm_bkf_monthly_history`, 06/12 = 43) e sul 07/12 (36).
+
+La colazione del giorno G conta chi parte **da G in poi**: il file la conosce per intero solo
+se la sua prima partenza **vera** (prima del recupero) è ≤ G. Eccezione: oggi, quando la prima
+partenza è domani (le partenze di oggi sono uscite e le rimette il recupero).
+`_prenPrimoGiornoCompleto(letti,iso)` dà il primo giorno completo; `_prenSoloGiorniCompleti`
+toglie i giorni prima, che restano col dato di prima (`_bkfFondi`), e il messaggio dello slot
+lo dice («colazioni di … NON aggiornate»). `_prenSalvaUltimo` tiene dal caricamento precedente
+chi parte prima di quel giorno, così il recupero della mattina dopo lo trova ancora.
+Controlli in `test/controlli.js` («un file che parte da dopodomani…»), verificati con due
+sabotaggi. **Non toccato**: gli arrivi/fermate di oggi (`qm_arriviData`) di un file così
+restano incompleti allo stesso modo.
+
 ### La tessera Prenotazioni sulle altre postazioni (27/09/2026)
 
 Caricato il file dal Mac del lavoro, arrivi e colazioni arrivavano a tutti, ma la
