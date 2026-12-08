@@ -1778,6 +1778,11 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-mini.off .mus-mini-tit{color:var(--text-muted);}
 .mus-mini.off .mus-mini-vinile{opacity:.45;filter:grayscale(1);}
 .mus-mini.off .mus-mini-t{color:var(--text-muted);}
+/* Il play a destra, centrato sulla riga (versione B); ⏮ ⏭ tornano appena suona */
+.mus-mini.off .mus-mini-r{position:relative;}
+.mus-mini.off .mus-mini-c{padding-right:32px;}
+.mus-mini.off #musMiniPP{position:absolute;right:0;top:50%;transform:translateY(-50%);}
+.mus-mini.off .mus-mini-av{display:none;}
 .mus-mini-sub{display:none;font-size:var(--fs-xxs);color:var(--text-muted);}
 .mus-mini.vuoto .mus-mini-sub{display:block;}
 .mus-mini-tit{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}
