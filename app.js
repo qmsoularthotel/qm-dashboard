@@ -22869,21 +22869,7 @@ function _musCopDisegna(cv,titolo,lato,seme,idx){
   cv.width=cv.height=lato;
   const g=cv.getContext('2d'),L=lato,u=L/100,sc=_musCopScelta(titolo,seme,idx),p=MUS_COP_TAVOLE[sc.tavola],r=_musRng(sc.h);
   _musCopFondo(g,L,p,r,MUS_COP_STILI[sc.stile]);
-  const ve=g.createLinearGradient(0,L*0.55,0,L);ve.addColorStop(0,'rgba(0,0,0,0)');ve.addColorStop(1,'rgba(0,0,0,.6)');g.fillStyle=ve;g.fillRect(0,L*0.55,L,L*0.45);
-  let font='sans-serif';try{font=getComputedStyle(document.body).fontFamily||font;}catch(e){}
-  g.textBaseline='alphabetic';
-  let fs=8.5*u;g.font='700 '+fs+'px '+font;
-  let righe=_musACapo(g,titolo,84*u);
-  while(righe.length>3&&fs>5*u){fs-=0.5*u;g.font='700 '+fs+'px '+font;righe=_musACapo(g,titolo,84*u);}
-  if(righe.length>3){righe=righe.slice(0,3);righe[2]+='…';}
-  const y0=92*u-(righe.length-1)*fs*1.15;
-  g.fillStyle='#c9952f';g.font='600 '+(3.2*u)+'px '+font;
-  try{g.letterSpacing=(0.9*u)+'px';}catch(e){}
-  g.fillText('LOBBY SESSIONS',8*u,y0-fs-2.5*u);
-  try{g.letterSpacing='0px';}catch(e){}
-  g.font='700 '+fs+'px '+font;g.fillStyle='#fff';g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=u;
-  righe.forEach((x,i)=>g.fillText(x,8*u,y0+i*fs*1.15));
-  g.shadowBlur=0;
+  // Solo il disegno, senza velatura né scritte (QM, 09/12/2026: «togli i titoli dalle copertine»).
 }
 const _musGenMem={};
 function _musCopGenerata(titolo){

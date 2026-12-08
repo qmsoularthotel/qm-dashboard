@@ -6318,6 +6318,7 @@ ok('Copia su R2: vecchia di 31 ore = ambra',           _qmR2Stato({ ok: true, qu
 ok('Copia su R2: fallita = rossa con il motivo',       (function () { var q = _qmR2Stato({ ok: false, quando: 'x', errore: 'Elenco incompleto' }, 1e12); return q.col + '|' + q.sotto; })(), 'red|Elenco incompleto');
 ok('Copia su R2: mai fatta = ambra, Worker muto = non giudica', _qmR2Stato({}, 1e12).col + ',' + _qmR2Stato(null, 1e12).col, 'amber,grey');
 ok('Copia su R2: la riga sta nel Pannello App e in Sicurezza', /_qmR2Stato\(r2\)/.test(String(miniappRenderSalute)) && /_qmR2Stato\(await _qmR2Leggi\(\)\)/.test(String(qmRenderBackup)), true);
+ok('Copertine create da Compass: nessuna scritta', /fillText|LOBBY SESSIONS|createLinearGradient/.test(String(_musCopDisegna)), false);
 // Copia su R2 (09/12/2026): seconda copia dell'archivio, notturna, solo col lasciapassare.
 ok('Worker: /backup solo col lasciapassare di Compass', /url\.pathname\.startsWith\('\/backup\/'\)\) \{\s*(?:const|var) passB[^\n]*\n\s*if \(!\(await verificaPass\(env, passB\)\)\) return json\(\{ ok: false, error: 'Accesso non autorizzato' \}, 401\);/.test(String(_workerFetch.fetch)), true);
 ok('Worker: la copia parte da sola ogni notte',        /async scheduled\(event, env, ctx\) \{\s*ctx\.waitUntil\(backupR2\(env\)/.test(String(_workerFetch.scheduled)) || /backupR2\(env\)/.test(String(_workerFetch.scheduled)), true);
