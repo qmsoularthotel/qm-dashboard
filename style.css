@@ -1774,6 +1774,12 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 /* Lettore piccolo nella barra laterale, sopra «Quality Manager»: c'e' sempre; il titolo apre la finestra coi brani. */
 .mus-mini{cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:6px;background:var(--surface2);border:1px solid var(--border-light);}
 .mus-mini.on{background:var(--accent-bg);}
+/* Spento (06/12/2026, QM, versione B): etichetta, disco e titolo smorzati, invito a premere play */
+.mus-mini.off .mus-mini-tit{color:var(--text-muted);}
+.mus-mini.off .mus-mini-vinile{opacity:.45;filter:grayscale(1);}
+.mus-mini.off .mus-mini-t{color:var(--text-muted);}
+.mus-mini-sub{display:none;font-size:var(--fs-xxs);color:var(--text-muted);}
+.mus-mini.vuoto .mus-mini-sub{display:block;}
 .mus-mini-tit{display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);}
 .mus-onde{display:flex;align-items:flex-end;gap:2px;height:11px;visibility:hidden;}
 .mus-onde.on{visibility:visible;}

@@ -22413,6 +22413,9 @@ function _musAggiorna(){
   const mini=document.getElementById('musMini');
   if(mini){
     mini.classList.toggle('on',suona);
+    // Spento (06/12/2026, QM: versione B): «Lobby in pausa», disco e titolo smorzati, invito a premere play.
+    mini.classList.toggle('off',!suona);mini.classList.toggle('vuoto',!suona&&_musIdx<0&&!_musBloccata);
+    const ml=document.getElementById('musMiniLab');if(ml)ml.textContent=suona?'Ora in lobby':'Lobby in pausa';
     const tit=_musBloccata?'Tocca ▶ per far ripartire la musica':(_musIdx<0?'Musica lobby':_musEtichetta(_musIdx));
     // «Ora in lobby» (06/12/2026, QM: idea C con le onde, senza il brano dopo; al posto della
     // copertina il disco SoulArt che gira, versione B). Lo scheletro si fa una volta sola.
@@ -22453,9 +22456,9 @@ function _musTempoOra(){
   if(ta)ta.textContent=_musTempo(s);if(tb)tb.textContent=_musTempo(d);
 }
 function _musMiniHtml(){
-  return `<div class="mus-mini-tit"><span>Ora in lobby</span><span class="mus-onde" id="musMiniOnde"><i></i><i></i><i></i><i></i></span></div>
+  return `<div class="mus-mini-tit"><span id="musMiniLab">Ora in lobby</span><span class="mus-onde" id="musMiniOnde"><i></i><i></i><i></i><i></i></span></div>
     <div class="mus-mini-r"><img class="mus-mini-vinile" id="musMiniDisco" src="img/logo-soulart-round.png" alt="">
-      <div class="mus-mini-c"><span class="mus-mini-t" id="musMiniTit">Musica lobby</span>
+      <div class="mus-mini-c"><span class="mus-mini-t" id="musMiniTit">Musica lobby</span><span class="mus-mini-sub" id="musMiniSub">Premi play per avviare</span>
         <div class="mus-mini-com"><span class="mus-mini-tasti"><button class="mus-mini-b mus-mini-av" id="musMiniInd" onclick="musAvanti(-1)" title="Brano precedente">⏮</button><button class="mus-mini-b" id="musMiniPP" onclick="musPlayPausa()" title="Play">▶</button><button class="mus-mini-b mus-mini-av" id="musMiniAv" onclick="musAvanti(1)" title="Brano successivo">⏭</button></span><span class="mus-mini-tempo" id="musMiniT"></span></div></div></div>
     <div class="mus-mini-traccia"><div class="mus-mini-pieno" id="musMiniBar"></div></div>`;
 }
