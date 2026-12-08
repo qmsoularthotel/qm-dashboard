@@ -745,6 +745,20 @@ peggio di non averlo, perché si crede di avere una copia.
   e l'ultimo scaricamento a mano da quel browser (dice se su quella postazione c'è una copia
   raggiungibile anche a cloud spento). Ambra oltre i 3 giorni.
 
+### Seconda copia su R2 — `backupR2` nel Worker (09/12/2026)
+
+Accanto a quella su Drive, il Worker fa **da solo** una copia dell'archivio nello spazio R2
+(secchio `compass-musica`, prefisso `backup/`, file `compass-archivio-AAAA-MM-GG.json`, stesso formato di
+«Scarica copia»; ultime 30). Parte dal **Cron Trigger** di Cloudflare (`scheduled`, ogni notte) senza
+password né Google: è indipendente dallo script Apps Script, quindi se uno dei due si rompe l'altro resta.
+- Non fa la copia (e non rimpiazza niente) se l'elenco delle chiavi è incompleto o se ne legge meno del
+  90%: un cloud quasi vuoto non deve mai sembrare un archivio. `backup/ultimo.json` dice com'è andata
+  (`ok:false` + errore se fallisce: mai in silenzio).
+- Costo: letture KV (~300) e una scrittura R2 al giorno; nessuna scrittura su KV, quindi il tetto delle 1.000 non si tocca.
+- Rotte, dietro il lasciapassare: `GET /backup/elenco`, `GET /backup/file?k=`, `POST /backup/ora` (la fa subito).
+- Sta nello stesso account Cloudflare del cloud: protegge da cancellazioni per errore, non dalla perdita dell'account (per quello c'è Drive).
+- Il Cron Trigger si imposta nel pannello Cloudflare (Worker → Triggers → Cron, `0 2 * * *`).
+
 ### Dati dell'ospite messi in pagina — `_rcPulito()`
 
 Nomi, camere e date arrivano dal PDF del PMS e finiscono in pagina come HTML: un nome

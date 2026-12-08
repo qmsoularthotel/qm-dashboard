@@ -17,9 +17,14 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-06d';
+const WORKER_VERSIONE = '2026-12-09a';
 
 export default {
+  // Copia notturna dell'archivio su R2 (09/12/2026, QM): scatta dal Cron Trigger di Cloudflare,
+  // senza password ne' Google. Vedi backupR2.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(backupR2(env).catch(e => backupR2Errore(env, e)));
+  },
   async fetch(request, env) {
     const corsHeaders = {
       'Access-Control-Allow-Origin': '*',
@@ -400,6 +405,36 @@ export default {
     // dato di ospiti: solo quanti sono stati gli accessi all'archivio. Se le variabili non ci
     // sono, o il piano non espone quei dati, si risponde `disponibile:false` e Compass non
     // mostra la riga — meglio niente che un numero inventato.
+    // ── COPIA SU R2 (09/12/2026, QM) ──
+    // Seconda copia dell'archivio, accanto a quella su Drive: stesso formato del file di
+    // «Scarica copia», nello spazio R2 (secchio compass-musica, prefisso backup/). Parte da sola
+    // ogni notte (Cron Trigger) e a richiesta. Solo col lasciapassare di Compass.
+    //   GET  /backup/elenco     {copie:[{k,dim,quando}], ultimo}
+    //   GET  /backup/file?k=    il file JSON di una copia
+    //   POST /backup/ora        la fa subito
+    if (url.pathname.startsWith('/backup/')) {
+      const passB = request.headers.get('X-QM-Pass') || '';
+      if (!(await verificaPass(env, passB))) return json({ ok: false, error: 'Accesso non autorizzato' }, 401);
+      if (!env.MUSICA) return json({ ok: false, error: 'Lo spazio R2 non è attivo su Cloudflare.' }, 503);
+      if (url.pathname === '/backup/elenco' && request.method === 'GET') {
+        const l = await env.MUSICA.list({ prefix: BACKUP_PREFISSO + 'compass-archivio-', limit: 1000 });
+        const copie = l.objects.map(o => ({ k: o.key, dim: o.size, quando: o.uploaded })).sort((a, b) => a.k < b.k ? 1 : -1);
+        let ultimo = null; try { const u = await env.MUSICA.get(BACKUP_PREFISSO + 'ultimo.json'); if (u) ultimo = JSON.parse(await u.text()); } catch (e) {}
+        return json({ ok: true, copie, ultimo });
+      }
+      if (url.pathname === '/backup/file' && request.method === 'GET') {
+        const k = url.searchParams.get('k') || '';
+        if (!/^backup\/compass-archivio-\d{4}-\d{2}-\d{2}\.json$/.test(k)) return json({ ok: false, error: 'Copia non valida' }, 400);
+        const o = await env.MUSICA.get(k);
+        if (!o) return json({ ok: false, error: 'Copia non trovata' }, 404);
+        return new Response(o.body, { headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      }
+      if (url.pathname === '/backup/ora' && request.method === 'POST') {
+        try { return json({ ok: true, ...(await backupR2(env)) }); }
+        catch (e) { await backupR2Errore(env, e); return json({ ok: false, error: String(e && e.message || e) }, 500); }
+      }
+      return json({ ok: false, error: 'Rotta non trovata' }, 404);
+    }
     // ── MUSICA LOBBY (06/12/2026, QM) ──
     // Gli MP3 (e gli M4A, dal 06/12) della compilation della lobby (licenze del QM) stanno nello spazio file R2 di
     // Cloudflare, legato qui come env.MUSICA. Il lettore di Suno e' stato tolto: suonava un
@@ -750,4 +785,47 @@ async function verificaTp(env, tp) {
     if (!(scade > Date.now())) return false;
     return (await firmaTp(env, scade)) === String(tp);
   } catch (e) { return false; }
+}
+
+// ── Copia su R2 (09/12/2026) ──────────────────────────────────────────────────
+const BACKUP_PREFISSO = 'backup/';
+const BACKUP_COPIE = 30;
+async function backupR2(env) {
+  if (!env.MUSICA) throw new Error('Lo spazio R2 non è attivo.');
+  // L'elenco delle chiavi, paginato come /kv/chiavi.
+  const chiavi = [];
+  let cursore;
+  for (let i = 0; i < 20; i++) {
+    const p = await env.QM_STORAGE.list({ limit: 1000, cursor: cursore });
+    (p.keys || []).forEach(k => chiavi.push(k.name));
+    if (p.list_complete || !p.cursor) { cursore = null; break; }
+    cursore = p.cursor;
+  }
+  if (cursore) throw new Error('Elenco delle chiavi incompleto: copia non fatta.');
+  if (!chiavi.length) throw new Error('Nessuna chiave nel cloud: copia non fatta.');
+  const dati = {};
+  for (let i = 0; i < chiavi.length; i += 20) {
+    const blocco = chiavi.slice(i, i + 20);
+    const val = await Promise.all(blocco.map(k => env.QM_STORAGE.get(k)));
+    blocco.forEach((k, j) => { if (val[j] !== null) dati[k] = val[j]; });
+  }
+  const n = Object.keys(dati).length;
+  // Un cloud quasi vuoto non e' un archivio: non deve mai rimpiazzare una copia buona.
+  if (n < chiavi.length * 0.9) throw new Error('Lette solo ' + n + ' chiavi su ' + chiavi.length + ': copia non fatta.');
+  const ora = new Date();
+  const giorno = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(ora);
+  const k = BACKUP_PREFISSO + 'compass-archivio-' + giorno + '.json';
+  const corpo = JSON.stringify({ archivio: 'Compass QM', data: ora.toISOString(), chiavi: n, fonte: 'copia su R2 (Worker)', dati }, null, 1);
+  await env.MUSICA.put(k, corpo, { httpMetadata: { contentType: 'application/json' } });
+  // Si tengono le ultime BACKUP_COPIE copie.
+  const l = await env.MUSICA.list({ prefix: BACKUP_PREFISSO + 'compass-archivio-', limit: 1000 });
+  const nomi = l.objects.map(o => o.key).sort();
+  for (const v of nomi.slice(0, Math.max(0, nomi.length - BACKUP_COPIE))) await env.MUSICA.delete(v);
+  const esito = { k, chiavi: n, dim: corpo.length, quando: ora.toISOString() };
+  await env.MUSICA.put(BACKUP_PREFISSO + 'ultimo.json', JSON.stringify({ ...esito, ok: true }), { httpMetadata: { contentType: 'application/json' } });
+  return esito;
+}
+// Una copia non riuscita lascia traccia (ultimo.json con ok:false), mai in silenzio.
+async function backupR2Errore(env, e) {
+  try { await env.MUSICA.put(BACKUP_PREFISSO + 'ultimo.json', JSON.stringify({ ok: false, quando: new Date().toISOString(), errore: String(e && e.message || e) }), { httpMetadata: { contentType: 'application/json' } }); } catch (x) {}
 }

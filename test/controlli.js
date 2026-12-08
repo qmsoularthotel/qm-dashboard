@@ -6313,6 +6313,13 @@ ok('Worker: si accettano solo MP3 e M4A',           [musicaFormato([0x49, 0x44, 
 ok('M4A: chiave, titolo e file accettati',           [musicaChiave('Lobby', 9, 'm4a'), musicaChiaveValida('brani/lobby-9.m4a'), _musChiaveOk('brani/lobby-9.m4a'), _musChiaveOk('brani/lobby-9.wav'), musicaTitolo('brani/lobby-9.m4a'), _musFileAudio({ name: 'Lobby.M4A' }), _musFileAudio({ name: 'x.wav', type: 'audio/wav' }), _musFileAudio({ name: 'senza', type: 'audio/mp4' })].join(), 'brani/lobby-9.m4a,true,true,false,lobby,true,false,true');
 ok('Worker: /musica solo col lasciapassare di Compass', /url\.pathname === '\/musica' \|\| url\.pathname\.startsWith\('\/musica\/'\)\) \{\s*(?:const|var) passM[^\n]*\n\s*if \(!\(await verificaPass\(env, passM\)\)\) return json\(\{ ok: false, error: 'Accesso non autorizzato' \}, 401\);/.test(String(_workerFetch.fetch)), true);
 ok('Worker: senza spazio R2 lo dice, non si rompe',  /if \(!env\.MUSICA\) return json\(\{ ok: false[^}]*\}, 503\)/.test(String(_workerFetch.fetch)), true);
+// Copia su R2 (09/12/2026): seconda copia dell'archivio, notturna, solo col lasciapassare.
+ok('Worker: /backup solo col lasciapassare di Compass', /url\.pathname\.startsWith\('\/backup\/'\)\) \{\s*(?:const|var) passB[^\n]*\n\s*if \(!\(await verificaPass\(env, passB\)\)\) return json\(\{ ok: false, error: 'Accesso non autorizzato' \}, 401\);/.test(String(_workerFetch.fetch)), true);
+ok('Worker: la copia parte da sola ogni notte',        /async scheduled\(event, env, ctx\) \{\s*ctx\.waitUntil\(backupR2\(env\)/.test(String(_workerFetch.scheduled)) || /backupR2\(env\)/.test(String(_workerFetch.scheduled)), true);
+ok('Worker: elenco incompleto o letture mancanti = nessuna copia', /Elenco delle chiavi incompleto/.test(String(backupR2)) && /chiavi\.length \* 0\.9/.test(String(backupR2)), true);
+ok('Worker: la copia rimpiazza solo se completa, poi pota', /MUSICA\.put\(k, corpo[\s\S]{0,400}MUSICA\.delete\(v\)/.test(String(backupR2)), true);
+ok('Worker: una copia fallita lascia traccia',          /ok: false, quando[\s\S]{0,80}errore/.test(String(backupR2Errore)), true);
+ok('Worker: la copia ha il formato di «Scarica copia»', /archivio: 'Compass QM', data: ora\.toISOString\(\), chiavi: n, fonte:[^\n]*dati/.test(String(backupR2)), true);
 ok('Worker: niente più Suno',                         /suno\.(com|ai)|studio-api/i.test(String(_workerFetch.fetch)), false);
 ok('nome del file → titolo',                         [_musTitoloFile('Lobby 03.mp3'), _musTitoloFile('a\u0007b.MP3'), _musTitoloFile('')].join('|'), 'Lobby 03|ab|Senza titolo');
 ok('titoli nuovi: tanti quanti i brani, tutti diversi',  (() => { const t = _musTitoliNuovi(130); return t.length + ',' + new Set(t).size; })(), '130,130');
