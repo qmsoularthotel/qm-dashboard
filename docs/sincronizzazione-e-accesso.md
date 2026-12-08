@@ -757,7 +757,7 @@ password né Google: è indipendente dallo script Apps Script, quindi se uno dei
 - Costo: letture KV (~300) e una scrittura R2 al giorno; nessuna scrittura su KV, quindi il tetto delle 1.000 non si tocca.
 - Rotte, dietro il lasciapassare: `GET /backup/elenco`, `GET /backup/file?k=`, `POST /backup/ora` (la fa subito).
 - Sta nello stesso account Cloudflare del cloud: protegge da cancellazioni per errore, non dalla perdita dell'account (per quello c'è Drive).
-- Il Cron Trigger si imposta nel pannello Cloudflare (Worker → Triggers → Cron, `0 2 * * *`).
+- Il Cron Trigger si imposta nel pannello Cloudflare (Worker → Triggers → Cron, `0 2 * * *`, cioè le 3 o le 4 in Italia). Impostato e Worker 2026-12-09a pubblicato il 09/12/2026; la prima copia è quella della notte successiva.
 
 ### Dati dell'ospite messi in pagina — `_rcPulito()`
 
