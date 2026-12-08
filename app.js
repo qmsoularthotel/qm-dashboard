@@ -3023,13 +3023,27 @@ function _msTile(col,titolo,valore,sotto,extra){
   return `<div class="ms-st ms-st-${col}">
     <span class="ms-st-k">${titolo}</span><span class="ms-st-v">${valore}</span>${sotto?`<span class="ms-st-s">${sotto}</span>`:''}${extra||''}</div>`;
 }
+// Copia su R2 (09/12/2026): l'esito che il Worker scrive in backup/ultimo.json. Pura, per provarla.
+//   null = il Worker non lo dice (rete, Worker vecchio) → non si giudica; {} = mai fatta.
+function _qmR2Stato(u,ora){
+  if(u===null||u===undefined)return{col:'grey',valore:'non letta',sotto:'il Worker non risponde'};
+  const ts=u&&u.quando?Date.parse(u.quando):0;
+  if(u&&u.ok===false)return{col:'red',valore:'NON riuscita',sotto:String(u.errore||'errore sconosciuto').slice(0,80),ts};
+  if(!ts)return{col:'amber',valore:'nessuna registrata',sotto:'la prima parte stanotte',ts:0};
+  const vecchia=(ora||Date.now())-ts>30*3600000;
+  return{col:vecchia?'amber':'green',valore:null,sotto:vecchia?'stanotte non è partita':(u.chiavi||'?')+' chiavi',ts};
+}
+async function _qmR2Leggi(){
+  try{const r=await fetch(PROXY+'/backup/elenco',{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j&&j.ok?(j.ultimo||{}):null;}catch(e){return null;}
+}
 async function miniappRenderSalute(){
   const el=document.getElementById('miniappSalute');if(!el)return;
   if(!el.innerHTML)el.innerHTML='<div class="ms-attesa">Controllo in corso…</div>';
-  const [stato,bk,cons]=await Promise.all([
+  const [stato,bk,cons,r2]=await Promise.all([
     _qmStatoSistema().catch(()=>null),
     fetch(PROXY+'/kv/get?key=qm_backup_ultimo',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&j.value?JSON.parse(j.value):null).catch(()=>null),
-    fetch(PROXY+'/consumo',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
+    fetch(PROXY+'/consumo',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
+    _qmR2Leggi()
   ]);
   try{qmAggiornaPallinoStato();}catch(e){}
   let h='';
@@ -3037,6 +3051,7 @@ async function miniappRenderSalute(){
   if(bk&&bk.ts){const vecchia=Date.now()-bk.ts>30*3600000;
     h+=_msTile(vecchia?'amber':'green','Copia su Drive',_qmQuandoAgg(bk.ts),vecchia?'stanotte non è partita':(bk.chiavi||'?')+' chiavi');}
   else h+=_msTile('amber','Copia su Drive','nessuna registrata','il backup notturno non ha scritto');
+  {const q=_qmR2Stato(r2);h+=_msTile(q.col==='grey'?'amber':q.col,'Copia su R2',q.valore||_qmQuandoAgg(q.ts),q.sotto);}
   const v=stato&&stato.v;
   if(!v)h+=_msTile('red','Worker','non risponde',stato&&stato.errore||'');
   else if(v.portaChiusa!==true)h+=_msTile('red','Worker',v.portaChiusa===false?'porta aperta':'da ripubblicare','versione '+_esc(v.versione||'?'));
@@ -6368,6 +6383,11 @@ async function qmRenderBackup(){
   let html='';
   if(auto&&auto.ts)html+=_qmBackupRiga('Copia automatica su Drive',auto.ts,(auto.chiavi||'?')+' chiavi');
   else html+='<div><span style="color:var(--amber);font-weight:700;">Nessuna copia automatica registrata.</span> <span style="color:var(--text-dim);">Il backup notturno non ha ancora scritto niente.</span></div>';
+  {const q=_qmR2Stato(await _qmR2Leggi());
+    if(q.col==='grey')html+='<div style="color:var(--text-dim);">Copia su R2: non letta (il Worker non risponde).</div>';
+    else if(q.col==='red')html+=`<div><span style="color:var(--red);font-weight:700;">Copia su R2 NON riuscita.</span> <span style="color:var(--text-dim);">${_esc(q.sotto)}</span></div>`;
+    else if(!q.ts)html+='<div style="color:var(--text-dim);">Copia su R2: nessuna ancora (la prima parte stanotte).</div>';
+    else html+=_qmBackupRiga('Copia su R2',q.ts,q.sotto);}
   html+=manuale
     ?_qmBackupRiga('Scaricata a mano da questo computer',manuale,'')
     :'<div style="color:var(--text-dim);">Da questo computer non ne hai mai scaricata una a mano.</div>';
