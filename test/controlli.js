@@ -5647,6 +5647,30 @@ ok('nelle partenze pesate vale 1,25', _hkPesoPart('Liborio'), 1.25);
 ok('una camera normale resta 2 e 1', hkRoomWeight('Art 5', true) + '|' + hkRoomWeight('Art 5', false), '2|1');
 
 // ---------------------------------------------------------------------------
+sez('Bilanciamento Camere: Totale mese anche dei mesi passati (08/12/2026)');
+(function(){
+  const salva=_hkMeseSel;
+  try{
+    const r=String(renderHkWeekViewContainer);
+    ok('la tabella del mese usa il mese scelto',      /_hkIndicePersone\(p1Sel,fineSel\)/.test(r)&&!/_hkIndicePersone\(p1,oggi\)/.test(r), true);
+    ok('mese passato: niente Piano della settimana',  /_hkMeseTotali\(fineSel,_hkMeseSel\?\{giorni:\[\]\}/.test(r), true);
+    const st=_hkMeseStampaHtml('2026-11',[{sigla:'XX',nome:'Prova <b>',gg:4,part:5.5,ferm:3,car:14,idx:3.5},{sigla:'YY',nome:'Altra',gg:1,part:1,ferm:2,car:4,idx:4}],'');
+    ok('stampa: mese nel titolo',                      /novembre 2026/.test(st), true);
+    ok('stampa: totale reparto partenze e fermate',    /Totale reparto<\/td><td><\/td><td>6,5<\/td><td>5<\/td>/.test(st), true);
+    ok('stampa: nomi passati da _esc',                 /Prova &lt;b&gt;/.test(st)&&!/Prova <b>/.test(st), true);
+    ok('stampa: indice nascosto sotto 3 giorni',       /Altra<\/td><td[^>]*>1<\/td><td[^>]*>1<\/td><td[^>]*>2<\/td><td[^>]*>—/.test(st), true);
+    _hkMeseSel=null;hkMeseNav(-1);
+    const o=new Date();const p=new Date(o.getFullYear(),o.getMonth()-1,1,12);
+    const atteso=p.getFullYear()+'-'+String(p.getMonth()+1).padStart(2,'0');
+    ok('‹ porta al mese prima',                       _hkMeseSel, atteso<HK_PERS_DAL_MESE?null:atteso);
+    _hkMeseSel=HK_PERS_DAL_MESE;hkMeseNav(-1);
+    ok('prima di novembre 2026 non si va',            _hkMeseSel, HK_PERS_DAL_MESE);
+    _hkMeseSel=atteso;hkMeseNav(1);
+    ok('› dal mese scorso torna al mese in corso',    _hkMeseSel, null);
+  }finally{_hkMeseSel=salva;}
+})();
+
+// ---------------------------------------------------------------------------
 sez('Bilanciamento Camere: il carico già fatto nel mese conta, con gli indici (05/12/2026)');
 (function(){
   const L=(sigla,car,gg)=>({sigla,car,gg,idx:car/gg});
@@ -5790,7 +5814,7 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     // Totale settimana e mese: niente gruppi di camere, solo persone.
     var src = String(renderHkWeekViewContainer);
     ok('Totale settimana: da lunedì a oggi', /_hkIndicePersone\(lun,oggi\)/.test(src), true);
-    ok('Totale mese: dal 1° a oggi', /_hkIndicePersone\(p1,oggi\)/.test(src), true);
+    ok('Totale mese: dal 1° a oggi', /_hkIndicePersone\(p1Sel,fineSel\)/.test(src) && /fineSel=_hkMeseSel\?[^;]*:oggi;/.test(src), true);
     // Novembre 2026 ricostruito dai backup: vale più del registro, che non lo sovrascrive.
     HK_MESE_STORICO = _sto;
     localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-11-08': { m: 8, a: 8 } }));

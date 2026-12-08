@@ -5357,6 +5357,48 @@ function _hkSplitConLiborio(g){
   ['partenze','fermate','cambi'].forEach(k=>{a[k]=[...(a[k]||[]),...(l[k]||[])];});
   return{m,a};
 }
+const HK_PERS_DAL_MESE='2026-11';
+let _hkMeseSel=null;
+function hkMeseNav(passo){
+  const o=new Date();o.setHours(12,0,0,0);
+  const ymOggi=o.getFullYear()+'-'+String(o.getMonth()+1).padStart(2,'0');
+  const b=_hkMeseSel||ymOggi;const d=new Date(+b.slice(0,4),+b.slice(5,7)-1+passo,1,12);
+  const ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  if(ym<HK_PERS_DAL_MESE)return;
+  _hkMeseSel=ym>=ymOggi?null:ym;
+  try{if(pianoNavIdx!==null&&pianoNavIdx!==undefined)renderRoomDivision(pianoNavIdx);}catch(e){}
+}
+// Stampa del Totale mese (QM, 08/12/2026): le stesse righe della tabella, per il mese scelto con ‹ ›.
+function _hkMeseStampaHtml(ym,lista,finoA){
+  const nome=_HK_MESI[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
+  const n=x=>_hkNumPers(x);
+  const tp=lista.reduce((t,x)=>t+x.part,0),tf=lista.reduce((t,x)=>t+x.ferm,0);
+  const td='padding:7px 10px;border-bottom:1px solid #e5e5e7;font-size:13px;';
+  const rows=lista.map((x,i)=>`<tr style="background:${i%2===0?'#fff':'#f8f8f9'};"><td style="${td}">${_esc(x.nome)}</td><td style="${td}text-align:center;">${x.gg}</td><td style="${td}text-align:center;font-weight:700;">${n(x.part)}</td><td style="${td}text-align:center;font-weight:700;">${n(x.ferm)}</td><td style="${td}text-align:center;">${_hkIdxCella(x)}</td></tr>`).join('');
+  return`<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Housekeeping — ${nome}</title>
+  <style>@page{size:A4;margin:18mm 15mm;}body{font-family:'Helvetica Neue',Arial,sans-serif;color:#1c1c1e;margin:0;}
+  .header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:16px;}h1{font-size:18px;font-weight:700;margin:0 0 3px;}.sub{font-size:12px;color:#888;}
+  .date-badge{background:#1E4080;color:#fff;padding:10px 18px;border-radius:8px;text-align:center;}.date-badge-label{font-size:9px;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin-bottom:4px;}.date-badge-value{font-size:15px;font-weight:700;}
+  table{width:100%;border-collapse:collapse;}thead th{background:#1E4080;color:#fff;padding:8px 10px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;text-align:center;}thead th:first-child{text-align:left;}
+  tfoot td{padding:8px 10px;font-size:13px;font-weight:700;border-top:2px solid #1E4080;text-align:center;}tfoot td:first-child{text-align:left;}.nota{margin-top:14px;font-size:11px;color:#888;line-height:1.5;}</style></head><body>
+  <div class="header"><div><h1>Partenze e fermate per cameriera — SoulArt</h1><div class="sub">Camere Art e San Liborio, dalle sigle dell'Operativa HKP · stampato il ${new Date().toLocaleString('it-IT')}</div></div>
+  <div class="date-badge"><div class="date-badge-label">Mese</div><div class="date-badge-value">${nome}</div></div></div>
+  <table><thead><tr><th>Cameriera</th><th>Giorni</th><th>Partenze</th><th>Fermate</th><th>Indice</th></tr></thead>
+  <tbody>${rows||'<tr><td colspan="5" style="'+td+'">Nessuna sigla nell\'Operativa HKP.</td></tr>'}</tbody>
+  <tfoot><tr><td>Totale reparto</td><td></td><td>${n(tp)}</td><td>${n(tf)}</td><td></td></tr></tfoot></table>
+  <div class="nota">${finoA?'Dati fino al '+finoA+'. ':''}Cambio = partenza. Camera fatta in due: mezza a testa. ND, RP, NE e LIB non contano. Indice = carico medio dei giorni lavorati (partenza 2, fermata 1; 2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio), solo con almeno ${HK_IDX_MIN_GG} giorni.</div>
+  </body></html>`;
+}
+function hkMeseStampa(){
+  const o=new Date();o.setHours(12,0,0,0);
+  const ym=_hkMeseSel||(o.getFullYear()+'-'+String(o.getMonth()+1).padStart(2,'0'));
+  const p1=new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1,12);
+  const fine=_hkMeseSel?new Date(+ym.slice(0,4),+ym.slice(5,7),0,12):o;
+  let lista=[];try{lista=_hkIndicePersone(p1,fine);}catch(e){}
+  const w=window.open('','_blank');if(!w){cqAvviso('Il browser ha bloccato la finestra di stampa: consenti i popup per Compass.');return;}
+  w.document.write(_hkMeseStampaHtml(ym,lista,_hkMeseSel?'':o.toLocaleDateString('it-IT')));
+  w.document.close();w.onload=()=>w.print();
+}
 function renderHkWeekViewContainer(){
   // Totale settimana e Totale mese: solo PERSONE e solo fino a oggi (QM, 29/11/2026: «mi interessano le
   // persone, non i gruppi di camere» e «il carico fino a quel giorno, non in previsione»). Prima: partenze,
@@ -5369,9 +5411,18 @@ function renderHkWeekViewContainer(){
   try{settHtml=_hkPersoneTabella(_hkIndicePersone(lun,oggi),_HK_IDX_SPIEGA);}catch(e){}
   // Il testo di San Liborio sta in un contenitore largo 0 e minimo 100%: va a capo dentro la colonna
   // invece di allargarla (la prima versione, con una riga lunga, schiacciava il grafico).
+  // Mese scelto con ‹ › (QM, 08/12/2026: «fammi vedere novembre»): null = mese in corso, fino a oggi;
+  // un mese passato si conta dal 1 all'ultimo giorno. Non prima di HK_PERS_DAL_MESE: prima il registro
+  // non sapeva quali camere erano partenze e quali fermate, e la tabella sarebbe vuota.
+  const ymOggi=oggi.getFullYear()+'-'+String(oggi.getMonth()+1).padStart(2,'0');
+  if(_hkMeseSel&&(_hkMeseSel>=ymOggi||_hkMeseSel<HK_PERS_DAL_MESE))_hkMeseSel=null;
+  const ymSel=_hkMeseSel||ymOggi;
+  const p1Sel=new Date(+ymSel.slice(0,4),+ymSel.slice(5,7)-1,1,12);
+  const fineSel=_hkMeseSel?new Date(+ymSel.slice(0,4),+ymSel.slice(5,7),0,12):oggi;
+  const frecciaMese=(passo,attiva,tit)=>`<button onclick="hkMeseNav(${passo})" ${attiva?'':'disabled'} title="${tit}" aria-label="${tit}" style="background:none;border:1px solid var(--border);border-radius:5px;padding:0 7px;cursor:${attiva?'pointer':'default'};font-size:13px;color:var(--text-dim);${attiva?'':'opacity:.35;'}">${passo<0?'‹':'›'}</button>`;
   let meseHtml='';
   try{
-    const t=_hkMeseTotali();
+    const t=_hkMeseTotali(fineSel,_hkMeseSel?{giorni:[]}:undefined);
     if(t.n){
       const det=(etich,val,tit)=>`<div style="padding:6px 0;border-top:1px dashed var(--border-light);"${tit?` title="${tit}"`:''}><div style="font-size:11px;font-weight:700;color:var(--text-muted);">${etich}</div><div style="font-size:12.5px;color:var(--text);margin-top:1px;">${val}</div></div>`;
       const gm=iso=>{const p=iso.split('-');return(+p[2])+' '+MESI3[+p[1]-1];};
@@ -5389,8 +5440,11 @@ function renderHkWeekViewContainer(){
         }
       }catch(e){}
       meseHtml=`<div style="border-top:1px solid var(--border-light);padding-top:10px;margin-bottom:10px;">
-        <div class="kpi-label" style="margin-bottom:8px;">Totale mese · ${t.nome}${t.alPass?' · fino al '+gm(t.alPass):''}</div>
-        ${(()=>{try{const p1=new Date(oggi.getFullYear(),oggi.getMonth(),1,12);return _hkPersoneTabella(_hkIndicePersone(p1,oggi),_HK_IDX_SPIEGA);}catch(e){return'';}})()}
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+          <div class="kpi-label" style="margin-bottom:0;">Totale mese · ${t.nome}${t.alPass?(_hkMeseSel?' · mese chiuso':' · fino al '+gm(t.alPass)):''}</div>
+          <div style="display:flex;gap:4px;margin-left:auto;"><button onclick="hkMeseStampa()" title="Stampa il totale del mese" aria-label="Stampa il totale del mese" style="background:none;border:1px solid var(--border);border-radius:5px;padding:0 7px;cursor:pointer;font-size:11px;color:var(--text-dim);">Stampa</button>${frecciaMese(-1,ymSel>HK_PERS_DAL_MESE,'Mese precedente')}${frecciaMese(1,!!_hkMeseSel,'Mese successivo')}</div>
+        </div>
+        ${(()=>{try{return _hkPersoneTabella(_hkIndicePersone(p1Sel,fineSel),_HK_IDX_SPIEGA);}catch(e){return'';}})()}
         <div style="width:0;min-width:100%;">
           ${libHtml}
         </div>

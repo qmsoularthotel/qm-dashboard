@@ -742,3 +742,11 @@ Controlli «il carico già fatto nel mese conta, con gli indici» in `test/contr
   mese (giorni già fatti + Piano): Altre +2,2 (di cui già fatti: Matarese +1,8) — nessuna mossa possibile
   senza sbilanciare le partenze o peggiorare il carico di un giorno» (sotto 1 di scarto: «nessuna mossa
   necessaria»). Controlli «senza mosse …».
+
+### Totale mese: mesi passati e stampa (08/12/2026)
+
+Nel riquadro «Totale mese» del Bilanciamento Camere le frecce ‹ › scelgono il mese (`_hkMeseSel`, null =
+mese in corso fino a oggi; un mese passato si conta dal 1 all'ultimo giorno, senza il Piano della
+settimana). Non si va prima di `HK_PERS_DAL_MESE` ('2026-11'): prima il registro non sapeva quali camere
+erano partenze e quali fermate. «Stampa» (`hkMeseStampa`, HTML in `_hkMeseStampaHtml`) apre la tabella
+del mese scelto in A4, con il totale del reparto. Controlli: "Totale mese anche dei mesi passati".
