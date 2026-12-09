@@ -4521,7 +4521,12 @@ function _hkMeseRegistra(piano,oggi){
       // Quali camere (29/11/2026): servono all'indice di carico, anche per persona.
       P:[...(so.partenze||[]),...(so.cambi||[]),...(lib.partenze||[]),...(lib.cambi||[])],F:[...(so.fermate||[]),...(lib.fermate||[])]};
     if(HK_MESE_STORICO[iso])return;                     // ricostruito dai backup: vale quello
-    const o=mese[iso];if(o&&JSON.stringify(o)===JSON.stringify(v))return;
+    const o=mese[iso];
+    // Un giorno passato si registra UNA volta (QM, 09/12/2026): dal Piano stampato quel giorno (il suo
+    // primo giorno, quello vero) o, in mancanza, da un Piano precedente (previsione). Poi nessun Piano
+    // caricato dopo lo riscrive: il 4/12 era passato da 11 a 8 partenze e il 5/12 da Art 1 ad Art 2.
+    if(o&&_hkIso(piano.stampato)!==iso)return;
+    if(o&&JSON.stringify(o)===JSON.stringify(v))return;
     mese[iso]=v;cambiato=true;
   });
   if(!cambiato)return false;

@@ -5795,6 +5795,22 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     // Meno di 3 giorni lavorati: l'indice non si mostra (Roberta 21,5 con un giorno solo, 29/11/2026).
     var tre = _hkPersoneTabella([{ sigla: 'RO', nome: 'Roberta', gg: 1, idx: 21.5, part: 9, ferm: 2 }, { sigla: 'AM', nome: 'Matarese', gg: 3, idx: 15.2, part: 31, ferm: 20 }], '');
     ok('con 1 giorno niente indice, con 3 sì', /21,5/.test(tre) + ' ' + /15,2/.test(tre) + ' ' + />9</.test(tre), 'false true true');
+    // Un giorno passato si registra una volta (09/12/2026): un Piano caricato dopo non lo riscrive.
+    (function () {
+      var salvato = localStorage.getItem(HK_MESE_KEY);
+      var pi = function (stamp, camera) { return { stampato: stamp, giorni: [{ data: '10/02/2032', soulart: { partenze: [camera], fermate: [], cambi: [], arrivi: [] } }] }; };
+      var oggi = new Date(2032, 1, 12, 12), P = function () { var r = _hkMeseGrezzo()['2032-02-10']; return r ? r.P.join() : '-'; };
+      try {
+        localStorage.setItem(HK_MESE_KEY, '{}');
+        _hkMeseRegistra(pi('09/02/2032', 'Art 1'), oggi);
+        ok('registro: la prima volta si scrive (anche da una previsione)', P(), 'Art 1');
+        _hkMeseRegistra(pi('10/02/2032', 'Art 2'), oggi);
+        ok('registro: il Piano stampato quel giorno lo corregge', P(), 'Art 2');
+        _hkMeseRegistra(pi('09/02/2032', 'Art 3'), oggi);
+        _hkMeseRegistra(pi('11/02/2032', 'Art 4'), oggi);
+        ok('registro: un Piano caricato dopo, o più vecchio, non lo riscrive', P(), 'Art 2');
+      } finally { if (salvato === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, salvato); }
+    })();
     // Avviso su cosa non entra nel conto (09/12/2026): giorno con sigle ma senza registro = non contato, e lo dice.
     var L20 = _hkIndicePersone(new Date(2031, 4, 19, 12), new Date(2031, 4, 21, 12), function () { return { 'camere:15_20': 'LC', 'camere:0_21': 'ND' }; });
     ok('giorno con sigle e senza registro: segnalato', JSON.stringify(L20.saltati), '[20]');

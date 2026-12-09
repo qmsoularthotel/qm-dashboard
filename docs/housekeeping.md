@@ -756,3 +756,12 @@ del mese scelto in A4, con il totale del reparto. Controlli: "Totale mese anche 
 Le due tabelle a destra del grafico del Bilanciamento (`_hkGruppiTabella`, al posto di `_hkPersoneTabella` solo lì) hanno **due righe**: Matarese (sigla `AM`) e Altre (tutte le altre sigle sommate: partenze, fermate, giorni di lavoro; indice = carico totale / giorni, come `_hkMeseScarto`). Sotto «Altre», una riga piccola (`tr.hk5-sub`) per ciascuna, con i suoi numeri. `_hkPersoneTabella` resta per le altre schermate.
 
 Sotto la tabella, `_hkAvvisoConto` (`.hk5-avviso`, ambra) dice cosa **non** è entrato nel conto: i giorni con sigle ma senza registro delle partenze e fermate (`lista.saltati`, prima si saltavano in silenzio; i giorni senza sigle non fanno avviso) e le camere con sigla che nel registro non sono né partenza né fermata (`lista.senzaTipo`). Una sigla su una camera sola non fa sapere se è stato un aiuto: per dividerla si scrivono due sigle (`AM/LC`, metà ciascuna).
+
+### Il registro dei giorni passati non si riscrive (09/12/2026, QM)
+
+`_hkMeseRegistra` scriveva ogni giorno ≤ oggi con qualunque Piano venisse caricato dopo: il 4/12 era passato
+da 11 a 8 partenze (copia del 5/12 contro quella del 9/12) e il 5/12 da Art 1 ad Art 2, e le camere con sigla
+nell'Operativa risultavano «senza tipo» (avviso `_hkAvvisoConto`). Ora un giorno già registrato si
+riscrive solo dal Piano **stampato quel giorno** (`piano.stampato`); un Piano più vecchio o più nuovo non lo tocca.
+Un giorno senza registro si riempie anche da una previsione (meglio di niente). I giorni già rovinati si
+rimettono in `HK_MESE_STORICO` ricostruendoli dalle copie notturne.
