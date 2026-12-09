@@ -766,3 +766,5 @@ riscrive solo dal Piano **stampato quel giorno** (`piano.stampato`); un Piano pi
 Un giorno senza registro si riempie anche da una previsione (meglio di niente). I giorni già rovinati si
 rimettono in `HK_MESE_STORICO` ricostruendoli dalle copie notturne.
 Dicembre 1-5 rimesso a posto il 09/12/2026 in `HK_MESE_STORICO` (1-3 dalla copia notturna del 4/12, 4-5 dalla copia del 5/12 sera): delle 9 camere «senza tipo» ne tornano 7. Restano Art 12 il 2/12 e Art 2 il 5/12 (probabilmente camere pulite per un arrivo: nel Piano sono solo arrivi, e l'avviso le segnala).
+
+L'avviso si clicca: `hkAvvisoDettaglio` apre un `cqAvviso` con l'elenco «2 dic · Art 12 · Matarese» (`lista.dett`, `_hkAvvisoTesto`) e i giorni senza registro.

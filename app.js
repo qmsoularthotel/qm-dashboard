@@ -4420,7 +4420,7 @@ function _hkIndicePersone(dal,al,datiDi){
   const mese=_hkMese(),car={},gg={},cache={},np={},nf={};
   // Cosa non si e' potuto contare (09/12/2026, QM): giorni con sigle ma senza il registro partenze/fermate
   // (saltati) e camere con sigla che nel registro non sono ne' partenza ne' fermata (senzaTipo).
-  const saltati=[];let senzaTipo=0;
+  const saltati=[],dett=[];let senzaTipo=0;
   const camere=Object.keys((_hkRigaHkp('Art 1'),_hkRigheHkp));
   const d0=new Date(dal);d0.setHours(12,0,0,0);const d1=new Date(al);d1.setHours(12,0,0,0);
   for(const d=new Date(d0);d<=d1;d.setDate(d.getDate()+1)){
@@ -4437,14 +4437,14 @@ function _hkIndicePersone(dal,al,datiDi){
         .filter(t=>!HKP_SYM[t]&&!HKP_SYM[t.toUpperCase()]).map(t=>t.toUpperCase());
       if(!chi.length)return;
       const tipo=reg.P.includes(cam)?true:(reg.F||[]).includes(cam)?false:null;
-      if(tipo===null)senzaTipo++;
+      if(tipo===null){senzaTipo++;dett.push({iso:ym+'-'+String(gn).padStart(2,'0'),cam,chi});}
       chi.forEach(t=>{(gg[t]=gg[t]||new Set()).add(ym+gn);if(tipo!==null){car[t]=(car[t]||0)+hkRoomWeight(cam,tipo)/chi.length;
         const n=tipo?np:nf;n[t]=(n[t]||0)+1/chi.length;}});
     });
   }
   const ris=Object.keys(gg).map(t=>({sigla:t,nome:HKP_HW_NAMES[t]||t,car:car[t]||0,gg:gg[t].size,idx:(car[t]||0)/gg[t].size,part:np[t]||0,ferm:nf[t]||0}))
     .sort((x,y)=>y.gg-x.gg||y.car-x.car);
-  ris.saltati=saltati;ris.senzaTipo=senzaTipo;
+  ris.saltati=saltati;ris.senzaTipo=senzaTipo;ris.dett=dett;
   return ris;
 }
 // Riquadro per persona (QM, 29/11/2026: «non mi interessano i gruppi di camere, solo le persone»):
@@ -4467,11 +4467,30 @@ function _hkPersoneTabella(lista,spiega){
 // la Cavaliere e chi lavora quando lei non c'è»). Altre = tutte le sigle tranne AM, sommate (indice =
 // carico totale / giorni di lavoro, come _hkMeseScarto); sotto, in piccolo, quanto fa ciascuna.
 // Avviso sotto la tabella: cosa non e' entrato nel conto, cosi' non si salta in silenzio (QM, 09/12/2026).
+const _HK_AVV_MEM=[];
+function _hkAvvisoTesto(lista){
+  const M3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+  const gm=iso=>{const p=iso.split('-');return(+p[2])+' '+M3[+p[1]-1];};
+  const sa=(lista&&lista.saltati)||[],dt=(lista&&lista.dett)||[],r=[];
+  if(dt.length){
+    r.push('Camere con la sigla nell\'Operativa HKP che nel registro di quel giorno non sono né partenza né fermata (per esempio pulite per un arrivo): hanno peso zero.');
+    r.push('');
+    dt.slice().sort((a,b)=>a.iso<b.iso?-1:a.iso>b.iso?1:0).forEach(x=>r.push(_esc(gm(x.iso))+' · '+_esc(x.cam)+' · '+x.chi.map(t=>_esc(HKP_HW_NAMES[t]||t)).join(' + ')));
+  }
+  if(sa.length){if(r.length)r.push('');r.push('Giorni con sigle ma senza registro delle partenze e fermate: '+sa.join(', ')+'.');}
+  return r.join('\n');
+}
+function hkAvvisoDettaglio(i){const t=_HK_AVV_MEM[i];if(t)cqAvviso('Cosa non è entrato nel conto',t);}
+// Avviso sotto la tabella: cosa non e' entrato nel conto, cosi' non si salta in silenzio (QM, 09/12/2026).
+// Si clicca per vedere quali camere e quando.
 function _hkAvvisoConto(lista){
   const sa=(lista&&lista.saltati)||[],st=(lista&&lista.senzaTipo)||0,v=[];
   if(sa.length)v.push((sa.length===1?'Giorno non contato':'Giorni non contati')+': '+sa.join(', ')+' (manca il registro delle partenze e fermate)');
   if(st)v.push(st+(st===1?' camera con sigla non conta':' camere con sigla non contano')+': non risultano né partenza né fermata nel registro');
-  return v.length?`<div class="hk5-avviso" title="Le sigle ci sono, ma senza sapere se la camera era una partenza o una fermata non si può darle un peso.">${v.map(_esc).join('<br>')}</div>`:'';
+  if(!v.length)return '';
+  _HK_AVV_MEM.push(_hkAvvisoTesto(lista));if(_HK_AVV_MEM.length>20)_HK_AVV_MEM.shift();
+  const i=_HK_AVV_MEM.length-1;
+  return`<div class="hk5-avviso" onclick="hkAvvisoDettaglio(${i})" title="Clicca per vedere quali camere e quando.">${v.map(_esc).join('<br>')}</div>`;
 }
 function _hkGruppiTabella(lista,spiega){
   lista=lista||[];
