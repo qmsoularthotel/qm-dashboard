@@ -750,3 +750,7 @@ mese in corso fino a oggi; un mese passato si conta dal 1 all'ultimo giorno, sen
 settimana). Non si va prima di `HK_PERS_DAL_MESE` ('2026-11'): prima il registro non sapeva quali camere
 erano partenze e quali fermate. «Stampa» (`hkMeseStampa`, HTML in `_hkMeseStampaHtml`) apre la tabella
 del mese scelto in A4, con il totale del reparto. Controlli: "Totale mese anche dei mesi passati".
+
+## Totale settimana / mese: Matarese e Altre (09/12/2026, QM)
+
+Le due tabelle a destra del grafico del Bilanciamento (`_hkGruppiTabella`, al posto di `_hkPersoneTabella` solo lì) hanno **due righe**: Matarese (sigla `AM`) e Altre (tutte le altre sigle sommate: partenze, fermate, giorni di lavoro; indice = carico totale / giorni, come `_hkMeseScarto`). Sotto «Altre», una riga piccola (`tr.hk5-sub`) per ciascuna, con i suoi numeri. `_hkPersoneTabella` resta per le altre schermate.

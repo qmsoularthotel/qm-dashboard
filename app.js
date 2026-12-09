@@ -4447,6 +4447,23 @@ function _hkPersoneTabella(lista,spiega){
       <td class="r">${_hkNumPers(x.part)}</td><td class="r">${_hkNumPers(x.ferm)}</td><td class="r hk5-idx" title="${x.gg>=HK_IDX_MIN_GG?spiega:'Meno di '+HK_IDX_MIN_GG+' giorni lavorati: l\'indice non si confronta con le medie delle altre.'}">${_hkIdxCella(x)}</td></tr>`).join('')}
   </tbody></table>`;
 }
+// Matarese e Altre su due righe (QM, 09/12/2026: «distinguere la Matarese dalle altre; in Altre
+// la Cavaliere e chi lavora quando lei non c'è»). Altre = tutte le sigle tranne AM, sommate (indice =
+// carico totale / giorni di lavoro, come _hkMeseScarto); sotto, in piccolo, quanto fa ciascuna.
+function _hkGruppiTabella(lista,spiega){
+  lista=lista||[];
+  if(!lista.length)return _hkPersoneTabella(lista,spiega);
+  const m=lista.find(x=>x.sigla==='AM')||{nome:'Matarese',gg:0,idx:0,car:0,part:0,ferm:0};
+  const al=lista.filter(x=>x.sigla!=='AM'&&x.gg>0);
+  const tot=al.reduce((t,x)=>({gg:t.gg+x.gg,car:t.car+x.car,part:t.part+x.part,ferm:t.ferm+x.ferm}),{gg:0,car:0,part:0,ferm:0});
+  const altre={gg:tot.gg,part:tot.part,ferm:tot.ferm,idx:tot.gg?tot.car/tot.gg:0};
+  const tit=x=>x.gg>=HK_IDX_MIN_GG?spiega:'Meno di '+HK_IDX_MIN_GG+' giorni lavorati: l\'indice non si confronta con le medie delle altre.';
+  const riga=(nome,x,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${_esc(nome)}<span class="hk5-gg">${x.gg} ${x.gg===1?'giorno':'giorni'}</span></td>
+      <td class="r">${_hkNumPers(x.part)}</td><td class="r">${_hkNumPers(x.ferm)}</td><td class="r hk5-idx" title="${tit(x)}">${_hkIdxCella(x)}</td></tr>`;
+  return`<table class="inv5-tab hk5-tab"><thead><tr><th></th><th class="r">Partenze</th><th class="r">Fermate</th><th class="r" title="${spiega}">Indice</th></tr></thead><tbody>
+    ${riga('Matarese',m)}${riga('Altre',altre)}${al.map(x=>riga(x.nome,x,'hk5-sub')).join('')}
+  </tbody></table>`;
+}
 const _HK_IDX_SPIEGA='Carico medio dei giorni in cui ha lavorato, dalle sigle dell\'Operativa HKP (camere Art e San Liborio): partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). ND, RP, NE e LIB non contano.';
 // Scarto di carico del mese GIA' PASSATO fra Matarese (AM) e le altre (QM, 05/12/2026: «non si
 // calcolano solo numericamente le camere ma si deve tenere conto degli indici»). Dalle sigle
@@ -5408,7 +5425,7 @@ function renderHkWeekViewContainer(){
   const lun=new Date(oggi);lun.setDate(oggi.getDate()-((oggi.getDay()+6)%7));
   const MESI3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
   let settHtml='';
-  try{settHtml=_hkPersoneTabella(_hkIndicePersone(lun,oggi),_HK_IDX_SPIEGA);}catch(e){}
+  try{settHtml=_hkGruppiTabella(_hkIndicePersone(lun,oggi),_HK_IDX_SPIEGA);}catch(e){}
   // Il testo di San Liborio sta in un contenitore largo 0 e minimo 100%: va a capo dentro la colonna
   // invece di allargarla (la prima versione, con una riga lunga, schiacciava il grafico).
   // Mese scelto con ‹ › (QM, 08/12/2026: «fammi vedere novembre»): null = mese in corso, fino a oggi;
@@ -5444,7 +5461,7 @@ function renderHkWeekViewContainer(){
           <div class="kpi-label" style="margin-bottom:0;">Totale mese · ${t.nome}${t.alPass?(_hkMeseSel?' · mese chiuso':' · fino al '+gm(t.alPass)):''}</div>
           <div style="display:flex;gap:4px;margin-left:auto;"><button onclick="hkMeseStampa()" title="Stampa il totale del mese" aria-label="Stampa il totale del mese" style="background:none;border:1px solid var(--border);border-radius:5px;padding:0 7px;cursor:pointer;font-size:11px;color:var(--text-dim);">Stampa</button>${frecciaMese(-1,ymSel>HK_PERS_DAL_MESE,'Mese precedente')}${frecciaMese(1,!!_hkMeseSel,'Mese successivo')}</div>
         </div>
-        ${(()=>{try{return _hkPersoneTabella(_hkIndicePersone(p1Sel,fineSel),_HK_IDX_SPIEGA);}catch(e){return'';}})()}
+        ${(()=>{try{return _hkGruppiTabella(_hkIndicePersone(p1Sel,fineSel),_HK_IDX_SPIEGA);}catch(e){return'';}})()}
         <div style="width:0;min-width:100%;">
           ${libHtml}
         </div>

@@ -5795,6 +5795,11 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     // Meno di 3 giorni lavorati: l'indice non si mostra (Roberta 21,5 con un giorno solo, 29/11/2026).
     var tre = _hkPersoneTabella([{ sigla: 'RO', nome: 'Roberta', gg: 1, idx: 21.5, part: 9, ferm: 2 }, { sigla: 'AM', nome: 'Matarese', gg: 3, idx: 15.2, part: 31, ferm: 20 }], '');
     ok('con 1 giorno niente indice, con 3 sì', /21,5/.test(tre) + ' ' + /15,2/.test(tre) + ' ' + />9</.test(tre), 'false true true');
+    // Matarese e Altre su due righe (09/12/2026): le altre sommate, sotto una per una.
+    var gr = _hkGruppiTabella([{ sigla: 'AM', nome: 'Matarese', gg: 7, idx: 18.9, car: 132, part: 40, ferm: 41 }, { sigla: 'AN', nome: 'Anushka', gg: 4, idx: 13, car: 52, part: 17, ferm: 14 }, { sigla: 'CA', nome: 'Cavaliere', gg: 3, idx: 10.2, car: 30.6, part: 11, ferm: 8 }], '');
+    ok('Matarese / Altre: due righe e sotto le altre', (gr.match(/<tr/g) || []).length + ' ' + (gr.match(/hk5-sub/g) || []).length, '5 2');
+    ok('Altre: partenze e fermate sommate, indice sul totale', />Altre</.test(gr) && /<td class="r">28<\/td><td class="r">22<\/td><td class="r hk5-idx"[^>]*>11,8</.test(gr), true);
+    ok('Altre: sotto ciascuna col suo nome', />Anushka</.test(gr) && />Cavaliere</.test(gr), true);
     // Il Riepilogo Housekeepers usa lo stesso calcolo, sulle caselle della sua griglia (un mese passato).
     var reg = JSON.parse(localStorage.getItem(HK_MESE_KEY)), reg25 = {};
     Object.keys(reg).forEach(function (k) { reg25[k.replace('2031-05', '2025-05')] = reg[k]; });
