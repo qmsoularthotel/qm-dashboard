@@ -5795,6 +5795,12 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     // Meno di 3 giorni lavorati: l'indice non si mostra (Roberta 21,5 con un giorno solo, 29/11/2026).
     var tre = _hkPersoneTabella([{ sigla: 'RO', nome: 'Roberta', gg: 1, idx: 21.5, part: 9, ferm: 2 }, { sigla: 'AM', nome: 'Matarese', gg: 3, idx: 15.2, part: 31, ferm: 20 }], '');
     ok('con 1 giorno niente indice, con 3 sì', /21,5/.test(tre) + ' ' + /15,2/.test(tre) + ' ' + />9</.test(tre), 'false true true');
+    // Avviso su cosa non entra nel conto (09/12/2026): giorno con sigle ma senza registro = non contato, e lo dice.
+    var L20 = _hkIndicePersone(new Date(2031, 4, 19, 12), new Date(2031, 4, 21, 12), function () { return { 'camere:15_20': 'LC', 'camere:0_21': 'ND' }; });
+    ok('giorno con sigle e senza registro: segnalato', JSON.stringify(L20.saltati), '[20]');
+    ok('giorno con solo ND/RP o vuoto: nessun avviso', _hkIndicePersone(new Date(2031, 4, 21, 12), new Date(2031, 4, 21, 12), function () { return { 'camere:0_21': 'ND' }; }).saltati.length, 0);
+    ok('l\'avviso sta sotto la tabella a due righe', /Giorno non contato: 20/.test(_hkGruppiTabella(L20.concat([{ sigla: 'AM', nome: 'Matarese', gg: 1, idx: 1, car: 1, part: 1, ferm: 0 }]).slice(0), '')) === false && /Giorno non contato: 20/.test(_hkAvvisoConto(L20)) && /1 camera con sigla non conta/.test(_hkAvvisoConto({ saltati: [], senzaTipo: 1 })) && _hkAvvisoConto({ saltati: [], senzaTipo: 0 }) === '', true);
+    ok('la tabella mostra l\'avviso', (function () { var x = [{ sigla: 'AM', nome: 'Matarese', gg: 3, idx: 1, car: 3, part: 1, ferm: 0 }]; x.saltati = [4, 5]; x.senzaTipo = 0; return /Giorni non contati: 4, 5/.test(_hkGruppiTabella(x, '')); })(), true);
     // Matarese e Altre su due righe (09/12/2026): le altre sommate, sotto una per una.
     var gr = _hkGruppiTabella([{ sigla: 'AM', nome: 'Matarese', gg: 7, idx: 18.9, car: 132, part: 40, ferm: 41 }, { sigla: 'AN', nome: 'Anushka', gg: 4, idx: 13, car: 52, part: 17, ferm: 14 }, { sigla: 'CA', nome: 'Cavaliere', gg: 3, idx: 10.2, car: 30.6, part: 11, ferm: 8 }], '');
     ok('Matarese / Altre: due righe e sotto le altre', (gr.match(/<tr/g) || []).length + ' ' + (gr.match(/hk5-sub/g) || []).length, '5 2');

@@ -754,3 +754,5 @@ del mese scelto in A4, con il totale del reparto. Controlli: "Totale mese anche 
 ## Totale settimana / mese: Matarese e Altre (09/12/2026, QM)
 
 Le due tabelle a destra del grafico del Bilanciamento (`_hkGruppiTabella`, al posto di `_hkPersoneTabella` solo lì) hanno **due righe**: Matarese (sigla `AM`) e Altre (tutte le altre sigle sommate: partenze, fermate, giorni di lavoro; indice = carico totale / giorni, come `_hkMeseScarto`). Sotto «Altre», una riga piccola (`tr.hk5-sub`) per ciascuna, con i suoi numeri. `_hkPersoneTabella` resta per le altre schermate.
+
+Sotto la tabella, `_hkAvvisoConto` (`.hk5-avviso`, ambra) dice cosa **non** è entrato nel conto: i giorni con sigle ma senza registro delle partenze e fermate (`lista.saltati`, prima si saltavano in silenzio; i giorni senza sigle non fanno avviso) e le camere con sigla che nel registro non sono né partenza né fermata (`lista.senzaTipo`). Una sigla su una camera sola non fa sapere se è stato un aiuto: per dividerla si scrivono due sigle (`AM/LC`, metà ciascuna).

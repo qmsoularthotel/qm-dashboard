@@ -4411,25 +4411,34 @@ function _hkRigaHkp(room){
 function _hkIndicePersone(dal,al,datiDi){
   const leggi=datiDi||(ym=>{try{return _hkLiborioDati(ym);}catch(e){return null;}});
   const mese=_hkMese(),car={},gg={},cache={},np={},nf={};
+  // Cosa non si e' potuto contare (09/12/2026, QM): giorni con sigle ma senza il registro partenze/fermate
+  // (saltati) e camere con sigla che nel registro non sono ne' partenza ne' fermata (senzaTipo).
+  const saltati=[];let senzaTipo=0;
   const camere=Object.keys((_hkRigaHkp('Art 1'),_hkRigheHkp));
   const d0=new Date(dal);d0.setHours(12,0,0,0);const d1=new Date(al);d1.setHours(12,0,0,0);
   for(const d=new Date(d0);d<=d1;d.setDate(d.getDate()+1)){
     const ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),gn=d.getDate();
     const reg=mese[ym+'-'+String(gn).padStart(2,'0')];
-    if(!reg||!Array.isArray(reg.P))continue;              // giorno senza le camere: non si sa il peso
     if(!(ym in cache))cache[ym]=leggi(ym)||null;
     const dati=cache[ym];if(!dati)continue;
+    if(!reg||!Array.isArray(reg.P)){                      // giorno senza le camere: non si sa il peso
+      if(camere.some(cam=>String(dati['camere:'+_hkRigaHkp(cam)+'_'+gn]||'').split('/').map(x=>x.trim()).filter(Boolean).some(t=>!HKP_SYM[t]&&!HKP_SYM[t.toUpperCase()])))saltati.push(gn);
+      continue;
+    }
     camere.forEach(cam=>{
       const chi=String(dati['camere:'+_hkRigaHkp(cam)+'_'+gn]||'').split('/').map(x=>x.trim()).filter(Boolean)
         .filter(t=>!HKP_SYM[t]&&!HKP_SYM[t.toUpperCase()]).map(t=>t.toUpperCase());
       if(!chi.length)return;
       const tipo=reg.P.includes(cam)?true:(reg.F||[]).includes(cam)?false:null;
+      if(tipo===null)senzaTipo++;
       chi.forEach(t=>{(gg[t]=gg[t]||new Set()).add(ym+gn);if(tipo!==null){car[t]=(car[t]||0)+hkRoomWeight(cam,tipo)/chi.length;
         const n=tipo?np:nf;n[t]=(n[t]||0)+1/chi.length;}});
     });
   }
-  return Object.keys(gg).map(t=>({sigla:t,nome:HKP_HW_NAMES[t]||t,car:car[t]||0,gg:gg[t].size,idx:(car[t]||0)/gg[t].size,part:np[t]||0,ferm:nf[t]||0}))
+  const ris=Object.keys(gg).map(t=>({sigla:t,nome:HKP_HW_NAMES[t]||t,car:car[t]||0,gg:gg[t].size,idx:(car[t]||0)/gg[t].size,part:np[t]||0,ferm:nf[t]||0}))
     .sort((x,y)=>y.gg-x.gg||y.car-x.car);
+  ris.saltati=saltati;ris.senzaTipo=senzaTipo;
+  return ris;
 }
 // Riquadro per persona (QM, 29/11/2026: «non mi interessano i gruppi di camere, solo le persone»):
 // una riga per persona con partenze, fermate e indice di carico, tutto dalle sue sigle fino a oggi.
@@ -4450,6 +4459,13 @@ function _hkPersoneTabella(lista,spiega){
 // Matarese e Altre su due righe (QM, 09/12/2026: «distinguere la Matarese dalle altre; in Altre
 // la Cavaliere e chi lavora quando lei non c'è»). Altre = tutte le sigle tranne AM, sommate (indice =
 // carico totale / giorni di lavoro, come _hkMeseScarto); sotto, in piccolo, quanto fa ciascuna.
+// Avviso sotto la tabella: cosa non e' entrato nel conto, cosi' non si salta in silenzio (QM, 09/12/2026).
+function _hkAvvisoConto(lista){
+  const sa=(lista&&lista.saltati)||[],st=(lista&&lista.senzaTipo)||0,v=[];
+  if(sa.length)v.push((sa.length===1?'Giorno non contato':'Giorni non contati')+': '+sa.join(', ')+' (manca il registro delle partenze e fermate)');
+  if(st)v.push(st+(st===1?' camera con sigla non conta':' camere con sigla non contano')+': non risultano né partenza né fermata nel registro');
+  return v.length?`<div class="hk5-avviso" title="Le sigle ci sono, ma senza sapere se la camera era una partenza o una fermata non si può darle un peso.">${v.map(_esc).join('<br>')}</div>`:'';
+}
 function _hkGruppiTabella(lista,spiega){
   lista=lista||[];
   if(!lista.length)return _hkPersoneTabella(lista,spiega);
@@ -4462,7 +4478,7 @@ function _hkGruppiTabella(lista,spiega){
       <td class="r">${_hkNumPers(x.part)}</td><td class="r">${_hkNumPers(x.ferm)}</td><td class="r hk5-idx" title="${tit(x)}">${_hkIdxCella(x)}</td></tr>`;
   return`<table class="inv5-tab hk5-tab"><thead><tr><th></th><th class="r">Partenze</th><th class="r">Fermate</th><th class="r" title="${spiega}">Indice</th></tr></thead><tbody>
     ${riga('Matarese',m)}${riga('Altre',altre)}${al.map(x=>riga(x.nome,x,'hk5-sub')).join('')}
-  </tbody></table>`;
+  </tbody></table>${_hkAvvisoConto(lista)}`;
 }
 const _HK_IDX_SPIEGA='Carico medio dei giorni in cui ha lavorato, dalle sigle dell\'Operativa HKP (camere Art e San Liborio): partenza 2, fermata 1 (2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio). ND, RP, NE e LIB non contano.';
 // Scarto di carico del mese GIA' PASSATO fra Matarese (AM) e le altre (QM, 05/12/2026: «non si
