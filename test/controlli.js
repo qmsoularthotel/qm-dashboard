@@ -5599,14 +5599,15 @@ sez('Bilanciamento Camere: San Liborio nel riepilogo del mese (29/11/2026)');
   ok('la riga di San Liborio è la 32', HKP_ROOMS.sa.camere.reduce(function (t, g) { return t.concat(g.list); }, []).indexOf('LIBORIO'), HKP_RIGA_LIBORIO);
   // Riepilogo: con San Liborio salvato a parte in OGNI giorno il confronto va sulle sole Art.
   var prima = null; try { prima = localStorage.getItem(HK_MESE_KEY); } catch (e) {}
-  var oggi = new Date(2026, 11, 3, 12);
+  var oggi = new Date(2026, 11, 3, 12), _sto = HK_MESE_STORICO;
   try {
+    HK_MESE_STORICO = {};   // dicembre 1-5 ricostruito (09/12/2026): qui no
     localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-12-01': { m: 3, a: 5, l: 1 }, '2026-12-02': { m: 4, a: 4, l: 0 } }));
     var t = _hkMeseTotali(oggi, { giorni: [] });
     ok('dicembre: San Liborio salvato ogni giorno → completo', t.completo + '|' + t.L + '|' + t.A, 'true|1|9');
     localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-12-01': { m: 3, a: 5 }, '2026-12-02': { m: 4, a: 4, l: 0 } }));
     ok('un giorno senza San Liborio a parte → resta sui totali', _hkMeseTotali(oggi, { giorni: [] }).completo, false);
-  } finally { try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
+  } finally { HK_MESE_STORICO = _sto; try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
 })();
 
 // ---------------------------------------------------------------------------
@@ -5811,6 +5812,7 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
         ok('registro: un Piano caricato dopo, o più vecchio, non lo riscrive', P(), 'Art 2');
       } finally { if (salvato === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, salvato); }
     })();
+    ok('dicembre 1-5 rimesso a posto: Art 20 l\'1, Art 11 il 2 e il 3, Art 1 il 5', (function () { var t = leggi('app.js'), r = function (d) { var m = t.match(new RegExp("'2026-12-0" + d + "':\\{m:\\d+,a:\\d+,P:'([^']*)',F:'([^']*)'")); return m ? { P: m[1].split(' '), F: m[2].split(' ') } : { P: [], F: [] }; }; return [r(1).P.indexOf('20') >= 0, r(2).F.indexOf('11') >= 0, r(3).F.indexOf('11') >= 0, r(5).P.indexOf('1') >= 0].join(); })(), 'true,true,true,true');
     // Avviso su cosa non entra nel conto (09/12/2026): giorno con sigle ma senza registro = non contato, e lo dice.
     var L20 = _hkIndicePersone(new Date(2031, 4, 19, 12), new Date(2031, 4, 21, 12), function () { return { 'camere:15_20': 'LC', 'camere:0_21': 'ND' }; });
     ok('giorno con sigle e senza registro: segnalato', JSON.stringify(L20.saltati), '[20]');
