@@ -1154,6 +1154,10 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .hk5-tab th,.hk5-tab td{padding:6px 0 6px 10px;}
 .hk5-tab th:first-child,.hk5-tab td:first-child{padding-left:0;}
 .hk5-tab td:first-child{font-weight:600;}
+/* Consumi previsti (Consumo Biancheria, 10/12/2026): larga quanto serve, colonne vicine. */
+.bia-prev-tab{width:auto;}
+.bia-prev-tab th,.bia-prev-tab td{padding-left:18px;}
+.bia-prev-tab th:first-child,.bia-prev-tab td:first-child{padding-left:0;}
 .hk5-tab .hk5-gg{display:block;font-size:11px;font-weight:400;color:var(--text-dim);}
 .hk5-tab td.hk5-idx{font-weight:700;color:var(--accent);}
 /* Matarese / Altre su due righe: sotto «Altre», quanto fa ciascuna, in piccolo (09/12/2026, QM) */

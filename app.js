@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1339-20261210';
+const QM_APPJS_V='1340-20261210';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17550,7 +17550,7 @@ function _biaPannelloPrevisti(h){
   if(h!=='sa'&&h!=='bh')return'';
   const righe=_biaPrevisti(h);
   const GG=['dom','lun','mar','mer','gio','ven','sab'];
-  const corpo=righe.length?`<div style="overflow-x:auto;"><table class="inv5-tab hk5-tab"><thead><tr><th>Giorno</th><th class="r">Partenze</th><th class="r">Fermate</th><th class="r">Lenzuola</th><th class="r">Federe</th><th class="r">Teli</th><th class="r">Viso</th><th class="r">Bidet</th><th class="r">Scendibagno</th></tr></thead><tbody>${righe.map(x=>{
+  const corpo=righe.length?`<div style="overflow-x:auto;padding:6px 14px 0;"><table class="inv5-tab hk5-tab bia-prev-tab"><thead><tr><th>Giorno</th><th class="r">Partenze</th><th class="r">Fermate</th><th class="r">Lenzuola</th><th class="r">Federe</th><th class="r">Teli</th><th class="r">Viso</th><th class="r">Bidet</th><th class="r">Scendibagno</th></tr></thead><tbody>${righe.map(x=>{
       const d=new Date(x.iso+'T12:00:00');
       return`<tr><td>${GG[d.getDay()]} ${_esc(x.data.slice(0,5))}</td><td class="r">${x.nP}</td><td class="r">${x.nF}</td><td class="r">${x.q.lenzuola}</td><td class="r">${x.q.federe}</td><td class="r">${x.q.teli}</td><td class="r">${x.q.viso}</td><td class="r">${x.q.bidet}</td><td class="r">${x.q.scendibagno}</td></tr>`;}).join('')}</tbody></table></div>
     <div style="padding:8px 14px 12px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.5;">Dal Piano caricato al mattino, con le medie vere di novembre e dicembre: per partenza circa 1,9 lenzuola (di più con il letto in più di quadruple e tripla), lenzuola anche alle fermate del 3°, 6°… giorno; asciugamani circa 1 per fermata («appeso non si cambia»). Lenzuola = matrimoniali + singole.</div>`
