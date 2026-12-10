@@ -9,7 +9,7 @@
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='818-20261210';
+  const V='819-20261210';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -1740,7 +1740,22 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1337-20261210"></script>
+<script src="app.js?v=1338-20261210"></script>
+<script>
+// È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
+// della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.
+(function(){
+  var s=document.querySelector('script[src^="app.js?v="]');if(!s)return;
+  var v=(s.getAttribute('src').match(/v=([\d-]+)/)||[])[1];
+  var dentro=(typeof QM_APPJS_V!=='undefined')?QM_APPJS_V:null;
+  if(!v||dentro===v)return;
+  var url=s.src,k='qm_appjs_riprova_'+v,gia=false;
+  try{gia=sessionStorage.getItem(k)==='1';sessionStorage.setItem(k,'1');}catch(e){gia=true;}
+  var fine=function(){if(!gia)location.reload();};
+  if(window.caches)caches.keys().then(function(ks){return Promise.all(ks.map(function(x){return caches.open(x).then(function(c){return c.delete(url);});}));}).then(fine,fine);
+  else fine();
+})();
+</script>
 <script>
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(()=>{});

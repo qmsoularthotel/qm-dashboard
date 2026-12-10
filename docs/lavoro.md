@@ -28,6 +28,14 @@ Lo strumento li aggiorna **solo se serve**: confronta `app.js` e `style.css` con
 commit e tocca soltanto quelli davvero cambiati. `app.js` e la costante `V` si aggiornano
 insieme — `V` è quella che forza il ricaricamento della pagina.
 
+**La cache di GitHub ignora `?v=`** (10/12/2026, provato: una `?v=` mai vista risponde `x-cache: HIT`).
+Nei ~10 minuti dopo una pubblicazione, `app.js?v=nuovo` può quindi arrivare col file **vecchio**, e il
+service worker (cache-first sugli asset) lo terrebbe per sempre sotto il numero nuovo: al QM la
+previsione dei consumi non compariva nemmeno ricaricando. Per questo `app.js` porta il suo numero
+(`const QM_APPJS_V`, prima riga utile, aggiornata da `versione.sh` insieme a `?v=`) e `index.html`, subito
+dopo averlo caricato, lo confronta: se non coincide toglie quel file da ogni cache e ricarica **una volta**
+per scheda (`sessionStorage`). Controllo in `test/controlli.js`: i due numeri devono coincidere.
+
 `test/esegui.sh` **segnala** se `app.js` o `style.css` sono cambiati senza che `index.html`
 lo sia, ed esce con codice 1. Segnala invece di correggere da solo: uno strumento che
 modifica i file mentre stai controllando altro è peggio del problema che risolve.

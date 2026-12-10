@@ -36,6 +36,11 @@ if cambiato('app.js'):
         n = int(m.group(1)) + 1
         s = re.sub(r"app\.js\?v=\d+-\d+", f"app.js?v={n}-{OGGI}", s)
         fatto.append(f"app.js -> v{n}-{OGGI}")
+        # il numero scritto dentro app.js deve coincidere (index.html lo confronta, 10/12/2026)
+        a = open('app.js', encoding='utf-8').read()
+        a2 = re.sub(r"const QM_APPJS_V='[\d-]+'", f"const QM_APPJS_V='{n}-{OGGI}'", a, count=1)
+        if a2 != a:
+            open('app.js', 'w', encoding='utf-8').write(a2)
     m = re.search(r"const V='(\d+)-\d+'", s)
     if m:
         n = int(m.group(1)) + 1

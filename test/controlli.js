@@ -6591,6 +6591,7 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('previsti: partenza + quadrupla + fermata al 3° giorno', [pr[0].nP, pr[0].nF, pr[0].nC, pr[0].q.lenzuola, pr[0].q.federe, pr[0].q.viso, pr[0].q.scendibagno].join(), '2,1,1,7,11,5,4');
   ok('previsti: fermate al 4° e al 1° giorno, niente lenzuola', [pr[1].nC, pr[1].q.lenzuola, pr[1].q.teli, pr[1].q.scendibagno].join(), '0,0,2,2');
   ok('previsti: il riquadro sta sotto i consumi giornalieri', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRender)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
+  ok('app.js porta lo stesso numero di versione che index.html chiede (cache di GitHub)', (function () { var i = leggi('index.html').match(/app\.js\?v=([\d-]+)/), a = leggi('app.js').match(/const QM_APPJS_V='([\d-]+)'/); return !!(i && a && i[1] === a[1]) && /typeof QM_APPJS_V/.test(leggi('index.html')); })(), true);
   ok('l\'avviso sta sotto i consumi giornalieri e si clicca', /_biaAvvisoAttesi\(_biaHotel\)/.test(String(biaRender)) && /onclick="biaAvvisoAttesi\(\)"/.test(String(_biaAvvisoAttesi)), true);
 })();
 

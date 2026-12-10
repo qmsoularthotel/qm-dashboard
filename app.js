@@ -1,3 +1,8 @@
+// Il numero di versione di QUESTO file (10/12/2026), lo aggiorna strumenti/versione.sh insieme ad
+// app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
+// versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
+// index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
+const QM_APPJS_V='1338-20261210';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
