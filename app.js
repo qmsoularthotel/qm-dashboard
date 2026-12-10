@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1338-20261210';
+const QM_APPJS_V='1339-20261210';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17552,10 +17552,10 @@ function _biaPannelloPrevisti(h){
   const GG=['dom','lun','mar','mer','gio','ven','sab'];
   const corpo=righe.length?`<div style="overflow-x:auto;"><table class="inv5-tab hk5-tab"><thead><tr><th>Giorno</th><th class="r">Partenze</th><th class="r">Fermate</th><th class="r">Lenzuola</th><th class="r">Federe</th><th class="r">Teli</th><th class="r">Viso</th><th class="r">Bidet</th><th class="r">Scendibagno</th></tr></thead><tbody>${righe.map(x=>{
       const d=new Date(x.iso+'T12:00:00');
-      return`<tr><td>${GG[d.getDay()]} ${esc(x.data.slice(0,5))}</td><td class="r">${x.nP}</td><td class="r">${x.nF}</td><td class="r">${x.q.lenzuola}</td><td class="r">${x.q.federe}</td><td class="r">${x.q.teli}</td><td class="r">${x.q.viso}</td><td class="r">${x.q.bidet}</td><td class="r">${x.q.scendibagno}</td></tr>`;}).join('')}</tbody></table></div>
+      return`<tr><td>${GG[d.getDay()]} ${_esc(x.data.slice(0,5))}</td><td class="r">${x.nP}</td><td class="r">${x.nF}</td><td class="r">${x.q.lenzuola}</td><td class="r">${x.q.federe}</td><td class="r">${x.q.teli}</td><td class="r">${x.q.viso}</td><td class="r">${x.q.bidet}</td><td class="r">${x.q.scendibagno}</td></tr>`;}).join('')}</tbody></table></div>
     <div style="padding:8px 14px 12px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.5;">Dal Piano caricato al mattino, con le medie vere di novembre e dicembre: per partenza circa 1,9 lenzuola (di più con il letto in più di quadruple e tripla), lenzuola anche alle fermate del 3°, 6°… giorno; asciugamani circa 1 per fermata («appeso non si cambia»). Lenzuola = matrimoniali + singole.</div>`
     :`<div style="padding:12px 14px;font-size:var(--fs-xs);color:var(--text-dim);">Nessun Piano caricato con giorni da oggi in poi.</div>`;
-  return`<div class="panel" style="margin-bottom:16px;"><div class="panel-header"><span class="panel-title">Consumi previsti nei prossimi giorni — ${esc(BIA_HOTELS[h])}</span></div><div class="panel-body" style="padding:0;">${corpo}</div></div>`;
+  return`<div class="panel" style="margin-bottom:16px;"><div class="panel-header"><span class="panel-title">Consumi previsti nei prossimi giorni — ${_esc(BIA_HOTELS[h])}</span></div><div class="panel-body" style="padding:0;">${corpo}</div></div>`;
 }
 function _biaAnomaliePortato(h,data,ric){
   const out=[];
@@ -17971,10 +17971,11 @@ function biaRender(){
         <button onclick="biaSalvaConsumi()" style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:var(--fs-xxs);font-weight:600;cursor:pointer;">Salva consumi</button>
       </div>
       ${_biaBoxRiscrivi(_biaRiscrivi)}
-      ${(()=>{try{return _biaAvvisoAttesi(_biaHotel);}catch(e){return'';}})()}
+      ${(()=>{try{return _biaAvvisoAttesi(_biaHotel);}catch(e){console.error('Consumi attesi:',e);return`<div class="hk5-avviso" style="margin-top:12px;">Controllo dei consumi: non disponibile (${_esc(String(e&&e.message||e))}).</div>`;}})()}
     </div>
   </div>`;
-  try{h+=_biaPannelloPrevisti(_biaHotel);}catch(e){}
+  // Un errore qui non deve fermare la pagina, ma nemmeno sparire (10/12/2026: il riquadro mancava in silenzio).
+  try{h+=_biaPannelloPrevisti(_biaHotel);}catch(e){console.error('Consumi previsti:',e);h+=`<div class="hk5-avviso" style="margin:0 0 16px;">Consumi previsti: non si possono mostrare (${_esc(String(e&&e.message||e))}).</div>`;}
 
   // ── Consumi registrati di recente ──
   const tuttiC=_biaConsumi().slice().sort((a,b)=>(_biaParse(b.data)||0)-(_biaParse(a.data)||0));

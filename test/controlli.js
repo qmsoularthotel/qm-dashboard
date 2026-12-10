@@ -6592,6 +6592,10 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('previsti: fermate al 4° e al 1° giorno, niente lenzuola', [pr[1].nC, pr[1].q.lenzuola, pr[1].q.teli, pr[1].q.scendibagno].join(), '0,0,2,2');
   ok('previsti: il riquadro sta sotto i consumi giornalieri', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRender)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
   ok('app.js porta lo stesso numero di versione che index.html chiede (cache di GitHub)', (function () { var i = leggi('index.html').match(/app\.js\?v=([\d-]+)/), a = leggi('app.js').match(/const QM_APPJS_V='([\d-]+)'/); return !!(i && a && i[1] === a[1]) && /typeof QM_APPJS_V/.test(leggi('index.html')); })(), true);
+  // 10/12/2026: il riquadro usava esc(), che esiste solo dentro biaRender: in Compass non compariva.
+  ok('previsti e avviso: solo funzioni globali (_esc, non esc)', [_biaPannelloPrevisti, _biaAvvisoAttesi, _biaPrevisti, _biaConsumoAtteso].some(function (f) { return /(^|[^_\w])esc\(/.test(String(f)); }), false);
+  ok('previsti: il riquadro si disegna con un Piano', (function () { var vero = pianoData; try { pianoData = pv; return /<table class="inv5-tab hk5-tab">/.test(_biaPannelloPrevisti('sa')); } finally { pianoData = vero; } })(), true);
+  ok('un errore del riquadro si dice, non sparisce', /catch\(e\)\{console\.error\('Consumi previsti:'/.test(String(biaRender)), true);
   ok('l\'avviso sta sotto i consumi giornalieri e si clicca', /_biaAvvisoAttesi\(_biaHotel\)/.test(String(biaRender)) && /onclick="biaAvvisoAttesi\(\)"/.test(String(_biaAvvisoAttesi)), true);
 })();
 
