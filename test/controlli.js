@@ -6580,6 +6580,17 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
       ok('registro: salva anche le camere del Boutique', g.B.join() + '|' + g.BF.join(), '201,203|205');
     } finally { if (salvato === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, salvato); }
   })();
+  // Consumi previsti dal Piano del mattino (10/12/2026): medie vere, fermate al 3° giorno.
+  var pv = { giorni: [
+    { data: '09/03/2031', soulart: { partenze: ['Art 2'], fermate: [], cambi: [] } },
+    { data: '10/03/2031', soulart: { partenze: ['Art 1'], cambi: ['Art 8'], fermate: ['Art 5'] }, liborio: { partenze: [], cambi: [], fermate: [] } },
+    { data: '11/03/2031', soulart: { partenze: [], cambi: [], fermate: ['Art 5', 'Art 6'] } } ] };
+  var mv = { '2031-03-07': { P: [], F: [] }, '2031-03-08': { P: [], F: ['Art 5'] }, '2031-03-09': { P: [], F: ['Art 5'] } };
+  var pr = _biaPrevisti('sa', pv, mv, '2031-03-10');
+  ok('previsti: solo da oggi in poi', pr.map(function (x) { return x.data; }).join(), '10/03/2031,11/03/2031');
+  ok('previsti: partenza + quadrupla + fermata al 3° giorno', [pr[0].nP, pr[0].nF, pr[0].nC, pr[0].q.lenzuola, pr[0].q.federe, pr[0].q.viso, pr[0].q.scendibagno].join(), '2,1,1,7,11,5,4');
+  ok('previsti: fermate al 4° e al 1° giorno, niente lenzuola', [pr[1].nC, pr[1].q.lenzuola, pr[1].q.teli, pr[1].q.scendibagno].join(), '0,0,2,2');
+  ok('previsti: il riquadro sta sotto i consumi giornalieri', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRender)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
   ok('l\'avviso sta sotto i consumi giornalieri e si clicca', /_biaAvvisoAttesi\(_biaHotel\)/.test(String(biaRender)) && /onclick="biaAvvisoAttesi\(\)"/.test(String(_biaAvvisoAttesi)), true);
 })();
 

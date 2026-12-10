@@ -1955,3 +1955,16 @@ soggiorni brevi). Su 40 giorni nov–dic il controllo segnala 2 giorni: 07/12 (1
 e 10/12 (18 lenzuola con 4 partenze). **Non copiato nella Galleria**: lì non c'è registro delle camere.
 Controlli: «Biancheria — consumi attesi dalle camere lavorate».
 
+### Consumi previsti nei prossimi giorni (10/12/2026)
+
+Riquadro «Consumi previsti nei prossimi giorni» subito sotto «Consumi giornalieri dai fogli camera»
+(SoulArt e Boutique), `_biaPannelloPrevisti` / `_biaPrevisti`: una riga per ogni giorno del **Piano
+caricato al mattino** da oggi in poi (partenze, fermate, lenzuola matr.+sing., federe, teli, viso, bidet,
+scendibagno), tabella `.inv5-tab.hk5-tab`. Per il futuro non si sa quali fermate saranno RP/ND né quali
+letti in più saranno usati: si usano le **medie vere** (`BIA_PREV`, nov–dic 2026, tutte le fermate del
+Piano, l'88% poi lavorate): partenza 1,9 lenzuola (+0,9 con letto in più), 1,9 per fermata al 3°, 6°…
+giorno (giorno d'arrivo ignoto: una volta su tre), federe 1,6 per lenzuolo, teli 1,8/0,9, viso 1,8/0,95,
+bidet 1,85/0,7 (partenza/fermata), scendibagno della camera a partenza e 0,8 a fermata. I giorni di
+permanenza si contano dal registro e poi dal Piano. Provato sui giorni veri: errore medio 2,5 lenzuola su
+~18 al giorno, 3 teli su ~20, 1,3 scendibagno su ~14. Il Boutique usa le stesse medie (niente storico).
+
