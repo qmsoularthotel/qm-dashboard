@@ -1925,3 +1925,33 @@ struttura lasciata; confrontate coi consumi salvati della nuova risultavano dive
 `#bia-cons-data` porta `data-h` (la struttura delle caselle) e il confronto si fa solo se coincide.
 Identico in Compass OPS (`#gb-cons-data`, `_gbConsumiDaSalvare`). Controlli in `controlli.js` e
 `galleria.js`, provati togliendo la condizione.
+
+### Consumi attesi dalle camere lavorate (10/12/2026)
+
+Richiesta del QM: segnalare i consumi dei fogli camera che non tornano con partenze e fermate e con
+l'allestimento. Sotto «Consumi giornalieri dai fogli camera» (SoulArt e Boutique) un avviso ambra
+`.hk5-avviso` sugli **ultimi 14 giorni registrati**; si clicca (`biaAvvisoAttesi`) per il dettaglio.
+**Non blocca** il salvataggio: il blocco «riscrivi» resta per i refusi (`_biaAnomalieConsumi`).
+
+Calcolo (`_biaConsumoAtteso`, `_biaAnomalieAttese`), camera per camera, come intervallo minimo–massimo:
+- camere dal **registro del mese** (`qm_hk_mese`: `P`/`F` SoulArt + San Liborio, che consuma nel foglio
+  del SoulArt; `B`/`BF` Boutique, salvati **dal 10/12/2026**); fermata **lavorata** = sigla nell'Operativa
+  HKP del giorno (`_hkLiborioDati`, righe di `HKP_ROOMS.sa.camere`); RP, LIB, ND, NE = nessun cambio;
+- partenza o partenza con arrivo (stessa lavorazione) = rifacimento completo;
+- fermata: lenzuola e federe al **3°, 6°… giorno di permanenza** (regola dell'albergo; i giorni si contano
+  dal registro); se il giorno di arrivo non si sa, lenzuola da 0 al pieno; asciugamani da 0 alla dotazione
+  («asciugamano appeso non si cambia»); scendibagno 0–1;
+- quadruple Art 8, 9, 13 e tripla Art 4 (SoulArt), tripla 210 (Boutique): il letto in più **solo se usato**
+  (`BIA_ATT_CAMERE`); le 3 camere SoulArt con 2 scendibagno non si sanno → 1–2;
+- lenzuola = matrimoniali + singole insieme; segnalato solo fuori di max(4, 20% del massimo).
+
+Giorni senza camere nel registro o senza Operativa compilata: «non controllati», detti nell'avviso.
+
+**Taratura sui dati veri** (backup 10/12): ottobre (al completo; fermate vere = sigle dell'Operativa −
+partenze del registro) per partenza ~2,3 lenzuola, 3,4 federe, 1,9 teli; fermata lavorata ~1 asciugamano
+per voce, ~0,85 scendibagno. Con la regola dei 3 giorni applicata camera per camera, da novembre le fermate
+dovevano dare ~42 lenzuola e i fogli ne danno ~51: la regola è rispettata (le medie basse dipendono dai
+soggiorni brevi). Su 40 giorni nov–dic il controllo segnala 2 giorni: 07/12 (14 lenzuola con 14 partenze)
+e 10/12 (18 lenzuola con 4 partenze). **Non copiato nella Galleria**: lì non c'è registro delle camere.
+Controlli: «Biancheria — consumi attesi dalle camere lavorate».
+

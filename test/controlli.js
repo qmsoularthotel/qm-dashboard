@@ -6538,3 +6538,47 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('script del foglio: stessa regola del mercoledì della pagina', /d\.setDate\(d\.getDate\(\) \+ \(8 - g\) \+ \(g > 3 \? 7 : 0\)\)/.test(gs) && /d\.setDate\(d\.getDate\(\)\+\(8-g\)\+\(g>3\?7:0\)\)/.test(h), true);
   ok('script del foglio: colonne nell\'ordine del modulo, lettura di Compass invariata', /appendRow\(\[oggi, nome, reparto, oggi12, giorno, preferenza, motivazione, email\]\)/.test(gs) && /giornoRichiesto: fmt\(row\[4\]\)/.test(gs), true);
 })();
+
+// Consumi attesi dalle camere lavorate (QM, 10/12/2026): partenza = rifacimento completo; fermata
+// con sigla = lenzuola e federe al 3°, 6°… giorno, asciugamani solo se a terra; RP/LIB/ND nessun cambio.
+(function () {
+  sez('Biancheria — consumi attesi dalle camere lavorate');
+  var mese = {
+    '2031-03-07': { P: [], F: [] },
+    '2031-03-08': { P: [], F: ['Art 5'] },
+    '2031-03-09': { P: ['Art 6'], F: ['Art 5'] },
+    '2031-03-10': { P: ['Art 1', 'Art 2'], F: ['Art 5', 'Art 6', 'Art 7'], B: ['210'], BF: [] }
+  };
+  var r = _biaAttRighe();
+  var gr = {}; gr['camere:' + r.indexOf('Art 1') + '_10'] = 'AM'; gr['camere:' + r.indexOf('Art 2') + '_10'] = 'AM';
+  gr['camere:' + r.indexOf('Art 5') + '_10'] = 'LC'; gr['camere:' + r.indexOf('Art 6') + '_10'] = 'AM/LC'; gr['camere:' + r.indexOf('Art 7') + '_10'] = 'RP';
+  gr['camere:' + r.indexOf('210') + '_10'] = 'TI';
+  ok('righe dell\'Operativa: Art 8 in 12ª riga, Liborio in 33ª', r[11] + ' ' + r[32] + ' ' + r[22], 'Art 8 Liborio 201');
+  var a = _biaConsumoAtteso('sa', '10/03/2031', mese, gr);
+  ok('fermate: RP non conta, quella al 3° giorno cambia le lenzuola', a.nP + ' ' + a.nF + ' ' + a.nC, '2 2 1');
+  ok('atteso: lenzuola 6, federe 6–12, asciugamani 2–8, scendibagno 2–6', JSON.stringify(a.e), '{"L":[6,6],"F":[6,12],"T":[2,8],"S":[2,6]}');
+  var Q = function (o) { var q = _biaVuote(); for (var k in o) q[k] = o[k]; return q; };
+  var base = { 'Lenzuolo matrimoniale': 6, 'Federa': 10, 'Telo doccia': 6, 'Asciugamano viso': 6, 'Asciugamano bidet': 5, 'Scendibagno': 4 };
+  var F = function (o) { var q = Q(base); for (var k in o) q[k] = o[k]; return _biaAnomalieAttese('sa', '10/03/2031', q, mese, gr).out.map(function (x) { return x.k; }).join(','); };
+  ok('un giorno in regola non si segnala', F({}), '');
+  ok('lenzuola troppo poche si segnalano', F({ 'Lenzuolo matrimoniale': 1 }), 'L');
+  ok('lenzuola troppe si segnalano (margine di 4)', F({ 'Lenzuolo matrimoniale': 8, 'Lenzuolo singolo': 3 }) + '|' + F({ 'Lenzuolo matrimoniale': 10 }), 'L|');
+  ok('teli troppi si segnalano', F({ 'Telo doccia': 20 }), 'T');
+  var m2 = JSON.parse(JSON.stringify(mese)); m2['2031-03-10'].P = ['Art 8', 'Art 4'];
+  ok('quadrupla e tripla: il letto in più solo se usato', JSON.stringify(_biaConsumoAtteso('sa', '10/03/2031', m2, gr).e.L), '[6,10]');
+  var m3 = JSON.parse(JSON.stringify(mese)); delete m3['2031-03-09'];
+  ok('giorno di permanenza non noto: lenzuola da 0 al pieno', (function () { var x = _biaConsumoAtteso('sa', '10/03/2031', m3, gr); return x.nI + ' ' + JSON.stringify(x.e.L); })(), '2 [4,8]');
+  ok('senza Operativa del giorno o senza camere nel registro non si controlla', [_biaConsumoAtteso('sa', '10/03/2031', mese, {}), _biaConsumoAtteso('sa', '10/03/2031', { '2031-03-10': { m: 2, a: 1 } }, gr), _biaConsumoAtteso('ar', '10/03/2031', mese, gr)].join(), ',,');
+  ok('Boutique: B e BF, tripla 210 con 2–4 lenzuola', JSON.stringify(_biaConsumoAtteso('bh', '10/03/2031', mese, gr).e.L), '[2,4]');
+  (function () {
+    var salvato = localStorage.getItem(HK_MESE_KEY);
+    try {
+      localStorage.setItem(HK_MESE_KEY, '{}');
+      _hkMeseRegistra({ stampato: '10/02/2032', giorni: [{ data: '10/02/2032', soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: { partenze: ['201'], cambi: ['203'], fermate: ['205'], arrivi: [] } }] }, new Date(2032, 1, 10, 12));
+      var g = _hkMeseGrezzo()['2032-02-10'];
+      ok('registro: salva anche le camere del Boutique', g.B.join() + '|' + g.BF.join(), '201,203|205');
+    } finally { if (salvato === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, salvato); }
+  })();
+  ok('l\'avviso sta sotto i consumi giornalieri e si clicca', /_biaAvvisoAttesi\(_biaHotel\)/.test(String(biaRender)) && /onclick="biaAvvisoAttesi\(\)"/.test(String(_biaAvvisoAttesi)), true);
+})();
+

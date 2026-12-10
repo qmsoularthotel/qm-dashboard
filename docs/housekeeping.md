@@ -693,6 +693,8 @@ Numeri al 28/11: mese Matarese 12,7 (24 giorni), Cavaliere 11,3 (22), Roberta 7,
 **Registro del mese**: ora salva anche *quali* camere (`P` partenze con i cambi, `F` fermate, San
 Liborio come `Liborio`) e si scrive anche al caricamento del Piano (`pianoSetLoaded`), non solo
 aprendo il Bilanciamento: l'8, l'11, il 25 e il 27/11 i cambi dell'ultimo momento erano rimasti fuori.
+Dal 10/12/2026 salva anche le camere del **Boutique** (`B` partenze con i cambi, `BF` fermate): servono ai
+consumi attesi della biancheria (docs/biancheria.md).
 **Novembre 2026** (1–28) è ricostruito dai backup giornalieri su Drive — per ogni giorno l'ultimo
 Piano caricato — in `HK_MESE_STORICO`, che vale più del registro (partenze 111 · 121 al 29/11
 invece di 104 · 111). I giorni ricostruiti non hanno `l`: il confronto di novembre resta sui totali.

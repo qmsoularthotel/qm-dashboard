@@ -4546,6 +4546,9 @@ function _hkMeseRegistra(piano,oggi){
     const v={m:(m.partenze||[]).length+(m.cambi||[]).length,a:(a.partenze||[]).length+(a.cambi||[]).length,l:(lib.partenze||[]).length+(lib.cambi||[]).length,
       // Quali camere (29/11/2026): servono all'indice di carico, anche per persona.
       P:[...(so.partenze||[]),...(so.cambi||[]),...(lib.partenze||[]),...(lib.cambi||[])],F:[...(so.fermate||[]),...(lib.fermate||[])]};
+    // Boutique (10/12/2026): le sue camere servono ai consumi attesi della biancheria.
+    const bo=g.boutique;
+    if(bo){v.B=[...(bo.partenze||[]),...(bo.cambi||[])];v.BF=[...(bo.fermate||[])];}
     if(HK_MESE_STORICO[iso])return;                     // ricostruito dai backup: vale quello
     const o=mese[iso];
     // Un giorno passato si registra UNA volta (QM, 09/12/2026): dal Piano stampato quel giorno (il suo
@@ -17393,6 +17396,110 @@ function _biaAnomalieConsumi(h,data,q){
     out.push({v:'Federa',val:fed,msg:`${fed} federe con ${len} lenzuola (matrimoniali + singole): di solito non più di 2 federe per lenzuolo. Controlla anche le lenzuola.`});
   return out;
 }
+// ── Consumi attesi dalle camere lavorate (QM, 10/12/2026) ──────────────────────────────
+// Il consumo del foglio camera confrontato con quello che le camere lavorate quel giorno
+// dovevano dare. Camere: registro del mese (P partenze e partenze con arrivo, stessa lavorazione;
+// F fermate — Boutique: B e BF, salvati dal 10/12/2026). Fermata LAVORATA = sigla nell'Operativa
+// HKP; RP (ripasso), LIB (non venduta), ND (non disturbare), NE: nessun cambio.
+//   partenza: rifacimento completo;
+//   fermata:  lenzuola e federe al 3°, 6°… giorno di permanenza (regola dell'albergo); asciugamani
+//             solo se a terra («appeso non si cambia»): da 0 alla dotazione; scendibagno da 0 a 1.
+// Letto in più di quadruple e tripla: si cambia solo se usato → un intervallo minimo–massimo.
+// San Liborio consuma nel foglio del SoulArt. Si segnala solo fuori di max(4, 20% del massimo):
+// sui dati veri (40 giorni, nov–dic 2026) 2 giorni, tutti e due da ricontrollare davvero.
+const BIA_ATT_CAMERE={sa:{quad:['Art 8','Art 9','Art 13'],tri:['Art 4']},bh:{quad:[],tri:['210']}};
+const BIA_ATT_NO_CAMBIO=new Set(['RP','LIB','ND','NE','NN']);
+const BIA_ATT_GRUPPI=[['L',['Lenzuolo matrimoniale','Lenzuolo singolo'],'lenzuola (matrimoniali + singole)'],['F',['Federa'],'federe'],
+  ['T',['Telo doccia'],'teli doccia'],['T',['Asciugamano viso'],'asciugamani viso'],['T',['Asciugamano bidet'],'asciugamani bidet'],['S',['Scendibagno'],'scendibagno']];
+function _biaAttPezzi(h,room){
+  const c=BIA_ATT_CAMERE[h]||{};
+  if((c.quad||[]).includes(room))return{L:[2,4],F:[2,6],T:[2,4],S:[1,2]};
+  if((c.tri||[]).includes(room))return h==='bh'?{L:[2,4],F:[4,6],T:[2,3],S:[1,1]}:{L:[2,4],F:[2,6],T:[2,3],S:[1,2]};
+  // tre camere SoulArt hanno 2 scendibagno (doccia e vasca): non si sa quali, quindi 1–2
+  return{L:[2,2],F:[2,4],T:[1,2],S:h==='bh'?[1,1]:[1,2]};
+}
+// Riga dell'Operativa HKP (griglia Camere del SoulArt, salvata per posizione) → nome del registro.
+function _biaAttRighe(){
+  return HKP_ROOMS.sa.camere.flatMap(g=>g.list).map(n=>/^ART /.test(n)?'Art '+parseInt(n.slice(4),10):n==='LIBORIO'?'Liborio':n);
+}
+function _biaIsoDi(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// null = non si può controllare (manca il registro con le camere o l'Operativa del giorno);
+// altrimenti {e:{L,F,T,S:[min,max]}, nP, nF, nC (fermate al cambio lenzuola), nI (fermate di cui
+// non si sa da quanti giorni sono in casa: lenzuola da 0 al pieno)}.
+function _biaConsumoAtteso(h,data,mese,griglia){
+  if(h!=='sa'&&h!=='bh')return null;
+  const iso=_biaToIso(data);if(!iso)return null;
+  mese=mese||_hkMese();
+  const kP=h==='sa'?'P':'B',kF=h==='sa'?'F':'BF',g=mese[iso];
+  if(!g||!Array.isArray(g[kP])||!Array.isArray(g[kF]))return null;
+  const day=+iso.slice(8,10);
+  if(griglia===undefined){try{griglia=_hkLiborioDati(iso.slice(0,7));}catch(e){griglia=null;}}
+  if(!griglia)return null;
+  const righe=_biaAttRighe();
+  const lav=room=>{const r=righe.indexOf(room);if(r<0)return false;const s=String(griglia['camere:'+r+'_'+day]||'').trim().toUpperCase();return!!s&&!BIA_ATT_NO_CAMBIO.has(s);};
+  const mie=h==='sa'?righe.filter(r=>/^Art |^Liborio$/.test(r)):righe.filter(r=>/^2\d\d$/.test(r));
+  if(!mie.some(lav))return null;                         // Operativa del giorno non compilata
+  const e={L:[0,0],F:[0,0],T:[0,0],S:[0,0]};
+  const add=(k,lo,hi)=>{e[k][0]+=lo;e[k][1]+=hi;};
+  let nP=0,nF=0,nC=0,nI=0;
+  g[kP].forEach(r=>{const p=_biaAttPezzi(h,r);nP++;['L','F','T','S'].forEach(k=>add(k,p[k][0],p[k][1]));});
+  g[kF].forEach(r=>{
+    if(!lav(r))return;
+    nF++;const p=_biaAttPezzi(h,r);
+    let n=1,noto=true;const d=new Date(iso+'T12:00:00');
+    for(;;){
+      d.setDate(d.getDate()-1);const x=mese[_biaIsoDi(d)];
+      if(!x||!Array.isArray(x[kF])){noto=false;break;}
+      if(!x[kF].includes(r))break;
+      if(++n>60)break;
+    }
+    if(!noto){nI++;add('L',0,p.L[1]);add('F',0,p.F[1]);}
+    else if(n%3===0){nC++;add('L',p.L[0],p.L[1]);add('F',p.F[0],p.F[1]);}
+    add('T',0,p.T[1]);add('S',0,1);
+  });
+  return{e,nP,nF,nC,nI};
+}
+function _biaAnomalieAttese(h,data,q,mese,griglia){
+  const a=_biaConsumoAtteso(h,data,mese,griglia);if(!a)return null;
+  const out=[];
+  BIA_ATT_GRUPPI.forEach(([k,voci,nome])=>{
+    const val=voci.reduce((s,v)=>s+(Number(q&&q[v])||0),0);
+    const lo=a.e[k][0],hi=a.e[k][1],mg=Math.max(4,Math.round(hi*0.2));
+    if(val>hi+mg)out.push({k,nome,val,lo,hi,msg:`${nome} ${val}: attese al massimo ${hi}`});
+    else if(val<lo-mg)out.push({k,nome,val,lo,hi,msg:`${nome} ${val}: attese almeno ${lo}`});
+  });
+  return{a,out};
+}
+// Avviso ambra sotto i consumi: gli ultimi 14 giorni registrati della struttura. Si clicca per il
+// dettaglio; i giorni che non si possono controllare si dicono, non si saltano in silenzio.
+let _biaAttMem='';
+function _biaAvvisoAttesi(h){
+  if(h!=='sa'&&h!=='bh')return'';
+  const mese=_hkMese();
+  const cons=_bia.consumi.filter(c=>_biaH(c)===h).slice().sort((a,b)=>(_biaParse(b.data)||0)-(_biaParse(a.data)||0)).slice(0,14);
+  const fuori=[],senza=[];
+  cons.forEach(c=>{
+    const r=_biaAnomalieAttese(h,c.data,c.q,mese);
+    if(!r)senza.push(c.data.slice(0,5));
+    else if(r.out.length)fuori.push({data:c.data,r});
+  });
+  if(!fuori.length&&!senza.length)return'';
+  const v=[];
+  if(fuori.length)v.push('Consumi da ricontrollare rispetto alle camere lavorate: '+fuori.map(x=>x.data.slice(0,5)+' ('+x.r.out.map(o=>o.nome.split(' ')[0]).join(', ')+')').join(' · '));
+  if(senza.length)v.push((senza.length===1?'Giorno non controllato':'Giorni non controllati')+': '+senza.join(', ')+' (manca il registro con le camere o l\'Operativa HKP)');
+  const t=[];
+  fuori.forEach(x=>{
+    const a=x.r.a;
+    t.push(x.data+' — '+a.nP+(a.nP===1?' partenza':' partenze')+', '+a.nF+(a.nF===1?' fermata lavorata':' fermate lavorate')+' (al cambio lenzuola: '+a.nC+(a.nI?', giorno di permanenza non noto: '+a.nI:'')+')');
+    x.r.out.forEach(o=>t.push('   '+o.msg+(o.lo!==o.hi?' (attese tra '+o.lo+' e '+o.hi+')':'')));
+    t.push('');
+  });
+  if(senza.length)t.push('Non controllati: '+senza.join(', ')+'. Servono le camere del registro delle partenze e fermate (dal caricamento del Piano) e le sigle dell\'Operativa HKP di quel giorno.');
+  t.push('','Come si calcola: partenza = rifacimento completo; fermata con sigla = lenzuola e federe al 3°, 6°… giorno, asciugamani solo se a terra; RP, LIB e ND nessun cambio. Il letto in più di quadruple e tripla conta solo se usato.');
+  _biaAttMem=t.map(_esc).join('\n');
+  return`<div style="margin-top:12px;"><div class="hk5-avviso" onclick="biaAvvisoAttesi()" title="Clicca per vedere il dettaglio.">${v.map(_esc).join('<br>')}</div></div>`;
+}
+function biaAvvisoAttesi(){if(_biaAttMem)cqAvviso('Consumi e camere lavorate',_biaAttMem);}
 function _biaAnomaliePortato(h,data,ric){
   const out=[];
   const att=_biaAtteso(h,data);
@@ -17807,6 +17914,7 @@ function biaRender(){
         <button onclick="biaSalvaConsumi()" style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:var(--fs-xxs);font-weight:600;cursor:pointer;">Salva consumi</button>
       </div>
       ${_biaBoxRiscrivi(_biaRiscrivi)}
+      ${(()=>{try{return _biaAvvisoAttesi(_biaHotel);}catch(e){return'';}})()}
     </div>
   </div>`;
 
