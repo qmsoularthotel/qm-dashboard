@@ -17405,18 +17405,19 @@ function _biaAnomalieConsumi(h,data,q){
 //   fermata:  lenzuola e federe al 3°, 6°… giorno di permanenza (regola dell'albergo); asciugamani
 //             solo se a terra («appeso non si cambia»): da 0 alla dotazione; scendibagno da 0 a 1.
 // Letto in più di quadruple e tripla: si cambia solo se usato → un intervallo minimo–massimo.
+// Art 1, 2 e 3: 2 scendibagno (doccia e vasca); in fermata si cambia 0–1 come le altre.
 // San Liborio consuma nel foglio del SoulArt. Si segnala solo fuori di max(4, 20% del massimo):
 // sui dati veri (40 giorni, nov–dic 2026) 2 giorni, tutti e due da ricontrollare davvero.
-const BIA_ATT_CAMERE={sa:{quad:['Art 8','Art 9','Art 13'],tri:['Art 4']},bh:{quad:[],tri:['210']}};
+const BIA_ATT_CAMERE={sa:{quad:['Art 8','Art 9','Art 13'],tri:['Art 4'],dueScendi:['Art 1','Art 2','Art 3']},bh:{quad:[],tri:['210'],dueScendi:[]}};
 const BIA_ATT_NO_CAMBIO=new Set(['RP','LIB','ND','NE','NN']);
 const BIA_ATT_GRUPPI=[['L',['Lenzuolo matrimoniale','Lenzuolo singolo'],'lenzuola (matrimoniali + singole)'],['F',['Federa'],'federe'],
   ['T',['Telo doccia'],'teli doccia'],['T',['Asciugamano viso'],'asciugamani viso'],['T',['Asciugamano bidet'],'asciugamani bidet'],['S',['Scendibagno'],'scendibagno']];
 function _biaAttPezzi(h,room){
   const c=BIA_ATT_CAMERE[h]||{};
-  if((c.quad||[]).includes(room))return{L:[2,4],F:[2,6],T:[2,4],S:[1,2]};
-  if((c.tri||[]).includes(room))return h==='bh'?{L:[2,4],F:[4,6],T:[2,3],S:[1,1]}:{L:[2,4],F:[2,6],T:[2,3],S:[1,2]};
-  // tre camere SoulArt hanno 2 scendibagno (doccia e vasca): non si sa quali, quindi 1–2
-  return{L:[2,2],F:[2,4],T:[1,2],S:h==='bh'?[1,1]:[1,2]};
+  if((c.quad||[]).includes(room))return{L:[2,4],F:[2,6],T:[2,4],S:[1,1]};
+  if((c.tri||[]).includes(room))return h==='bh'?{L:[2,4],F:[4,6],T:[2,3],S:[1,1]}:{L:[2,4],F:[2,6],T:[2,3],S:[1,1]};
+  // Art 1, 2 e 3 hanno 2 scendibagno, doccia e vasca (QM, 10/12/2026)
+  return{L:[2,2],F:[2,4],T:[1,2],S:(c.dueScendi||[]).includes(room)?[2,2]:[1,1]};
 }
 // Riga dell'Operativa HKP (griglia Camere del SoulArt, salvata per posizione) → nome del registro.
 function _biaAttRighe(){

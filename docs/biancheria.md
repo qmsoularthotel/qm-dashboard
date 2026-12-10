@@ -1942,7 +1942,7 @@ Calcolo (`_biaConsumoAtteso`, `_biaAnomalieAttese`), camera per camera, come int
   dal registro); se il giorno di arrivo non si sa, lenzuola da 0 al pieno; asciugamani da 0 alla dotazione
   («asciugamano appeso non si cambia»); scendibagno 0–1;
 - quadruple Art 8, 9, 13 e tripla Art 4 (SoulArt), tripla 210 (Boutique): il letto in più **solo se usato**
-  (`BIA_ATT_CAMERE`); le 3 camere SoulArt con 2 scendibagno non si sanno → 1–2;
+  (`BIA_ATT_CAMERE`); Art 1, 2 e 3 hanno 2 scendibagno (doccia e vasca), tutte le altre 1;
 - lenzuola = matrimoniali + singole insieme; segnalato solo fuori di max(4, 20% del massimo).
 
 Giorni senza camere nel registro o senza Operativa compilata: «non controllati», detti nell'avviso.

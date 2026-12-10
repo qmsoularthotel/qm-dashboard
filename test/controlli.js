@@ -6556,7 +6556,8 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('righe dell\'Operativa: Art 8 in 12ª riga, Liborio in 33ª', r[11] + ' ' + r[32] + ' ' + r[22], 'Art 8 Liborio 201');
   var a = _biaConsumoAtteso('sa', '10/03/2031', mese, gr);
   ok('fermate: RP non conta, quella al 3° giorno cambia le lenzuola', a.nP + ' ' + a.nF + ' ' + a.nC, '2 2 1');
-  ok('atteso: lenzuola 6, federe 6–12, asciugamani 2–8, scendibagno 2–6', JSON.stringify(a.e), '{"L":[6,6],"F":[6,12],"T":[2,8],"S":[2,6]}');
+  ok('atteso: lenzuola 6, federe 6–12, asciugamani 2–8, scendibagno 4–6 (Art 1 e 2 ne hanno 2)', JSON.stringify(a.e), '{"L":[6,6],"F":[6,12],"T":[2,8],"S":[4,6]}');
+  ok('scendibagno: 2 in Art 1, 2, 3; 1 nelle altre, quadruple comprese', ['Art 3', 'Art 5', 'Art 8', 'Art 4'].map(function (c) { return _biaAttPezzi('sa', c).S.join('-'); }).join(), '2-2,1-1,1-1,1-1');
   var Q = function (o) { var q = _biaVuote(); for (var k in o) q[k] = o[k]; return q; };
   var base = { 'Lenzuolo matrimoniale': 6, 'Federa': 10, 'Telo doccia': 6, 'Asciugamano viso': 6, 'Asciugamano bidet': 5, 'Scendibagno': 4 };
   var F = function (o) { var q = Q(base); for (var k in o) q[k] = o[k]; return _biaAnomalieAttese('sa', '10/03/2031', q, mese, gr).out.map(function (x) { return x.k; }).join(','); };
