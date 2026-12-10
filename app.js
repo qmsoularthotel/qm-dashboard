@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1340-20261210';
+const QM_APPJS_V='1343-20261210';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -23061,12 +23061,12 @@ function _musACapo(g,testo,max){
   String(testo||'').split(/\s+/).filter(Boolean).forEach(p=>{const prova=cur?cur+' '+p:p;if(cur&&g.measureText(prova).width>max){r.push(cur);cur=p;}else cur=prova;});
   if(cur)r.push(cur);return r;
 }
-// Copertine inventate (06/12/2026, QM: «copertine dei brani con grafica inventata»). Ogni brano
-// prende un disegno e una tavolozza dal suo titolo: sole con griglia, palla da discoteca, vinile,
-// onde, forme geometriche, archi al neon, Vesuvio. Stesso titolo = stessa copertina su tutti i PC.
+// Copertine inventate (06/12/2026, QM: «copertine dei brani con grafica inventata»; disegni rifatti
+// il 10/12/2026: ventaglio déco, cupola della Galleria, luna sul golfo,
+// palme, stelle — maioliche, cerchi Bauhaus, nastri ed equalizzatore li ha scartati il QM). Stesso titolo = stessa copertina su tutti i PC.
 function _musRng(h){let a=h>>>0;return function(){a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
-const MUS_COP_STILI=['sole','palla','vinile','onde','forme','archi','vesuvio'];
-const MUS_COP_TAVOLE=[['#2b1055','#d53369','#ffb86b','#ff5e8a','#7afcff'],['#0f2027','#2c5364','#f8c25c','#ff7e5f','#ffffff'],['#1c3a5e','#0c1f33','#c9952f','#e8c372','#f4efe6'],['#5b2a86','#ff6a88','#fff1c1','#ff9a8b','#ffffff'],['#141e30','#243b55','#00f5d4','#f15bb5','#fee440'],['#3a1c71','#d76d77','#ffaf7b','#ffe29f','#ffffff'],['#004e64','#00a5cf','#ffd166','#ef476f','#f7f7f7'],['#232526','#414345','#e94560','#f5c518','#ffffff']];
+const MUS_COP_STILI=['deco','cupola','golfo','palme','stelle'];
+const MUS_COP_TAVOLE=[['#0b1d2e','#16324f','#d4a64a','#e8775a','#f4ead8'],['#1a1423','#3d1e4a','#f2a65a','#e85d75','#fbe9d0'],['#0d2b2a','#1d4e4a','#e9c46a','#f28e5b','#f1f5ee'],['#2a0f17','#5c1f2b','#e0b25b','#c97b63','#f7ecdf'],['#10172a','#283a6b','#8fd3ff','#ff8fb1','#ffffff'],['#1f2a1f','#3f5b3a','#f0d38a','#e46f4c','#faf6ea'],['#123a6b','#2f7a3b','#f2c230','#1f6fb2','#fbf7ec'],['#2b2118','#5a3e2b','#f3b562','#4fb0a5','#fff5e6']];
 // Disegno e tavolozza di un titolo: {stile, tavola} (indici). Pura.
 // Con `idx` (posto nell'elenco, per «Copertine nuove») i disegni girano in ordine, così brani
 // vicini non si somigliano; senza, decide solo il titolo.
@@ -23078,76 +23078,66 @@ function _musCopScelta(titolo,seme,idx){
 function _musCopFondo(g,L,p,r,stile){
   const lin=(x0,y0,x1,y1,c0,c1)=>{const gr=g.createLinearGradient(x0,y0,x1,y1);gr.addColorStop(0,c0);gr.addColorStop(1,c1);return gr;};
   const cerchio=(x,y,R)=>{g.beginPath();g.arc(x,y,R,0,Math.PI*2);};
-  if(stile==='sole'){
-    const oriz=L*0.66;
-    g.fillStyle=lin(0,0,0,oriz,p[0],p[1]);g.fillRect(0,0,L,oriz);
-    const cx=L*(0.4+r()*0.2),R=L*(0.22+r()*0.08),cy=oriz-R*0.35;
-    g.save();cerchio(cx,cy,R);g.clip();g.fillStyle=lin(0,cy-R,0,cy+R,p[2],p[3]);g.fillRect(0,0,L,L);
-    g.fillStyle=p[1];for(let i=0;i<6;i++){const y=cy+R*(0.05+i*0.17),hh=R*(0.02+i*0.018);g.fillRect(0,y,L,hh);}
-    g.restore();
-    g.fillStyle=p[0];g.fillRect(0,oriz,L,L-oriz);
-    g.strokeStyle=p[4];g.globalAlpha=0.45;g.lineWidth=L*0.003;
-    for(let i=1;i<9;i++){const y=oriz+(L-oriz)*Math.pow(i/8,1.8);g.beginPath();g.moveTo(0,y);g.lineTo(L,y);g.stroke();}
-    for(let i=-8;i<=8;i++){g.beginPath();g.moveTo(L/2+i*L*0.04,oriz);g.lineTo(L/2+i*L*0.22,L);g.stroke();}
-    g.globalAlpha=1;
-  }else if(stile==='palla'){
-    const gr=g.createRadialGradient(L/2,L*0.4,L*0.05,L/2,L*0.4,L*0.8);gr.addColorStop(0,p[1]);gr.addColorStop(1,p[0]);g.fillStyle=gr;g.fillRect(0,0,L,L);
-    const cx=L/2,cy=L*0.4,R=L*(0.24+r()*0.05);
-    for(let i=0;i<10;i++){const a=Math.PI*(0.15+r()*0.7),w=0.04+r()*0.05;g.fillStyle=i%2?p[2]:p[3];g.globalAlpha=0.12+r()*0.1;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a-w)*L*1.2,cy+Math.sin(a-w)*L*1.2);g.lineTo(cx+Math.cos(a+w)*L*1.2,cy+Math.sin(a+w)*L*1.2);g.closePath();g.fill();}
-    g.globalAlpha=1;
-    g.strokeStyle=p[4];g.lineWidth=L*0.004;g.beginPath();g.moveTo(cx,0);g.lineTo(cx,cy-R);g.stroke();
-    g.save();cerchio(cx,cy,R);g.clip();
-    const n=14,s=R*2/n;
-    for(let i=0;i<n;i++)for(let j=0;j<n;j++){const v=r();g.fillStyle=v>0.85?p[4]:v>0.6?p[2]:v>0.35?'#9aa3b5':'#5c6478';g.fillRect(cx-R+i*s+1,cy-R+j*s+1,s-2,s-2);}
-    const sh=g.createRadialGradient(cx-R*0.35,cy-R*0.35,R*0.1,cx,cy,R);sh.addColorStop(0,'rgba(255,255,255,.35)');sh.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=sh;g.fillRect(cx-R,cy-R,R*2,R*2);
-    g.restore();
-    g.fillStyle=p[4];for(let i=0;i<5;i++){const x=L*(0.1+r()*0.8),y=L*(0.08+r()*0.6),k=L*(0.01+r()*0.015);g.beginPath();g.moveTo(x,y-k*3);g.lineTo(x+k,y);g.lineTo(x,y+k*3);g.lineTo(x-k,y);g.closePath();g.fill();g.beginPath();g.moveTo(x-k*3,y);g.lineTo(x,y+k);g.lineTo(x+k*3,y);g.lineTo(x,y-k);g.closePath();g.fill();}
-  }else if(stile==='vinile'){
-    g.fillStyle=lin(0,0,L,L,p[0],p[1]);g.fillRect(0,0,L,L);
-    g.fillStyle=p[3];g.globalAlpha=0.85;g.beginPath();g.moveTo(0,L*0.55);g.lineTo(L,L*0.25);g.lineTo(L,L*0.4);g.lineTo(0,L*0.7);g.closePath();g.fill();g.globalAlpha=1;
-    const cx=L*(0.55+r()*0.12),cy=L*0.42,R=L*0.4;
-    g.fillStyle='#111';cerchio(cx,cy,R);g.fill();
-    g.strokeStyle='rgba(255,255,255,.07)';g.lineWidth=1;for(let k=R*0.32;k<R*0.97;k+=L*0.008){cerchio(cx,cy,k);g.stroke();}
-    g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=L*0.012;g.beginPath();g.arc(cx,cy,R*0.75,-2.4,-1.7);g.stroke();
-    g.fillStyle=p[2];cerchio(cx,cy,R*0.3);g.fill();g.fillStyle=p[0];cerchio(cx,cy,R*0.04);g.fill();
-    g.strokeStyle=p[0];g.lineWidth=L*0.004;cerchio(cx,cy,R*0.2);g.stroke();
-  }else if(stile==='onde'){
+  g.lineCap='butt';g.globalAlpha=1;g.shadowBlur=0;g.globalCompositeOperation='source-over';
+  if(stile==='deco'){ // ventaglio art déco
+    g.fillStyle=lin(0,0,0,L,p[1],p[0]);g.fillRect(0,0,L,L);
+    const cx=L/2,cy=L*(0.74+r()*0.06);
+    for(let i=0;i<24;i++){if(i%2)continue;const a0=Math.PI+i*Math.PI/24,a1=a0+Math.PI/24;g.fillStyle=p[2];g.globalAlpha=0.13;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,L*1.2,a0,a1);g.closePath();g.fill();}
+    g.globalAlpha=1;g.strokeStyle=p[2];
+    for(let i=0;i<6;i++){g.lineWidth=L*(i%2?0.004:0.009);g.beginPath();g.arc(cx,cy,L*(0.14+i*0.075),Math.PI,0);g.stroke();}
+    g.fillStyle=lin(0,cy-L*0.12,0,cy,p[3],p[2]);g.beginPath();g.arc(cx,cy,L*0.11,Math.PI,0);g.closePath();g.fill();
+    g.fillStyle=p[0];g.fillRect(0,cy,L,L-cy);
+    g.fillStyle=p[2];[0,0.025,0.05].forEach((d,i)=>g.fillRect(L*(0.12+i*0.06),cy+L*d+L*0.01,L*(0.76-i*0.12),L*0.006));
+  }else if(stile==='cupola'){ // la cupola della Galleria
     g.fillStyle=lin(0,0,0,L,p[0],p[1]);g.fillRect(0,0,L,L);
-    g.fillStyle=p[4];g.globalAlpha=0.9;cerchio(L*(0.25+r()*0.5),L*(0.16+r()*0.1),L*(0.07+r()*0.04));g.fill();g.globalAlpha=1;
-    const col=[p[2],p[3],p[1],p[2],p[3],p[0]];
-    for(let i=0;i<6;i++){const base=L*(0.38+i*0.1),amp=L*(0.02+r()*0.03),fr=(1.5+r()*2)*Math.PI*2/L,fa=r()*6;g.fillStyle=col[i];g.globalAlpha=0.55+i*0.08;g.beginPath();g.moveTo(0,L);for(let x=0;x<=L;x+=L/60)g.lineTo(x,base+Math.sin(x*fr+fa)*amp);g.lineTo(L,L);g.closePath();g.fill();}
-    g.globalAlpha=1;
-  }else if(stile==='forme'){
-    g.fillStyle=p[0];g.fillRect(0,0,L,L);
-    const c=[p[1],p[2],p[3],p[4]],s=L/3;
-    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
-      if(r()<0.2)continue;
-      const x=i*s,y=j*s,t=Math.floor(r()*4),rot=Math.floor(r()*4)*Math.PI/2;g.fillStyle=c[Math.floor(r()*c.length)];
-      g.save();g.translate(x+s/2,y+s/2);g.rotate(rot);
-      if(t===0){cerchio(0,0,s*0.42);g.fill();}
-      else if(t===1){g.beginPath();g.arc(0,s/2,s/2,Math.PI,0);g.fill();}
-      else if(t===2){g.beginPath();g.moveTo(-s/2,-s/2);g.arc(-s/2,-s/2,s,0,Math.PI/2);g.closePath();g.fill();}
-      else{g.fillRect(-s/2,-s/2,s,s/2);}
-      g.restore();
-    }
-    g.strokeStyle=p[4];g.lineWidth=L*0.006;g.globalAlpha=0.6;cerchio(L*(0.2+r()*0.6),L*(0.2+r()*0.4),L*0.12);g.stroke();g.globalAlpha=1;
-  }else if(stile==='archi'){
-    g.fillStyle=lin(0,0,0,L,p[0],'#05070d');g.fillRect(0,0,L,L);
-    const cx=L/2,base=L*0.72;
-    g.lineCap='round';
-    for(let i=0;i<5;i++){const w=L*(0.12+i*0.075),col=i%2?p[3]:p[2];g.strokeStyle=col;g.lineWidth=L*0.008;g.shadowColor=col;g.shadowBlur=L*0.03;g.beginPath();g.moveTo(cx-w,base);g.lineTo(cx-w,base-L*0.18);g.arc(cx,base-L*0.18,w,Math.PI,0);g.lineTo(cx+w,base);g.stroke();}
-    g.shadowBlur=0;
-    g.globalAlpha=0.25;for(let i=0;i<5;i++){const w=L*(0.12+i*0.075);g.strokeStyle=i%2?p[3]:p[2];g.lineWidth=L*0.006;g.beginPath();g.moveTo(cx-w,base+L*0.01);g.lineTo(cx-w,base+L*0.12);g.moveTo(cx+w,base+L*0.01);g.lineTo(cx+w,base+L*0.12);g.stroke();}
-    g.globalAlpha=1;g.strokeStyle=p[4];g.lineWidth=L*0.003;g.beginPath();g.moveTo(0,base);g.lineTo(L,base);g.stroke();
-  }else{ // vesuvio
-    const oriz=L*0.6;
-    g.fillStyle=lin(0,0,0,oriz,p[0],p[3]);g.fillRect(0,0,L,oriz);
-    const sx=L*(0.6+r()*0.25),sy=oriz*(0.35+r()*0.2);
-    g.fillStyle=p[2];g.globalAlpha=0.9;cerchio(sx,sy,L*0.09);g.fill();g.globalAlpha=1;
-    g.fillStyle=p[1];g.beginPath();g.moveTo(-L*0.05,oriz);g.lineTo(L*0.18,oriz-L*0.2);g.lineTo(L*0.26,oriz-L*0.26);g.lineTo(L*0.33,oriz-L*0.22);g.lineTo(L*0.4,oriz-L*0.27);g.lineTo(L*0.48,oriz-L*0.24);g.lineTo(L*0.78,oriz);g.closePath();g.fill();
+    const cx=L/2,cy=L*0.7,R=L*(0.34+r()*0.04);
+    const gr=g.createRadialGradient(cx,cy,R*0.1,cx,cy,R);gr.addColorStop(0,p[3]);gr.addColorStop(1,p[1]);
+    g.fillStyle=gr;g.globalAlpha=0.75;g.beginPath();g.arc(cx,cy,R,Math.PI,0);g.closePath();g.fill();g.globalAlpha=1;
+    g.strokeStyle=p[4];g.globalAlpha=0.7;g.lineWidth=L*0.004;
+    for(let i=0;i<=16;i++){const a=Math.PI+i*Math.PI/16;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);g.stroke();}
+    for(let k=1;k<=4;k++){g.beginPath();g.arc(cx,cy,R*k/4,Math.PI,0);g.stroke();}
+    g.globalAlpha=1;g.fillStyle=p[2];
+    g.fillRect(cx-L*0.025,cy-R-L*0.07,L*0.05,L*0.07);g.beginPath();g.arc(cx,cy-R-L*0.07,L*0.025,Math.PI,0);g.fill();
+    g.fillRect(L*0.08,cy,L*0.84,L*0.025);
+    g.strokeStyle=p[2];g.globalAlpha=0.55;g.lineWidth=L*0.008;for(let x=L*0.12;x<=L*0.88;x+=L*0.076){g.beginPath();g.moveTo(x,cy+L*0.04);g.lineTo(x,L*0.93);g.stroke();}
+    g.globalAlpha=1;g.fillRect(L*0.08,L*0.93,L*0.84,L*0.02);
+    for(let i=0;i<14;i++){g.fillStyle=p[4];g.globalAlpha=0.3+r()*0.5;cerchio(L*r(),L*r()*0.3,L*0.004);g.fill();}g.globalAlpha=1;
+  }else if(stile==='golfo'){ // luna sul golfo
+    const oriz=L*0.64;
+    g.fillStyle=lin(0,0,0,oriz,p[0],p[1]);g.fillRect(0,0,L,oriz);
+    for(let i=0;i<30;i++){g.fillStyle=p[4];g.globalAlpha=0.2+r()*0.6;cerchio(L*r(),oriz*r()*0.8,L*(0.002+r()*0.003));g.fill();}
+    const mx=L*(0.35+r()*0.3),my=L*(0.22+r()*0.1),mR=L*0.085;
+    g.globalAlpha=1;g.shadowColor=p[2];g.shadowBlur=L*0.08;g.fillStyle=p[4];cerchio(mx,my,mR);g.fill();g.shadowBlur=0;
+    g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.moveTo(L*0.05,oriz);g.lineTo(L*0.32,oriz-L*0.15);g.lineTo(L*0.38,oriz-L*0.19);g.lineTo(L*0.44,oriz-L*0.16);g.lineTo(L*0.5,oriz-L*0.2);g.lineTo(L*0.57,oriz-L*0.17);g.lineTo(L*0.9,oriz);g.closePath();g.fill();
     g.fillStyle=p[0];g.fillRect(0,oriz,L,L-oriz);
-    g.strokeStyle=p[2];for(let i=0;i<14;i++){const y=oriz+L*0.02+i*L*0.022,w=L*(0.12-i*0.006)*(0.6+r()*0.6);g.globalAlpha=0.7-i*0.04;g.lineWidth=L*0.006;g.beginPath();g.moveTo(sx-w/2,y);g.lineTo(sx+w/2,y);g.stroke();}
+    g.fillStyle=p[2];for(let i=0;i<16;i++){const y=oriz+L*0.015+i*L*0.022,w=L*(0.16-i*0.007)*(0.6+r()*0.7);g.globalAlpha=0.8-i*0.045;g.fillRect(mx-w/2+(r()-0.5)*L*0.02,y,w,L*0.006);}
     g.globalAlpha=1;
+  }else if(stile==='palme'){ // tramonto con le palme
+    const oriz=L*0.74;
+    g.fillStyle=lin(0,0,0,oriz,p[1],p[3]);g.fillRect(0,0,L,oriz);
+    g.fillStyle=lin(0,oriz-L*0.5,0,oriz,p[2],p[3]);g.globalAlpha=0.95;cerchio(L*(0.4+r()*0.2),oriz-L*0.05,L*0.24);g.fill();g.globalAlpha=1;
+    g.fillStyle=p[0];g.fillRect(0,oriz,L,L-oriz);
+    g.fillStyle=p[2];for(let i=0;i<8;i++){g.globalAlpha=0.6-i*0.06;g.fillRect(L*0.5-L*(0.2-i*0.02),oriz+L*0.02+i*L*0.028,L*(0.4-i*0.04),L*0.008);}g.globalAlpha=1;
+    const palma=(bx,alt,pend)=>{
+      const tx=bx+pend,ty=L-alt;g.strokeStyle=p[0];g.lineWidth=L*0.022;g.lineCap='round';
+      g.beginPath();g.moveTo(bx,L);g.quadraticCurveTo(bx+pend*0.2,L-alt*0.5,tx,ty);g.stroke();
+      g.fillStyle=p[0];
+      for(let k=0;k<8;k++){const a=-Math.PI+k*Math.PI/7+(r()-0.5)*0.2,len=L*(0.14+r()*0.06),ex=tx+Math.cos(a)*len,ey=ty+Math.sin(a)*len*0.6+len*0.45,px=-Math.sin(a)*L*0.03,py=Math.cos(a)*L*0.03;
+        g.beginPath();g.moveTo(tx,ty);g.quadraticCurveTo(tx+Math.cos(a)*len*0.6+px,ty+Math.sin(a)*len*0.6-len*0.05+py,ex,ey);g.quadraticCurveTo(tx+Math.cos(a)*len*0.5-px,ty+Math.sin(a)*len*0.5-px*0,tx,ty);g.fill();}
+      g.lineCap='butt';
+    };
+    palma(L*(0.14+r()*0.08),L*(0.6+r()*0.1),L*0.08);
+    if(r()<0.6)palma(L*(0.8+r()*0.08),L*(0.45+r()*0.1),-L*0.06);
+  }else if(stile==='stelle'){ // notte con costellazione e falce di luna
+    const gr=g.createRadialGradient(L*0.5,L*0.6,L*0.05,L*0.5,L*0.5,L*0.8);gr.addColorStop(0,p[1]);gr.addColorStop(1,p[0]);g.fillStyle=gr;g.fillRect(0,0,L,L);
+    for(let i=0;i<90;i++){g.fillStyle=p[4];g.globalAlpha=0.15+r()*0.7;cerchio(L*r(),L*r(),L*(0.0015+r()*0.004));g.fill();}
+    g.globalAlpha=1;
+    const pt=[];for(let i=0;i<6;i++)pt.push([L*(0.15+r()*0.7),L*(0.4+r()*0.45)]);pt.sort((a,b)=>a[0]-b[0]);
+    g.strokeStyle=p[2];g.globalAlpha=0.6;g.lineWidth=L*0.004;g.beginPath();pt.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+    g.globalAlpha=1;g.fillStyle=p[4];pt.forEach(([x,y])=>{cerchio(x,y,L*0.011);g.fill();});
+    const mx=L*(0.62+r()*0.15),my=L*(0.2+r()*0.06),R=L*0.11;
+    g.save();g.beginPath();g.rect(0,0,L,L);g.arc(mx+R*0.42,my-R*0.22,R*0.88,0,Math.PI*2,true);g.clip('evenodd');
+    g.fillStyle=p[2];g.shadowColor=p[2];g.shadowBlur=L*0.05;cerchio(mx,my,R);g.fill();g.restore();g.shadowBlur=0;
   }
 }
 function _musCopDisegna(cv,titolo,lato,seme,idx){
@@ -23217,7 +23207,7 @@ async function musCopNuove(){
   await musCarica(true);
   const br=(_musBrani||[]).slice();
   if(!br.length){cqAvviso('Nessun brano','Prima carica gli MP3 della compilation.');return;}
-  if(!await cqConferma('Copertine nuove a tutti i '+br.length+' brani?','Ogni brano prende una copertina disegnata da Compass (sole, vinile, palla da discoteca, onde, Vesuvio…), diversa da quella dei vicini. Le copertine di adesso, anche quelle prese dai file, si perdono.',{ok:'Crea copertine'}))return;
+  if(!await cqConferma('Copertine nuove a tutti i '+br.length+' brani?','Ogni brano prende una copertina disegnata da Compass (ventaglio déco, cupola della Galleria, luna sul golfo, palme, stelle…), diversa da quella dei vicini. Le copertine di adesso, anche quelle prese dai file, si perdono.',{ok:'Crea copertine'}))return;
   _musCopGiro=true;let fatti=0,falliti=0;
   const st=t=>{const el=document.getElementById('musCopStato');if(el)el.textContent=t;};
   for(let i=0;i<br.length;i++){

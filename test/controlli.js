@@ -6385,7 +6385,9 @@ ok('nome del file → titolo',                         [_musTitoloFile('Lobby 03
 ok('titoli nuovi: tanti quanti i brani, tutti diversi',  (() => { const t = _musTitoliNuovi(130); return t.length + ',' + new Set(t).size; })(), '130,130');
 ok('miniature anche nella pagina Musica lobby, non solo nella finestra', MUS_MINI_LISTE.join('|'), '#musCorpo .mus-lista|#musGCorpo .mus-lista');
 ok('miniature: senza copertina salvata si usa quella disegnata', /else metti\(_musCopGenerata\(b\.titolo\)\)/.test(String(_musMiniature)), true);
-ok('copertine nuove: sette brani di fila, sette disegni diversi', (() => { const st = []; for (let i = 0; i < 7; i++) st.push(_musCopScelta('x', 0, i).stile); return new Set(st).size; })(), 7);
+ok('copertine nuove: cinque brani di fila, cinque disegni diversi', (() => { const st = []; for (let i = 0; i < 5; i++) st.push(_musCopScelta('x', 0, i).stile); return new Set(st).size; })(), 5);
+// 10/12/2026, QM: maioliche, cerchi Bauhaus, nastri ed equalizzatore («questo genere no») non tornano.
+ok('copertine: i disegni del 10/12, solo soggetti veri', MUS_COP_STILI.join(), 'deco,cupola,golfo,palme,stelle');
 ok('copertine nuove: due brani vicini mai con la stessa tavolozza', (() => { for (let i = 1; i < 120; i++) if (_musCopScelta('x', 0, i).tavola === _musCopScelta('x', 0, i - 1).tavola) return 'uguali a ' + i; return 'ok'; })(), 'ok');
 ok('copertina dal solo titolo: sempre la stessa, nei limiti', (() => { const a = _musCopScelta('Velvet Skyline', 0), b = _musCopScelta('Velvet Skyline', 0); return [a.stile === b.stile && a.tavola === b.tavola, a.stile < MUS_COP_STILI.length, a.tavola < MUS_COP_TAVOLE.length].join(); })(), 'true,true,true');
 ok('titoli nuovi: oltre la lista si riparte con Reprise', [_musTitoliNuovi(MUS_TITOLI_NU.length + 1).pop() === MUS_TITOLI_NU[0] + ' (Reprise)', _musTitoliNuovi(0).length, _musTitoliNuovi(2)[0] === MUS_TITOLI_NU[0]].join(), 'true,0,true');
