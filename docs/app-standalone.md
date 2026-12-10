@@ -649,6 +649,29 @@ Funzioni: nella pagina `rcControllaStato`, `rcSegnaUso`, `_rcPass`; in Compass `
 `miniappRenderRc`, `miniappToggleRc` (se il cloud non risponde l'interruttore torna com'era e lo
 dice), `_miniappRcStato`. Nessuna modifica al Worker: `permessoGalleria` apre già tutte le `bg_*`.
 
+## Registration Galleria: accesso riservato (10/12/2026)
+
+**Incidente**: il QM era assente e dei colleghi di un'altra struttura si sono fatti girare il
+link dalla Galleria e hanno stampato le schede. Il file è una pagina statica pubblica e fino a
+quel giorno «PC senza codice» voleva dire «normale»: bastava il link. L'interruttore del
+Pannello App non li fermava (non arriva ai PC senza codice).
+
+**Oggi parte chiusa.** `rcControllaStato` mostra la schermata «incolla il codice» (`rcMostraAttivazione`,
+uguale a Compass Ops; `rcAbilita` accetta solo `bg.<scadenza>.<firma>` non scaduto) quando:
+codice assente, codice scaduto (scadenza letta dal codice), Worker che risponde 401. Rete o
+cloud che non rispondono con un codice **valido** → resta utilizzabile (scelta del QM del
+23/11, invariata). I PC della Galleria che hanno già aperto Compass Ops non vedono niente di
+nuovo; un PC senza codice incolla quello che il QM gli dà (stesso codice di Compass Ops).
+Il nome del file **non cambia**: i colleghi della Galleria hanno il collegamento sul desktop.
+
+**Limite**: pagina statica, chi sa usare gli strumenti del browser la aggira; un codice
+inventato ma ben formato passa senza rete finché il Worker non lo rifiuta. Chi vuole più
+forza: abilitazione per dispositivo (non fatta). Il codice è pur sempre girabile a voce.
+
+Controlli: `test/registration-accesso.js` (Chrome vero con Worker finto: 7 casi di apertura e
+chiusura più l'inserimento del codice) e la sentinella di `test/esegui.sh`; provati rompendo il
+blocco di proposito.
+
 **Limite accettato**, come per `bg_app_status`: chi ha il codice della Galleria potrebbe
 riscrivere a mano l'interruttore. Basta per fermare l'uso normale, non un collega che sa usare
 gli strumenti del browser.

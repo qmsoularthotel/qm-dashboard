@@ -368,26 +368,29 @@ if grep -n 'pdfjsLib.getDocument' app.js | grep -qv '_pdfApri\|return pdfjsLib.g
   BKF_KO=1
 fi
 
-# registration-galleria.html e' un'app a se': dei colleghi della Galleria, fuori da Compass,
-# senza schermata di abilitazione. Dal 23/11/2026 (QM) legge l'interruttore del Pannello App e
-# segna l'ultimo utilizzo, ma SOLO sulle sue due chiavi bg_rc_status / bg_rc_ultimo e col codice
-# della Galleria gia' presente sul PC: niente elenco, niente cancellazioni, nessuna chiave qm_*,
-# nessuna schermata che chieda un codice, e nell'ultimo utilizzo solo ora, parola e numero —
-# mai nomi, camere o date degli ospiti. Senza codice o senza rete l'app resta accesa.
+# registration-galleria.html e' un'app a se': dei colleghi della Galleria, fuori da Compass.
+# Dal 23/11/2026 (QM) legge l'interruttore del Pannello App e segna l'ultimo utilizzo, ma SOLO
+# sulle sue due chiavi bg_rc_status / bg_rc_ultimo: niente elenco, niente cancellazioni, nessuna
+# chiave qm_*, e nell'ultimo utilizzo solo ora, parola e numero — mai nomi, camere o date degli
+# ospiti. Dal 10/12/2026 (QM: dei colleghi di un'altra struttura si erano fatti girare il link)
+# parte CHIUSA: senza codice della Galleria valido (assente, scaduto o rifiutato dal Worker con
+# 401) mostra la schermata «incolla il codice»; solo con rete assente e codice valido resta accesa.
 _RC_KO=""
 grep -q "qmKvSet\|/kv/delete\|/kv/chiavi\|gbMostraAttivazione\|qmMostraAttivazione" registration-galleria.html && _RC_KO="usa funzioni o percorsi del cloud non ammessi"
 [ "$(grep -c "/kv/" registration-galleria.html)" = "2" ] || _RC_KO="le chiamate al cloud non sono piu' solo le due dell'interruttore"
 grep "/kv/" registration-galleria.html | grep -qv "RC_STATO_KEY\|RC_USO_KEY" && _RC_KO="una chiamata al cloud non usa le chiavi bg_rc_*"
 grep -q "const RC_STATO_KEY='bg_rc_status',RC_USO_KEY='bg_rc_ultimo';" registration-galleria.html || _RC_KO="chiavi dell'interruttore cambiate"
 grep -q "JSON.stringify({ts:Date.now(),cosa:cosa==='stampa'?'stampa':'caricamento',n:Math.max(0,parseInt(n,10)||0)})" registration-galleria.html || _RC_KO="l'ultimo utilizzo potrebbe portare altri dati"
-{ grep -A1 "^async function rcControllaStato(){" registration-galleria.html | grep -q "const pass=_rcPass();if(!pass)return;" \
+{ sed -n '/^async function rcControllaStato(){/,/^}/p' registration-galleria.html | grep -q "if(!pass){rcMostraAttivazione(" \
+  && sed -n '/^async function rcControllaStato(){/,/^}/p' registration-galleria.html | grep -q "if(_rcCodiceScaduto(pass)){rcMostraAttivazione(" \
+  && sed -n '/^async function rcControllaStato(){/,/^}/p' registration-galleria.html | grep -q "if(r.status===401){rcMostraAttivazione(" \
   && sed -n '/^async function rcControllaStato(){/,/^}/p' registration-galleria.html | grep -q "if(!r.ok)return;" \
   && sed -n '/^async function rcControllaStato(){/,/^}/p' registration-galleria.html | grep -q "}catch(e){return;}"; } \
-  || _RC_KO="senza codice o senza rete l'app potrebbe non restare accesa"
+  || _RC_KO="la pagina non parte chiusa senza codice valido (o senza rete non resta accesa)"
 if [ -n "$_RC_KO" ]; then
   echo ""
   echo "  ERRORE      registration-galleria.html: $_RC_KO."
-  echo "              Deve leggere solo il suo interruttore e segnare solo ora e numero di schede."
+  echo "              Deve leggere solo il suo interruttore, segnare solo ora e numero di schede e aprirsi solo con un codice della Galleria valido."
   BKF_KO=1
 fi
 # L'aggiornamento automatico invece deve restarci: guarda solo il proprio file, non serve
@@ -569,6 +572,11 @@ done
 echo ""
 echo "── Pagine nel browser ─────────────────────────────"
 if ! python3 test/pagine.py; then
+  BKF_KO=1
+fi
+# Registration Galleria: accesso riservato (10/12/2026). Si apre la pagina con un Worker finto e
+# si controlla quando compare «incolla il codice». Senza Playwright si salta e lo dice.
+if ! node test/registration-accesso.js; then
   BKF_KO=1
 fi
 # Leggere il lasciapassare di Compass (qm_pass) e' ammesso; scrivere una qm_* no.

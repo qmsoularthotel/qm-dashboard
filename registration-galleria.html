@@ -225,7 +225,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 // confronta l'ETag del proprio file (cambia solo se cambia il contenuto: nessun numero di
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina — che risponde
 // alla domanda che l'ETag non sa porsi: sto gia' eseguendo una copia vecchia?
-const QM_APP_BUILD='2026-12-03.1';
+const QM_APP_BUILD='2026-12-10.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
   try{ if(sessionStorage.getItem('qm_ricaricata'))return; sessionStorage.setItem('qm_ricaricata','1'); }catch(e){}
@@ -258,19 +258,54 @@ async function qmCheckVersione(){
 // ── INTERRUTTORE E ULTIMO UTILIZZO (23/11/2026, il QM) ──
 // L'interruttore della scheda nel Pannello di Compass scrive bg_rc_status ({attiva:false}
 // = spenta). Qui si legge col codice della Galleria del PC; sul PC del QM col lasciapassare
-// di Compass (si LEGGE soltanto). Se il PC non ha nessun codice, o la rete o il cloud non
-// rispondono, l'app RESTA UTILIZZABILE (scelta del QM): si spegne solo quando il cloud dice
-// «spenta». Con l'anteprima di una scheda aperta si aspetta il giro dopo.
+// di Compass (si LEGGE soltanto). Se la rete o il cloud non rispondono l'app RESTA UTILIZZABILE
+// (scelta del QM) purche' il PC abbia un codice valido (vedi ACCESSO RISERVATO sopra, 10/12/2026):
+// si spegne quando il cloud dice «spenta». Con l'anteprima di una scheda aperta si aspetta il giro dopo.
 // L'ultimo utilizzo (bg_rc_ultimo) porta solo l'ora, cosa è successo e quante schede: MAI
 // nomi, camere o date degli ospiti.
 const RC_PROXY='https://anthropic-proxy.qm-d82.workers.dev';
 const RC_STATO_KEY='bg_rc_status',RC_USO_KEY='bg_rc_ultimo';
 function _rcPass(){try{return localStorage.getItem('bg_pass')||localStorage.getItem('qm_pass')||'';}catch(e){return'';}}
+// ── ACCESSO RISERVATO ALLA GALLERIA (10/12/2026, il QM) ──
+// Dei colleghi di un'altra struttura si sono fatti girare il link e hanno stampato le schede:
+// non deve succedere. La pagina parte CHIUSA e si apre solo su un PC che ha il codice della
+// Galleria (lo stesso di Compass Ops, 'bg_pass') o il lasciapassare di Compass (PC del QM).
+// - nessun codice, o codice scaduto: schermata «incolla il codice», uguale a Compass Ops;
+// - il Worker risponde 401 (codice non valido): stessa schermata;
+// - rete o cloud che non rispondono: l'app RESTA utilizzabile (scelta del QM), ma solo se il
+//   codice c'e' e non e' scaduto. Chi ha il link e basta non entra.
+// Limite accettato: e' una pagina statica, chi sa usare gli strumenti del browser la aggira.
+function _rcCodiceScaduto(p){const m=String(p||'').match(/^bg\.(\d+)\./);return !!(m&&Number(m[1])<=Date.now());}
+function rcMostraAttivazione(msg){
+  if(document.getElementById('rc-velo'))return;
+  const v=document.createElement('div');
+  v.id='rc-velo';
+  v.style.cssText='position:fixed;inset:0;z-index:99990;background:#1A2E55;display:flex;align-items:center;justify-content:center;padding:20px;';
+  v.innerHTML='<div style="max-width:420px;width:100%;text-align:center;color:#fff;font-family:inherit;">'+
+    '<div style="font-size:28px;font-weight:500;">Compass <span style="color:#c9952f;">QM</span></div>'+
+    '<div style="font-size:18px;color:rgba(255,255,255,.75);margin:6px 0 22px;">Registration Cards · Galleria</div>'+
+    '<div style="font-size:14px;color:rgba(255,255,255,.8);line-height:1.6;margin-bottom:14px;">'+msg+'<br>Accesso riservato alla Galleria: incolla il codice ricevuto dal Quality Manager.</div>'+
+    '<input id="rc-velo-codice" type="text" autocomplete="off" spellcheck="false" placeholder="codice" style="width:100%;padding:11px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-family:inherit;box-sizing:border-box;">'+
+    '<button onclick="rcAbilita()" style="margin-top:12px;width:100%;padding:11px;border:none;border-radius:8px;background:#c9952f;color:#1A2E55;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;">Abilita questo computer</button>'+
+    '<div id="rc-velo-err" style="font-size:12px;color:#ffb4a8;margin-top:10px;min-height:16px;"></div></div>';
+  document.body.appendChild(v);
+}
+function rcAbilita(){
+  const c=((document.getElementById('rc-velo-codice')||{}).value||'').trim();
+  if(!/^bg\.\d+\.[A-Za-z0-9_-]+$/.test(c)||_rcCodiceScaduto(c)){
+    const e=document.getElementById('rc-velo-err');if(e)e.textContent='Non è un codice della Galleria valido. Chiedilo al Quality Manager.';return;
+  }
+  try{localStorage.setItem('bg_pass',c);}catch(e){}
+  location.reload();
+}
 async function rcControllaStato(){
-  const pass=_rcPass();if(!pass)return;
+  const pass=_rcPass();
+  if(!pass){rcMostraAttivazione('Questo computer non è ancora abilitato.');return;}
+  if(_rcCodiceScaduto(pass)){rcMostraAttivazione('Il codice di questo computer è scaduto.');return;}
   let spenta;
   try{
     const r=await fetch(RC_PROXY+'/kv/get?key='+RC_STATO_KEY,{cache:'no-store',headers:{'X-QM-Pass':pass}});
+    if(r.status===401){rcMostraAttivazione('Il codice di questo computer non è valido.');return;}
     if(!r.ok)return;
     const j=await r.json();
     spenta=false;
