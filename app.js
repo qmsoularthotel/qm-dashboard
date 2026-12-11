@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1352-20261211';
+const QM_APPJS_V='1353-20261211';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17518,10 +17518,6 @@ function _biaAttPezzi(h,room){
 function _biaAttRighe(){
   return HKP_ROOMS.sa.camere.flatMap(g=>g.list).map(n=>/^ART /.test(n)?'Art '+parseInt(n.slice(4),10):n==='LIBORIO'?'Liborio':n);
 }
-// Consumi previsti: n = giorni di fila in fermata (1 = prima fermata). Il giorno d'arrivo è il 1° di
-// permanenza, quindi la prima fermata è il 2°: cambio al 3°, 6°… giorno = n 2, 5, 8… (11/12/2026: si
-// contava dalla prima fermata e il cambio cadeva un giorno dopo — 10/12 «troppe», 11/12 «poche»).
-function _biaAttCambio(n){return(n+1)%3===0;}
 function _biaIsoDi(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 // null = non si può controllare (manca il registro con le camere o l'Operativa del giorno);
 // altrimenti {e:{L,F,T,S:[min,max]} delle sole PARTENZE, nP, nF (fermate lavorate)}.
@@ -17543,7 +17539,7 @@ function _biaConsumoAtteso(h,data,mese,griglia){
   let nP=0,nF=0;
   g[kP].forEach(r=>{const p=_biaAttPezzi(h,r);nP++;['L','F','T','S'].forEach(k=>add(k,p[k][0],p[k][1]));});
   g[kF].forEach(r=>{if(lav(r))nF++;});
-  return{e,nP,nF};
+  return{e,nP,nF,nFtot:g[kF].length};
 }
 // Media per fermata lavorata di ogni voce (stesso ordine di BIA_ATT_GRUPPI), dai consumi registrati
 // fino a oggi: (consumo del giorno − quello delle partenze) / fermate lavorate, sommato su tutti i
@@ -17553,12 +17549,13 @@ function _biaConsumoAtteso(h,data,mese,griglia){
 function _biaAttMedie(h,storico,mese,griglia){
   mese=mese||_hkMese();
   if(!storico){try{storico=_bia.consumi.filter(c=>_biaH(c)===h);}catch(e){storico=[];}}
-  const gr={},som=BIA_ATT_GRUPPI.map(()=>[0,0,0]);
+  const gr={},som=BIA_ATT_GRUPPI.map(()=>[0,0,0]);let qL=0,qT=0,qG=0;
   storico.forEach(c=>{
     const iso=_biaToIso(c.data);if(!iso)return;
     let g=griglia;
     if(g===undefined){const ym=iso.slice(0,7);if(!(ym in gr)){try{gr[ym]=_hkLiborioDati(ym);}catch(e){gr[ym]=null;}}g=gr[ym];}
     const a=_biaConsumoAtteso(h,c.data,mese,g);if(!a||a.nF<3)return;
+    qL+=a.nF;qT+=a.nFtot;qG++;
     BIA_ATT_GRUPPI.forEach(([k,voci],i)=>{
       const val=voci.reduce((s,v)=>s+(Number(c.q&&c.q[v])||0),0);
       const res=val-(a.e[k][0]+a.e[k][1])/2;
@@ -17566,7 +17563,10 @@ function _biaAttMedie(h,storico,mese,griglia){
       som[i][0]+=res;som[i][1]+=a.nF;som[i][2]++;
     });
   });
-  return som.map((x,i)=>x[2]>=BIA_ATT_MIN_GIORNI&&x[1]>0?{m:x[0]/x[1],giorni:x[2],vera:true}:{m:BIA_ATT_FERMATA[i],giorni:x[2],vera:false});
+  const r=som.map((x,i)=>x[2]>=BIA_ATT_MIN_GIORNI&&x[1]>0?{m:x[0]/x[1],giorni:x[2],vera:true}:{m:BIA_ATT_FERMATA[i],giorni:x[2],vera:false});
+  // Quota delle fermate del registro poi lavorate (le altre: RP, ND, LIB…): serve ai Consumi previsti.
+  r.quota=qG>=BIA_ATT_MIN_GIORNI&&qT>0?qL/qT:0.88;
+  return r;
 }
 function _biaAnomalieAttese(h,data,q,mese,griglia,medie){
   const a=_biaConsumoAtteso(h,data,mese,griglia);if(!a)return null;
@@ -17616,43 +17616,31 @@ function _biaAvvisoAttesi(h){
 }
 function biaAvvisoAttesi(){if(_biaAttMem)cqAvviso('Consumi e camere lavorate',_biaAttMem);}
 // ── Consumi previsti, giorno per giorno, dal Piano del mattino (QM, 10/12/2026) ─────────
-// Per i giorni a venire non si sa quali fermate saranno RP o ND, né quali letti in più saranno
-// usati: si usano le MEDIE vere (nov–dic 2026, SoulArt, tutte le fermate del Piano — l'88% poi
-// lavorate). Per partenza (o partenza con arrivo) 1,9 lenzuola, +0,9 se ha il letto in più
-// (quadruple, tripla); 1,9 lenzuola per ogni fermata al 3°, 6°… giorno; federe 1,6 per lenzuolo;
-// teli 1,8 a partenza e 0,9 a fermata, viso 1,8 e 0,95, bidet 1,85 e 0,7; scendibagno quelli
-// della camera a partenza (Art 1–3: 2) e 0,8 a fermata. Boutique: stesse medie (non ha storico).
-const BIA_PREV={lenzP:1.9,lenzExtra:0.9,lenzCambio:1.9,federePerLenz:1.6,
-  teli:[1.8,0.9],viso:[1.8,0.95],bidet:[1.85,0.7],scendiF:0.8};
-function _biaPrevisti(h,piano,mese,oggiIso){
+// Per i giorni a venire non si sa quali fermate saranno RP o ND, né quali letti in più saranno usati.
+// Partenze (o partenza con arrivo): medie nov–dic 2026, 1,9 lenzuola, +0,9 col letto in più
+// (quadruple, tripla), federe 1,6 per lenzuolo, teli 1,8, viso 1,8, bidet 1,85, scendibagno della
+// camera (Art 1–3: 2). Fermate (QM, 11/12/2026): la MEDIA VERA dei cambi in fermata fatti finora,
+// voce per voce (_biaAttMedie, la stessa del controllo dei consumi), per la quota di fermate del Piano
+// che poi si lavorano (r.quota, ~88%). Niente regola fissa del 3° giorno. Boutique: stesse partenze.
+const BIA_PREV={lenzP:1.9,lenzExtra:0.9,federePerLenz:1.6,teli:1.8,viso:1.8,bidet:1.85};
+function _biaPrevisti(h,piano,mese,oggiIso,medie){
   if(h!=='sa'&&h!=='bh')return[];
   piano=piano||pianoData;if(!piano||!Array.isArray(piano.giorni))return[];
   mese=mese||_hkMese();
   oggiIso=oggiIso||_biaToIso(_biaFmt(new Date()));
-  // Fermate per giorno: dal Piano (presente e futuro), prima dal registro del mese.
+  medie=medie||_biaAttMedie(h,null,mese);
   const lista=g=>{
     if(h==='sa'){const s=g.soulart||{},l=g.liborio||{};return{P:[...(s.partenze||[]),...(s.cambi||[]),...(l.partenze||[]),...(l.cambi||[])],F:[...(s.fermate||[]),...(l.fermate||[]).map(()=>'Liborio')]};}
     const b=g.boutique||{};return{P:[...(b.partenze||[]),...(b.cambi||[])],F:[...(b.fermate||[])]};
   };
-  const F={};
-  Object.keys(mese).forEach(k=>{const x=mese[k],a=x&&(h==='sa'?x.F:x.BF);if(Array.isArray(a))F[k]=a;});
-  const giorni=[];
-  // Per i giorni passati vale il registro (com'è andata), non un Piano di qualche giorno fa.
-  piano.giorni.forEach(g=>{const iso=_hkIso(g.data);if(!iso)return;const l=lista(g);if(iso>=oggiIso||!F[iso])F[iso]=l.F;giorni.push({iso,data:_hkNormData(g.data),l});});
-  const r1=x=>Math.round(x);
-  return giorni.filter(x=>x.iso>=oggiIso).sort((a,b)=>a.iso<b.iso?-1:1).map(x=>{
-    let lenz=0,nC=0,ex=0,scendi=0;
-    x.l.P.forEach(r=>{const p=_biaAttPezzi(h,r);lenz+=BIA_PREV.lenzP;if(p.L[1]>p.L[0]){lenz+=BIA_PREV.lenzExtra;ex++;}scendi+=p.S[0];});
-    x.l.F.forEach(r=>{
-      let n=1,noto=true;const d=new Date(x.iso+'T12:00:00');
-      for(;;){d.setDate(d.getDate()-1);const a=F[_biaIsoDi(d)];if(!a){noto=false;break;}if(!a.includes(r))break;if(++n>60)break;}
-      const c=noto?(_biaAttCambio(n)?1:0):1/3;              // giorno d'arrivo non noto: una volta su tre
-      nC+=c;lenz+=c*BIA_PREV.lenzCambio;
-    });
-    const nP=x.l.P.length,nF=x.l.F.length;
-    return{data:x.data,iso:x.iso,nP,nF,nC:r1(nC),q:{lenzuola:r1(lenz),federe:r1(lenz*BIA_PREV.federePerLenz),
-      teli:r1(BIA_PREV.teli[0]*nP+BIA_PREV.teli[1]*nF),viso:r1(BIA_PREV.viso[0]*nP+BIA_PREV.viso[1]*nF),
-      bidet:r1(BIA_PREV.bidet[0]*nP+BIA_PREV.bidet[1]*nF),scendibagno:r1(scendi+BIA_PREV.scendiF*nF)}};
+  const r1=x=>Math.round(x),qu=medie.quota==null?0.88:medie.quota;
+  return piano.giorni.map(g=>({iso:_hkIso(g.data),data:_hkNormData(g.data),l:lista(g)})).filter(x=>x.iso&&x.iso>=oggiIso).sort((a,b)=>a.iso<b.iso?-1:1).map(x=>{
+    let lenz=0,scendi=0;
+    x.l.P.forEach(r=>{const p=_biaAttPezzi(h,r);lenz+=BIA_PREV.lenzP;if(p.L[1]>p.L[0])lenz+=BIA_PREV.lenzExtra;scendi+=p.S[0];});
+    const nP=x.l.P.length,nF=x.l.F.length,fl=nF*qu,fm=i=>fl*medie[i].m;
+    return{data:x.data,iso:x.iso,nP,nF,q:{lenzuola:r1(lenz+fm(0)),federe:r1(lenz*BIA_PREV.federePerLenz+fm(1)),
+      teli:r1(BIA_PREV.teli*nP+fm(2)),viso:r1(BIA_PREV.viso*nP+fm(3)),
+      bidet:r1(BIA_PREV.bidet*nP+fm(4)),scendibagno:r1(scendi+fm(5))}};
   });
 }
 function _biaPannelloPrevisti(h){
@@ -17662,7 +17650,7 @@ function _biaPannelloPrevisti(h){
   const corpo=righe.length?`<div style="overflow-x:auto;padding:6px 14px 0;"><table class="inv5-tab hk5-tab bia-prev-tab"><thead><tr><th>Giorno</th><th class="r">Partenze</th><th class="r">Fermate</th><th class="r">Lenzuola</th><th class="r">Federe</th><th class="r">Teli</th><th class="r">Viso</th><th class="r">Bidet</th><th class="r">Scendibagno</th></tr></thead><tbody>${righe.map(x=>{
       const d=new Date(x.iso+'T12:00:00');
       return`<tr><td>${GG[d.getDay()]} ${_esc(x.data.slice(0,5))}</td><td class="r">${x.nP}</td><td class="r">${x.nF}</td><td class="r">${x.q.lenzuola}</td><td class="r">${x.q.federe}</td><td class="r">${x.q.teli}</td><td class="r">${x.q.viso}</td><td class="r">${x.q.bidet}</td><td class="r">${x.q.scendibagno}</td></tr>`;}).join('')}</tbody></table></div>
-    <div style="padding:8px 14px 12px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.5;">Dal Piano caricato al mattino, con le medie vere di novembre e dicembre: per partenza circa 1,9 lenzuola (di più con il letto in più di quadruple e tripla), lenzuola anche alle fermate del 3°, 6°… giorno; asciugamani circa 1 per fermata («appeso non si cambia»). Lenzuola = matrimoniali + singole.</div>`
+    <div style="padding:8px 14px 12px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.5;">Dal Piano caricato al mattino. Partenze: circa 1,9 lenzuola (di più con il letto in più di quadruple e tripla). Fermate: la media vera dei cambi in fermata fatti finora, voce per voce, sulla quota di fermate che poi si lavorano (le altre sono RP, ND, LIB). Lenzuola = matrimoniali + singole.</div>`
     :`<div style="padding:12px 14px;font-size:var(--fs-xs);color:var(--text-dim);">Nessun Piano caricato con giorni da oggi in poi.</div>`;
   return`<div class="panel" style="margin-bottom:16px;"><div class="panel-header"><span class="panel-title">Consumi previsti nei prossimi giorni — ${_esc(BIA_HOTELS[h])}</span></div><div class="panel-body" style="padding:0;">${corpo}</div></div>`;
 }

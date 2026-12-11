@@ -1962,9 +1962,7 @@ Controlli: «Biancheria — consumi attesi dalle camere lavorate».
 3°, 6°… giorno (contato per di più dalla prima fermata, un giorno dopo il vero). Segnalava 10/12 «18 lenzuola,
 al massimo 12» e 11/12 «19, almeno 28» (il QM conferma: nessun cambio in fermata). Ora in fermata vale la
 media (poi, sempre l'11/12, la media vera calcolata dai consumi registrati, voce per voce); con i numeri di quei giorni 10/12 (5 partenze + 10 fermate: 16–17) e 11/12 (9 + 10: 24–25) stanno nel
-margine, il 07/12 (14 lenzuola con 14 partenze, attese ~33) resta da ricontrollare davvero. I **Consumi
-previsti** tengono il conto dei giorni, corretto: il giorno d'arrivo è il 1° (`_biaAttCambio`: 2ª, 5ª…
-fermata di fila).
+margine, il 07/12 (14 lenzuola con 14 partenze, attese ~33) resta da ricontrollare davvero. Anche i **Consumi previsti** usano ora la media vera in fermata.
 
 ### Consumi previsti nei prossimi giorni (10/12/2026)
 
@@ -1972,10 +1970,10 @@ Riquadro «Consumi previsti nei prossimi giorni» subito sotto «Consumi giornal
 (SoulArt e Boutique), `_biaPannelloPrevisti` / `_biaPrevisti`: una riga per ogni giorno del **Piano
 caricato al mattino** da oggi in poi (partenze, fermate, lenzuola matr.+sing., federe, teli, viso, bidet,
 scendibagno), tabella `.inv5-tab.hk5-tab`. Per il futuro non si sa quali fermate saranno RP/ND né quali
-letti in più saranno usati: si usano le **medie vere** (`BIA_PREV`, nov–dic 2026, tutte le fermate del
-Piano, l'88% poi lavorate): partenza 1,9 lenzuola (+0,9 con letto in più), 1,9 per fermata al 3°, 6°…
-giorno (giorno d'arrivo ignoto: una volta su tre), federe 1,6 per lenzuolo, teli 1,8/0,9, viso 1,8/0,95,
-bidet 1,85/0,7 (partenza/fermata), scendibagno della camera a partenza e 0,8 a fermata. I giorni di
-permanenza si contano dal registro e poi dal Piano. Provato sui giorni veri: errore medio 2,5 lenzuola su
-~18 al giorno, 3 teli su ~20, 1,3 scendibagno su ~14. Il Boutique usa le stesse medie (niente storico).
+letti in più saranno usati. **Partenze**: medie nov–dic 2026 (`BIA_PREV`): 1,9 lenzuola (+0,9 con letto in
+più), federe 1,6 per lenzuolo, teli 1,8, viso 1,8, bidet 1,85, scendibagno della camera. **Fermate (dall'11/12/2026)**:
+la **media vera dei cambi in fermata fatti finora**, voce per voce, la stessa del controllo dei consumi
+(`_biaAttMedie`), moltiplicata per la **quota di fermate del registro poi lavorate** (`quota`, dai giorni
+registrati; 0,88 finché sono meno di 7). Niente più conto dei giorni di permanenza né regola del 3° giorno.
+Il Boutique usa le stesse medie di partenza.
 

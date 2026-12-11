@@ -6581,8 +6581,6 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('righe dell\'Operativa: Art 8 in 12ª riga, Liborio in 33ª', r[11] + ' ' + r[32] + ' ' + r[22], 'Art 8 Liborio 201');
   var a = _biaConsumoAtteso('sa', '10/03/2031', mese, gr);
   ok('fermate: RP non conta', a.nP + ' ' + a.nF, '2 2');
-  // 11/12/2026: il giorno d'arrivo è il 1° di permanenza; la prima fermata è il 2°, la terza fermata il 4°.
-  ok('cambio lenzuola: 2ª fermata sì (3° giorno), 1ª e 3ª no, 5ª sì (6° giorno)', [1, 2, 3, 5].map(_biaAttCambio).join(), 'false,true,false,true');
   ok('partenze: lenzuola 4, federe 4–8, asciugamani 2–4, scendibagno 4 (Art 1 e 2 ne hanno 2)', JSON.stringify(a.e), '{"L":[4,4],"F":[4,8],"T":[2,4],"S":[4,4]}');
   var D = BIA_ATT_FERMATA.map(function (m) { return { m: m }; });
   var Q = function (o) { var q = _biaVuote(); for (var k in o) q[k] = o[k]; return q; };
@@ -6601,6 +6599,7 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
     ok('media vera per fermata dai consumi registrati (giorno sotto le sole partenze escluso)', [me[0].m, me[0].giorni, me[0].vera, me[1].m].join(), '1,7,true,0.5');
     var poco = _biaAttMedie('sa', st.slice(0, 5), mm, gg);
     ok('meno di 7 giorni registrati: la media di partenza', [poco[0].m, poco[0].vera].join(), '0.63,false');
+    ok('quota delle fermate lavorate: dal registro (3 su 3), di partenza 0,88', me.quota + ',' + poco.quota, '1,0.88');
   })();
   ok('scendibagno: 2 in Art 1, 2, 3; 1 nelle altre, quadruple comprese', ['Art 3', 'Art 5', 'Art 8', 'Art 4'].map(function (c) { return _biaAttPezzi('sa', c).S.join('-'); }).join(), '2-2,1-1,1-1,1-1');
   var base = { 'Lenzuolo matrimoniale': 6, 'Federa': 10, 'Telo doccia': 6, 'Asciugamano viso': 6, 'Asciugamano bidet': 5, 'Scendibagno': 4 };
@@ -6630,10 +6629,14 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
     { data: '10/03/2031', soulart: { partenze: ['Art 1'], cambi: ['Art 8'], fermate: ['Art 5'] }, liborio: { partenze: [], cambi: [], fermate: [] } },
     { data: '11/03/2031', soulart: { partenze: [], cambi: [], fermate: ['Art 5', 'Art 6'] } } ] };
   var mv = { '2031-03-07': { P: [], F: [] }, '2031-03-08': { P: [], F: [] }, '2031-03-09': { P: [], F: ['Art 5'] } };
-  var pr = _biaPrevisti('sa', pv, mv, '2031-03-10');
+  // 11/12/2026: fermate con la media vera dei cambi fatti finora (qui quelle di partenza), niente regola del 3° giorno.
+  var D1 = D.slice(); D1.quota = 1;
+  var pr = _biaPrevisti('sa', pv, mv, '2031-03-10', D1);
   ok('previsti: solo da oggi in poi', pr.map(function (x) { return x.data; }).join(), '10/03/2031,11/03/2031');
-  ok('previsti: partenza + quadrupla + fermata al 3° giorno', [pr[0].nP, pr[0].nF, pr[0].nC, pr[0].q.lenzuola, pr[0].q.federe, pr[0].q.viso, pr[0].q.scendibagno].join(), '2,1,1,7,11,5,4');
-  ok('previsti: fermate al 4° e al 2° giorno, niente lenzuola', [pr[1].nC, pr[1].q.lenzuola, pr[1].q.teli, pr[1].q.scendibagno].join(), '0,0,2,2');
+  ok('previsti: 2 partenze (una quadrupla) + 1 fermata in media', [pr[0].nP, pr[0].nF, pr[0].q.lenzuola, pr[0].q.federe, pr[0].q.viso, pr[0].q.scendibagno].join(), '2,1,5,9,5,4');
+  ok('previsti: 2 fermate, ogni voce in media', [pr[1].q.lenzuola, pr[1].q.teli, pr[1].q.scendibagno].join(), '1,2,2');
+  var D5 = D.slice(); D5.quota = 0.5;
+  ok('previsti: solo la quota di fermate che si lavora', _biaPrevisti('sa', pv, mv, '2031-03-10', D5)[1].q.teli, 1);
   ok('previsti: il riquadro sta sotto i consumi giornalieri', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRender)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
   ok('app.js porta lo stesso numero di versione che index.html chiede (cache di GitHub)', (function () { var i = leggi('index.html').match(/app\.js\?v=([\d-]+)/), a = leggi('app.js').match(/const QM_APPJS_V='([\d-]+)'/); return !!(i && a && i[1] === a[1]) && /typeof QM_APPJS_V/.test(leggi('index.html')); })(), true);
   // 10/12/2026: il riquadro usava esc(), che esiste solo dentro biaRender: in Compass non compariva.
