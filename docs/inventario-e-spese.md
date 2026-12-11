@@ -4,6 +4,11 @@
 
 ## Inventario Detersivi — Ordini
 
+### Prodotti in ordine alfabetico al salvataggio (11/12/2026, QM)
+
+`invOrdersSubmit` e `invOrdersEditSave` salvano `items` ordinati per nome (`_invOrdAlfa`, senza
+badare alle maiuscole): la scheda dell'ordine, la stampa e il messaggio WhatsApp li mostrano così.
+
 ### Giacenza nella lista dei prodotti (11/12/2026, QM)
 
 Nella maschera Nuovo/Modifica ordine la scelta del prodotto è una lista Compass (`_invPickMonta`,

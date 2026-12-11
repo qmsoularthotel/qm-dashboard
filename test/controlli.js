@@ -2981,6 +2981,9 @@ sez('Ordini: la maschera mostra il catalogo aggiornato del solo hotel scelto');
       ok('la lista mostra lo stock in colonna a destra', /<span class="inv-pick-nome">Sapone Prova Nuovo \(flacone\)<\/span><span class="inv-pick-num">5<\/span>/.test(html), true);
       ok('intestazione Prodotto · Stock',             /inv-pick-testa"><span>Prodotto<\/span><span>Stock<\/span>/.test(html), true);
       ok('la riga scelta si vede',                     /inv-pick-row on" data-v="x1"/.test(html), true);
+      ok('salvando, prodotti in ordine alfabetico',   _invOrdAlfa([{ name: 'Lavamani' }, { name: 'bicchieri' }, { name: 'Candeggina' }]).map(function (x) { return x.name; }).join(','), 'bicchieri,Candeggina,Lavamani');
+      ok('il nuovo ordine si salva ordinato',          /items:_invOrdAlfa\(_invOrdersDraft\)/.test(String(invOrdersSubmit)), true);
+      ok('la modifica si salva ordinata',              /o\.items=_invOrdAlfa\(_invEditDraft\)/.test(String(invOrdersEditSave)), true);
       ok('la lista si monta anche nella Modifica ordine', /_invPickMonta\(document\.getElementById\('inv-edit-prod'\)\)/.test(String(invOrdersEditOrder)), true);
     } finally { if (pMv === null) localStorage.removeItem('qm_inv_moves_sa'); else localStorage.setItem('qm_inv_moves_sa', pMv); }
     ok('si rilegge all\'apertura',                   /invOrdersRefreshProd\(/.test(String(invOrdersOpenModal)), true);

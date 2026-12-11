@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1348-20261211';
+const QM_APPJS_V='1349-20261211';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12646,6 +12646,9 @@ function _invOrdersDraftRender(){
 
 function invOrdersRemoveItem(i){_invOrdersDraft.splice(i,1);_invOrdersDraftRender();}
 
+// Prodotti dell'ordine in ordine alfabetico quando si salva (11/12/2026, QM: «quando salvo metti
+// in ordine alfabetico»): nuovo ordine e modifica; nella lista e nella stampa si vedono così.
+function _invOrdAlfa(items){return [...(items||[])].sort((a,b)=>String(a&&a.name||'').localeCompare(String(b&&b.name||''),'it',{sensitivity:'base'}));}
 function invOrdersSubmit(){
   const date=(document.getElementById('invOrdDate')?.value||'').trim();
   const wh=document.getElementById('invOrdWh')?.value||'sa';
@@ -12653,7 +12656,7 @@ function invOrdersSubmit(){
   if(!date){cqAvviso('Inserisci la data ordine.');return;}
   if(!_invOrdersDraft.length){cqAvviso('Aggiungi almeno un prodotto.');return;}
   const orders=invOrdersGet();
-  orders.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,6),wh,date,ts:Date.now(),fornitore,status:'ordinato',items:[..._invOrdersDraft]});
+  orders.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,6),wh,date,ts:Date.now(),fornitore,status:'ordinato',items:_invOrdAlfa(_invOrdersDraft)});
   invOrdersSave(orders);
   document.getElementById('invOrderModal').style.display='none';
   _invOrdersDraft=[];
@@ -12904,7 +12907,7 @@ function invOrdersEditSave(){
   const orders=invOrdersGet();
   const o=orders.find(x=>x.id===_invEditId);
   if(!o)return;
-  o.items=[..._invEditDraft];
+  o.items=_invOrdAlfa(_invEditDraft);
   invOrdersSave(orders);
   document.getElementById('inv-edit-modal')?.remove();
   invRenderOrders();
