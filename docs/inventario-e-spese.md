@@ -4,6 +4,14 @@
 
 ## Inventario Detersivi — Ordini
 
+### Nella lista: già nell'ordine e ultimo ordine (11/12/2026, QM)
+
+Sotto il nome, nella lista dei prodotti (`_invPickRighe`): «✓ Già nell'ordine · 3 Tanica» (riga
+velata di verde) se il prodotto è già nella bozza (`_invOrdersDraft`, o `_invEditDraft` in
+modifica), e «Ultimo ordine: 6 Tanica il 20/11» = quanto se n'era **ordinato** nell'ordine più
+recente per data dello stesso hotel (`_invOrdUltimo`: annullati esclusi, in attesa compresi,
+escluso l'ordine che si sta modificando). La lista si ricostruisce a ogni apertura.
+
 ### Prodotti in ordine alfabetico al salvataggio (11/12/2026, QM)
 
 `invOrdersSubmit` e `invOrdersEditSave` salvano `items` ordinati per nome (`_invOrdAlfa`, senza

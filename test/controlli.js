@@ -2984,6 +2984,16 @@ sez('Ordini: la maschera mostra il catalogo aggiornato del solo hotel scelto');
       ok('salvando, prodotti in ordine alfabetico',   _invOrdAlfa([{ name: 'Lavamani' }, { name: 'bicchieri' }, { name: 'Candeggina' }]).map(function (x) { return x.name; }).join(','), 'bicchieri,Candeggina,Lavamani');
       ok('il nuovo ordine si salva ordinato',          /items:_invOrdAlfa\(_invOrdersDraft\)/.test(String(invOrdersSubmit)), true);
       ok('la modifica si salva ordinata',              /o\.items=_invOrdAlfa\(_invEditDraft\)/.test(String(invOrdersEditSave)), true);
+      var h2 = _invPickRighe([{ v: 'x1', t: 'Lavamani (Tanica)', n: '2', gia: '3 Tanica', ult: '1 Tanica il 20/11' }], '');
+      ok('segnala se è già nell\'ordine',             /inv-pick-row gia"[\s\S]*Già nell'ordine · 3 Tanica/.test(h2), true);
+      ok('mostra l\'ultimo ordine',                   /Ultimo ordine: 1 Tanica il 20\/11/.test(h2), true);
+      var ordP = [{ id: 'a', wh: 'sa', date: '02/11/2026', status: 'ricevuto', items: [{ barcode: 'x1', qty: 4, unit: 'Tanica' }] },
+                  { id: 'b', wh: 'sa', date: '20/11/2026', status: 'ricevuto', items: [{ barcode: 'x1', qty: 6, unit: 'Tanica' }] },
+                  { id: 'c', wh: 'sa', date: '25/11/2026', status: 'annullato', items: [{ barcode: 'x1', qty: 9, unit: 'Tanica' }] },
+                  { id: 'd', wh: 'sa', date: '11/12/2026', status: 'ordinato', items: [{ barcode: 'x1', qty: 2, unit: 'Tanica' }] },
+                  { id: 'e', wh: 'ar', date: '30/11/2026', status: 'ricevuto', items: [{ barcode: 'x1', qty: 7, unit: 'Tanica' }] }];
+      ok('ultimo ordine: il più recente, annullati e altro hotel esclusi', _invOrdUltimo('sa', null, ordP).x1.qty, 2);
+      ok('ultimo ordine: non conta quello che si modifica', _invOrdUltimo('sa', 'd', ordP).x1.qty + ' ' + _invOrdUltimo('sa', 'd', ordP).x1.data, '6 20/11');
       ok('la lista si monta anche nella Modifica ordine', /_invPickMonta\(document\.getElementById\('inv-edit-prod'\)\)/.test(String(invOrdersEditOrder)), true);
     } finally { if (pMv === null) localStorage.removeItem('qm_inv_moves_sa'); else localStorage.setItem('qm_inv_moves_sa', pMv); }
     ok('si rilegge all\'apertura',                   /invOrdersRefreshProd\(/.test(String(invOrdersOpenModal)), true);

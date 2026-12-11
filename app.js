@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1349-20261211';
+const QM_APPJS_V='1350-20261211';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12541,15 +12541,45 @@ function _invPickMonta(sel){
   const cur=opts.find(o=>o.value===sel.value)||opts[0];
   box.querySelector('.inv-pick-lbl').textContent=cur?cur.textContent.trim():'';
   box.querySelector('.inv-pick-lbl').classList.toggle('vuoto',!sel.value);
-  box.querySelector('.inv-pick-list').innerHTML=_invPickRighe(opts.filter(o=>o.value).map(o=>({v:o.value,t:o.textContent.trim(),n:o.getAttribute('data-stock')||''})),sel.value);
+  // Già nell'ordine che si sta facendo e quanto se n'è ordinato l'ultima volta (11/12/2026, QM).
+  const inModifica=sel.id==='inv-edit-prod';
+  let draft=[],wh='sa',escludi=null;
+  try{
+    draft=inModifica?_invEditDraft:_invOrdersDraft;
+    if(inModifica){escludi=_invEditId;const o=invOrdersGet().find(x=>x.id===_invEditId);wh=o?o.wh:'sa';}
+    else wh=document.getElementById('invOrdWh')?.value||'sa';
+  }catch(e){}
+  const ult=_invOrdUltimo(wh,escludi),gia={};
+  (draft||[]).forEach(it=>{if(it&&it.barcode)gia[it.barcode]=it;});
+  box.querySelector('.inv-pick-list').innerHTML=_invPickRighe(opts.filter(o=>o.value).map(o=>{
+    const g=gia[o.value],u=ult[o.value];
+    return{v:o.value,t:o.textContent.trim(),n:o.getAttribute('data-stock')||'',
+      gia:g?(g.qty?`${String(g.qty).replace('.',',')} ${g.unit||''}`.trim():'sì'):'',
+      ult:u?`${u.qty!=null&&u.qty!==''?String(u.qty).replace('.',',')+' '+(u.unit||''):'senza quantità'} il ${u.data}`.replace(/\s+/g,' '):''};
+  }),sel.value);
+}
+// Ultimo ordine (non annullato) di ogni prodotto, per data: quanto se n'era ORDINATO.
+// escludiId = l'ordine che si sta modificando, che non conta come «l'ultima volta».
+function _invOrdUltimo(wh,escludiId,ordini){
+  const out={};let ord=ordini;
+  if(!ord){try{ord=invOrdersGet();}catch(e){ord=[];}}
+  const dataTs=o=>{const m=String(o.date||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?new Date(+m[3],+m[2]-1,+m[1],12).getTime():(Number(o.ts)||0);};
+  (Array.isArray(ord)?ord:[]).forEach(o=>{
+    if(!o||o.wh!==wh||o.status==='annullato'||(escludiId&&o.id===escludiId))return;
+    const ts=dataTs(o);
+    (o.items||[]).forEach(it=>{if(!it||!it.barcode)return;const p=out[it.barcode];if(p&&p.ts>=ts)return;
+      out[it.barcode]={qty:it.qty,unit:it.unit||'',data:String(o.date||'').replace(/\/\d{4}$/,''),ts};});
+  });
+  return out;
 }
 function _invPickRighe(voci,scelto){
-  const righe=(voci||[]).map(x=>`<button type="button" class="inv-pick-row${x.v===scelto?' on':''}" data-v="${_esc(x.v)}"><span class="inv-pick-nome">${_esc(x.t)}</span><span class="inv-pick-num">${_esc(x.n)}</span></button>`).join('');
+  const righe=(voci||[]).map(x=>`<button type="button" class="inv-pick-row${x.v===scelto?' on':''}${x.gia?' gia':''}" data-v="${_esc(x.v)}"><span class="inv-pick-nome">${_esc(x.t)}${x.gia||x.ult?`<span class="inv-pick-info">${x.gia?`<span class="inv-pick-gia">✓ Già nell'ordine · ${_esc(x.gia)}</span>`:''}${x.ult?`<span class="inv-pick-ult">Ultimo ordine: ${_esc(x.ult)}</span>`:''}</span>`:''}</span><span class="inv-pick-num">${_esc(x.n)}</span></button>`).join('');
   return righe?`<div class="inv-pick-testa"><span>Prodotto</span><span>Stock</span></div>${righe}`:'<div class="inv-pick-vuoto">Nessun prodotto nel catalogo.</div>';
 }
 function _invPickApri(box){
   const l=box.querySelector('.inv-pick-list');
   if(!l.hidden){l.hidden=true;return;}
+  _invPickMonta(box.previousElementSibling);
   document.querySelectorAll('.inv-pick-list').forEach(x=>x.hidden=true);
   const r=box.getBoundingClientRect(),giu=window.innerHeight-r.bottom-12,su=r.top-12;
   l.style.left=r.left+'px';l.style.width=Math.max(r.width,280)+'px';
