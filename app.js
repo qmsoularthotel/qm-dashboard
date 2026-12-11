@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1344-20261211';
+const QM_APPJS_V='1348-20261211';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12515,13 +12515,55 @@ function _invOrdOpzioni(wh){
   try{moves=JSON.parse(localStorage.getItem('qm_inv_moves_'+(wh||'sa'))||'[]');}catch(e){}
   let st={};try{st=invCalcStock(cat,Array.isArray(moves)?moves:[]);}catch(e){}
   return Object.entries(cat).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''))
-    .map(([bc,p])=>{const q=st[bc];const sq=(q==null)?'':` · stock ${String(Math.max(0,q)).replace('.',',')}`;
-      return`<option value="${_esc(bc)}">${_esc(p.name||bc)} (${_esc(p.unit||'pz')})${sq}</option>`;}).join('');
+    .map(([bc,p])=>{const q=st[bc];const sq=(q==null)?'':String(Math.max(0,q)).replace('.',',');
+      return`<option value="${_esc(bc)}" data-stock="${_esc(sq)}">${_esc(p.name||bc)} (${_esc(p.unit||'pz')})</option>`;}).join('');
 }
+// Lista dei prodotti con lo stock INCOLONNATO a destra (11/12/2026, QM: «a destra… incolonnato»).
+// Il menu a discesa del browser non sa fare colonne (ogni sistema lo disegna a modo suo): la
+// <select> resta nascosta e tiene il valore (le funzioni degli ordini la leggono come prima),
+// sopra c'è una lista Compass (.inv-pick) costruita dalle sue opzioni.
+function _invPickMonta(sel){
+  if(!sel)return;
+  let box=sel.nextElementSibling;
+  if(!box||!box.classList.contains('inv-pick')){
+    box=document.createElement('div');box.className='inv-pick';
+    box.style.flex=sel.style.flex||'2';box.style.minWidth=sel.style.minWidth||'160px';
+    box.innerHTML='<button type="button" class="inv-pick-btn"><span class="inv-pick-lbl"></span><span class="inv-pick-fr">▾</span></button><div class="inv-pick-list" hidden></div>';
+    sel.style.display='none';sel.parentNode.insertBefore(box,sel.nextSibling);
+    box.querySelector('.inv-pick-btn').addEventListener('click',()=>_invPickApri(box));
+    box.querySelector('.inv-pick-list').addEventListener('click',e=>{
+      const r=e.target.closest('.inv-pick-row');if(!r)return;
+      sel.value=r.dataset.v;_invPickMonta(sel);box.querySelector('.inv-pick-list').hidden=true;
+      sel.dispatchEvent(new Event('change'));
+    });
+  }
+  const opts=[...sel.options];
+  const cur=opts.find(o=>o.value===sel.value)||opts[0];
+  box.querySelector('.inv-pick-lbl').textContent=cur?cur.textContent.trim():'';
+  box.querySelector('.inv-pick-lbl').classList.toggle('vuoto',!sel.value);
+  box.querySelector('.inv-pick-list').innerHTML=_invPickRighe(opts.filter(o=>o.value).map(o=>({v:o.value,t:o.textContent.trim(),n:o.getAttribute('data-stock')||''})),sel.value);
+}
+function _invPickRighe(voci,scelto){
+  const righe=(voci||[]).map(x=>`<button type="button" class="inv-pick-row${x.v===scelto?' on':''}" data-v="${_esc(x.v)}"><span class="inv-pick-nome">${_esc(x.t)}</span><span class="inv-pick-num">${_esc(x.n)}</span></button>`).join('');
+  return righe?`<div class="inv-pick-testa"><span>Prodotto</span><span>Stock</span></div>${righe}`:'<div class="inv-pick-vuoto">Nessun prodotto nel catalogo.</div>';
+}
+function _invPickApri(box){
+  const l=box.querySelector('.inv-pick-list');
+  if(!l.hidden){l.hidden=true;return;}
+  document.querySelectorAll('.inv-pick-list').forEach(x=>x.hidden=true);
+  const r=box.getBoundingClientRect(),giu=window.innerHeight-r.bottom-12,su=r.top-12;
+  l.style.left=r.left+'px';l.style.width=Math.max(r.width,280)+'px';
+  if(giu>=240||giu>=su){l.style.top=(r.bottom+4)+'px';l.style.bottom='';l.style.maxHeight=Math.min(360,giu)+'px';}
+  else{l.style.bottom=(window.innerHeight-r.top+4)+'px';l.style.top='';l.style.maxHeight=Math.min(360,su)+'px';}
+  l.hidden=false;
+}
+document.addEventListener('click',e=>{document.querySelectorAll('.inv-pick-list:not([hidden])').forEach(l=>{if(!l.parentNode.contains(e.target))l.hidden=true;});});
+document.addEventListener('scroll',e=>{if(e.target&&e.target.closest&&e.target.closest('.inv-pick-list'))return;document.querySelectorAll('.inv-pick-list:not([hidden])').forEach(l=>l.hidden=true);},true);
 function invOrdersRefreshProd(){
   const sel=document.getElementById('invOrdProd');if(!sel)return;
   const wh=document.getElementById('invOrdWh')?.value||'sa';
   sel.innerHTML=`<option value="">— Seleziona prodotto —</option>`+_invOrdOpzioni(wh);
+  _invPickMonta(sel);
 }
 function _invOrdersModalHTML(cat){
   const today=(()=>{const n=new Date();return String(n.getDate()).padStart(2,'0')+'/'+(String(n.getMonth()+1).padStart(2,'0'))+'/'+n.getFullYear();})();
@@ -12584,6 +12626,7 @@ function invOrdersAddItem(){
   if(existing){if(qty)existing.qty=(existing.qty||0)+qty;}
   else{_invOrdersDraft.push({barcode:bc,name:prod.name||bc,unit:prod.unit||'pz',qty});}
   document.getElementById('invOrdProd').value='';
+  _invPickMonta(document.getElementById('invOrdProd'));
   document.getElementById('invOrdQty').value='';
   _invOrdersDraftRender();
 }
@@ -12817,6 +12860,7 @@ function invOrdersEditOrder(id){
       </div>
     </div>`;
   document.body.appendChild(modal);
+  _invPickMonta(document.getElementById('inv-edit-prod'));
   _invEditDraftRender();
 }
 
@@ -12844,6 +12888,7 @@ function invOrdersEditAddItem(){
   if(existing){if(qty)existing.qty=(existing.qty||0)+qty;}
   else{_invEditDraft.push({barcode:bc,name:prod.name||bc,unit:prod.unit||'pz',qty});}
   document.getElementById('inv-edit-prod').value='';
+  _invPickMonta(document.getElementById('inv-edit-prod'));
   document.getElementById('inv-edit-qty').value='';
   _invEditDraftRender();
 }

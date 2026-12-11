@@ -2976,7 +2976,12 @@ sez('Ordini: la maschera mostra il catalogo aggiornato del solo hotel scelto');
     var pMv = localStorage.getItem('qm_inv_moves_sa');
     try {
       localStorage.setItem('qm_inv_moves_sa', JSON.stringify([{ barcode: 'x1', type: 'init', qty: 7, ts: 1 }, { barcode: 'x1', type: 'out', qty: 2, ts: 2 }]));
-      ok('accanto al prodotto la giacenza',          /Sapone Prova Nuovo \(flacone\) · stock 5</.test(_invOrdOpzioni('sa')), true);
+      ok('ogni prodotto porta la sua giacenza',      /data-stock="5">Sapone Prova Nuovo \(flacone\)</.test(_invOrdOpzioni('sa')), true);
+      var html = _invPickRighe([{ v: 'x1', t: 'Sapone Prova Nuovo (flacone)', n: '5' }], 'x1');
+      ok('la lista mostra lo stock in colonna a destra', /<span class="inv-pick-nome">Sapone Prova Nuovo \(flacone\)<\/span><span class="inv-pick-num">5<\/span>/.test(html), true);
+      ok('intestazione Prodotto · Stock',             /inv-pick-testa"><span>Prodotto<\/span><span>Stock<\/span>/.test(html), true);
+      ok('la riga scelta si vede',                     /inv-pick-row on" data-v="x1"/.test(html), true);
+      ok('la lista si monta anche nella Modifica ordine', /_invPickMonta\(document\.getElementById\('inv-edit-prod'\)\)/.test(String(invOrdersEditOrder)), true);
     } finally { if (pMv === null) localStorage.removeItem('qm_inv_moves_sa'); else localStorage.setItem('qm_inv_moves_sa', pMv); }
     ok('si rilegge all\'apertura',                   /invOrdersRefreshProd\(/.test(String(invOrdersOpenModal)), true);
     ok('cambiando hotel si rilegge',                 /invOrdWh" onchange="invOrdersRefreshProd\(\)/.test(_invOrdersModalHTML({})), true);

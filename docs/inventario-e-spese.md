@@ -4,11 +4,14 @@
 
 ## Inventario Detersivi — Ordini
 
-### Giacenza nella casella dei prodotti (11/12/2026, QM)
+### Giacenza nella lista dei prodotti (11/12/2026, QM)
 
-Nella maschera Nuovo/Modifica ordine ogni prodotto della casella a discesa porta la giacenza
-attuale dell'hotel scelto («Ben Hur (Flacone) · stock 4»): `_invOrdOpzioni` usa lo stesso
-`invCalcStock` della scheda Stock; i negativi si mostrano come 0.
+Nella maschera Nuovo/Modifica ordine la scelta del prodotto è una lista Compass (`_invPickMonta`,
+classi `.inv-pick*`): nome a sinistra, **stock incolonnato al margine destro**. Il menu a discesa del
+browser non sa fare colonne: la `<select>` (`invOrdProd`, `inv-edit-prod`) resta nascosta e tiene il
+valore, ogni `<option>` porta `data-stock`. Lo stock viene da `invCalcStock` (come la scheda Stock),
+dell'hotel scelto; i negativi si mostrano come 0. La lista è `position:fixed` (le finestre hanno
+`overflow:auto` e la taglierebbero), si apre sotto o sopra secondo lo spazio e si chiude scorrendo.
 
 ### Tab Stock — «Cosa ordinare» sul calendario e a distribuzioni (25/11/2026, QM)
 

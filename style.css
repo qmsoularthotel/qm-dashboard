@@ -259,6 +259,19 @@ body.dark .panel{box-shadow:none;}
 .inv-ric-nota{font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.5;}
 .inv-vuoto{display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 20px;text-align:center;color:var(--text-muted);font-size:var(--fs-sm);}
 .inv-vuoto small{color:var(--text-dim);font-size:var(--fs-xs);}
+.inv-pick{position:relative;}
+.inv-pick-btn{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-sm);text-align:left;cursor:pointer;}
+.inv-pick-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.inv-pick-lbl.vuoto{color:var(--text-dim);}
+.inv-pick-fr{color:var(--text-dim);font-size:var(--fs-xxs);}
+.inv-pick-list{position:fixed;z-index:10001;overflow-y:auto;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:4px;}
+.inv-pick-list[hidden]{display:none;}
+.inv-pick-testa{display:flex;justify-content:space-between;gap:12px;padding:6px 10px 4px;font-size:var(--fs-xxs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border-light);margin-bottom:2px;}
+.inv-pick-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;width:100%;padding:7px 10px;border:none;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:var(--fs-sm);text-align:left;cursor:pointer;}
+.inv-pick-row:hover,.inv-pick-row.on{background:var(--surface2);}
+.inv-pick-nome{flex:1;min-width:0;}
+.inv-pick-num{min-width:3.5em;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent);}
+.inv-pick-vuoto{padding:10px;font-size:var(--fs-xs);color:var(--text-dim);}
 .ov-bkf-grid-wide{grid-template-columns:1fr 3fr 0.8fr;}
 /* Il numero di colonne CALA a finestra stretta invece di strizzare le schede: con tre
    colonne imposte a ogni larghezza, sotto i ~950px ogni scheda scendeva a ~180px e andavano
