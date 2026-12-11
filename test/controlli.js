@@ -6583,22 +6583,36 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('fermate: RP non conta', a.nP + ' ' + a.nF, '2 2');
   // 11/12/2026: il giorno d'arrivo è il 1° di permanenza; la prima fermata è il 2°, la terza fermata il 4°.
   ok('cambio lenzuola: 2ª fermata sì (3° giorno), 1ª e 3ª no, 5ª sì (6° giorno)', [1, 2, 3, 5].map(_biaAttCambio).join(), 'false,true,false,true');
-  // 11/12/2026 (QM: «la regola non può essere ferrea»): in fermata lenzuola e federe in media, qualunque sia il giorno.
-  var m4 = JSON.parse(JSON.stringify(mese)); m4['2031-03-08'].F = ['Art 5'];
-  ok('fermate: lenzuola e federe in media, il giorno di permanenza non conta', [m4, mese].map(function (m) { var x = _biaConsumoAtteso('sa', '10/03/2031', m, gr).e; return JSON.stringify([x.L, x.F]); }).join('|'), '[[5,6],[6,10]]|[[5,6],[6,10]]');
-  ok('atteso: lenzuola 5–6 (4 + 2 fermate × 0,63), federe 6–10, asciugamani 2–8, scendibagno 4–6 (Art 1 e 2 ne hanno 2)', JSON.stringify(a.e), '{"L":[5,6],"F":[6,10],"T":[2,8],"S":[4,6]}');
-  ok('scendibagno: 2 in Art 1, 2, 3; 1 nelle altre, quadruple comprese', ['Art 3', 'Art 5', 'Art 8', 'Art 4'].map(function (c) { return _biaAttPezzi('sa', c).S.join('-'); }).join(), '2-2,1-1,1-1,1-1');
+  ok('partenze: lenzuola 4, federe 4–8, asciugamani 2–4, scendibagno 4 (Art 1 e 2 ne hanno 2)', JSON.stringify(a.e), '{"L":[4,4],"F":[4,8],"T":[2,4],"S":[4,4]}');
+  var D = BIA_ATT_FERMATA.map(function (m) { return { m: m }; });
   var Q = function (o) { var q = _biaVuote(); for (var k in o) q[k] = o[k]; return q; };
+  // 11/12/2026 (QM: «la regola non può essere ferrea»): in fermata ogni voce in media, qualunque sia il giorno.
+  var lim = function (m) { return _biaAnomalieAttese('sa', '10/03/2031', Q({}), m, gr, D).out.map(function (x) { return x.k + x.lo + '-' + x.hi; }).join(); };
+  var m4 = JSON.parse(JSON.stringify(mese)); m4['2031-03-08'].F = ['Art 5'];
+  ok('fermate in media, il giorno di permanenza non conta: lenzuola 4 + 2 × 0,63, federe 4–8 + 2', lim(m4) + '|' + lim(mese), 'L5-6,F6-10,S5-6|L5-6,F6-10,S5-6');
+  (function () {
+    var mm = {}, gg = {}, st = [], rr = _biaAttRighe();
+    for (var d = 11; d <= 18; d++) {
+      mm['2031-03-' + d] = { P: ['Art 5'], F: ['Art 6', 'Art 7', 'Art 9'] };
+      ['Art 5', 'Art 6', 'Art 7', 'Art 9'].forEach(function (c) { gg['camere:' + rr.indexOf(c) + '_' + d] = 'AM'; });
+      st.push({ data: d + '/03/2031', q: Q({ 'Lenzuolo matrimoniale': d === 18 ? 1 : 5, 'Federa': 4 + (d % 2) }) });
+    }
+    var me = _biaAttMedie('sa', st, mm, gg);
+    ok('media vera per fermata dai consumi registrati (giorno sotto le sole partenze escluso)', [me[0].m, me[0].giorni, me[0].vera, me[1].m].join(), '1,7,true,0.5');
+    var poco = _biaAttMedie('sa', st.slice(0, 5), mm, gg);
+    ok('meno di 7 giorni registrati: la media di partenza', [poco[0].m, poco[0].vera].join(), '0.63,false');
+  })();
+  ok('scendibagno: 2 in Art 1, 2, 3; 1 nelle altre, quadruple comprese', ['Art 3', 'Art 5', 'Art 8', 'Art 4'].map(function (c) { return _biaAttPezzi('sa', c).S.join('-'); }).join(), '2-2,1-1,1-1,1-1');
   var base = { 'Lenzuolo matrimoniale': 6, 'Federa': 10, 'Telo doccia': 6, 'Asciugamano viso': 6, 'Asciugamano bidet': 5, 'Scendibagno': 4 };
-  var F = function (o) { var q = Q(base); for (var k in o) q[k] = o[k]; return _biaAnomalieAttese('sa', '10/03/2031', q, mese, gr).out.map(function (x) { return x.k; }).join(','); };
+  var F = function (o) { var q = Q(base); for (var k in o) q[k] = o[k]; return _biaAnomalieAttese('sa', '10/03/2031', q, mese, gr, D).out.map(function (x) { return x.k; }).join(','); };
   ok('un giorno in regola non si segnala', F({}), '');
   ok('lenzuola troppo poche si segnalano', F({ 'Lenzuolo matrimoniale': 0 }), 'L');
   ok('lenzuola troppe si segnalano (margine di 4)', F({ 'Lenzuolo matrimoniale': 8, 'Lenzuolo singolo': 3 }) + '|' + F({ 'Lenzuolo matrimoniale': 10 }), 'L|');
   ok('teli troppi si segnalano', F({ 'Telo doccia': 20 }), 'T');
   var m2 = JSON.parse(JSON.stringify(mese)); m2['2031-03-10'].P = ['Art 8', 'Art 4'];
-  ok('quadrupla e tripla: il letto in più solo se usato', JSON.stringify(_biaConsumoAtteso('sa', '10/03/2031', m2, gr).e.L), '[5,10]');
+  ok('quadrupla e tripla: il letto in più solo se usato', JSON.stringify(_biaConsumoAtteso('sa', '10/03/2031', m2, gr).e.L), '[4,8]');
   var m3 = JSON.parse(JSON.stringify(mese)); delete m3['2031-03-09'];
-  ok('giorno di permanenza non noto: stessa media', JSON.stringify(_biaConsumoAtteso('sa', '10/03/2031', m3, gr).e.L), '[5,6]');
+  ok('giorno di permanenza non noto: si controlla lo stesso', lim(m3), 'L5-6,F6-10,S5-6');
   ok('senza Operativa del giorno o senza camere nel registro non si controlla', [_biaConsumoAtteso('sa', '10/03/2031', mese, {}), _biaConsumoAtteso('sa', '10/03/2031', { '2031-03-10': { m: 2, a: 1 } }, gr), _biaConsumoAtteso('ar', '10/03/2031', mese, gr)].join(), ',,');
   ok('Boutique: B e BF, tripla 210 con 2–4 lenzuola', JSON.stringify(_biaConsumoAtteso('bh', '10/03/2031', mese, gr).e.L), '[2,4]');
   (function () {

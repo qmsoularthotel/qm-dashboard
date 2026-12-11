@@ -1938,10 +1938,12 @@ Calcolo (`_biaConsumoAtteso`, `_biaAnomalieAttese`), camera per camera, come int
   del SoulArt; `B`/`BF` Boutique, salvati **dal 10/12/2026**); fermata **lavorata** = sigla nell'Operativa
   HKP del giorno (`_hkLiborioDati`, righe di `HKP_ROOMS.sa.camere`); RP, LIB, ND, NE = nessun cambio;
 - partenza o partenza con arrivo (stessa lavorazione) = rifacimento completo;
-- fermata: lenzuola e federe **in media** (`BIA_ATT_FERMATA`: 0,63 lenzuola e 1 federa per fermata lavorata,
-  dalla media vera 1,9 a cambio × un cambio ogni 3 giorni), **non** con la regola del 3° giorno: «è una regola
-  ma non può essere ferrea» (QM, 11/12/2026); asciugamani da 0 alla dotazione
-  («asciugamano appeso non si cambia»); scendibagno 0–1;
+- fermata lavorata: **ogni voce in media**, la media vera dei cambi in fermata fatti finora (`_biaAttMedie`:
+  per ogni giorno registrato e controllabile, consumo − partenze a metà tra minimo e massimo, diviso per le
+  fermate lavorate; i giorni con meno delle sole partenze sono errori e non entrano; servono 7 giorni buoni,
+  altrimenti le medie di partenza `BIA_ATT_FERMATA`: lenzuola 0,63, federe 1, teli 0,9, viso 0,95, bidet 0,7,
+  scendibagno 0,8). Il cambio ogni 3 giorni vale per **tutta la dotazione**, asciugamani col cartellino eco
+  compresi, ma «non può essere ferreo» (QM, 11/12/2026): la media lo rappresenta. ND non conta;
 - quadruple Art 8, 9, 13 e tripla Art 4 (SoulArt), tripla 210 (Boutique): il letto in più **solo se usato**
   (`BIA_ATT_CAMERE`); Art 1, 2 e 3 hanno 2 scendibagno (doccia e vasca), tutte le altre 1;
 - lenzuola = matrimoniali + singole insieme; segnalato solo fuori di max(4, 20% del massimo).
@@ -1959,7 +1961,7 @@ Controlli: «Biancheria — consumi attesi dalle camere lavorate».
 **Correzione dell'11/12/2026**: il primo calcolo voleva il cambio lenzuola **obbligatorio** nelle fermate al
 3°, 6°… giorno (contato per di più dalla prima fermata, un giorno dopo il vero). Segnalava 10/12 «18 lenzuola,
 al massimo 12» e 11/12 «19, almeno 28» (il QM conferma: nessun cambio in fermata). Ora in fermata vale la
-media; con i numeri di quei giorni 10/12 (5 partenze + 10 fermate: 16–17) e 11/12 (9 + 10: 24–25) stanno nel
+media (poi, sempre l'11/12, la media vera calcolata dai consumi registrati, voce per voce); con i numeri di quei giorni 10/12 (5 partenze + 10 fermate: 16–17) e 11/12 (9 + 10: 24–25) stanno nel
 margine, il 07/12 (14 lenzuola con 14 partenze, attese ~33) resta da ricontrollare davvero. I **Consumi
 previsti** tengono il conto dei giorni, corretto: il giorno d'arrivo è il 1° (`_biaAttCambio`: 2ª, 5ª…
 fermata di fila).
