@@ -6570,7 +6570,7 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   sez('Biancheria — consumi attesi dalle camere lavorate');
   var mese = {
     '2031-03-07': { P: [], F: [] },
-    '2031-03-08': { P: [], F: ['Art 5'] },
+    '2031-03-08': { P: [], F: [] },
     '2031-03-09': { P: ['Art 6'], F: ['Art 5'] },
     '2031-03-10': { P: ['Art 1', 'Art 2'], F: ['Art 5', 'Art 6', 'Art 7'], B: ['210'], BF: [] }
   };
@@ -6580,20 +6580,25 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   gr['camere:' + r.indexOf('210') + '_10'] = 'TI';
   ok('righe dell\'Operativa: Art 8 in 12ª riga, Liborio in 33ª', r[11] + ' ' + r[32] + ' ' + r[22], 'Art 8 Liborio 201');
   var a = _biaConsumoAtteso('sa', '10/03/2031', mese, gr);
-  ok('fermate: RP non conta, quella al 3° giorno cambia le lenzuola', a.nP + ' ' + a.nF + ' ' + a.nC, '2 2 1');
-  ok('atteso: lenzuola 6, federe 6–12, asciugamani 2–8, scendibagno 4–6 (Art 1 e 2 ne hanno 2)', JSON.stringify(a.e), '{"L":[6,6],"F":[6,12],"T":[2,8],"S":[4,6]}');
+  ok('fermate: RP non conta', a.nP + ' ' + a.nF, '2 2');
+  // 11/12/2026: il giorno d'arrivo è il 1° di permanenza; la prima fermata è il 2°, la terza fermata il 4°.
+  ok('cambio lenzuola: 2ª fermata sì (3° giorno), 1ª e 3ª no, 5ª sì (6° giorno)', [1, 2, 3, 5].map(_biaAttCambio).join(), 'false,true,false,true');
+  // 11/12/2026 (QM: «la regola non può essere ferrea»): in fermata lenzuola e federe in media, qualunque sia il giorno.
+  var m4 = JSON.parse(JSON.stringify(mese)); m4['2031-03-08'].F = ['Art 5'];
+  ok('fermate: lenzuola e federe in media, il giorno di permanenza non conta', [m4, mese].map(function (m) { var x = _biaConsumoAtteso('sa', '10/03/2031', m, gr).e; return JSON.stringify([x.L, x.F]); }).join('|'), '[[5,6],[6,10]]|[[5,6],[6,10]]');
+  ok('atteso: lenzuola 5–6 (4 + 2 fermate × 0,63), federe 6–10, asciugamani 2–8, scendibagno 4–6 (Art 1 e 2 ne hanno 2)', JSON.stringify(a.e), '{"L":[5,6],"F":[6,10],"T":[2,8],"S":[4,6]}');
   ok('scendibagno: 2 in Art 1, 2, 3; 1 nelle altre, quadruple comprese', ['Art 3', 'Art 5', 'Art 8', 'Art 4'].map(function (c) { return _biaAttPezzi('sa', c).S.join('-'); }).join(), '2-2,1-1,1-1,1-1');
   var Q = function (o) { var q = _biaVuote(); for (var k in o) q[k] = o[k]; return q; };
   var base = { 'Lenzuolo matrimoniale': 6, 'Federa': 10, 'Telo doccia': 6, 'Asciugamano viso': 6, 'Asciugamano bidet': 5, 'Scendibagno': 4 };
   var F = function (o) { var q = Q(base); for (var k in o) q[k] = o[k]; return _biaAnomalieAttese('sa', '10/03/2031', q, mese, gr).out.map(function (x) { return x.k; }).join(','); };
   ok('un giorno in regola non si segnala', F({}), '');
-  ok('lenzuola troppo poche si segnalano', F({ 'Lenzuolo matrimoniale': 1 }), 'L');
+  ok('lenzuola troppo poche si segnalano', F({ 'Lenzuolo matrimoniale': 0 }), 'L');
   ok('lenzuola troppe si segnalano (margine di 4)', F({ 'Lenzuolo matrimoniale': 8, 'Lenzuolo singolo': 3 }) + '|' + F({ 'Lenzuolo matrimoniale': 10 }), 'L|');
   ok('teli troppi si segnalano', F({ 'Telo doccia': 20 }), 'T');
   var m2 = JSON.parse(JSON.stringify(mese)); m2['2031-03-10'].P = ['Art 8', 'Art 4'];
-  ok('quadrupla e tripla: il letto in più solo se usato', JSON.stringify(_biaConsumoAtteso('sa', '10/03/2031', m2, gr).e.L), '[6,10]');
+  ok('quadrupla e tripla: il letto in più solo se usato', JSON.stringify(_biaConsumoAtteso('sa', '10/03/2031', m2, gr).e.L), '[5,10]');
   var m3 = JSON.parse(JSON.stringify(mese)); delete m3['2031-03-09'];
-  ok('giorno di permanenza non noto: lenzuola da 0 al pieno', (function () { var x = _biaConsumoAtteso('sa', '10/03/2031', m3, gr); return x.nI + ' ' + JSON.stringify(x.e.L); })(), '2 [4,8]');
+  ok('giorno di permanenza non noto: stessa media', JSON.stringify(_biaConsumoAtteso('sa', '10/03/2031', m3, gr).e.L), '[5,6]');
   ok('senza Operativa del giorno o senza camere nel registro non si controlla', [_biaConsumoAtteso('sa', '10/03/2031', mese, {}), _biaConsumoAtteso('sa', '10/03/2031', { '2031-03-10': { m: 2, a: 1 } }, gr), _biaConsumoAtteso('ar', '10/03/2031', mese, gr)].join(), ',,');
   ok('Boutique: B e BF, tripla 210 con 2–4 lenzuola', JSON.stringify(_biaConsumoAtteso('bh', '10/03/2031', mese, gr).e.L), '[2,4]');
   (function () {
@@ -6610,11 +6615,11 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
     { data: '09/03/2031', soulart: { partenze: ['Art 2'], fermate: [], cambi: [] } },
     { data: '10/03/2031', soulart: { partenze: ['Art 1'], cambi: ['Art 8'], fermate: ['Art 5'] }, liborio: { partenze: [], cambi: [], fermate: [] } },
     { data: '11/03/2031', soulart: { partenze: [], cambi: [], fermate: ['Art 5', 'Art 6'] } } ] };
-  var mv = { '2031-03-07': { P: [], F: [] }, '2031-03-08': { P: [], F: ['Art 5'] }, '2031-03-09': { P: [], F: ['Art 5'] } };
+  var mv = { '2031-03-07': { P: [], F: [] }, '2031-03-08': { P: [], F: [] }, '2031-03-09': { P: [], F: ['Art 5'] } };
   var pr = _biaPrevisti('sa', pv, mv, '2031-03-10');
   ok('previsti: solo da oggi in poi', pr.map(function (x) { return x.data; }).join(), '10/03/2031,11/03/2031');
   ok('previsti: partenza + quadrupla + fermata al 3° giorno', [pr[0].nP, pr[0].nF, pr[0].nC, pr[0].q.lenzuola, pr[0].q.federe, pr[0].q.viso, pr[0].q.scendibagno].join(), '2,1,1,7,11,5,4');
-  ok('previsti: fermate al 4° e al 1° giorno, niente lenzuola', [pr[1].nC, pr[1].q.lenzuola, pr[1].q.teli, pr[1].q.scendibagno].join(), '0,0,2,2');
+  ok('previsti: fermate al 4° e al 2° giorno, niente lenzuola', [pr[1].nC, pr[1].q.lenzuola, pr[1].q.teli, pr[1].q.scendibagno].join(), '0,0,2,2');
   ok('previsti: il riquadro sta sotto i consumi giornalieri', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRender)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
   ok('app.js porta lo stesso numero di versione che index.html chiede (cache di GitHub)', (function () { var i = leggi('index.html').match(/app\.js\?v=([\d-]+)/), a = leggi('app.js').match(/const QM_APPJS_V='([\d-]+)'/); return !!(i && a && i[1] === a[1]) && /typeof QM_APPJS_V/.test(leggi('index.html')); })(), true);
   // 10/12/2026: il riquadro usava esc(), che esiste solo dentro biaRender: in Compass non compariva.

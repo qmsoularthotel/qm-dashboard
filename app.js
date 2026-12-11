@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1350-20261211';
+const QM_APPJS_V='1351-20261211';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17491,13 +17491,17 @@ function _biaAnomalieConsumi(h,data,q){
 // F fermate — Boutique: B e BF, salvati dal 10/12/2026). Fermata LAVORATA = sigla nell'Operativa
 // HKP; RP (ripasso), LIB (non venduta), ND (non disturbare), NE: nessun cambio.
 //   partenza: rifacimento completo;
-//   fermata:  lenzuola e federe al 3°, 6°… giorno di permanenza (regola dell'albergo); asciugamani
+//   fermata:  lenzuola e federe in media (BIA_ATT_FERMATA, dall'11/12/2026); asciugamani
 //             solo se a terra («appeso non si cambia»): da 0 alla dotazione; scendibagno da 0 a 1.
 // Letto in più di quadruple e tripla: si cambia solo se usato → un intervallo minimo–massimo.
 // Art 1, 2 e 3: 2 scendibagno (doccia e vasca); in fermata si cambia 0–1 come le altre.
 // San Liborio consuma nel foglio del SoulArt. Si segnala solo fuori di max(4, 20% del massimo):
 // sui dati veri (40 giorni, nov–dic 2026) 2 giorni, tutti e due da ricontrollare davvero.
 const BIA_ATT_CAMERE={sa:{quad:['Art 8','Art 9','Art 13'],tri:['Art 4'],dueScendi:['Art 1','Art 2','Art 3']},bh:{quad:[],tri:['210'],dueScendi:[]}};
+// Fermata lavorata: lenzuola e federe in MEDIA, non con la regola del 3° giorno (QM, 11/12/2026: «è una
+// regola ma non può essere ferrea»). Media vera nov–dic 2026: 1,9 lenzuola a cambio, un cambio ogni 3
+// giorni → 0,63 lenzuola e 1,0 federe (1,6 per lenzuolo) per fermata. Il margine fa il resto.
+const BIA_ATT_FERMATA={L:0.63,F:1.0};
 const BIA_ATT_NO_CAMBIO=new Set(['RP','LIB','ND','NE','NN']);
 const BIA_ATT_GRUPPI=[['L',['Lenzuolo matrimoniale','Lenzuolo singolo'],'lenzuola (matrimoniali + singole)'],['F',['Federa'],'federe'],
   ['T',['Telo doccia'],'teli doccia'],['T',['Asciugamano viso'],'asciugamani viso'],['T',['Asciugamano bidet'],'asciugamani bidet'],['S',['Scendibagno'],'scendibagno']];
@@ -17512,10 +17516,13 @@ function _biaAttPezzi(h,room){
 function _biaAttRighe(){
   return HKP_ROOMS.sa.camere.flatMap(g=>g.list).map(n=>/^ART /.test(n)?'Art '+parseInt(n.slice(4),10):n==='LIBORIO'?'Liborio':n);
 }
+// Consumi previsti: n = giorni di fila in fermata (1 = prima fermata). Il giorno d'arrivo è il 1° di
+// permanenza, quindi la prima fermata è il 2°: cambio al 3°, 6°… giorno = n 2, 5, 8… (11/12/2026: si
+// contava dalla prima fermata e il cambio cadeva un giorno dopo — 10/12 «troppe», 11/12 «poche»).
+function _biaAttCambio(n){return(n+1)%3===0;}
 function _biaIsoDi(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 // null = non si può controllare (manca il registro con le camere o l'Operativa del giorno);
-// altrimenti {e:{L,F,T,S:[min,max]}, nP, nF, nC (fermate al cambio lenzuola), nI (fermate di cui
-// non si sa da quanti giorni sono in casa: lenzuola da 0 al pieno)}.
+// altrimenti {e:{L,F,T,S:[min,max]}, nP, nF}.
 function _biaConsumoAtteso(h,data,mese,griglia){
   if(h!=='sa'&&h!=='bh')return null;
   const iso=_biaToIso(data);if(!iso)return null;
@@ -17531,23 +17538,16 @@ function _biaConsumoAtteso(h,data,mese,griglia){
   if(!mie.some(lav))return null;                         // Operativa del giorno non compilata
   const e={L:[0,0],F:[0,0],T:[0,0],S:[0,0]};
   const add=(k,lo,hi)=>{e[k][0]+=lo;e[k][1]+=hi;};
-  let nP=0,nF=0,nC=0,nI=0;
+  let nP=0,nF=0;
   g[kP].forEach(r=>{const p=_biaAttPezzi(h,r);nP++;['L','F','T','S'].forEach(k=>add(k,p[k][0],p[k][1]));});
   g[kF].forEach(r=>{
     if(!lav(r))return;
     nF++;const p=_biaAttPezzi(h,r);
-    let n=1,noto=true;const d=new Date(iso+'T12:00:00');
-    for(;;){
-      d.setDate(d.getDate()-1);const x=mese[_biaIsoDi(d)];
-      if(!x||!Array.isArray(x[kF])){noto=false;break;}
-      if(!x[kF].includes(r))break;
-      if(++n>60)break;
-    }
-    if(!noto){nI++;add('L',0,p.L[1]);add('F',0,p.F[1]);}
-    else if(n%3===0){nC++;add('L',p.L[0],p.L[1]);add('F',p.F[0],p.F[1]);}
+    add('L',BIA_ATT_FERMATA.L,BIA_ATT_FERMATA.L);add('F',BIA_ATT_FERMATA.F,BIA_ATT_FERMATA.F);
     add('T',0,p.T[1]);add('S',0,1);
   });
-  return{e,nP,nF,nC,nI};
+  ['L','F'].forEach(k=>{e[k][0]=Math.floor(e[k][0]+1e-9);e[k][1]=Math.ceil(e[k][1]-1e-9);});
+  return{e,nP,nF};
 }
 function _biaAnomalieAttese(h,data,q,mese,griglia){
   const a=_biaConsumoAtteso(h,data,mese,griglia);if(!a)return null;
@@ -17580,12 +17580,12 @@ function _biaAvvisoAttesi(h){
   const t=[];
   fuori.forEach(x=>{
     const a=x.r.a;
-    t.push(x.data+' — '+a.nP+(a.nP===1?' partenza':' partenze')+', '+a.nF+(a.nF===1?' fermata lavorata':' fermate lavorate')+' (al cambio lenzuola: '+a.nC+(a.nI?', giorno di permanenza non noto: '+a.nI:'')+')');
+    t.push(x.data+' — '+a.nP+(a.nP===1?' partenza':' partenze')+', '+a.nF+(a.nF===1?' fermata lavorata':' fermate lavorate')+' (lenzuola in fermata: in media '+String(BIA_ATT_FERMATA.L).replace('.',',')+' a camera)');
     x.r.out.forEach(o=>t.push('   '+o.msg+(o.lo!==o.hi?' (attese tra '+o.lo+' e '+o.hi+')':'')));
     t.push('');
   });
   if(senza.length)t.push('Non controllati: '+senza.join(', ')+'. Servono le camere del registro delle partenze e fermate (dal caricamento del Piano) e le sigle dell\'Operativa HKP di quel giorno.');
-  t.push('','Come si calcola: partenza = rifacimento completo; fermata con sigla = lenzuola e federe al 3°, 6°… giorno, asciugamani solo se a terra; RP, LIB e ND nessun cambio. Il letto in più di quadruple e tripla conta solo se usato.');
+  t.push('','Come si calcola: partenza = rifacimento completo; fermata con sigla = lenzuola e federe nella media vera (0,63 lenzuola e 1 federa a camera: il cambio al 3° giorno non è fisso), asciugamani solo se a terra; RP, LIB e ND nessun cambio. Il letto in più di quadruple e tripla conta solo se usato.');
   _biaAttMem=t.map(_esc).join('\n');
   return`<div style="margin-top:12px;"><div class="hk5-avviso" onclick="biaAvvisoAttesi()" title="Clicca per vedere il dettaglio.">${v.map(_esc).join('<br>')}</div></div>`;
 }
@@ -17621,7 +17621,7 @@ function _biaPrevisti(h,piano,mese,oggiIso){
     x.l.F.forEach(r=>{
       let n=1,noto=true;const d=new Date(x.iso+'T12:00:00');
       for(;;){d.setDate(d.getDate()-1);const a=F[_biaIsoDi(d)];if(!a){noto=false;break;}if(!a.includes(r))break;if(++n>60)break;}
-      const c=noto?(n%3===0?1:0):1/3;              // giorno d'arrivo non noto: una volta su tre
+      const c=noto?(_biaAttCambio(n)?1:0):1/3;              // giorno d'arrivo non noto: una volta su tre
       nC+=c;lenz+=c*BIA_PREV.lenzCambio;
     });
     const nP=x.l.P.length,nF=x.l.F.length;
