@@ -4,6 +4,12 @@
 
 ## Inventario Detersivi — Ordini
 
+### Giacenza nella casella dei prodotti (11/12/2026, QM)
+
+Nella maschera Nuovo/Modifica ordine ogni prodotto della casella a discesa porta la giacenza
+attuale dell'hotel scelto («Ben Hur (Flacone) · stock 4»): `_invOrdOpzioni` usa lo stesso
+`invCalcStock` della scheda Stock; i negativi si mostrano come 0.
+
 ### Tab Stock — «Cosa ordinare» sul calendario e a distribuzioni (25/11/2026, QM)
 
 Composizione della Registration Cards della Galleria (modello indicato dal QM) e **calcolo sul lavoro

@@ -2973,6 +2973,11 @@ sez('Ordini: la maschera mostra il catalogo aggiornato del solo hotel scelto');
     ok('SoulArt: nome aggiornato',                   /Sapone Prova Nuovo/.test(sa), true);
     ok('SoulArt: niente prodotti dell\'altro hotel', /Vecchio|Solo Galleria/.test(sa), false);
     ok('Art Resort: il suo catalogo',                /Solo Galleria/.test(ar), true);
+    var pMv = localStorage.getItem('qm_inv_moves_sa');
+    try {
+      localStorage.setItem('qm_inv_moves_sa', JSON.stringify([{ barcode: 'x1', type: 'init', qty: 7, ts: 1 }, { barcode: 'x1', type: 'out', qty: 2, ts: 2 }]));
+      ok('accanto al prodotto la giacenza',          /Sapone Prova Nuovo \(flacone\) · stock 5</.test(_invOrdOpzioni('sa')), true);
+    } finally { if (pMv === null) localStorage.removeItem('qm_inv_moves_sa'); else localStorage.setItem('qm_inv_moves_sa', pMv); }
     ok('si rilegge all\'apertura',                   /invOrdersRefreshProd\(/.test(String(invOrdersOpenModal)), true);
     ok('cambiando hotel si rilegge',                 /invOrdWh" onchange="invOrdersRefreshProd\(\)/.test(_invOrdersModalHTML({})), true);
   } finally {

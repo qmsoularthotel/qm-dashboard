@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1343-20261210';
+const QM_APPJS_V='1344-20261211';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12508,9 +12508,15 @@ function _invOrdCatalogo(wh){
   let c={};try{c=JSON.parse(localStorage.getItem('qm_inv_catalog_'+(wh||'sa'))||'{}');}catch(e){}
   return c;
 }
+// Accanto a ogni prodotto la giacenza attuale (11/12/2026, QM: «indicare lo stock nei prodotti
+// della casella a discesa quando faccio gli ordini»): stesso calcolo della scheda Stock.
 function _invOrdOpzioni(wh){
-  return Object.entries(_invOrdCatalogo(wh)).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''))
-    .map(([bc,p])=>`<option value="${_esc(bc)}">${_esc(p.name||bc)} (${_esc(p.unit||'pz')})</option>`).join('');
+  const cat=_invOrdCatalogo(wh);let moves=[];
+  try{moves=JSON.parse(localStorage.getItem('qm_inv_moves_'+(wh||'sa'))||'[]');}catch(e){}
+  let st={};try{st=invCalcStock(cat,Array.isArray(moves)?moves:[]);}catch(e){}
+  return Object.entries(cat).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''))
+    .map(([bc,p])=>{const q=st[bc];const sq=(q==null)?'':` · stock ${String(Math.max(0,q)).replace('.',',')}`;
+      return`<option value="${_esc(bc)}">${_esc(p.name||bc)} (${_esc(p.unit||'pz')})${sq}</option>`;}).join('');
 }
 function invOrdersRefreshProd(){
   const sel=document.getElementById('invOrdProd');if(!sel)return;
