@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1353-20261211';
+const QM_APPJS_V='1354-20261212';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6029,6 +6029,8 @@ const QM_BACKUP_FISSE=['qm_bkf_intolleranze','qm_rich_status','qm_presenze_casci
   'qm_tp_seen_until','qm_app_status','qm_customDate',
   // Bilanciamento: spostamenti segnati come fatti nel PMS e partenze del mese (27/09/2026).
   'qm_hk_fatte','qm_hk_mese','qm_agenda','qm_turni_bozze',
+  // Consumi previsti per l'app Housekeeper (12/12/2026): si ricalcolano, ma così il backup dice cosa vedeva l'app.
+  'qm_bia_previsti',
 ];
 /** Tutte le chiavi da salvare. `giorni` = quanti giorni indietro per gli archivi datati. */
 function qmBackupChiavi(giorni){
