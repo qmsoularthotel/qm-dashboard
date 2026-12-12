@@ -682,8 +682,8 @@ else
   _HK_RIS=$(osascript -l JavaScript -e "$_HK_CONTA
 $_HK_PROVA r.partenze+'·'+r.fermate" 2>&1)
 fi
-for _hk in 'hkContaPiano(pianoDay.soulart,libPiano)' 'hkContaPiano(pianoDay.boutique)' \
-           'hkContaPiano(ndP.soulart,ndL)' 'hkContaPiano(ndP.boutique)'; do
+# (12/12/2026: le schede «Prossimi giorni», con ndP, sono state tolte su richiesta del QM)
+for _hk in 'hkContaPiano(pianoDay.soulart,libPiano)' 'hkContaPiano(pianoDay.boutique)'; do
   grep -qF "$_hk" housekeeper.html || _HK_RIS="manca $_hk"
 done
 if [ "$_HK_RIS" != "3·4" ]; then

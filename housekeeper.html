@@ -129,16 +129,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .preview-title{font-size:10px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.09em;margin:18px 0 8px;}
 .preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;}
 .preview-card{background:var(--surface);border-radius:14px;padding:12px 14px;border:1px solid var(--border-light);margin-bottom:8px;box-shadow:var(--shadow-sm);}
-.preview-day{font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;}
 .preview-day-label{font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;}
 .preview-struttura{font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:flex;align-items:center;gap:5px;}
 .preview-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;}
 .preview-row .lbl{color:var(--text-dim);}
 .preview-row .val{font-weight:700;}
-.preview-row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
-.preview-item{background:var(--surface2);border-radius:8px;padding:8px 6px;text-align:center;border:1px solid var(--border-light);}
-.preview-val{font-size:26px;font-weight:700;line-height:1;margin-bottom:2px;}
-.preview-lbl{font-size:12px;color:var(--text-dim);}
 /* Biancheria fino alla prossima consegna (12/12/2026): totale dei giorni prima della consegna in
    grande coi nomi interi, sotto il dettaglio di ogni giorno. */
 .prev-card{padding:14px 12px;}
@@ -516,7 +511,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-12.1';
+const QM_APP_BUILD='2026-12-12.2';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -872,47 +867,8 @@ function renderDay(){
     html+=hkScheda('Ditta esterna',{cambi:[...(pianoDay.boutique?.cambi||[])],partenze:[...(pianoDay.boutique?.partenze||[])],fermate:[...(pianoDay.boutique?.fermate||[])]},hkSettimana(g=>g.boutique));
   }
 
-  // Preview prossimi 2 giorni
-  const nextDays=allDays.slice(currentIdx+1,currentIdx+3);
-  if(nextDays.length){
-    html+=`<div class="preview-title">Prossimi giorni</div>`;
-    nextDays.forEach(nd=>{
-      // San Liborio con la SoulArt anche nell'anteprima (i conteggi SoulArt non lo includono).
-      const ndP=pianoData&&pianoData.giorni?pianoData.giorni.find(g=>sameDate(g.data,nd.data)):null;
-      const ndL=(ndP&&ndP.liborio)||{};
-      const sd0=soulData&&soulData.giorni?soulData.giorni.find(g=>g.data===nd.data):null;
-      const sd=ndP?hkContaPiano(ndP.soulart,ndL):sd0?{fermate:sd0.fermate+(ndL.fermate||[]).length,partenze:sd0.partenze+(ndL.partenze||[]).length+(ndL.cambi||[]).length}:null;
-      const bd=ndP?hkContaPiano(ndP.boutique):(boutData&&boutData.giorni?boutData.giorni.find(g=>g.data===nd.data):null);
-      html+=`<div class="preview-card"><div class="preview-day">${nd.label}</div>`;
-      // SoulArt
-      html+=`<div class="preview-struttura"><img src="img/logo-soulart.png" class="brand-logo" alt="SoulArt">SoulArt Hotel - San Liborio</div>`;
-      if(sd){
-        const t=sd.fermate+sd.partenze;
-        html+=`<div class="preview-row-3">
-          <div class="preview-item"><div class="preview-val" style="color:var(--accent);">${sd.fermate}</div><div class="preview-lbl" style="display:flex;align-items:center;justify-content:center;gap:4px;">${hkIco('fermata',11)}Fermate</div></div>
-          <div class="preview-item"><div class="preview-val" style="color:var(--accent);">${sd.partenze}</div><div class="preview-lbl" style="display:flex;align-items:center;justify-content:center;gap:4px;">${hkIco('partenza',11,'var(--hk-part)')}Partenze</div></div>
-          <div class="preview-item"><div class="preview-val" style="color:var(--accent);">${t}</div><div class="preview-lbl">Totale</div></div>
-        </div>`;
-      } else {
-        html+=`<div style="font-size:12px;color:var(--text-dim);padding:4px 0 6px;">Nessun dato</div>`;
-      }
-      // Boutique
-      html+=`<div class="preview-struttura" style="margin-top:8px;"><img src="img/logo-boutique.png" class="brand-logo" alt="Boutique">Boutique Hotel</div>`;
-      if(bd){
-        const t=bd.fermate+bd.partenze;
-        html+=`<div class="preview-row-3">
-          <div class="preview-item"><div class="preview-val" style="color:var(--accent);">${bd.fermate}</div><div class="preview-lbl" style="display:flex;align-items:center;justify-content:center;gap:4px;">${hkIco('fermata',11)}Fermate</div></div>
-          <div class="preview-item"><div class="preview-val" style="color:var(--accent);">${bd.partenze}</div><div class="preview-lbl" style="display:flex;align-items:center;justify-content:center;gap:4px;">${hkIco('partenza',11,'var(--hk-part)')}Partenze</div></div>
-          <div class="preview-item"><div class="preview-val" style="color:var(--accent);">${t}</div><div class="preview-lbl">Totale</div></div>
-        </div>`;
-      } else {
-        html+=`<div style="font-size:12px;color:var(--text-dim);padding:4px 0;">Nessun dato</div>`;
-      }
-      html+=`</div>`;
-    });
-  }
-
-  // Biancheria per i depositi, da oggi a fine Piano (11/12/2026), calcolata da Compass
+  // «Prossimi giorni» tolto il 12/12/2026 (QM: «non servono»): resta la biancheria fino alla consegna.
+  // Biancheria da domani fino alla prossima consegna di Raimondo, calcolata da Compass
   try{html+=hkPrevisti();}catch(e){console.error('Consumi previsti:',e);}
   html+=`<div class="refresh-row"><a href="javascript:loadAll()">↻ Aggiorna ora</a></div>`;
 

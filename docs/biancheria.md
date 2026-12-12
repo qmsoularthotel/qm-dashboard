@@ -1977,8 +1977,7 @@ la **media vera dei cambi in fermata fatti finora**, voce per voce, la stessa de
 registrati; 0,88 finché sono meno di 7). Niente più conto dei giorni di permanenza né regola del 3° giorno.
 Il Boutique usa le stesse medie di partenza.
 
-**Anche nell'app Housekeeper** (11/12/2026, pubblicato il 12/12/2026): in fondo, sotto «Prossimi
-giorni», il riquadro **«Biancheria fino alla prossima consegna»**, una scheda per SoulArt–San Liborio e una per
+**Anche nell'app Housekeeper** (11/12/2026, pubblicato il 12/12/2026): in fondo il riquadro **«Biancheria fino alla prossima consegna»**, una scheda per SoulArt–San Liborio e una per
 Boutique (`hkPrevisti` in `housekeeper.html`). L'app **non ricalcola**: non ha
 lo storico dei consumi né l'Operativa HKP. Compass salva la tabella **già calcolata** in
 `qm_bia_previsti` (`{ts, sa:[{data,iso,nP,nF,q}], bh:[…]}`, `_biaPrevistiPubblica`) caricando il Piano
@@ -1996,5 +1995,6 @@ sabato → domenica e lunedì. Per struttura anche **partenze e fermate** dei gi
 `nF` della tabella di Compass): totale sotto il nome della struttura, con l'etichetta «Totale fino alla consegna di …» (QM), e
 accanto a ogni giorno. In alto «Previsione di consumo fino a martedì 15» (il giorno della prossima consegna, QM);
 per struttura il totale in sei riquadri coi nomi interi, sotto il dettaglio di ogni giorno; se il
-Piano non ci arriva lo dice.
+Piano non ci arriva lo dice. Le schede «Prossimi giorni» (partenze e fermate dei due giorni dopo)
+sono state tolte il 12/12/2026 (QM: «non servono»).
 La tabella si aggiorna solo quando qualcuno apre Compass dopo un Piano nuovo.

@@ -6678,6 +6678,7 @@ sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
   ok('una struttura senza dati non compare',         /Boutique Hotel/.test(h), false);
   hk.metti(null);
   ok('senza dati nessun riquadro',                   hk.hkPrevisti(), '');
+  ok('le schede «Prossimi giorni» non ci sono più', /Prossimi giorni<\/div>/.test(hh), false);
   ok('l\'app legge la tabella di Compass',            /fetchKVRaw\('qm_bia_previsti'\)/.test(hh), true);
   ok('Compass la pubblica caricando il Piano',        /_biaPrevistiPubblica\(\)/.test(String(pianoSetLoaded)), true);
   ok('e aprendo il Consumo Biancheria',               /_biaPrevistiPubblica\(\)/.test(String(biaRender)), true);
