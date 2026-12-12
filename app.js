@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1355-20261212';
+const QM_APPJS_V='1356-20261212';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17573,7 +17573,7 @@ function _biaConsumoAtteso(h,data,mese,griglia){
   let nP=0,nF=0;
   g[kP].forEach(r=>{const p=_biaAttPezzi(h,r);nP++;['L','F','T','S'].forEach(k=>add(k,p[k][0],p[k][1]));});
   g[kF].forEach(r=>{if(lav(r))nF++;});
-  return{e,nP,nF,nFtot:g[kF].length};
+  return{e,nP,nF,nFtot:g[kF].length,P:g[kP].slice()};
 }
 // Media per fermata lavorata di ogni voce (stesso ordine di BIA_ATT_GRUPPI), dai consumi registrati
 // fino a oggi: (consumo del giorno − quello delle partenze) / fermate lavorate, sommato su tutti i
@@ -17584,11 +17584,14 @@ function _biaAttMedie(h,storico,mese,griglia){
   mese=mese||_hkMese();
   if(!storico){try{storico=_bia.consumi.filter(c=>_biaH(c)===h);}catch(e){storico=[];}}
   const gr={},som=BIA_ATT_GRUPPI.map(()=>[0,0,0]);let qL=0,qT=0,qG=0;
+  const cal=[];   // giorni per tarare i Consumi previsti (12/12/2026): {iso, A (partenze come le prevede), nF, val}
   storico.forEach(c=>{
     const iso=_biaToIso(c.data);if(!iso)return;
     let g=griglia;
     if(g===undefined){const ym=iso.slice(0,7);if(!(ym in gr)){try{gr[ym]=_hkLiborioDati(ym);}catch(e){gr[ym]=null;}}g=gr[ym];}
-    const a=_biaConsumoAtteso(h,c.data,mese,g);if(!a||a.nF<3)return;
+    const a=_biaConsumoAtteso(h,c.data,mese,g);if(!a)return;
+    cal.push({iso,A:_biaPrevPartenze(h,a.P||[]),nF:a.nF,val:BIA_ATT_GRUPPI.map(([k,voci])=>voci.reduce((s,v)=>s+(Number(c.q&&c.q[v])||0),0))});
+    if(a.nF<3)return;
     qL+=a.nF;qT+=a.nFtot;qG++;
     BIA_ATT_GRUPPI.forEach(([k,voci],i)=>{
       const val=voci.reduce((s,v)=>s+(Number(c.q&&c.q[v])||0),0);
@@ -17600,7 +17603,50 @@ function _biaAttMedie(h,storico,mese,griglia){
   const r=som.map((x,i)=>x[2]>=BIA_ATT_MIN_GIORNI&&x[1]>0?{m:x[0]/x[1],giorni:x[2],vera:true}:{m:BIA_ATT_FERMATA[i],giorni:x[2],vera:false});
   // Quota delle fermate del registro poi lavorate (le altre: RP, ND, LIB…): serve ai Consumi previsti.
   r.quota=qG>=BIA_ATT_MIN_GIORNI&&qT>0?qL/qT:0.88;
+  _biaPrevTara(r,cal);
   return r;
+}
+// ── I Consumi previsti imparano dai consumi registrati (QM, 12/12/2026) ─────────────────────
+// «Usa ogni giorno i dati inseriti dei consumi per aggiustare il calcolo delle medie in fermata.»
+// Prima la previsione metteva 1,8 teli a partenza (fisso) e, in fermata, una media ricavata
+// togliendo alle partenze 1,5 teli: i due conti non si parlavano, e il 12/12 prevedeva 30 teli
+// contro 38 usati. Ora, voce per voce, si cerca il consumo che spiega meglio i giorni registrati
+// (quelli con le camere del registro e l'Operativa HKP): consumo ≈ a × partenze (calcolate come
+// nella previsione) + m × fermate lavorate. Pesano di più i giorni recenti (metà peso ogni 21
+// giorni), e i numeri di partenza (a=1, m=BIA_ATT_FERMATA) valgono come 3 giorni, così un giorno
+// strano non sposta tutto. Un giorno sotto la metà delle sole partenze è un errore di scrittura
+// (07/12/2026) e non entra. Con meno di BIA_PREV_MIN_GIORNI giorni resta il conto di prima.
+const BIA_PREV_MIN_GIORNI=5,BIA_PREV_EMIVITA=21,BIA_PREV_PESO_BASE=3;
+function _biaPrevPartenze(h,camere){
+  let lenz=0,scendi=0;
+  (camere||[]).forEach(r=>{const p=_biaAttPezzi(h,r);lenz+=BIA_PREV.lenzP;if(p.L[1]>p.L[0])lenz+=BIA_PREV.lenzExtra;scendi+=p.S[0];});
+  const n=(camere||[]).length;
+  return[lenz,lenz*BIA_PREV.federePerLenz,BIA_PREV.teli*n,BIA_PREV.viso*n,BIA_PREV.bidet*n,scendi];
+}
+function _biaPrevTara(r,cal,oggiIso){
+  const oggi=oggiIso?new Date(oggiIso+'T12:00:00'):new Date();
+  const giorni=cal.slice().sort((x,y)=>x.iso<y.iso?-1:1);
+  r.tara={giorni:0,ultimo:''};
+  BIA_ATT_GRUPPI.forEach((_,i)=>{
+    const buoni=giorni.filter(d=>d.A[i]+d.nF>0&&!(d.val[i]<0.5*d.A[i]));
+    const m0=BIA_ATT_FERMATA[i];
+    if(buoni.length<BIA_PREV_MIN_GIORNI){r[i].a=1;r[i].mp=r[i].m;return;}
+    let AA=0,AF=0,FF=0,AC=0,FC=0,W=0;
+    buoni.forEach(d=>{
+      const eta=Math.max(0,(oggi-new Date(d.iso+'T12:00:00'))/864e5),w=Math.pow(0.5,eta/BIA_PREV_EMIVITA);
+      const A=d.A[i],F=d.nF,C=d.val[i];
+      AA+=w*A*A;AF+=w*A*F;FF+=w*F*F;AC+=w*A*C;FC+=w*F*C;W+=w;
+    });
+    // il punto di partenza pesa come BIA_PREV_PESO_BASE giorni medi
+    const la=BIA_PREV_PESO_BASE*AA/W,lm=BIA_PREV_PESO_BASE*Math.max(FF/W,1);
+    const a11=AA+la,a12=AF,a22=FF+lm,b1=AC+la*1,b2=FC+lm*m0,det=a11*a22-a12*a12;
+    if(!(det>0)){r[i].a=1;r[i].mp=r[i].m;return;}
+    r[i].a=Math.min(1.6,Math.max(0.6,(b1*a22-a12*b2)/det));
+    r[i].mp=Math.min(3,Math.max(0,(a11*b2-a12*b1)/det));
+    r[i].tara=buoni.length;
+    if(buoni.length>r.tara.giorni)r.tara.giorni=buoni.length;
+    const u=buoni[buoni.length-1].iso;if(u>r.tara.ultimo)r.tara.ultimo=u;
+  });
 }
 function _biaAnomalieAttese(h,data,q,mese,griglia,medie){
   const a=_biaConsumoAtteso(h,data,mese,griglia);if(!a)return null;
@@ -17669,12 +17715,12 @@ function _biaPrevisti(h,piano,mese,oggiIso,medie){
   };
   const r1=x=>Math.round(x),qu=medie.quota==null?0.88:medie.quota;
   return piano.giorni.map(g=>({iso:_hkIso(g.data),data:_hkNormData(g.data),l:lista(g)})).filter(x=>x.iso&&x.iso>=oggiIso).sort((a,b)=>a.iso<b.iso?-1:1).map(x=>{
-    let lenz=0,scendi=0;
-    x.l.P.forEach(r=>{const p=_biaAttPezzi(h,r);lenz+=BIA_PREV.lenzP;if(p.L[1]>p.L[0])lenz+=BIA_PREV.lenzExtra;scendi+=p.S[0];});
-    const nP=x.l.P.length,nF=x.l.F.length,fl=nF*qu,fm=i=>fl*medie[i].m;
-    return{data:x.data,iso:x.iso,nP,nF,q:{lenzuola:r1(lenz+fm(0)),federe:r1(lenz*BIA_PREV.federePerLenz+fm(1)),
-      teli:r1(BIA_PREV.teli*nP+fm(2)),viso:r1(BIA_PREV.viso*nP+fm(3)),
-      bidet:r1(BIA_PREV.bidet*nP+fm(4)),scendibagno:r1(scendi+fm(5))}};
+    // partenze × a + fermate × m, voce per voce: a e m imparati dai consumi registrati
+    // (_biaPrevTara, 12/12/2026); senza abbastanza giorni a=1 e m = la media in fermata.
+    const A=_biaPrevPartenze(h,x.l.P);
+    const nP=x.l.P.length,nF=x.l.F.length,fl=nF*qu;
+    const v=i=>{const md=medie[i]||{};const a=md.a==null?1:md.a,m=md.mp==null?md.m:md.mp;return r1(A[i]*a+fl*m);};
+    return{data:x.data,iso:x.iso,nP,nF,q:{lenzuola:v(0),federe:v(1),teli:v(2),viso:v(3),bidet:v(4),scendibagno:v(5)}};
   });
 }
 // ── Consumi previsti anche nell'app Housekeeper (QM, 11/12/2026) ──────────────────────────
@@ -17708,12 +17754,18 @@ function _biaPrevistiPubblica(){
 }
 function _biaPannelloPrevisti(h){
   if(h!=='sa'&&h!=='bh')return'';
-  const righe=_biaPrevisti(h);
+  const medie=_biaAttMedie(h,null,_hkMese());
+  const righe=_biaPrevisti(h,null,null,null,medie);
+  const t=medie.tara||{giorni:0};
+  const vir=x=>(Math.round(x*100)/100).toString().replace('.',',');
+  const tara=t.giorni>=BIA_PREV_MIN_GIORNI
+    ?`Si corregge da solo ogni giorno con i consumi registrati (${t.giorni} giorni, l'ultimo il ${_esc(t.ultimo.slice(8,10)+'/'+t.ultimo.slice(5,7))}; contano di più i recenti). Per fermata lavorata oggi: ${BIA_ATT_GRUPPI.map(([k,v,nome],i)=>_esc(nome.split(' ')[0]+(nome.indexOf('asciugamani')===0?' '+nome.split(' ')[1]:''))+' '+vir(medie[i].mp==null?medie[i].m:medie[i].mp)).join(', ')}.`
+    :`Per correggersi da solo servono almeno ${BIA_PREV_MIN_GIORNI} giorni di consumi registrati con le camere del registro e l'Operativa HKP (ora ${t.giorni}).`;
   const GG=['dom','lun','mar','mer','gio','ven','sab'];
   const corpo=righe.length?`<div style="overflow-x:auto;padding:6px 14px 0;"><table class="inv5-tab hk5-tab bia-prev-tab"><thead><tr><th>Giorno</th><th class="r">Partenze</th><th class="r">Fermate</th><th class="r">Lenzuola</th><th class="r">Federe</th><th class="r">Teli</th><th class="r">Viso</th><th class="r">Bidet</th><th class="r">Scendibagno</th></tr></thead><tbody>${righe.map(x=>{
       const d=new Date(x.iso+'T12:00:00');
       return`<tr><td>${GG[d.getDay()]} ${_esc(x.data.slice(0,5))}</td><td class="r">${x.nP}</td><td class="r">${x.nF}</td><td class="r">${x.q.lenzuola}</td><td class="r">${x.q.federe}</td><td class="r">${x.q.teli}</td><td class="r">${x.q.viso}</td><td class="r">${x.q.bidet}</td><td class="r">${x.q.scendibagno}</td></tr>`;}).join('')}</tbody></table></div>
-    <div style="padding:8px 14px 12px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.5;">Dal Piano caricato al mattino. Partenze: circa 1,9 lenzuola (di più con il letto in più di quadruple e tripla). Fermate: la media vera dei cambi in fermata fatti finora, voce per voce, sulla quota di fermate che poi si lavorano (le altre sono RP, ND, LIB). Lenzuola = matrimoniali + singole.</div>`
+    <div style="padding:8px 14px 12px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.5;">Dal Piano caricato al mattino. Partenze: circa 1,9 lenzuola (di più con il letto in più di quadruple e tripla). Fermate: la media vera dei cambi in fermata fatti finora, voce per voce, sulla quota di fermate che poi si lavorano (le altre sono RP, ND, LIB). Lenzuola = matrimoniali + singole.<br>${tara}</div>`
     :`<div style="padding:12px 14px;font-size:var(--fs-xs);color:var(--text-dim);">Nessun Piano caricato con giorni da oggi in poi.</div>`;
   return`<div class="panel" style="margin-bottom:16px;"><div class="panel-header"><span class="panel-title">Consumi previsti nei prossimi giorni — ${_esc(BIA_HOTELS[h])}</span></div><div class="panel-body" style="padding:0;">${corpo}</div></div>`;
 }

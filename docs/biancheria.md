@@ -1977,6 +1977,22 @@ la **media vera dei cambi in fermata fatti finora**, voce per voce, la stessa de
 registrati; 0,88 finché sono meno di 7). Niente più conto dei giorni di permanenza né regola del 3° giorno.
 Il Boutique usa le stesse medie di partenza.
 
+**Si corregge da solo ogni giorno (12/12/2026, QM: «usa ogni giorno i dati inseriti dei consumi per
+aggiustare il calcolo delle medie in fermata»)**. Il 12/12 il SoulArt prevedeva teli 30 e viso 31; ne
+sono stati usati 38 e 36. Il motivo: la previsione metteva 1,8 teli a partenza (fisso), mentre la media
+in fermata era ricavata togliendo alle partenze 1,5 teli. I due conti non si parlavano, e la parte delle
+partenze non imparava mai. Ora `_biaPrevTara` (chiamata da `_biaAttMedie`) cerca, voce per voce, i due
+numeri che spiegano meglio i giorni registrati (con le camere del registro e l'Operativa HKP):
+**consumo ≈ a × partenze** (calcolate come nella previsione, `_biaPrevPartenze`) **+ m × fermate
+lavorate**. Minimi quadrati pesati: i giorni recenti contano di più (metà peso ogni 21 giorni,
+`BIA_PREV_EMIVITA`); il punto di partenza (a=1, m=`BIA_ATT_FERMATA`) pesa come 3 giorni
+(`BIA_PREV_PESO_BASE`), così un giorno strano non sposta tutto; a tra 0,6 e 1,6, m tra 0 e 3. Un
+giorno sotto la metà delle sole partenze è un errore di scrittura (come il 07/12) e per quella voce non
+entra. Servono almeno 5 giorni (`BIA_PREV_MIN_GIORNI`), altrimenti resta il conto di prima. La
+previsione usa `a` e `mp` di ogni voce; il controllo dei consumi (avviso arancio) resta com'era
+(`m`, minimo e massimo). Sotto la tabella si legge da quanti giorni impara, l'ultimo, e la media per
+fermata di oggi. L'app Housekeeper riceve i numeri già corretti (`qm_bia_previsti`).
+
 **Anche nell'app Housekeeper** (11/12/2026, pubblicato il 12/12/2026): in fondo il riquadro **«Biancheria fino alla prossima consegna»**, una scheda per SoulArt–San Liborio e una per
 Boutique (`hkPrevisti` in `housekeeper.html`). L'app **non ricalcola**: non ha
 lo storico dei consumi né l'Operativa HKP. Compass salva la tabella **già calcolata** in

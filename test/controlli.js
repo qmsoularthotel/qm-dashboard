@@ -6628,6 +6628,7 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
     var poco = _biaAttMedie('sa', st.slice(0, 5), mm, gg);
     ok('meno di 7 giorni registrati: la media di partenza', [poco[0].m, poco[0].vera].join(), '0.63,false');
     ok('quota delle fermate lavorate: dal registro (3 su 3), di partenza 0,88', me.quota + ',' + poco.quota, '1,0.88');
+    ok('le medie portano la taratura dei previsti (12/12/2026)', !!me.tara && me.tara.giorni === 8 && me[0].a != null, true);
   })();
   ok('scendibagno: 2 in Art 1, 2, 3; 1 nelle altre, quadruple comprese', ['Art 3', 'Art 5', 'Art 8', 'Art 4'].map(function (c) { return _biaAttPezzi('sa', c).S.join('-'); }).join(), '2-2,1-1,1-1,1-1');
   var base = { 'Lenzuolo matrimoniale': 6, 'Federa': 10, 'Telo doccia': 6, 'Asciugamano viso': 6, 'Asciugamano bidet': 5, 'Scendibagno': 4 };
@@ -6663,6 +6664,30 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('previsti: solo da oggi in poi', pr.map(function (x) { return x.data; }).join(), '10/03/2031,11/03/2031');
   ok('previsti: 2 partenze (una quadrupla) + 1 fermata in media', [pr[0].nP, pr[0].nF, pr[0].q.lenzuola, pr[0].q.federe, pr[0].q.viso, pr[0].q.scendibagno].join(), '2,1,5,9,5,4');
   ok('previsti: 2 fermate, ogni voce in media', [pr[1].q.lenzuola, pr[1].q.teli, pr[1].q.scendibagno].join(), '1,2,2');
+  // 12/12/2026, QM: «usa ogni giorno i dati inseriti dei consumi per aggiustare il calcolo».
+  // Giorni inventati: teli = 2,4 a partenza (la previsione ne mette 1,8 → a ≈ 1,33) + 1,5 a fermata.
+  (function () {
+    var cal = [], oggi = '2031-04-30';
+    for (var d = 1; d <= 28; d++) {
+      var nP = 4 + (d * 7) % 11, nF = 3 + (d * 5) % 9, iso = '2031-04-' + (d < 10 ? '0' : '') + d;
+      var A = [1.9 * nP, 3.04 * nP, 1.8 * nP, 1.8 * nP, 1.85 * nP, nP];
+      cal.push({ iso: iso, A: A, nF: nF, val: [1.9 * nP + 0.63 * nF, 3.04 * nP + nF, 2.4 * nP + 1.5 * nF, 1.8 * nP + 0.95 * nF, 1.85 * nP + 0.7 * nF, nP + 0.8 * nF] });
+    }
+    cal.push({ iso: '2031-04-29', A: [28.5, 45.6, 27, 27, 27.75, 15], nF: 6, val: [3, 51.6, 45, 32.7, 31.95, 19.8] });   // lenzuola scritte male
+    var r = BIA_ATT_FERMATA.map(function (m) { return { m: m }; });
+    _biaPrevTara(r, cal, oggi);
+    // il punto di partenza pesa come 3 giorni: si avvicina al vero senza saltarci sopra
+    ok('previsti imparano: teli a partenza ~×1,33 e ~1,5 a fermata', r[2].a > 1.25 && r[2].a < 1.36 && r[2].mp > 1.4 && r[2].mp < 1.65, true);
+    ok('un giorno tipo (13 partenze, 7 fermate): teli 41, il vero è 42', Math.round(r[2].a * 1.8 * 13 + r[2].mp * 7), 41);
+    ok('una voce già giusta resta com\'era', [r[3].a.toFixed(2), r[3].mp.toFixed(2)].join(), '1.00,0.95');
+    ok('un giorno sotto la metà delle partenze non entra', r[0].a.toFixed(2), '1.00');
+    ok('tara: quanti giorni e l\'ultimo', r.tara.giorni + ' ' + r.tara.ultimo, '29 2031-04-29');
+    var poco = BIA_ATT_FERMATA.map(function (m) { return { m: m }; });
+    _biaPrevTara(poco, cal.slice(0, 4), oggi);
+    ok('meno di 5 giorni: il conto di prima', [poco[2].a, poco[2].mp].join(), '1,0.9');
+    var D2 = r.slice(); D2.quota = 1;
+    ok('la previsione usa quello che ha imparato (partenze e fermate)', _biaPrevisti('sa', pv, mv, '2031-03-10', D2).map(function (x) { return x.q.teli; }).join(), '6,3');
+  })();
   var D5 = D.slice(); D5.quota = 0.5;
   ok('previsti: solo la quota di fermate che si lavora', _biaPrevisti('sa', pv, mv, '2031-03-10', D5)[1].q.teli, 1);
   ok('previsti: il riquadro sta sotto i consumi giornalieri', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRender)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
