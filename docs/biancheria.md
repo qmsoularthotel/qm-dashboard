@@ -1989,8 +1989,11 @@ Nell'app (rifatta il 12/12/2026, QM): **a cosa serve** — la governante deve sa
 userà fino alla prossima consegna. «Oggi è sabato e c'è la consegna di Raimondo: deve vedere i consumi
 di domenica e lunedì; Raimondo consegna martedì.» Quindi i giorni da **domani** al giorno **prima**
 della prossima consegna (mar, gio, sab: `HK_GIORNI_GIRO`, uguale a `BIA_GIORNI_GIRO`;
-`_hkPrevPeriodo`). Se domani c'è già la consegna (lunedì, mercoledì, venerdì) non resta nessun giorno
-e si mostra il periodo che coprirà la consegna di domani. In alto «Previsione di consumo fino a martedì 15» (il giorno della prossima consegna, QM);
+`_hkPrevPeriodo`). Il consumo del giorno in cui lavora **non** si mostra (QM: «si confonde»). Se domani
+c'è la consegna (lunedì, mercoledì, venerdì) non resta nessun giorno: si scrive solo «Consegna di
+Raimondo domani». Esempi del QM: martedì → mercoledì; mercoledì → consegna domani; giovedì → venerdì;
+sabato → domenica e lunedì. Per struttura anche **partenze e fermate** dei giorni previsti (`nP`,
+`nF` della tabella di Compass): totale sotto il nome della struttura e accanto a ogni giorno. In alto «Previsione di consumo fino a martedì 15» (il giorno della prossima consegna, QM);
 per struttura il totale in sei riquadri coi nomi interi, sotto il dettaglio di ogni giorno; se il
 Piano non ci arriva lo dice.
 La tabella si aggiorna solo quando qualcuno apre Compass dopo un Piano nuovo.

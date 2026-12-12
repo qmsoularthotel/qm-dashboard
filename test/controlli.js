@@ -6657,16 +6657,23 @@ sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
   ok('sabato (consegna): domenica e lunedì, poi martedì', P('2031-12-06'), '2031-12-07,2031-12-08 > 2031-12-09');
   ok('domenica: solo lunedì',                          P('2031-12-07'), '2031-12-08 > 2031-12-09');
   ok('martedì (consegna): mercoledì, poi giovedì',     P('2031-12-09'), '2031-12-10 > 2031-12-11');
-  ok('lunedì (consegna domani): il periodo dopo',     P('2031-12-08'), '2031-12-10 > 2031-12-11');
+  ok('lunedì (consegna domani): nessun giorno',       P('2031-12-08'), ' > 2031-12-09');
+  ok('mercoledì (consegna domani): nessun giorno',    P('2031-12-10'), ' > 2031-12-11');
   ok('giovedì: venerdì, poi sabato',                   P('2031-12-11'), '2031-12-12 > 2031-12-13');
   var per = hk.periodo(hk.iso(new Date())), q = function (x) { return { lenzuola: x, federe: x, teli: x, viso: x, bidet: x, scendibagno: x }; };
-  var dati = per.giorni.map(function (g) { return { iso: g, q: q(3) }; });
+  var dati = per.giorni.map(function (g) { return { iso: g, nP: 2, nF: 5, q: q(3) }; });
+  dati.push({ iso: hk.iso(new Date()), nP: 0, nF: 0, q: q(0) });
   dati.push({ iso: per.consegna, q: q(99) });
   hk.metti({ sa: dati, bh: [] });
   var h = hk.hkPrevisti();
   ok('il riquadro compare con i dati di Compass',    /Biancheria fino alla prossima consegna/.test(h), true);
-  ok('somma solo i giorni prima della consegna',     new RegExp('prev-voce-n">Lenzuola</span><span class="prev-voce-q">' + (3 * per.giorni.length) + '<').test(h), true);
+  if (per.giorni.length) ok('somma solo i giorni prima della consegna',     new RegExp('prev-voce-n">Lenzuola</span><span class="prev-voce-q">' + (3 * per.giorni.length) + '<').test(h), true);
   ok('il giorno della consegna non conta',           />99</.test(h) || /Lenzuola 99/.test(h), false);
+  if (per.giorni.length) {
+    ok('partenze e fermate nella scheda',            new RegExp('prev-cam"><span class="prev-pf"><span class="prev-pf-p">' + (2 * per.giorni.length) + ' partenze</span><span class="prev-pf-f">' + (5 * per.giorni.length) + ' fermate<').test(h), true);
+  } else {
+    ok('consegna domani: lo dice e basta',           /Consegna di Raimondo domani/.test(h) && !/prev-voce/.test(h), true);
+  }
   ok('una struttura senza dati non compare',         /Boutique Hotel/.test(h), false);
   hk.metti(null);
   ok('senza dati nessun riquadro',                   hk.hkPrevisti(), '');
