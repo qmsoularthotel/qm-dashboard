@@ -1977,3 +1977,8 @@ la **media vera dei cambi in fermata fatti finora**, voce per voce, la stessa de
 registrati; 0,88 finché sono meno di 7). Niente più conto dei giorni di permanenza né regola del 3° giorno.
 Il Boutique usa le stesse medie di partenza.
 
+**Anche nell'app Housekeeper** (11/12/2026): in fondo, sotto «Prossimi giorni», il riquadro «Consumi
+previsti nei prossimi giorni» con le due tabelle SoulArt–San Liborio e Boutique. `_biaPrevisti`,
+`BIA_PREV` e `_biaAttPezzi` sono **copiati identici** in `housekeeper.html` (che legge in più
+`qm_hk_mese` per i giorni di permanenza): una correzione in `app.js` va riportata là.
+

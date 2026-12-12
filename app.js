@@ -10265,6 +10265,8 @@ function pianoSetLoaded(silent){
   // Registro del mese (29/11/2026): anche al caricamento del Piano, non solo aprendo il Bilanciamento —
   // i cambi dell'ultimo momento di un giorno restavano fuori se nessuno riapriva la pagina.
   try{_hkMeseRegistra(_hkPianoEffettivo(pianoData,_hkFatte()).piano);}catch(e){}
+  // Consumi previsti per l'app Housekeeper (11/12/2026)
+  try{_biaPrevistiPubblica();}catch(e){}
   // Registration card: il Piano di oggi è uno dei due file che le sbloccano.
   try{rcApplicaScadenza();}catch(e){}
   // Se si sta già guardando un giorno specifico (pianoNavIdx già impostato), resta lì
@@ -17643,6 +17645,35 @@ function _biaPrevisti(h,piano,mese,oggiIso,medie){
       bidet:r1(BIA_PREV.bidet*nP+fm(4)),scendibagno:r1(scendi+fm(5))}};
   });
 }
+// ── Consumi previsti anche nell'app Housekeeper (QM, 11/12/2026) ──────────────────────────
+// L'app non ha lo storico dei consumi né l'Operativa HKP, quindi non ricalcola: Compass salva la
+// tabella GIÀ CALCOLATA in qm_bia_previsti ({ts, sa:[righe], bh:[righe]}) e l'app la mostra, così i
+// numeri sono per forza gli stessi. È un risultato, non un elenco da fondere: si sovrascrive. Si
+// pubblica caricando il Piano e aprendo il Consumo Biancheria; kvSet salta le scritture identiche.
+// La copia di sviluppo non scrive.
+const BIA_PREV_KEY='qm_bia_previsti';
+let _biaPrevPubTimer=null;
+function _biaPrevistiDati(){
+  const togli=r=>r.map(x=>({data:x.data,iso:x.iso,nP:x.nP,nF:x.nF,q:x.q}));
+  return{sa:togli(_biaPrevisti('sa')),bh:togli(_biaPrevisti('bh'))};
+}
+function _biaPrevistiPubblica(){
+  const h=location.hostname||'';
+  if(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(h))return;
+  clearTimeout(_biaPrevPubTimer);
+  _biaPrevPubTimer=setTimeout(async()=>{
+    try{
+      if(!_bia.consumi.length)_bia=await _qmLeggiArchivio(BIA_KEY,{consumi:[],giri:[]});
+      const d=_biaPrevistiDati();
+      if(!d.sa.length&&!d.bh.length)return;      // niente Piano da oggi in poi: non si cancella niente
+      // Il segnatempo resta fuori dal confronto: si riscrive solo se i numeri cambiano.
+      // Prima si guarda il cloud: aprire Compass su un altro PC non deve riscrivere gli stessi numeri.
+      let prima=null;try{prima=JSON.parse(_kvUltimo[BIA_PREV_KEY]||(await kvGet(BIA_PREV_KEY))||'null');}catch(e){prima=null;}
+      if(prima&&JSON.stringify({sa:prima.sa,bh:prima.bh})===JSON.stringify(d))return;
+      await kvSet(BIA_PREV_KEY,JSON.stringify(Object.assign({ts:Date.now()},d)));
+    }catch(e){console.error('Consumi previsti (app):',e);}
+  },4000);
+}
 function _biaPannelloPrevisti(h){
   if(h!=='sa'&&h!=='bh')return'';
   const righe=_biaPrevisti(h);
@@ -18072,6 +18103,7 @@ function biaRender(){
     </div>
   </div>`;
   // Un errore qui non deve fermare la pagina, ma nemmeno sparire (10/12/2026: il riquadro mancava in silenzio).
+  try{_biaPrevistiPubblica();}catch(e){}
   try{h+=_biaPannelloPrevisti(_biaHotel);}catch(e){console.error('Consumi previsti:',e);h+=`<div class="hk5-avviso" style="margin:0 0 16px;">Consumi previsti: non si possono mostrare (${_esc(String(e&&e.message||e))}).</div>`;}
 
   // ── Consumi registrati di recente ──

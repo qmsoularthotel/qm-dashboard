@@ -139,6 +139,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .preview-item{background:var(--surface2);border-radius:8px;padding:8px 6px;text-align:center;border:1px solid var(--border-light);}
 .preview-val{font-size:26px;font-weight:700;line-height:1;margin-bottom:2px;}
 .preview-lbl{font-size:12px;color:var(--text-dim);}
+/* Biancheria prevista (11/12/2026): tabella leggibile su telefono, righe alternate, oggi evidenziato, totale */
+.prev-card{padding:12px 10px;}
+.prev-tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed;}
+.prev-tab th{font-size:11px;font-weight:700;color:var(--text-dim);text-align:center;padding:6px 2px;border-bottom:2px solid var(--border);}
+.prev-tab td{font-size:17px;font-weight:600;color:var(--text);text-align:center;padding:9px 2px;}
+.prev-tab th:first-child,.prev-tab td:first-child{text-align:left;padding-left:6px;width:23%;}
+.prev-tab td:first-child{font-size:13px;font-weight:700;}
+.prev-tab tbody tr.oggi td{background:var(--accent);color:#fff;}
+.prev-tab tr.gruppo td{font-size:12px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:14px 6px 6px;border-bottom:2px solid var(--gold);}
+.prev-tab tr.serve td{font-size:18px;font-weight:800;color:var(--accent);background:#fbf3e2;border-top:1px solid var(--gold);}
+.prev-tab tr.serve td:first-child{font-size:13px;}
+.prev-nota{font-size:11px;color:var(--text-dim);line-height:1.5;margin:-2px 2px 8px;}
 
 /* Timestamp */
 .update-ts{background:var(--surface2);border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:var(--text-dim);}
@@ -495,7 +507,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-02.1';
+const QM_APP_BUILD='2026-12-11.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -891,17 +903,62 @@ function renderDay(){
     });
   }
 
+  // Biancheria per i depositi, da oggi a fine Piano (11/12/2026), calcolata da Compass
+  try{html+=hkPrevisti();}catch(e){console.error('Consumi previsti:',e);}
   html+=`<div class="refresh-row"><a href="javascript:loadAll()">↻ Aggiorna ora</a></div>`;
 
   document.getElementById('mainContent').innerHTML=html;
 }
 
+// ── Consumi previsti nei prossimi giorni (QM, 11/12/2026) ──────────────────────────────
+// La tabella la calcola Compass (Consumo Biancheria, _biaPrevisti) e la salva GIÀ CALCOLATA in
+// qm_bia_previsti: l'app la mostra e basta, così i numeri sono gli stessi di Compass.
+// Si mostrano solo i giorni da oggi in poi.
+let hkPrev=null;
+function _hkIsoDi(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function _hkOggiIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// Panoramica per rifornire i depositi (QM, 11/12/2026): la tabella di Compass, giorno per giorno da
+// oggi alla fine del Piano, DIVISA PER CONSEGNA di Raimondo (mar, gio, sab alle 8, come
+// BIA_GIORNI_GIRO in app.js): per ogni consegna i giorni che deve coprire e il totale che serve fino
+// alla consegna dopo. Non dipende dal giorno scelto con le frecce.
+const HK_GIORNI_GIRO=[2,4,6];
+function hkPrevisti(){
+  const oggi=_hkOggiIso(),n=v=>Number(v)||0,GG=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'],GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+  const V=[['lenzuola','Lenz.'],['federe','Fed.'],['teli','Teli'],['viso','Viso'],['bidet','Bidet'],['scendibagno','Scend.']];
+  const dt=iso=>new Date(iso+'T12:00:00');
+  const etich=iso=>{const d=dt(iso);return GGL[d.getDay()]+' '+d.getDate();};
+  const prossimaConsegna=iso=>{const d=dt(iso);for(let i=0;i<7;i++){d.setDate(d.getDate()+1);if(HK_GIORNI_GIRO.includes(d.getDay()))break;}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  const tab=(h,logo,nome)=>{
+    const righe=((hkPrev&&hkPrev[h])||[]).filter(r=>r&&r.q&&/^\d{4}-\d\d-\d\d$/.test(r.iso)&&r.iso>=oggi).sort((a,b)=>a.iso<b.iso?-1:1);
+    if(!righe.length)return'';
+    // Gruppi: un giorno di consegna apre un gruppo nuovo; i giorni prima della prima consegna stanno insieme.
+    const gruppi=[];
+    righe.forEach((r,i)=>{if(!i||HK_GIORNI_GIRO.includes(dt(r.iso).getDay()))gruppi.push([]);gruppi[gruppi.length-1].push(r);});
+    let corpo='';
+    gruppi.forEach(g=>{
+      const primo=g[0].iso,consegna=HK_GIORNI_GIRO.includes(dt(primo).getDay()),fino=prossimaConsegna(g[g.length-1].iso);
+      const vigilia=dt(fino);vigilia.setDate(vigilia.getDate()-1);
+      const completo=dt(g[g.length-1].iso).getDate()===vigilia.getDate();   // il Piano arriva fino al giorno prima della consegna dopo
+      const vig=_hkIsoDi(vigilia);
+      corpo+=`<tr class="gruppo"><td colspan="7">${consegna?'Consegna di '+etich(primo)+(vig!==primo?' · copre fino a '+etich(vig):''):'Fino alla consegna di '+etich(fino)}</td></tr>`;
+      corpo+=g.map(r=>{const d=dt(r.iso);return`<tr${r.iso===oggi?' class="oggi"':''}><td>${r.iso===oggi?'Oggi':GG[d.getDay()]+' '+d.getDate()}</td>${V.map(v=>`<td>${n(r.q[v[0]])}</td>`).join('')}</tr>`;}).join('');
+      corpo+=`<tr class="serve"><td>Serve${completo?'':'*'}</td>${V.map(v=>`<td>${g.reduce((s,r)=>s+n(r.q[v[0]]),0)}</td>`).join('')}</tr>`;
+    });
+    return`<div class="preview-card prev-card"><div class="preview-struttura"><img src="${logo}" class="brand-logo" alt="">${nome}</div>
+      <table class="prev-tab"><thead><tr><th>Giorno</th>${V.map(v=>`<th>${v[1]}</th>`).join('')}</tr></thead><tbody>${corpo}</tbody></table></div>`;
+  };
+  const c=tab('sa','img/logo-soulart.png','SoulArt Hotel - San Liborio')+tab('bh','img/logo-boutique.png','Boutique Hotel');
+  if(!c)return'';
+  return`<div class="preview-title">Biancheria che serve fino alla consegna dopo</div>${c}
+    <div class="prev-nota">Raimondo consegna martedì, giovedì e sabato. «Serve» = quanto va tenuto nei depositi dalla consegna fino alla successiva. * = il Piano finisce prima, il totale è incompleto. Lenz. = lenzuola · Fed. = federe · Scend. = scendibagno.</div>`;
+}
 
 let _hkUltimoCarico=Date.now();
 async function loadAll(){
   _hkUltimoCarico=Date.now();
   document.getElementById('mainContent').innerHTML=`<div class="loading"><div class="spinner"></div>Caricamento...</div>`;
-  [soulData,boutData,pianoData]=await Promise.all([fetchKV('soul'),fetchKV('bout'),fetchKVRaw('qm_piano')]);
+  [soulData,boutData,pianoData,hkPrev]=await Promise.all([fetchKV('soul'),fetchKV('bout'),fetchKVRaw('qm_piano'),fetchKVRaw('qm_bia_previsti')]);
+  try{if(hkPrev)localStorage.setItem('hk_prev_cache',JSON.stringify(hkPrev));}catch(e){}
   await _loadArriviBooking();
   // Salva in localStorage per persistenza
   try{if(soulData)localStorage.setItem('hk_soul_cache',JSON.stringify(soulData));}catch(e){}
@@ -921,6 +978,7 @@ try{
   if(sc)soulData=JSON.parse(sc);
   if(bc)boutData=JSON.parse(bc);
   if(pc)pianoData=JSON.parse(pc);
+  const vc=localStorage.getItem('hk_prev_cache');if(vc)hkPrev=JSON.parse(vc);
   if(soulData||boutData){
     buildAllDays();
     currentIdx=_qmGiornoIdx('hk_day_idx',allDays,findTodayIdx);
