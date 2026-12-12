@@ -6646,3 +6646,29 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('l\'avviso sta sotto i consumi giornalieri e si clicca', /_biaAvvisoAttesi\(_biaHotel\)/.test(String(biaRender)) && /onclick="biaAvvisoAttesi\(\)"/.test(String(_biaAvvisoAttesi)), true);
 })();
 
+
+sez('App Housekeeper: biancheria che serve fino alla consegna dopo (12/12/2026)');
+(function () {
+  var hh = leggi('housekeeper.html');
+  var pezzo = hh.slice(hh.indexOf('let hkPrev=null;'), hh.indexOf('let _hkUltimoCarico'));
+  var hk = new Function(pezzo.replace(/^(\s*)(const|let)\s/gm, '$1var ') + '\nreturn {hkPrevisti:hkPrevisti, metti:function(v){hkPrev=v;}, iso:_hkIsoDi};')();
+  var g = function (k) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + k); return hk.iso(d); };
+  var q = function (x) { return { lenzuola: x, federe: x, teli: x, viso: x, bidet: x, scendibagno: x }; };
+  // dal primo giorno di consegna dopo oggi: tre giorni di fila (consegna, poi i due giorni dopo)
+  var k0 = 1; while ([2, 4, 6].indexOf(new Date(g(k0) + 'T12:00:00').getDay()) < 0) k0++;
+  hk.metti({ sa: [{ iso: g(-1), q: q(99) }, { iso: g(k0), q: q(3) }, { iso: g(k0 + 1), q: q(4) }], bh: [] });
+  var h = hk.hkPrevisti();
+  ok('il riquadro compare con i dati di Compass',    /Biancheria che serve fino alla consegna dopo/.test(h), true);
+  ok('i giorni passati non si mostrano',             />99</.test(h), false);
+  ok('la consegna apre il suo gruppo',               /Consegna di /.test(h), true);
+  ok('«Serve» somma i giorni della consegna',        /class="serve"><td>Serve\*?<\/td><td>7<\/td>/.test(h), true);
+  ok('una struttura senza dati non compare',         /Boutique Hotel/.test(h), false);
+  hk.metti(null);
+  ok('senza dati nessun riquadro',                   hk.hkPrevisti(), '');
+  ok('l\'app legge la tabella di Compass',            /fetchKVRaw\('qm_bia_previsti'\)/.test(hh), true);
+  ok('Compass la pubblica caricando il Piano',        /_biaPrevistiPubblica\(\)/.test(String(pianoSetLoaded)), true);
+  ok('e aprendo il Consumo Biancheria',               /_biaPrevistiPubblica\(\)/.test(String(biaRender)), true);
+  ok('la copia di sviluppo non la scrive',            /localhost/.test(String(_biaPrevistiPubblica)) && /file:/.test(String(_biaPrevistiPubblica)), true);
+  ok('numeri uguali: non si riscrive',                /JSON\.stringify\(\{sa:prima\.sa,bh:prima\.bh\}\)===JSON\.stringify\(d\)/.test(String(_biaPrevistiPubblica)), true);
+  ok('senza Piano non si cancella niente',            /!d\.sa\.length&&!d\.bh\.length\)return/.test(String(_biaPrevistiPubblica)), true);
+})();
