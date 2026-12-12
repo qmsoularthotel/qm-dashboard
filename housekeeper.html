@@ -152,7 +152,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .prev-dopo-r{padding:6px 0;font-size:13px;color:var(--text);line-height:1.5;}
 .prev-dopo-r b{color:var(--accent);}
 .prev-dopo-r span{color:var(--text-dim);}
-.prev-cam{margin:-4px 0 10px;}
+.prev-cam-t{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;margin:2px 0 4px;}
+.prev-cam{margin:0 0 10px;}
 .prev-pf{display:inline-flex;gap:6px;vertical-align:middle;}
 .prev-pf>span{font-size:12px;font-weight:700;padding:2px 8px;border-radius:7px;}
 .prev-cam .prev-pf>span{font-size:14px;padding:4px 10px;}
@@ -966,7 +967,7 @@ function hkPrevisti(){
     const giorni=righe.length>1?`<div class="prev-dopo">${righe.map(r=>`<div class="prev-dopo-r"><b>${Nome(r.iso)}</b> ${pf(Number(r.nP)||0,Number(r.nF)||0)}<br>${HK_PREV_VOCI.map(v=>v[1]+' '+(Number(r.q[v[0]])||0)).join(' · ')}</div>`).join('')}</div>`:'';
     return`<div class="preview-card prev-card"><div class="preview-struttura"><img src="${logo}" class="brand-logo" alt="">${nome_}</div>
       <div class="prev-per">Consumi previsti di ${elenco(righe.map(r=>r.iso))}${mancano.length?` — manca ${elenco(mancano)}: il Piano non ci arriva ancora`:''}</div>
-      <div class="prev-cam">${pf(nP,nF)}</div>
+      <div class="prev-cam-t">Totale fino alla consegna di ${nome(per.consegna)}</div><div class="prev-cam">${pf(nP,nF)}</div>
       <div class="prev-grid">${grid}</div>${giorni}</div>`;
   };
   const c=card('sa','img/logo-soulart.png','SoulArt Hotel - San Liborio')+card('bh','img/logo-boutique.png','Boutique Hotel');

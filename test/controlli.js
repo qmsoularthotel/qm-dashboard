@@ -6670,6 +6670,7 @@ sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
   if (per.giorni.length) ok('somma solo i giorni prima della consegna',     new RegExp('prev-voce-n">Lenzuola</span><span class="prev-voce-q">' + (3 * per.giorni.length) + '<').test(h), true);
   ok('il giorno della consegna non conta',           />99</.test(h) || /Lenzuola 99/.test(h), false);
   if (per.giorni.length) {
+    ok('partenze e fermate: si dice che è il totale fino alla consegna', /prev-cam-t">Totale fino alla consegna di /.test(h), true);
     ok('partenze e fermate nella scheda',            new RegExp('prev-cam"><span class="prev-pf"><span class="prev-pf-p">' + (2 * per.giorni.length) + ' partenze</span><span class="prev-pf-f">' + (5 * per.giorni.length) + ' fermate<').test(h), true);
   } else {
     ok('consegna domani: lo dice e basta',           /Consegna di Raimondo domani/.test(h) && !/prev-voce/.test(h), true);
