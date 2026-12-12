@@ -1990,7 +1990,7 @@ userà fino alla prossima consegna. «Oggi è sabato e c'è la consegna di Raimo
 di domenica e lunedì; Raimondo consegna martedì.» Quindi i giorni da **domani** al giorno **prima**
 della prossima consegna (mar, gio, sab: `HK_GIORNI_GIRO`, uguale a `BIA_GIORNI_GIRO`;
 `_hkPrevPeriodo`). Se domani c'è già la consegna (lunedì, mercoledì, venerdì) non resta nessun giorno
-e si mostra il periodo che coprirà la consegna di domani. In alto «Prossima consegna di Raimondo»;
+e si mostra il periodo che coprirà la consegna di domani. In alto «Previsione di consumo fino a martedì 15» (il giorno della prossima consegna, QM);
 per struttura il totale in sei riquadri coi nomi interi, sotto il dettaglio di ogni giorno; se il
 Piano non ci arriva lo dice.
 La tabella si aggiorna solo quando qualcuno apre Compass dopo un Piano nuovo.

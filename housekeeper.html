@@ -960,7 +960,7 @@ function hkPrevisti(){
   const c=card('sa','img/logo-soulart.png','SoulArt Hotel - San Liborio')+card('bh','img/logo-boutique.png','Boutique Hotel');
   if(!c)return'';
   return`<div class="preview-title">Biancheria fino alla prossima consegna</div>
-    <div class="prev-cons">Prossima consegna di Raimondo: ${nome(per.consegna)}</div>${c}
+    <div class="prev-cons">Previsione di consumo fino a ${nome(per.consegna)}</div>${c}
     <div class="prev-nota">Quanta biancheria si userà ${per.giorni.length>1?'nei giorni':'il giorno'} prima della consegna, secondo il Piano e i consumi medi (lo calcola Compass). Raimondo consegna martedì, giovedì e sabato.</div>`;
 }
 
