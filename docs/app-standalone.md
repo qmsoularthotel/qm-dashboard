@@ -560,6 +560,19 @@ Sotto Colazioni / Room Only, con la scritta «Tocca le card per più info», tre
   card Intolleranze prende `.bk-allerta`: bordo rosso che pulsa (`@keyframes bkAllerta`, 1,2 s;
   il bordo spesso è un'ombra interna, la card non cambia misura). Il giorno del check-in non
   lampeggia (l'intolleranza non conta). Con «riduci movimento» del telefono resta rosso fisso.
+  **Con un tocco** (12/12/2026, QM: «dall'app è scomodissimo»): toccando una camera in **In check
+  out**, o «📝+» accanto all'ospite in **Booking.com**, la finestra «Nuova intolleranza» si apre
+  con quella camera già scelta (`bkIntAggiungi(cam)`, camera passata con `_bkArg`). Al posto del
+  testo ci sono scelte pronte da toccare, anche più d'una (`BKF_INT_SCELTE`: Senza glutine, Senza
+  lattosio, Vegano, Vegetariano, Senza zucchero), e sotto «Altro (facoltativo)»; il testo salvato
+  è le scelte più l'altro, separati da virgola (`_bkIntTesto`). La tastiera non si apre più da
+  sola. La riga spenta del giorno del check-in ora dice «salvata · a colazione da domani, fino al
+  …» (`_bkIntDopoTesto`), perché «giorno del check-in» sembrava segnata sul giorno sbagliato.
+  Stesse cose in Compass (Overview): «📝+» su ogni ospite BB Booking.com (`bkfIntForm(true,cam)`),
+  scelte pronte (`bkfIntScelta`, ricordate in `_bkfIntSceltePrese`, così un ridisegno non le
+  perde), `_bkfIntTesto`, `_bkfIntDopoTesto`. Nota: chi arriva oggi non è ancora nella lista
+  Booking.com di oggi (colazione da domani): lo si trova guardando **domani** o col menu
+  «Camera». Controlli in `test/controlli.js` e `test/esegui.sh`.
 - **Booking.com** (si chiamava «Ospiti Booking.com»): la lista che prima era un riquadro a sé (solo colazione inclusa),
   con le persone per camera e 📝 sulle camere che hanno un'intolleranza.
 - Il riquadro «Domani» è stato tolto: domani si legge nel grafico.

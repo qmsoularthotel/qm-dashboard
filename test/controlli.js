@@ -5221,13 +5221,41 @@ sez('Intolleranze: solo nei giorni di colazione (non il check-in, si il check-ou
     ok('un inizio dopo la fine non la nasconde',      _bkfIntDal({ dal: '2027-12-11', fino: '2026-12-12' }), '');
     var ci = _bkfIntHtml(new Date(2026, 11, 10, 12)), mezzo = _bkfIntHtml(new Date(2026, 11, 11, 12)), co = _bkfIntHtml(new Date(2026, 11, 12, 12));
     ok('giorno del check-in: non conta',              /· 0 coperti/.test(ci), true);
-    ok('giorno del check-in: si vede spenta, «check-in»', /opacity:\.55[\s\S]*Lattosio[\s\S]*a colazione dal 11\/12 al 12\/12 · giorno del check-in/.test(ci), true);
+    ok('giorno del check-in: si vede spenta, «salvata»', /opacity:\.55[\s\S]*Lattosio[\s\S]*salvata · a colazione dal 11\/12, fino al 12\/12/.test(ci), true);
     ok('il giorno dopo: tutte e due a colazione',     /· 3 coperti/.test(mezzo) && !/opacity:\.55/.test(mezzo), true);
     ok('giorno del check-out: ancora a colazione',    /· 3 coperti/.test(co), true);
     var cam = _bkfIntCamere().filter(function (c) { return c.camera === '207'; })[0];
     ok('scegliendo la camera si salva il primo giorno', cam && cam.dal, '2026-12-11');
   } finally {
     BKF_ROOM_INFO = ri;
+    if (prima == null) localStorage.removeItem('qm_bkf_intolleranze'); else localStorage.setItem('qm_bkf_intolleranze', prima);
+  }
+})();
+
+// 12/12/2026, QM: intolleranze con un tocco — camera già scelta, scelte pronte, riga
+// spenta che dice «salvata · a colazione da domani». Nomi inventati.
+sez('Intolleranze con un tocco (12/12/2026)');
+(function () {
+  var prima = localStorage.getItem('qm_bkf_intolleranze'), ri = BKF_ROOM_INFO, f = _bkfIntForm, c0 = _bkfIntCam;
+  var dd = function (k) { var d = new Date(); d.setDate(d.getDate() + k); return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); };
+  var iso = function (k) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + k); return _bkfIntIso(d); };
+  BKF_ROOM_INFO = { '206': [{ camera: '206', nome: 'Bianchi Luca', checkin: dd(-1), checkout: dd(2) }],
+                    'Art 3': [{ camera: 'Art 3', nome: 'Verdi Sara', checkin: dd(0), checkout: dd(3) }] };
+  localStorage.setItem('qm_bkf_intolleranze', JSON.stringify([
+    { id: 'q1', camera: 'Art 3', testo: 'Vegano', pax: 1, dal: iso(1), fino: iso(3) }]));
+  try {
+    ok('scelte e testo libero insieme',            _bkfIntTesto(['Senza glutine', 'Vegano'], '  noci '), 'Senza glutine, Vegano, noci');
+    ok('solo testo libero',                         _bkfIntTesto([], 'noci'), 'noci');
+    ok('niente scelto: vuoto, non si salva',        _bkfIntTesto([], '  '), '');
+    ok('apice nella camera non rompe l\'onclick',   /'/.test(_bkfIntArg("Art 3'x")), false);
+    ok('la riga spenta dice «da domani»',           _bkfIntDopoTesto({ dal: iso(1), fino: iso(3) }).indexOf('salvata · a colazione da domani') === 0, true);
+    _bkfIntForm = true; _bkfIntCam = 'Art 3';
+    var h = _bkfIntHtml(new Date());
+    ok('toccando la camera arriva già scelta',      /value="1" selected>Art 3/.test(h), true);
+    ok('le scelte pronte ci sono',                  BKF_INT_SCELTE.every(function (t) { return h.indexOf('data-t="' + t + '"') >= 0; }), true);
+    ok('oggi (check-in) la riga spenta è «salvata»', /salvata · a colazione da domani/.test(h), true);
+  } finally {
+    BKF_ROOM_INFO = ri; _bkfIntForm = f; _bkfIntCam = c0;
     if (prima == null) localStorage.removeItem('qm_bkf_intolleranze'); else localStorage.setItem('qm_bkf_intolleranze', prima);
   }
 })();

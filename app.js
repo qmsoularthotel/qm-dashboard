@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1354-20261212';
+const QM_APPJS_V='1355-20261212';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -11316,6 +11316,7 @@ function bkfBookingRender(){
         <span style="flex:1;min-width:120px;font-size:13px;color:var(--text);word-break:break-word;">${_esc(r.nome)||'—'}</span>
         ${r.trattamento?`<span style="font-size:10px;font-weight:800;padding:3px 7px;border-radius:5px;letter-spacing:.02em;flex-shrink:0;background:${isRO?'var(--surface2)':'var(--green-bg)'};color:${isRO?'var(--text-dim)':'var(--green)'};">${_esc(r.trattamento)}</span>`:''}
         <span style="font-size:11px;color:var(--text-dim);flex-shrink:0;">out ${r.checkout||'—'}</span>
+        <button onclick="bkfIntForm(true,'${_bkfIntArg(r.camera)}')" title="Segna un'intolleranza per questa camera" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:3px 8px;cursor:pointer;color:var(--accent);font-size:11.5px;font-weight:700;font-family:inherit;flex-shrink:0;">📝+</button>
       </div>`;
     }).join('')}</div>`:`<div style="color:var(--text-dim);font-size:12.5px;">Nessun ospite BB Booking.com ${isToday?'oggi':'quel giorno'}.</div>`}
     ${intHtml}
@@ -11328,6 +11329,30 @@ function bkfBookingRender(){
 // _qmElencoSalva). Ogni voce vale fino al checkout dell'ospite di quella camera.
 const BKF_INT_KEY='qm_bkf_intolleranze';
 let _bkfIntForm=false;
+// Intolleranze con un tocco (12/12/2026, QM): camera gia' scelta toccando «📝+» accanto
+// all'ospite, scelte pronte da toccare. Stesso elenco in breakfast.html (BKF_INT_SCELTE).
+let _bkfIntCam='';
+const _bkfIntSceltePrese=new Set();
+const BKF_INT_SCELTE=['Senza glutine','Senza lattosio','Vegano','Vegetariano','Senza zucchero'];
+function _bkfIntArg(s){return encodeURIComponent(String(s==null?'':s)).replace(/'/g,'%27');}
+// Testo dell'intolleranza: le scelte toccate e poi quello scritto a mano. Copia di _bkIntTesto.
+function _bkfIntTesto(scelte,altro){
+  return [...(scelte||[]),String(altro||'').trim()].filter(Boolean).join(', ').slice(0,140);
+}
+// Riga spenta di chi e' appena arrivato (12/12/2026, QM): dice che e' salvata e da quando
+// vale, invece di «giorno del check-in». Copia di _bkIntDopoTesto in breakfast.html.
+function _bkfIntDopoTesto(x){
+  const fmt=iso=>{const p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]:'';};
+  const dal=_bkfIntDal(x);
+  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+1);
+  return 'salvata · a colazione '+(dal===_bkfIntIso(d)?'da domani':'dal '+fmt(dal))+', fino al '+fmt(x.fino);
+}
+function bkfIntScelta(b){
+  const t=b&&b.dataset?b.dataset.t:'';if(!t)return;
+  if(_bkfIntSceltePrese.has(t))_bkfIntSceltePrese.delete(t);else _bkfIntSceltePrese.add(t);
+  const on=_bkfIntSceltePrese.has(t);
+  b.style.background=on?'var(--accent)':'var(--surface)';b.style.color=on?'#fff':'var(--accent)';
+}
 function _bkfIntLeggi(){const v=_qmLocale(BKF_INT_KEY,[]);return Array.isArray(v)?v.filter(x=>x&&x.id):[];}
 function _bkfIntIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function _bkfIntOrdina(a,b){
@@ -11374,6 +11399,8 @@ function _bkfIntHtml(target){
   const cop=righe.reduce((a,x)=>a+(parseInt(x.pax,10)||1),0);
   const fmt=iso=>{const p=String(iso||'').split('-');return p.length===3?p[2]+'/'+p[1]:'';};
   const camere=_bkfIntCamere();
+  const scelta=Math.max(0,camere.findIndex(c=>c.camera===_bkfIntCam));
+  const tag=on=>`border:1px solid var(--accent);border-radius:14px;padding:4px 10px;cursor:pointer;font-size:11.5px;font-weight:700;font-family:inherit;background:${on?'var(--accent)':'var(--surface)'};color:${on?'#fff':'var(--accent)'};`;
   const btn='background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;color:var(--accent);font-size:11.5px;font-weight:700;font-family:inherit;';
   const inp='border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:12.5px;font-family:inherit;background:var(--surface);color:var(--text);';
   let h=`<div style="margin-top:16px;">
@@ -11383,8 +11410,9 @@ function _bkfIntHtml(target){
     </div>`;
   if(_bkfIntForm){
     h+=camere.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--surface2);border-radius:8px;padding:8px;margin-bottom:8px;">
-      <select id="bkfIntCam" style="${inp}">${camere.map((c,i)=>`<option value="${i}">${_esc(c.camera)}${c.nome?' · '+_esc(c.nome):''}</option>`).join('')}</select>
-      <input id="bkfIntTx" maxlength="80" placeholder="es. senza glutine, lattosio" style="${inp}flex:1;min-width:150px;">
+      <select id="bkfIntCam" style="${inp}">${camere.map((c,i)=>`<option value="${i}"${i===scelta?' selected':''}>${_esc(c.camera)}${c.nome?' · '+_esc(c.nome):''}</option>`).join('')}</select>
+      ${BKF_INT_SCELTE.map(t=>`<button type="button" data-t="${_esc(t)}" onclick="bkfIntScelta(this)" style="${tag(_bkfIntSceltePrese.has(t))}">${_esc(t)}</button>`).join('')}
+      <input id="bkfIntTx" maxlength="80" placeholder="altro (facoltativo)" style="${inp}flex:1;min-width:150px;">
       <input id="bkfIntPax" type="number" min="1" max="9" value="1" title="persone" style="${inp}width:52px;">
       <button onclick="bkfIntSalva()" style="${btn}background:var(--accent);color:#fff;border-color:var(--accent);">Salva</button>
       <button onclick="bkfIntForm(false)" style="${btn}color:var(--text-dim);">Annulla</button>
@@ -11399,16 +11427,18 @@ function _bkfIntHtml(target){
   h+=dopo.map(x=>`<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--border-light);opacity:.55;">
       <span style="font-size:13px;font-weight:700;color:var(--accent);min-width:44px;">${_esc(x.camera)}</span>
       <span style="flex:1;font-size:13px;color:var(--text);word-break:break-word;">${_esc(x.testo)}</span>
-      <span style="font-size:11px;color:var(--text-dim);white-space:nowrap;">a colazione dal ${fmt(_bkfIntDal(x))} al ${fmt(x.fino)} · giorno del check-in</span>
+      <span style="font-size:11px;color:var(--text-dim);white-space:nowrap;">${_bkfIntDopoTesto(x)}</span>
       <button onclick="bkfIntTogli('${_esc(x.id)}')" title="Togli" style="background:none;border:0;color:var(--text-muted);font-size:17px;cursor:pointer;line-height:1;padding:0 2px;">×</button>
     </div>`).join('');
   return h+'</div>';
 }
-function bkfIntForm(on){
+function bkfIntForm(on,cam){
   _bkfIntForm=!!on;
+  _bkfIntSceltePrese.clear();
+  try{_bkfIntCam=cam?decodeURIComponent(cam):'';}catch(e){_bkfIntCam='';}
   try{document.activeElement&&document.activeElement.blur();}catch(e){}
   bkfBookingRender();
-  if(on)setTimeout(()=>{try{document.getElementById('bkfIntTx').focus();}catch(e){}},30);
+  if(on)setTimeout(()=>{try{document.getElementById('ov-bkf-booking').scrollIntoView({block:'nearest'});}catch(e){}},30);
 }
 function _bkfIntScrivi(lista){
   try{localStorage.setItem(BKF_INT_KEY,JSON.stringify(lista));}catch(e){}
@@ -11416,16 +11446,16 @@ function _bkfIntScrivi(lista){
   _qmElencoSalva(BKF_INT_KEY,[],()=>{try{bkfBookingRender();}catch(e){}});
 }
 function bkfIntSalva(){
-  const tx=(document.getElementById('bkfIntTx')||{}).value||'';
+  const tx=_bkfIntTesto([..._bkfIntSceltePrese],(document.getElementById('bkfIntTx')||{}).value);
   const c=_bkfIntCamere()[+((document.getElementById('bkfIntCam')||{}).value)];
-  if(!tx.trim()||!c){try{document.getElementById('bkfIntTx').focus();}catch(e){}return;}
+  if(!tx||!c){try{document.getElementById('bkfIntTx').focus();}catch(e){}return;}
   const pax=Math.max(1,Math.min(9,parseInt((document.getElementById('bkfIntPax')||{}).value,10)||1));
   const oggi=new Date();oggi.setHours(0,0,0,0);
   const d1=new Date(oggi);d1.setDate(d1.getDate()+1);
   const sette=new Date(oggi);sette.setDate(sette.getDate()-7);
   const lista=_bkfIntLeggi().filter(x=>String(x.fino||'')>=_bkfIntIso(sette));   // scadute da più di 7 giorni: via
-  lista.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),camera:c.camera,testo:tx.trim(),pax,fino:c.fino||_bkfIntIso(d1),dal:(c.dal&&(!c.fino||c.dal<=c.fino))?c.dal:'',ts:Date.now()});
-  _bkfIntForm=false;
+  lista.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),camera:c.camera,testo:tx,pax,fino:c.fino||_bkfIntIso(d1),dal:(c.dal&&(!c.fino||c.dal<=c.fino))?c.dal:'',ts:Date.now()});
+  _bkfIntForm=false;_bkfIntCam='';_bkfIntSceltePrese.clear();
   try{document.activeElement&&document.activeElement.blur();}catch(e){}
   _bkfIntScrivi(lista);
 }

@@ -143,6 +143,12 @@ if ! grep -qF "intValide.filter(x=>_bkIntDal(x)<=tIso)" breakfast.html || ! grep
   echo "  NO  breakfast.html: le intolleranze contano di nuovo il giorno del check-in"
   BKF_KO=1
 fi
+# Intolleranze con un tocco (12/12/2026, QM): dalla camera (In check out e Booking.com) la
+# finestra arriva con la camera scelta; scelte pronte; riga spenta «salvata».
+if [ "$(grep -cF "bkIntAggiungi('\${_bkArg(r.camera)}')" breakfast.html)" != "2" ] || ! grep -qF "i===scelta?' selected':''" breakfast.html || ! grep -qF "BKF_INT_SCELTE.map(" breakfast.html || ! grep -qF "'salvata · a colazione '" breakfast.html; then
+  echo "  NO  breakfast.html: le intolleranze non si segnano più con un tocco dalla camera"
+  BKF_KO=1
+fi
 if ! grep -q "include i room only" breakfast.html; then
   echo "  NO  breakfast.html: «In check out» non dice più che include i room only"
   BKF_KO=1
