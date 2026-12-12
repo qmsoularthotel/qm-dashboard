@@ -6647,21 +6647,26 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
 })();
 
 
-sez('App Housekeeper: biancheria da avere nei depositi (12/12/2026)');
+sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
 (function () {
   var hh = leggi('housekeeper.html');
   var pezzo = hh.slice(hh.indexOf('let hkPrev=null;'), hh.indexOf('let _hkUltimoCarico'));
-  var hk = new Function(pezzo.replace(/^(\s*)(const|let)\s/gm, '$1var ') + '\nreturn {hkPrevisti:hkPrevisti, metti:function(v){hkPrev=v;}, iso:_hkIsoDi};')();
-  var g = function (k) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + k); return hk.iso(d); };
-  var q = function (x) { return { lenzuola: x, federe: x, teli: x, viso: x, bidet: x, scendibagno: x }; };
-  var k0 = 1; while ([2, 4, 6].indexOf(new Date(g(k0) + 'T12:00:00').getDay()) < 0) k0++;
-  hk.metti({ sa: [{ iso: g(-1), q: q(99) }, { iso: g(k0), q: q(3) }, { iso: g(k0 + 1), q: q(4) }], bh: [] });
+  var hk = new Function(pezzo.replace(/^(\s*)(const|let)\s/gm, '$1var ') + '\nreturn {hkPrevisti:hkPrevisti, periodo:_hkPrevPeriodo, metti:function(v){hkPrev=v;}, iso:_hkIsoDi};')();
+  var P = function (iso) { var p = hk.periodo(iso); return p.giorni.join(',') + ' > ' + p.consegna; };
+  // dicembre 2031: sab 6, dom 7, lun 8, mar 9, mer 10, gio 11
+  ok('sabato (consegna): domenica e lunedì, poi martedì', P('2031-12-06'), '2031-12-07,2031-12-08 > 2031-12-09');
+  ok('domenica: solo lunedì',                          P('2031-12-07'), '2031-12-08 > 2031-12-09');
+  ok('martedì (consegna): mercoledì, poi giovedì',     P('2031-12-09'), '2031-12-10 > 2031-12-11');
+  ok('lunedì (consegna domani): il periodo dopo',     P('2031-12-08'), '2031-12-10 > 2031-12-11');
+  ok('giovedì: venerdì, poi sabato',                   P('2031-12-11'), '2031-12-12 > 2031-12-13');
+  var per = hk.periodo(hk.iso(new Date())), q = function (x) { return { lenzuola: x, federe: x, teli: x, viso: x, bidet: x, scendibagno: x }; };
+  var dati = per.giorni.map(function (g) { return { iso: g, q: q(3) }; });
+  dati.push({ iso: per.consegna, q: q(99) });
+  hk.metti({ sa: dati, bh: [] });
   var h = hk.hkPrevisti();
-  ok('il riquadro compare con i dati di Compass',    /Biancheria da avere nei depositi/.test(h), true);
-  ok('i giorni passati non si mostrano',             />99</.test(h), false);
-  ok('la prossima consegna in grande',               /class="prev-cons">Consegna di /.test(h), true);
-  ok('somma i giorni della consegna, nomi interi',   /prev-voce-n">Lenzuola<\/span><span class="prev-voce-q">7</.test(h), true);
-  ok('il giorno per giorno si apre a parte',         /<details class="prev-det"><summary>Giorno per giorno/.test(h), true);
+  ok('il riquadro compare con i dati di Compass',    /Biancheria fino alla prossima consegna/.test(h), true);
+  ok('somma solo i giorni prima della consegna',     new RegExp('prev-voce-n">Lenzuola</span><span class="prev-voce-q">' + (3 * per.giorni.length) + '<').test(h), true);
+  ok('il giorno della consegna non conta',           />99</.test(h) || /Lenzuola 99/.test(h), false);
   ok('una struttura senza dati non compare',         /Boutique Hotel/.test(h), false);
   hk.metti(null);
   ok('senza dati nessun riquadro',                   hk.hkPrevisti(), '');

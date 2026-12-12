@@ -139,10 +139,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .preview-item{background:var(--surface2);border-radius:8px;padding:8px 6px;text-align:center;border:1px solid var(--border-light);}
 .preview-val{font-size:26px;font-weight:700;line-height:1;margin-bottom:2px;}
 .preview-lbl{font-size:12px;color:var(--text-dim);}
-/* Biancheria per i depositi (12/12/2026, QM: «non si capisce niente»): per ogni struttura la PROSSIMA
-   consegna in grande con i nomi interi; le consegne dopo in piccolo; il giorno per giorno solo aprendolo. */
+/* Biancheria fino alla prossima consegna (12/12/2026): totale dei giorni prima della consegna in
+   grande coi nomi interi, sotto il dettaglio di ogni giorno. */
 .prev-card{padding:14px 12px;}
-.prev-cons{font-size:15px;font-weight:800;color:var(--accent);margin:2px 0 2px;}
+.prev-cons{font-size:16px;font-weight:800;color:var(--accent);margin:0 2px 10px;}
 .prev-per{font-size:12px;color:var(--text-dim);margin-bottom:10px;}
 .prev-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .prev-voce{background:var(--surface2);border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
@@ -152,13 +152,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .prev-dopo-r{padding:6px 0;font-size:13px;color:var(--text);line-height:1.5;}
 .prev-dopo-r b{color:var(--accent);}
 .prev-dopo-r span{color:var(--text-dim);}
-.prev-det{margin-top:10px;font-size:13px;}
-.prev-det summary{cursor:pointer;color:var(--accent);font-weight:700;padding:4px 0;}
-.prev-tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px;}
-.prev-tab th{font-size:11px;font-weight:700;color:var(--text-dim);text-align:center;padding:5px 2px;border-bottom:1px solid var(--border);}
-.prev-tab td{font-size:14px;text-align:center;padding:6px 2px;border-bottom:1px solid var(--border-light);}
-.prev-tab th:first-child,.prev-tab td:first-child{text-align:left;}
-.prev-tab tr.oggi td{font-weight:800;color:var(--accent);}
 .prev-nota{font-size:12px;color:var(--text-dim);line-height:1.5;margin:6px 2px 8px;}
 
 /* Timestamp */
@@ -926,49 +919,49 @@ function renderDay(){
 let hkPrev=null;
 function _hkIsoDi(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function _hkOggiIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-// Biancheria per i depositi (QM, 11/12/2026; rifatta il 12/12/2026: «non si capisce niente»).
-// Raimondo consegna mar, gio, sab alle 8 (come BIA_GIORNI_GIRO in app.js): ogni consegna deve coprire
-// i giorni fino alla consegna dopo. Per ogni struttura: la PROSSIMA consegna in grande (quanti pezzi
-// di ogni voce servono, nomi interi), le consegne dopo in una riga ciascuna, il giorno per giorno
-// solo aprendo «Giorno per giorno». Non dipende dal giorno scelto con le frecce.
+// Consumi di biancheria previsti fino alla prossima consegna (QM, 11/12/2026; rifatta il 12/12/2026).
+// A cosa serve (QM): la governante deve sapere quanta biancheria userà da oggi alla consegna dopo.
+// «Oggi è sabato e c'è la consegna di Raimondo: deve vedere i consumi di domenica e lunedì;
+// Raimondo consegna martedì». Quindi: i giorni da DOMANI fino al giorno PRIMA della prossima
+// consegna (mar, gio, sab: come BIA_GIORNI_GIRO in app.js). Se domani c'è già la consegna non resta
+// nessun giorno: si mostra il periodo che coprirà la consegna di domani.
+// I numeri per giorno li calcola Compass (qm_bia_previsti). Non dipende dal giorno scelto con le frecce.
 const HK_GIORNI_GIRO=[2,4,6];
 const HK_PREV_VOCI=[['lenzuola','Lenzuola'],['federe','Federe'],['teli','Teli doccia'],['viso','Asciugamani viso'],['bidet','Bidet'],['scendibagno','Scendibagno']];
-function _hkPrevGruppi(righe){
-  const dt=iso=>new Date(iso+'T12:00:00');
-  const gruppi=[];
-  righe.forEach((r,i)=>{if(!i||HK_GIORNI_GIRO.includes(dt(r.iso).getDay()))gruppi.push([]);gruppi[gruppi.length-1].push(r);});
-  return gruppi.map(g=>{
-    const ultimo=dt(g[g.length-1].iso),fino=new Date(ultimo);
-    for(let i=0;i<7;i++){fino.setDate(fino.getDate()+1);if(HK_GIORNI_GIRO.includes(fino.getDay()))break;}
-    const vigilia=new Date(fino);vigilia.setDate(vigilia.getDate()-1);
-    const tot={};HK_PREV_VOCI.forEach(v=>{tot[v[0]]=g.reduce((s,r)=>s+(Number(r.q[v[0]])||0),0);});
-    return{giorni:g,consegna:HK_GIORNI_GIRO.includes(dt(g[0].iso).getDay()),da:g[0].iso,a:g[g.length-1].iso,
-      completo:_hkIsoDi(vigilia)===g[g.length-1].iso,prossima:_hkIsoDi(fino),tot};
-  });
+// {giorni:[iso…], consegna:iso}: i giorni da prevedere e la consegna a cui si arriva.
+function _hkPrevPeriodo(oggiIso){
+  const d=new Date(oggiIso+'T12:00:00'),giorni=[];
+  const avanti=()=>{d.setDate(d.getDate()+1);return _hkIsoDi(d);};
+  let iso=avanti();
+  if(HK_GIORNI_GIRO.includes(d.getDay()))iso=avanti();      // domani c'è la consegna: si guarda il periodo dopo
+  for(let i=0;i<7&&!HK_GIORNI_GIRO.includes(d.getDay());i++){giorni.push(iso);iso=avanti();}
+  return{giorni,consegna:iso};
 }
 function hkPrevisti(){
-  const oggi=_hkOggiIso(),GG=['dom','lun','mar','mer','gio','ven','sab'],GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+  const oggi=_hkOggiIso(),per=_hkPrevPeriodo(oggi);
+  const GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
   const dt=iso=>new Date(iso+'T12:00:00');
-  const lungo=iso=>iso===oggi?'oggi':GGL[dt(iso).getDay()]+' '+dt(iso).getDate();
-  const corto=iso=>iso===oggi?'oggi':GG[dt(iso).getDay()]+' '+dt(iso).getDate();
-  const periodo=g=>g.da===g.a?'per '+lungo(g.da):'da '+lungo(g.da)+' a '+lungo(g.a)+' ('+g.giorni.length+' giorni)';
-  const card=(h,logo,nome)=>{
-    const righe=((hkPrev&&hkPrev[h])||[]).filter(r=>r&&r.q&&/^\d{4}-\d\d-\d\d$/.test(r.iso)&&r.iso>=oggi).sort((a,b)=>a.iso<b.iso?-1:1);
-    if(!righe.length)return'';
-    const gr=_hkPrevGruppi(righe),p=gr[0];
-    const titolo=p.consegna?'Consegna di '+lungo(p.da):'Fino alla consegna di '+lungo(p.prossima);
-    const sotto=(p.consegna?'Biancheria che serve ':'Biancheria che serve ')+periodo(p)+(p.completo?'':' — il Piano finisce qui, i giorni dopo mancano');
-    const grid=HK_PREV_VOCI.map(v=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${p.tot[v[0]]}</span></div>`).join('');
-    const dopo=gr.slice(1).map(g=>`<div class="prev-dopo-r"><b>Consegna di ${lungo(g.da)}</b> <span>· ${periodo(g)}${g.completo?'':' · Piano incompleto'}</span><br>${HK_PREV_VOCI.map(v=>v[1]+' '+g.tot[v[0]]).join(' · ')}</div>`).join('');
-    const det=`<details class="prev-det"><summary>Giorno per giorno</summary><table class="prev-tab"><thead><tr><th>Giorno</th>${HK_PREV_VOCI.map(v=>`<th>${v[1].split(' ')[0].slice(0,5)}</th>`).join('')}</tr></thead><tbody>${righe.map(r=>`<tr${r.iso===oggi?' class="oggi"':''}><td>${corto(r.iso)}</td>${HK_PREV_VOCI.map(v=>`<td>${Number(r.q[v[0]])||0}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
-    return`<div class="preview-card prev-card"><div class="preview-struttura"><img src="${logo}" class="brand-logo" alt="">${nome}</div>
-      <div class="prev-cons">${titolo}</div><div class="prev-per">${sotto}</div><div class="prev-grid">${grid}</div>
-      ${dopo?`<div class="prev-dopo">${dopo}</div>`:''}${det}</div>`;
+  const nome=iso=>GGL[dt(iso).getDay()]+' '+dt(iso).getDate();
+  const Nome=iso=>{const x=nome(iso);return x.charAt(0).toUpperCase()+x.slice(1);};
+  const elenco=a=>a.length<2?a.map(nome).join(''):a.slice(0,-1).map(nome).join(', ')+' e '+nome(a[a.length-1]);
+  const card=(h,logo,nome_)=>{
+    const tutte=((hkPrev&&hkPrev[h])||[]).filter(r=>r&&r.q&&/^\d{4}-\d\d-\d\d$/.test(r.iso));
+    if(!tutte.length)return'';
+    const perIso={};tutte.forEach(r=>{perIso[r.iso]=r;});
+    const righe=per.giorni.map(g=>perIso[g]).filter(Boolean),mancano=per.giorni.filter(g=>!perIso[g]);
+    if(!righe.length)return`<div class="preview-card prev-card"><div class="preview-struttura"><img src="${logo}" class="brand-logo" alt="">${nome_}</div><div class="prev-per">Il Piano non arriva ancora a ${elenco(per.giorni)}: la previsione compare quando Compass carica il Piano nuovo.</div></div>`;
+    const tot={};HK_PREV_VOCI.forEach(v=>{tot[v[0]]=righe.reduce((s,r)=>s+(Number(r.q[v[0]])||0),0);});
+    const grid=HK_PREV_VOCI.map(v=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${tot[v[0]]}</span></div>`).join('');
+    const giorni=righe.length>1?`<div class="prev-dopo">${righe.map(r=>`<div class="prev-dopo-r"><b>${Nome(r.iso)}</b><br>${HK_PREV_VOCI.map(v=>v[1]+' '+(Number(r.q[v[0]])||0)).join(' · ')}</div>`).join('')}</div>`:'';
+    return`<div class="preview-card prev-card"><div class="preview-struttura"><img src="${logo}" class="brand-logo" alt="">${nome_}</div>
+      <div class="prev-per">Consumi previsti di ${elenco(righe.map(r=>r.iso))}${mancano.length?` — manca ${elenco(mancano)}: il Piano non ci arriva ancora`:''}</div>
+      <div class="prev-grid">${grid}</div>${giorni}</div>`;
   };
   const c=card('sa','img/logo-soulart.png','SoulArt Hotel - San Liborio')+card('bh','img/logo-boutique.png','Boutique Hotel');
   if(!c)return'';
-  return`<div class="preview-title">Biancheria da avere nei depositi</div>${c}
-    <div class="prev-nota">Raimondo consegna martedì, giovedì e sabato. I numeri dicono quanti pezzi servono dalla consegna fino a quella dopo, secondo il Piano e i consumi medi; li calcola Compass.</div>`;
+  return`<div class="preview-title">Biancheria fino alla prossima consegna</div>
+    <div class="prev-cons">Prossima consegna di Raimondo: ${nome(per.consegna)}</div>${c}
+    <div class="prev-nota">Quanta biancheria si userà ${per.giorni.length>1?'nei giorni':'il giorno'} prima della consegna, secondo il Piano e i consumi medi (lo calcola Compass). Raimondo consegna martedì, giovedì e sabato.</div>`;
 }
 
 let _hkUltimoCarico=Date.now();

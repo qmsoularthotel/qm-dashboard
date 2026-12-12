@@ -1978,16 +1978,19 @@ registrati; 0,88 finché sono meno di 7). Niente più conto dei giorni di perman
 Il Boutique usa le stesse medie di partenza.
 
 **Anche nell'app Housekeeper** (11/12/2026, pubblicato il 12/12/2026): in fondo, sotto «Prossimi
-giorni», il riquadro **«Biancheria da avere nei depositi»**, una scheda per SoulArt–San Liborio e una per
+giorni», il riquadro **«Biancheria fino alla prossima consegna»**, una scheda per SoulArt–San Liborio e una per
 Boutique (`hkPrevisti` in `housekeeper.html`). L'app **non ricalcola**: non ha
 lo storico dei consumi né l'Operativa HKP. Compass salva la tabella **già calcolata** in
 `qm_bia_previsti` (`{ts, sa:[{data,iso,nP,nF,q}], bh:[…]}`, `_biaPrevistiPubblica`) caricando il Piano
 e aprendo il Consumo Biancheria; l'app la legge e la mostra, quindi i numeri sono per forza quelli di
 Compass. È un risultato, non un elenco da fondere: si sovrascrive, ma solo se i numeri cambiano
 (confronto col cloud, segnatempo escluso), mai con una tabella vuota, mai dalla copia di sviluppo.
-Nell'app (rifatta il 12/12/2026, QM: la tabella con le abbreviazioni «non si capisce niente»): solo i
-giorni da oggi, raggruppati per consegna di Raimondo (mar, gio, sab: `HK_GIORNI_GIRO`, uguale a
-`BIA_GIORNI_GIRO`; `_hkPrevGruppi`). In grande la **prossima consegna**: periodo che copre e sei
-riquadri coi nomi interi (Lenzuola, Federe, Teli doccia, Asciugamani viso, Bidet, Scendibagno) e il
-totale fino alla consegna dopo; avviso se il Piano finisce prima. Le consegne successive una riga
-ciascuna; la tabella giorno per giorno solo aprendo «Giorno per giorno». La tabella si aggiorna solo quando qualcuno apre Compass dopo un Piano nuovo.
+Nell'app (rifatta il 12/12/2026, QM): **a cosa serve** — la governante deve sapere quanta biancheria
+userà fino alla prossima consegna. «Oggi è sabato e c'è la consegna di Raimondo: deve vedere i consumi
+di domenica e lunedì; Raimondo consegna martedì.» Quindi i giorni da **domani** al giorno **prima**
+della prossima consegna (mar, gio, sab: `HK_GIORNI_GIRO`, uguale a `BIA_GIORNI_GIRO`;
+`_hkPrevPeriodo`). Se domani c'è già la consegna (lunedì, mercoledì, venerdì) non resta nessun giorno
+e si mostra il periodo che coprirà la consegna di domani. In alto «Prossima consegna di Raimondo»;
+per struttura il totale in sei riquadri coi nomi interi, sotto il dettaglio di ogni giorno; se il
+Piano non ci arriva lo dice.
+La tabella si aggiorna solo quando qualcuno apre Compass dopo un Piano nuovo.
