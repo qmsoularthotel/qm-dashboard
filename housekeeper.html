@@ -74,6 +74,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hk-info-ferm{display:inline-flex;align-items:center;gap:5px;font-size:14px;color:var(--text-dim);}
 .hk-info-carico{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:var(--accent);background:var(--accent-bg,#e8f0f8);border-radius:6px;padding:2px 7px;}
 .hk-scheda-part{background:var(--hk-part-bg);border-left:1px solid var(--hk-part-br);padding:8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:88px;color:var(--hk-part);}
+.hk-scheda-ferm{background:var(--surface2);border-left:1px solid var(--border);padding:8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:88px;color:var(--accent);}
+.hk-scheda-semplice .hk-scheda-top{border-bottom:none;}
+.hk-scheda-semplice .hk-scheda-nome{display:flex;align-items:center;}
 .hk-scheda-part-n{display:flex;align-items:center;gap:6px;font-size:30px;font-weight:700;line-height:1;}
 .hk-scheda-part-l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-top:3px;}
 .hk-scheda-body{padding:11px 14px 13px;}
@@ -728,6 +731,18 @@ function hkScheda(nome,rooms,sett){
   </div>`;
 }
 
+// Scheda della Ditta esterna (Boutique) senza dettaglio (QM, 12/12/2026: «basta che indichi solo
+// partenze e fermate senza specificare il numero di camera»): nome e i due numeri, stile delle schede.
+function hkSchedaSemplice(nome,rooms){
+  const nP=(rooms.cambi||[]).length+(rooms.partenze||[]).length,nF=(rooms.fermate||[]).length;
+  if(!nP&&!nF)return'';
+  return`<div class="hk-scheda hk-scheda-semplice"><div class="hk-scheda-top">
+    <div class="hk-scheda-nome"><b>${nome}</b></div>
+    <div class="hk-scheda-part"><div class="hk-scheda-part-n">${hkIco('partenza',18)}${nP}</div><div class="hk-scheda-part-l">${nP===1?'partenza':'partenze'}</div></div>
+    <div class="hk-scheda-ferm"><div class="hk-scheda-part-n">${hkIco('fermata',18)}${nF}</div><div class="hk-scheda-part-l">${nF===1?'fermata':'fermate'}</div></div>
+  </div></div>`;
+}
+
 function parseDate(str){
   // "23/03/2026" → Date
   if(!str)return null;
@@ -864,7 +879,7 @@ function renderDay(){
     html+=`<div class="no-data" style="padding:16px;font-size:13px;">Nessun dato per questo giorno</div>`;
   }
   if(pianoDay){
-    html+=hkScheda('Ditta esterna',{cambi:[...(pianoDay.boutique?.cambi||[])],partenze:[...(pianoDay.boutique?.partenze||[])],fermate:[...(pianoDay.boutique?.fermate||[])]},hkSettimana(g=>g.boutique));
+    html+=hkSchedaSemplice('Ditta esterna',{cambi:[...(pianoDay.boutique?.cambi||[])],partenze:[...(pianoDay.boutique?.partenze||[])],fermate:[...(pianoDay.boutique?.fermate||[])]});
   }
 
   // «Prossimi giorni» tolto il 12/12/2026 (QM: «non servono»): resta la biancheria fino alla consegna.
