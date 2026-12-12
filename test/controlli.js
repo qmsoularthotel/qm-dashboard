@@ -6647,21 +6647,21 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
 })();
 
 
-sez('App Housekeeper: biancheria che serve fino alla consegna dopo (12/12/2026)');
+sez('App Housekeeper: biancheria da avere nei depositi (12/12/2026)');
 (function () {
   var hh = leggi('housekeeper.html');
   var pezzo = hh.slice(hh.indexOf('let hkPrev=null;'), hh.indexOf('let _hkUltimoCarico'));
   var hk = new Function(pezzo.replace(/^(\s*)(const|let)\s/gm, '$1var ') + '\nreturn {hkPrevisti:hkPrevisti, metti:function(v){hkPrev=v;}, iso:_hkIsoDi};')();
   var g = function (k) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + k); return hk.iso(d); };
   var q = function (x) { return { lenzuola: x, federe: x, teli: x, viso: x, bidet: x, scendibagno: x }; };
-  // dal primo giorno di consegna dopo oggi: tre giorni di fila (consegna, poi i due giorni dopo)
   var k0 = 1; while ([2, 4, 6].indexOf(new Date(g(k0) + 'T12:00:00').getDay()) < 0) k0++;
   hk.metti({ sa: [{ iso: g(-1), q: q(99) }, { iso: g(k0), q: q(3) }, { iso: g(k0 + 1), q: q(4) }], bh: [] });
   var h = hk.hkPrevisti();
-  ok('il riquadro compare con i dati di Compass',    /Biancheria che serve fino alla consegna dopo/.test(h), true);
+  ok('il riquadro compare con i dati di Compass',    /Biancheria da avere nei depositi/.test(h), true);
   ok('i giorni passati non si mostrano',             />99</.test(h), false);
-  ok('la consegna apre il suo gruppo',               /Consegna di /.test(h), true);
-  ok('«Serve» somma i giorni della consegna',        /class="serve"><td>Serve\*?<\/td><td>7<\/td>/.test(h), true);
+  ok('la prossima consegna in grande',               /class="prev-cons">Consegna di /.test(h), true);
+  ok('somma i giorni della consegna, nomi interi',   /prev-voce-n">Lenzuola<\/span><span class="prev-voce-q">7</.test(h), true);
+  ok('il giorno per giorno si apre a parte',         /<details class="prev-det"><summary>Giorno per giorno/.test(h), true);
   ok('una struttura senza dati non compare',         /Boutique Hotel/.test(h), false);
   hk.metti(null);
   ok('senza dati nessun riquadro',                   hk.hkPrevisti(), '');
