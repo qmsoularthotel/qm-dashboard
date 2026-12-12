@@ -775,4 +775,5 @@ L'avviso si clicca: `hkAvvisoDettaglio` apre un `cqAvviso` con l'elenco «2 dic 
 
 La scheda «Ditta esterna» (Boutique) mostra solo il numero di partenze (arancio, con i cambi) e di
 fermate (grigio), senza le camere, senza indice di carico e carico settimana: `hkSchedaSemplice`.
-Le schede del personale interno restano dettagliate (`hkScheda`).
+Le schede del personale interno restano dettagliate (`hkScheda`). Sopra non ci sono più i tre
+riquadri del Boutique (partenze, fermate, camere): stessi numeri, tolti su richiesta del QM.

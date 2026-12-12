@@ -514,7 +514,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-12.2';
+const QM_APP_BUILD='2026-12-12.3';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -733,8 +733,8 @@ function hkScheda(nome,rooms,sett){
 
 // Scheda della Ditta esterna (Boutique) senza dettaglio (QM, 12/12/2026: «basta che indichi solo
 // partenze e fermate senza specificare il numero di camera»): nome e i due numeri, stile delle schede.
-function hkSchedaSemplice(nome,rooms){
-  const nP=(rooms.cambi||[]).length+(rooms.partenze||[]).length,nF=(rooms.fermate||[]).length;
+// Dal 12/12/2026 sostituisce anche i tre riquadri del Boutique (stessi numeri, QM: «togli il rigo di sopra»).
+function hkSchedaSemplice(nome,nP,nF){
   if(!nP&&!nF)return'';
   return`<div class="hk-scheda hk-scheda-semplice"><div class="hk-scheda-top">
     <div class="hk-scheda-nome"><b>${nome}</b></div>
@@ -874,12 +874,9 @@ function renderDay(){
   if(pianoDay||boutDay){
     const cB=pianoDay?hkContaPiano(pianoDay.boutique):boutDay;
     totArrivi+=boutDay?boutDay.arrivi:0;totFermate+=cB.fermate;totPartenze+=cB.partenze;
-    html+=hkTiles(cB.partenze,cB.fermate);
+    html+=hkSchedaSemplice('Ditta esterna',cB.partenze,cB.fermate);
   } else {
     html+=`<div class="no-data" style="padding:16px;font-size:13px;">Nessun dato per questo giorno</div>`;
-  }
-  if(pianoDay){
-    html+=hkSchedaSemplice('Ditta esterna',{cambi:[...(pianoDay.boutique?.cambi||[])],partenze:[...(pianoDay.boutique?.partenze||[])],fermate:[...(pianoDay.boutique?.fermate||[])]});
   }
 
   // «Prossimi giorni» tolto il 12/12/2026 (QM: «non servono»): resta la biancheria fino alla consegna.

@@ -6680,6 +6680,7 @@ sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
   ok('senza dati nessun riquadro',                   hk.hkPrevisti(), '');
   ok('le schede «Prossimi giorni» non ci sono più', /Prossimi giorni<\/div>/.test(hh), false);
   ok('Ditta esterna: solo partenze e fermate',     /hkSchedaSemplice\('Ditta esterna'/.test(hh) && !/hkScheda\('Ditta esterna'/.test(hh), true);
+  ok('Boutique: niente tre riquadri sopra la scheda', /hkTiles\(cB\./.test(hh), false);
   var sem = hh.slice(hh.indexOf('function hkSchedaSemplice'), hh.indexOf('function parseDate'));
   ok('Ditta esterna: nessun numero di camera',     /hkNomeCamera|hk-chip/.test(sem), false);
   ok('l\'app legge la tabella di Compass',            /fetchKVRaw\('qm_bia_previsti'\)/.test(hh), true);
