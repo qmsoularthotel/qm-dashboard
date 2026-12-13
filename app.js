@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1357-20261213';
+const QM_APPJS_V='1358-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4098,8 +4098,15 @@ const _hkTipoLbl=t=>HK_TIPO_LABELS[t]||t;
 // decidono se un giorno è da sistemare e quale mossa conviene. San Liborio vale 1 (nessun peso suo).
 function _hkPesoPart(room){return hkRoomWeight(room,true)/HK_WEIGHT_PARTENZA;}
 const HK_SOGLIA_PART=2;   // scarto di partenze pesate da cui un giorno è da sistemare (come prima: 2)
-const _hkSbil=(a,b)=>Math.abs(a-b)>=HK_SOGLIA_PART-1e-9;
-function _hkDayScore(d){return Math.abs(d.cM-d.cA)+HK_PESO_PARTENZE*Math.abs(d.qM-d.qA);}
+// Recupero del mese (QM, 13/12/2026): quando nel mese l'indice di carico di una parte supera l'altra
+// di oltre il 25%, nei giorni scelti da _hkRecupero l'obiettivo non e' piu' «pari» ma UNA PARTENZA
+// SPOSTATA verso chi ha lavorato meno: dispari → +1, pari → +2 (Matarese −1, Altre +1).
+// _hkObiettivo[i] = scarto di partenze pesate cercato nel giorno i (M−A): 0 di norma, −1,5 verso le
+// Altre, +1,5 verso Matarese (cosi' −1 e −2 sono entrambi a 0,5 dall'obiettivo). Lo scrive hkSuggestMoves.
+let _hkObiettivo=null;
+function _hkT(i){return(_hkObiettivo&&typeof i==='number'&&_hkObiettivo[i])||0;}
+const _hkSbil=(a,b,i)=>{const t=_hkT(i);return t?Math.abs(a-b-t)>=1.5-1e-9:Math.abs(a-b)>=HK_SOGLIA_PART-1e-9;};
+function _hkDayScore(d,i){const t=_hkT(i);return Math.abs(d.cM-d.cA-HK_WEIGHT_PARTENZA*t)+HK_PESO_PARTENZE*Math.abs(d.qM-d.qA-t);}
 // I totali si calcolano dagli stati RICOSTRUITI DAI SOGGIORNI, non da quelli grezzi del
 // Piano. Differiscono quando una cella contiene solo ".." (pax ignoti): il Piano la
 // lascia vuota anche se la camera è occupata — succede con le riprotezioni, che durano
@@ -4139,7 +4146,7 @@ function _hkEffetto(days,stato,changes,todayIdx,N){
       const dw=_hkStateWeight(r,ns)-_hkStateWeight(r,os),dp=_hkIsPartenza(ns)-_hkIsPartenza(os),dq=dp*_hkPesoPart(r);
       if(MATARESE.has(r)){cM+=dw;pM+=dp;qM+=dq;}else{cA+=dw;pA+=dp;qA+=dq;}
     });
-    const n={cM,cA,pM,pA,qM,qA},so=_hkDayScore(o),sn=_hkDayScore(n);
+    const n={cM,cA,pM,pA,qM,qA},so=_hkDayScore(o,d),sn=_hkDayScore(n,d);
     delta+=sn-so;
     // `giorni` tiene il prima/dopo di OGNI giorno toccato, non solo di quelli migliorati:
     // serve per filtrare le mosse sul giorno che l'utente sta guardando in Room Division
@@ -4534,6 +4541,125 @@ function _hkMeseGap(oggi){
     return _hkMeseScarto(_hkIndicePersone(p1,ieri));
   }catch(e){return 0;}
 }
+// ── Recupero del mese (QM, 13/12/2026) ─────────────────────────────────────────────────────────
+// «Questo mese Matarese ha 66 partenze contro 44 e un carico 19,1 contro 12,0»: Anushka poteva
+// lavorare solo dalle 13 e Matarese ha fatto partenze non programmate. Il motore pareggiava ogni
+// giorno da capo e lo scarto non si recuperava mai. Ora: mese solare, dal 1 a IERI, indici
+// dell'Operativa HKP (gli stessi della tabella «Totale mese»). Se una parte supera l'altra di oltre
+// il 25% (HK_RECUPERO_SOGLIA), nei giorni del Piano di questo mese da domani l'obiettivo e' una
+// partenza spostata verso chi ha lavorato meno. Quanti giorni: quelli che servono a tornare sotto
+// soglia (una partenza spostata = HK_WEIGHT_PARTENZA di carico), fino a tutti nei casi limite.
+// Si spegne da solo quando lo scarto scende sotto soglia. Tutto si vede: fascia in cima, «recupero»
+// sulle schedine dei giorni, riga e traccia giorno per giorno sotto il Totale mese.
+const HK_RECUPERO_SOGLIA=0.25;
+// Puro sulla lista di _hkIndicePersone. Altre = tutte le sigle tranne AM, sommate (come _hkGruppiTabella).
+function _hkRecuperoCalc(lista){
+  const no={attivo:false,verso:null,idxM:0,idxA:0,gM:0,gA:0,perc:0,carico:0,giorni:0};
+  const m=(lista||[]).find(x=>x.sigla==='AM');
+  const al=(lista||[]).filter(x=>x.sigla!=='AM'&&x.gg>0);
+  const gA=al.reduce((t,x)=>t+x.gg,0),cA=al.reduce((t,x)=>t+x.car,0);
+  if(!m||m.gg<HK_IDX_MIN_GG||!gA)return no;
+  const gM=m.gg,idxM=m.car/gM,idxA=cA/gA;
+  if(!idxM||!idxA)return Object.assign(no,{idxM,idxA,gM,gA});
+  const perc=idxM/idxA-1;                               // +0,59 = Matarese 59% sopra le Altre
+  const r=Object.assign(no,{idxM,idxA,gM,gA,perc});
+  const k=1+HK_RECUPERO_SOGLIA;
+  let x=0;
+  // Carico da spostare perche' l'indice piu' alto torni a 1,25 volte l'altro.
+  if(idxM>k*idxA){r.verso='altre';x=(idxM-k*idxA)/(1/gM+k/gA);}
+  else if(idxA>k*idxM){r.verso='matarese';x=(idxA-k*idxM)/(1/gA+k/gM);}
+  if(!r.verso)return r;
+  r.attivo=true;r.carico=x;r.giorni=Math.max(1,Math.ceil(x/HK_WEIGHT_PARTENZA-1e-9));
+  return r;
+}
+let _hkRecCache={k:'',t:0,v:null};
+function _hkRecupero(oggi){
+  try{
+    const o=oggi?new Date(oggi):new Date();o.setHours(12,0,0,0);
+    const ieri=new Date(o);ieri.setDate(o.getDate()-1);
+    const p1=new Date(o.getFullYear(),o.getMonth(),1,12);
+    const k=o.toDateString();
+    if(_hkRecCache.k===k&&Date.now()-_hkRecCache.t<3000)return _hkRecCache.v;
+    const v=ieri<p1?_hkRecuperoCalc([]):_hkRecuperoCalc(_hkIndicePersone(p1,ieri));
+    v.ym=o.getFullYear()+'-'+String(o.getMonth()+1).padStart(2,'0');
+    _hkRecCache={k,t:Date.now(),v};
+    return v;
+  }catch(e){return _hkRecuperoCalc([]);}
+}
+// Obiettivo per i giorni del Piano: i primi `rec.giorni` da `primo` in poi, solo del mese del recupero.
+function _hkObiettivoDa(rec,giorni,primo){
+  const out=new Array((giorni||[]).length).fill(0);
+  if(!rec||!rec.attivo)return out;
+  const t=rec.verso==='altre'?-1.5:1.5;let n=0;
+  for(let i=Math.max(0,primo);i<out.length&&n<rec.giorni;i++){
+    const iso=_hkIso((giorni[i]||{}).data||'');
+    if(rec.ym&&iso&&iso.slice(0,7)!==rec.ym)continue;
+    out[i]=t;n++;
+  }
+  return out;
+}
+const _hkPerc=p=>(p>=0?'+':'−')+Math.round(Math.abs(p)*100)+'%';
+function _hkRecChi(rec){return rec.verso==='matarese'?'a Matarese':'alle Altre';}
+// Traccia giorno per giorno del mese: com'era lo scarto la mattina (dal 1 al giorno prima), se il
+// recupero era acceso, e le partenze fatte quel giorno (sigle dell'Operativa HKP).
+function _hkRecuperoStorico(ym,fino,datiDi){
+  const y=+ym.slice(0,4),mo=+ym.slice(5,7)-1,out=[];
+  const p1=new Date(y,mo,1,12);
+  for(let g=1;g<=fino;g++){
+    const d=new Date(y,mo,g,12),ieri=new Date(y,mo,g-1,12);
+    const rec=g===1?_hkRecuperoCalc([]):_hkRecuperoCalc(_hkIndicePersone(p1,ieri,datiDi));
+    const L=_hkIndicePersone(d,d,datiDi);
+    const pM=L.filter(x=>x.sigla==='AM').reduce((t,x)=>t+x.part,0),pA=L.filter(x=>x.sigla!=='AM').reduce((t,x)=>t+x.part,0);
+    out.push({g,rec,pM,pA,lavorato:L.length>0});
+  }
+  return out;
+}
+function _hkRecuperoTesto(st,ym){
+  const M3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],mm=M3[+ym.slice(5,7)-1];
+  const r=['Ogni mattina Compass confronta l\'indice di carico del mese (dal 1 al giorno prima) di Matarese e delle Altre. Oltre il '+Math.round(HK_RECUPERO_SOGLIA*100)+'% di scarto chiede, nei giorni che servono, una partenza spostata verso chi ha lavorato meno.',''];
+  st.forEach(x=>{
+    const c=x.rec;
+    const stato=!c.idxM||!c.idxA?'—':('Matarese '+_hkIdxFmt(c.idxM)+' · Altre '+_hkIdxFmt(c.idxA)+' ('+_hkPerc(c.perc)+')'+
+      (c.attivo?' → RECUPERO '+_hkRecChi(c)+', '+c.giorni+(c.giorni===1?' giorno':' giorni'):''));
+    r.push(x.g+' '+mm+' · '+stato+(x.lavorato?' · partenze fatte: Matarese '+_hkNumPers(x.pM)+' · Altre '+_hkNumPers(x.pA):''));
+  });
+  return r.join('\n');
+}
+const _HK_REC_MEM=[];
+function hkRecuperoDettaglio(i){const t=_HK_REC_MEM[i];if(t)cqAvviso('Recupero del mese: traccia giorno per giorno',t);}
+// Riga sotto la tabella del Totale mese: sempre, cosi' si sa a che punto e' lo scarto anche quando
+// il recupero non serve. Si clicca per la traccia.
+function _hkRecuperoRiga(ym,fino,inCorso){
+  const st=_hkRecuperoStorico(ym,fino);if(!st.length)return'';
+  const M3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],mm=M3[+ym.slice(5,7)-1];
+  const accesi=st.filter(x=>x.rec.attivo);
+  // Mese in corso: lo stato di oggi e' l'ultima riga (dal 1 a ieri, come _hkRecupero). Mese chiuso:
+  // come era finito, dal 1 all'ultimo giorno.
+  const ora=inCorso?st[st.length-1].rec:_hkRecuperoCalc(_hkIndicePersone(new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1,12),new Date(+ym.slice(0,4),+ym.slice(5,7)-1,fino,12)));
+  _HK_REC_MEM.push(_hkRecuperoTesto(st,ym));if(_HK_REC_MEM.length>20)_HK_REC_MEM.shift();
+  const i=_HK_REC_MEM.length-1;
+  const tit='Clicca per la traccia giorno per giorno.';
+  if(!accesi.length&&!ora.attivo)
+    return`<div class="hk5-gg" style="margin:-6px 0 12px;cursor:pointer;" onclick="hkRecuperoDettaglio(${i})" title="${tit}">Recupero del mese: non serve${ora.idxM&&ora.idxA?' (Matarese '+_hkPerc(ora.perc)+' sulle Altre, soglia '+Math.round(HK_RECUPERO_SOGLIA*100)+'%)':''}</div>`;
+  const dal=accesi.length?accesi[0].g+' '+mm:'';
+  const testo=ora.attivo
+    ?`Recupero attivo${dal?' dal '+dal:''}: Matarese ${_hkPerc(ora.perc)} sulle Altre (soglia ${Math.round(HK_RECUPERO_SOGLIA*100)}%) — una partenza ${_hkRecChi(ora)} in ${ora.giorni} ${ora.giorni===1?'giorno':'giorni'}`
+    :`Recupero chiuso: acceso ${accesi.length} ${accesi.length===1?'giorno':'giorni'} dal ${dal}, ora Matarese ${_hkPerc(ora.perc)} (sotto il ${Math.round(HK_RECUPERO_SOGLIA*100)}%)`;
+  return`<div class="hk5-avviso" onclick="hkRecuperoDettaglio(${i})" title="${tit}">${_esc(testo)}</div>`;
+}
+// Fascia in cima al Bilanciamento quando il recupero e' acceso.
+function _hkRecuperoFascia(){
+  const rec=_hkRecupero();if(!rec.attivo||!pianoData||!pianoData.giorni)return'';
+  const ob=_hkObiettivoDa(rec,pianoData.giorni,_hkPrimoGiorno());
+  const gg=ob.map((t,i)=>t?((pianoData.giorni[i]||{}).label||''):'').filter(Boolean);
+  const ym=rec.ym,oggi=new Date();
+  return`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--amber-bg);border:1px solid var(--amber);border-radius:8px;padding:10px 14px;margin-bottom:14px;">
+    <span style="color:var(--amber);display:inline-flex;">${_invIco('allerta',18)}</span>
+    <span style="font-size:13px;color:var(--text);flex:1;min-width:220px;line-height:1.5;"><strong>Recupero del mese attivo.</strong> Dal 1 a ieri indice di carico Matarese ${_hkIdxFmt(rec.idxM)}, Altre ${_hkIdxFmt(rec.idxA)} (${_hkPerc(rec.perc)}, soglia ${Math.round(HK_RECUPERO_SOGLIA*100)}%). Per rientrare servono ${rec.giorni} ${rec.giorni===1?'giorno':'giorni'} con una partenza ${_hkRecChi(rec)}${gg.length?': '+_esc(gg.join(', ')):' — nessun giorno di questo mese nel Piano'}${gg.length<rec.giorni&&gg.length?' (il Piano non ne ha altri)':''}. In quei giorni il «pari» è con ${rec.verso==='altre'?'le Altre':'Matarese'} avanti di una partenza. Si spegne da solo sotto soglia.</span>
+    <button onclick="hkRecuperoTraccia('${ym}',${oggi.getDate()})" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Traccia</button>
+  </div>`;
+}
+function hkRecuperoTraccia(ym,fino){try{cqAvviso('Recupero del mese: traccia giorno per giorno',_hkRecuperoTesto(_hkRecuperoStorico(ym,fino),ym));}catch(e){cqAvviso('Traccia del recupero non disponibile: '+(e&&e.message||e));}}
 function _hkIdxFmt(x){return(Math.round(x*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});}
 function _hkIso(d){const p=_hkNormData(d).split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:'';}
 function _hkMeseRegistra(piano,oggi){
@@ -4638,11 +4764,16 @@ function _hkMeseTotali(oggi,piano){
 function hkSuggestMoves(maxN,focusIdx,modo){
   const _carico=modo==='carico';
   const out={ok:false,motivo:'',giorni:[],sbilanciati:[],mosse:[],ostacoli:[],focus:null};
+  _hkObiettivo=null;
   if(!pianoData||!pianoData.giorni||!pianoData.giorni.length){out.motivo='piano';return out;}
   if(!pianoData.tipi||!Object.keys(pianoData.tipi).length){out.motivo='tipi';return out;}
   const giorni=pianoData.giorni,N=giorni.length;
   const todayIdx=Math.max(0,pianoGetGiornoIdx());
   const primoIdx=_hkPrimoGiorno();
+  // Recupero del mese (13/12/2026): l'obiettivo di ogni giorno (0 = pari).
+  const REC=_hkRecupero();
+  _hkObiettivo=_hkObiettivoDa(REC,giorni,primoIdx);
+  out.recupero=REC;out.obiettivo=_hkObiettivo;
   const ART=Object.keys(pianoData.tipi).filter(r=>/^art\s/i.test(r));
   const BL=hkBuildBlocks();
   const stato={};
@@ -4666,7 +4797,7 @@ function hkSuggestMoves(maxN,focusIdx,modo){
   days.forEach((d,i)=>{
     if(i<primoIdx)return;
     // Partenze pesate (suite 1,25): 3 suite contro 5 Superior non è da sistemare.
-    if(_hkSbil(d.qM,d.qA))out.sbilanciati.push({i,pM:d.pM,pA:d.pA,dp:d.pM-d.pA,dq:d.qM-d.qA});
+    if(_hkSbil(d.qM,d.qA,i))out.sbilanciati.push({i,pM:d.pM,pA:d.pA,dp:d.pM-d.pA,dq:d.qM-d.qA});
   });
   out.sbilanciati.sort((a,b)=>Math.abs(b.dq)-Math.abs(a.dq));
   // Stato del giorno selezionato, così la vista può parlare di quel giorno anche quando
@@ -4682,9 +4813,9 @@ function hkSuggestMoves(maxN,focusIdx,modo){
       // 28/10/2026: solo le partenze. Mar 3/11 a 1 · 1 col carico 7 · 4 era "da sistemare"
       // e proponeva due mosse "cambia solo il carico": per il QM tempo perso. Il carico
       // resta solo come spareggio fra mosse che migliorano le partenze.
-      sbilanciato:_hkSbil(f.qM,f.qA)};
+      sbilanciato:_hkSbil(f.qM,f.qA,focusIdx)};
   }
-  const scoreCur=days.reduce((t,d,i)=>t+(i<primoIdx?0:_hkDayScore(d)),0);
+  const scoreCur=days.reduce((t,d,i)=>t+(i<primoIdx?0:_hkDayScore(d,i)),0);
   // Carico della settimana: da oggi alla fine del Piano, come il grafico (oggi non si cambia,
   // ma conta nel totale). Positivo = Matarese ha più carico.
   // Dal 05/12/2026 (QM) parte dallo scarto dei giorni GIA' PASSATI del mese (_hkMeseGap, dagli
@@ -4735,20 +4866,22 @@ function hkSuggestMoves(maxN,focusIdx,modo){
     if(_carico){
       // Partenze: nessun giorno peggiora oltre la soglia, e in totale non peggiorano.
       let dq=0,ko=false;
-      Object.keys(giorni).forEach(d=>{if(+d<primoIdx)return;const g=giorni[d];
-        const b=Math.abs(g.daQ[0]-g.daQ[1]),a=Math.abs(g.aQ[0]-g.aQ[1]);dq+=a-b;
-        if(a>b+1e-9&&_hkSbil(g.aQ[0],g.aQ[1]))ko=true;
+      Object.keys(giorni).forEach(d=>{if(+d<primoIdx)return;const g=giorni[d],t=_hkT(+d),tc=HK_WEIGHT_PARTENZA*t;
+        const b=Math.abs(g.daQ[0]-g.daQ[1]-t),a=Math.abs(g.aQ[0]-g.aQ[1]-t);dq+=a-b;
+        if(a>b+1e-9&&_hkSbil(g.aQ[0],g.aQ[1],+d))ko=true;
         // Il CARICO di ogni giorno: non può finire più storto di com'era, oltre 2 (il peso di una
         // partenza). QM, 29/11/2026: «il carico di martedì è passato da 5,5/6 a 7,5/4, non va bene»
         // — la settimana migliorava spostando un soggiorno con le sue fermate e rovinava un giorno pari.
-        const bc=Math.abs(g.daC[0]-g.daC[1]),ac=Math.abs(g.aC[0]-g.aC[1]);
+        // Nei giorni di recupero il «pari» del carico e' spostato come quello delle partenze (tc).
+        const bc=Math.abs(g.daC[0]-g.daC[1]-tc),ac=Math.abs(g.aC[0]-g.aC[1]-tc);
         if(ac>Math.max(bc,HK_WEIGHT_PARTENZA)+1e-9)ko=true;});
       if(ko||dq>1e-9)return;
       // Giorni E settimana (QM, 29/11/2026: «tutti e due»). Si propone se rende i giorni più pari
       // senza peggiorare la settimana oltre 2 (il peso di una partenza), oppure se avvicina la settimana
       // senza peggiorare i giorni. Prima contava solo la settimana: martedì 5,5 · 6 → 7,5 · 4.
       let dG=0,dD=0;Object.keys(giorni).forEach(d=>{const g=giorni[d];dG+=(g.aC[0]-g.daC[0])-(g.aC[1]-g.daC[1]);
-        if(+d>=primoIdx)dD+=Math.abs(g.aC[0]-g.aC[1])-Math.abs(g.daC[0]-g.daC[1]);});
+        const tc=HK_WEIGHT_PARTENZA*_hkT(+d);
+        if(+d>=primoIdx)dD+=Math.abs(g.aC[0]-g.aC[1]-tc)-Math.abs(g.daC[0]-g.daC[1]-tc);});
       const G1=G0+dG,impW=Math.abs(G0)-Math.abs(G1),impD=-dD;
       // Raddrizzare un giorno storto (oltre 2) viene PRIMA della settimana (QM, 29/11/2026: martedì
       // 1/12 a 7,5 · 4, «se sposti 22 in 21 risolvi»). Spostare carico da una parte all'altra in un
@@ -4757,8 +4890,8 @@ function hkSuggestMoves(maxN,focusIdx,modo){
       // peggiori (controllo sopra) e che le partenze non si sbilancino.
       const _ecc=v=>Math.max(0,v-HK_WEIGHT_PARTENZA);
       let dE=0;const raddrizza=[];
-      Object.keys(giorni).forEach(d=>{if(+d<primoIdx)return;const g=giorni[d];
-        const b=Math.abs(g.daC[0]-g.daC[1]),a=Math.abs(g.aC[0]-g.aC[1]);dE+=_ecc(b)-_ecc(a);
+      Object.keys(giorni).forEach(d=>{if(+d<primoIdx)return;const g=giorni[d],tc=HK_WEIGHT_PARTENZA*_hkT(+d);
+        const b=Math.abs(g.daC[0]-g.daC[1]-tc),a=Math.abs(g.aC[0]-g.aC[1]-tc);dE+=_ecc(b)-_ecc(a);
         if(b>HK_WEIGHT_PARTENZA+1e-9&&a<b-0.5+1e-9)raddrizza.push(+d);});
       const okRaddrizza=dE>=0.5-1e-9;
       const okGiorni=impD>=0.5-1e-9&&impW>=-HK_WEIGHT_PARTENZA-1e-9;
@@ -4777,11 +4910,11 @@ function hkSuggestMoves(maxN,focusIdx,modo){
     if(guadagno<=0.01)return;                              // mai peggiorare la settimana
     // Deve migliorare le PARTENZE (sulla settimana, e del giorno scelto se c'è): una
     // mossa che sposta solo il carico non si propone.
-    const _dP=g=>Math.abs(g[0]-g[1]);
+    const _dP=(g,d)=>Math.abs(g[0]-g[1]-_hkT(+d));   // dall'obiettivo del giorno (recupero: non e' 0)
     // Partenze pesate (29/11/2026): migliorare vuol dire avvicinare le partenze pesate.
-    let depGain=0;Object.keys(giorni).forEach(d=>{if(+d>=primoIdx)depGain+=_dP(giorni[d].daQ)-_dP(giorni[d].aQ);});
+    let depGain=0;Object.keys(giorni).forEach(d=>{if(+d>=primoIdx)depGain+=_dP(giorni[d].daQ,d)-_dP(giorni[d].aQ,d);});
     if(depGain<=1e-9)return;
-    if(hasFocus){const f=giorni[focusIdx];if(!f||_dP(f.aQ)>=_dP(f.daQ)-1e-9)return;}
+    if(hasFocus){const f=giorni[focusIdx];if(!f||_dP(f.aQ,focusIdx)>=_dP(f.daQ,focusIdx)-1e-9)return;}
     // Con un giorno selezionato conta solo se aiuta QUEL giorno: una mossa che pareggia
     // il venerdì non è una risposta utile a chi sta guardando il mercoledì. Eccezione:
     // lo scambio in blocco (scambio-blocco) riguarda TUTTA la settimana per costruzione,
@@ -5074,6 +5207,7 @@ function renderHkSuggestions(focusIdx){
   // le schedine della settimana solo se almeno un giorno ce l'ha, così restano alte uguali.
   const _libPart=g=>{const l=(g&&g.liborio)||{};return((l.partenze||[]).length+(l.cambi||[]).length)>0;};
   const _libRiga=(pianoData&&pianoData.giorni||[]).some((g,i)=>i>=_primo&&_libPart(g));
+  const _recRiga=(pianoData&&pianoData.giorni||[]).some((g,i)=>i>=_primo&&_hkT(i));
   const selGiorni=(pianoData&&pianoData.giorni&&pianoData.giorni.length)
     ?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:stretch;margin-left:auto;">${pianoData.giorni.map((g,i)=>{
         // Oggi e i giorni passati non hanno pulsante: non c'è niente da proporre lì.
@@ -5083,7 +5217,7 @@ function renderHkSuggestions(focusIdx){
         const passato=i<_oggiIdx;
         let numeri='',mosse='',tip=g.label||('g'+(i+1));
         if(d){
-          const pari=!_hkSbil(d.qM,d.qA);   // partenze pesate, come il motore
+          const pari=!_hkSbil(d.qM,d.qA,i);   // partenze pesate, come il motore (e l'obiettivo del recupero)
           const col=passato?'var(--text-dim)':(pari?'var(--green)':'var(--red)');
           numeri=`<div style="font-size:13px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;color:${att?'#fff':col};display:flex;align-items:center;justify-content:center;gap:5px;">
             ${att?`<span style="width:7px;height:7px;border-radius:50%;background:${passato?'rgba(255,255,255,.45)':(pari?'#4CC38A':'#FF8B7E')};"></span>`:''}${d.pM} · ${d.pA}</div>`;
@@ -5096,6 +5230,13 @@ function renderHkSuggestions(focusIdx){
           mosse=`<div style="font-size:10px;font-weight:${nM?'700':'400'};margin-top:2px;color:${cM};letter-spacing:.01em;">${nM?(nM===1?'1 mossa':nM+' mosse'):'—'}</div>`;
           tip=nM?`${tip}: ${nM===1?'1 spostamento proposto':nM+' spostamenti proposti'}`
                 :`${tip}: nessuno spostamento da proporre`;
+          // Giorno di recupero del mese (13/12/2026): si dice sulla schedina, cosi' un «4 · 5» verde
+          // non sembra un errore.
+          if(_recRiga){
+            const tr=_hkT(i);
+            mosse+=`<div style="font-size:9.5px;font-weight:700;margin-top:2px;min-height:12px;color:${att?'#FFC96B':'var(--amber)'};">${tr?'recupero':''}</div>`;
+            if(tr)tip+=' · recupero del mese: '+(tr<0?'una partenza in più alle Altre':'una partenza in più a Matarese');
+          }
           if(_libRiga){
             const sl=_libPart(g);
             mosse+=`<div style="font-size:9.5px;font-weight:700;margin-top:2px;min-height:12px;color:${att?'#FFC96B':'var(--gold)'};">${sl?'con S. Liborio':''}</div>`;
@@ -5161,7 +5302,7 @@ function renderHkSuggestions(focusIdx){
   }else{
     testa=s.sbilanciati.length
       ?`<div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border-light);">
-          <div style="font-size:9.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px;">Giorni con partenze sbilanciate</div>
+          <div style="font-size:9.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px;">${s.recupero&&s.recupero.attivo?'Giorni da sistemare (compreso il recupero del mese)':'Giorni con partenze sbilanciate'}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">${s.sbilanciati.map(g=>pill(lbl(g.i),g.pM,g.pA,'amber')).join('')}</div>
         </div>`
       :`<div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border-light);font-size:12.5px;color:var(--green);font-weight:600;">✓ Nessun giorno con partenze sbilanciate ${_primo>0?'da domani':'da oggi'} in avanti.</div>`;
@@ -5271,10 +5412,13 @@ function renderHkSuggestions(focusIdx){
     // alleggerisce il carico" solo perche' il primo giorno mostrato non le toccava, e
     // nascondeva il giorno che invece si pareggiava due righe piu' sotto.
     const cambiano=m.effetti.filter(e=>e.daP[0]!==e.aP[0]||e.daP[1]!==e.aP[1]);
-    const migliorano=cambiano.filter(e=>_hkDist(e.aQ[0],e.aQ[1])<_hkDist(e.daQ[0],e.daQ[1])-1e-9);
+    const _dT=(q,d)=>Math.abs(q[0]-q[1]-_hkT(d));      // distanza dall'obiettivo (recupero: non e' 0)
+    const migliorano=cambiano.filter(e=>_dT(e.aQ,e.i)<_dT(e.daQ,e.i)-1e-9);
     const _piuGiorni=n=>n>1?` e altri ${n-1}`:'';
     let esito;
-    if(migliorano.length)esito=`pareggia le partenze di ${lbl(migliorano[0].i)}${_piuGiorni(migliorano.length)}`;
+    const recM=migliorano.filter(e=>_hkT(e.i));
+    if(recM.length)esito=`recupero del mese: una partenza ${_hkT(recM[0].i)<0?'alle Altre':'a Matarese'} ${lbl(recM[0].i)}${_piuGiorni(recM.length)}`;
+    else if(migliorano.length)esito=`pareggia le partenze di ${lbl(migliorano[0].i)}${_piuGiorni(migliorano.length)}`;
     else if(cambiano.length)esito=`sposta una partenza di ${lbl(cambiano[0].i)}`;
     else esito='non cambia le partenze, alleggerisce solo il carico';
     if(m.settimana)esito=((m.raddrizza||[]).length?'raddrizza il carico di '+m.raddrizza.map(lbl).join(', ')+' · ':m.giorniMeglio>=0.5?'giorni più in pari · ':'')+'mese: '+_hkChiCarico(m.settimana.da)+' → '+_hkChiCarico(m.settimana.a);
@@ -5407,7 +5551,7 @@ function _hkPianoHtml(rigaMossa,lbl){
     :`<div style="background:var(--green-bg);border:1px solid var(--green);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--text);margin-bottom:6px;line-height:1.5;"><strong style="color:var(--green);">${n===1?'1 spostamento':n+' spostamenti'} e la settimana è in pari.</strong> Da fare in quest'ordine: ognuno tiene già conto dei precedenti.</div>`;
   // Prima → dopo, solo nei giorni in cui le partenze cambiano.
   const dopo=(ini.giorni||[]).map((d,i)=>({i,d,f:fin.giorni[i]})).filter(x=>x.i>=primo&&x.f&&(x.d.pM!==x.f.pM||x.d.pA!==x.f.pA))
-    .map(x=>`<strong>${lbl(x.i)}</strong> ${x.d.pM} · ${x.d.pA} → <strong style="color:${!_hkSbil(x.f.qM,x.f.qA)?'var(--green)':'var(--amber)'};">${x.f.pM} · ${x.f.pA}</strong>`).join(' &nbsp;·&nbsp; ');
+    .map(x=>`<strong>${lbl(x.i)}</strong> ${x.d.pM} · ${x.d.pA} → <strong style="color:${!_hkSbil(x.f.qM,x.f.qA,x.i)?'var(--green)':'var(--amber)'};">${x.f.pM} · ${x.f.pA}</strong>`).join(' &nbsp;·&nbsp; ');
   // Il pulsante "Fatto nel PMS" c'è solo sul primo passo: il secondo è calcolato sul Piano
   // DOPO il primo, e segnarlo da solo descriverebbe una situazione che non esiste.
   const righe=p.passi.map((x,k)=>rigaMossa(x.m,k,null,k===0)).join('');
@@ -5517,6 +5661,7 @@ function renderHkWeekViewContainer(){
           <div style="display:flex;gap:4px;margin-left:auto;"><button onclick="hkMeseStampa()" title="Stampa il totale del mese" aria-label="Stampa il totale del mese" style="background:none;border:1px solid var(--border);border-radius:5px;padding:0 7px;cursor:pointer;font-size:11px;color:var(--text-dim);">Stampa</button>${frecciaMese(-1,ymSel>HK_PERS_DAL_MESE,'Mese precedente')}${frecciaMese(1,!!_hkMeseSel,'Mese successivo')}</div>
         </div>
         ${(()=>{try{return _hkGruppiTabella(_hkIndicePersone(p1Sel,fineSel),_HK_IDX_SPIEGA);}catch(e){return'';}})()}
+        ${(()=>{try{return _hkRecuperoRiga(ymSel,fineSel.getDate(),!_hkMeseSel);}catch(e){console.error('Recupero del mese:',e);return'';}})()}
         <div style="width:0;min-width:100%;">
           ${libHtml}
         </div>
@@ -5672,7 +5817,8 @@ function _hkNavBadge(vero,pianoEff){
   _hkNavFirma=firma;
   b.textContent=giorni.length;
   b.style.display=giorni.length?'':'none';
-  b.title=giorni.length?'Da bilanciare nei prossimi tre giorni: '+giorni.map(g=>((pianoEff||vero).giorni[g.i]||{}).label||'').filter(Boolean).join(', '):'';
+  let rec=false;try{rec=_hkRecupero().attivo;}catch(e){}
+  b.title=giorni.length?'Da bilanciare nei prossimi tre giorni: '+giorni.map(g=>((pianoEff||vero).giorni[g.i]||{}).label||'').filter(Boolean).join(', ')+(rec?' · recupero del mese attivo':''):'';
 }
 // Avviso in cima: nei prossimi tre giorni c'è uno squilibrio che si può ancora sistemare.
 // Solo se c'è davvero qualcosa da fare: un giorno storto senza mosse possibili è già
@@ -5792,6 +5938,7 @@ function _renderRoomDivision(idx){
   // vuole sapere come sistemare mercoledì, non la settimana in generale.
   try{sugg=renderHkSuggestions(idx);}catch(e){sugg='';}
   let avviso='';try{avviso=_hkAvvisoHtml();}catch(e){}
+  try{avviso=_hkRecuperoFascia()+avviso;}catch(e){console.error('Recupero del mese:',e);}
   el.innerHTML=`${avviso}${mHtml}${sugg}${monthlyHtml}`;
   if(mCard||aCard)renderHkWeekChart(idx);
 }

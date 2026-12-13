@@ -5742,6 +5742,60 @@ sez('Bilanciamento Camere: il carico già fatto nel mese conta, con gli indici (
   ok('senza mosse la riga si vede',                  /else if\(c\.ok&&c\.caricoSett\)\{/.test(String(renderHkSuggestions))&&/_hkCaricoRiga\(c\.caricoSett\)/.test(String(renderHkSuggestions)), true);
   ok('il mese passato si ferma a ieri',              /ieri\.setDate\(o\.getDate\(\)-1\)/.test(String(_hkMeseGap)), true);
 })();
+sez('Bilanciamento Camere: recupero del mese oltre il 25% (13/12/2026)');
+// QM: «questo mese Matarese ha 66 partenze contro 44 e un carico 19,1 contro 12,0 … quando il carico si
+// sbilancia eccessivamente bisogna intervenire con un bilanciamento differente». Nomi e camere inventati.
+(function () {
+  var L = function (sigla, idx, gg) { return { sigla: sigla, car: idx * gg, gg: gg, idx: idx }; };
+  var r = _hkRecuperoCalc([L('AM', 19.1, 11), L('XA', 11.1, 7), L('XB', 13.7, 3), L('XC', 13.3, 1)]);
+  ok('19,1 contro 12,0: recupero acceso verso le Altre', r.attivo + '|' + r.verso, 'true|altre');
+  ok('scarto in percentuale (+59%)', _hkPerc(r.perc), '+59%');
+  ok('caso limite: servono tutti i giorni della settimana', r.giorni >= 7, true);
+  ok('sotto il 25% non si accende', _hkRecuperoCalc([L('AM', 14, 10), L('XA', 12, 10)]).attivo, false);
+  ok('appena sopra il 25%: un giorno solo', _hkRecuperoCalc([L('AM', 15.2, 10), L('XA', 12, 10)]).giorni, 1);
+  ok('anche al contrario: verso Matarese', _hkRecuperoCalc([L('AM', 10, 10), L('XA', 13, 10)]).verso, 'matarese');
+  ok('senza Matarese: spento', _hkRecuperoCalc([L('XA', 13, 10)]).attivo, false);
+  // Giorni scelti: da domani, solo del mese del recupero, al massimo quanti ne servono.
+  var GG = [{ data: '28/12/2026' }, { data: '29/12/2026' }, { data: '30/12/2026' }, { data: '31/12/2026' }, { data: '01/01/2027' }];
+  ok('obiettivo: da domani, quanti servono', _hkObiettivoDa({ attivo: true, verso: 'altre', giorni: 2, ym: '2026-12' }, GG, 1).join(','), '0,-1.5,-1.5,0,0');
+  ok('obiettivo: mai nel mese dopo', _hkObiettivoDa({ attivo: true, verso: 'matarese', giorni: 9, ym: '2026-12' }, GG, 1).join(','), '0,1.5,1.5,1.5,0');
+  // Nei giorni di recupero: pari e Matarese +1 sono da sistemare; Altre +1 e +2 vanno bene; +3 troppo.
+  var _ob = _hkObiettivo;
+  _hkObiettivo = [-1.5];
+  ok('recupero: cosa è da sistemare', [_hkSbil(2, 2, 0), _hkSbil(3, 2, 0), _hkSbil(2, 3, 0), _hkSbil(1, 3, 0), _hkSbil(1, 4, 0)].join(','), 'true,true,false,false,true');
+  _hkObiettivo = _ob;
+  // Il motore: G3 a 2 · 2 (pari). Senza recupero niente; col recupero una partenza va alle Altre.
+  var _piano = pianoData, _oggi = pianoGetGiornoIdx, _rec = _hkRecupero;
+  var base = new Date(); base.setHours(12, 0, 0, 0);
+  var G = [0, 1, 2, 3, 4, 5, 6].map(function (i) {
+    var d = new Date(base); d.setDate(base.getDate() + i);
+    return { label: 'G' + i, data: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(),
+             soulart: { partenze: [], fermate: [], cambi: [], arrivi: [] }, boutique: { partenze: [], fermate: [], cambi: [], arrivi: [] },
+             liborio: { partenze: [], fermate: [], cambi: [], arrivi: [] } };
+  });
+  ['Art 4', 'Art 5', 'Art 14', 'Art 15'].forEach(function (r) { G[2].soulart.arrivi.push(r); G[3].soulart.partenze.push(r); });
+  var tipi = {}; ['Art 4', 'Art 5', 'Art 14', 'Art 15', 'Art 16'].forEach(function (r) { tipi[r] = 'AS SUP'; });
+  pianoData = { stampato: G[0].data, giorni: G, incArr: [], incPar: [], tipi: tipi };
+  pianoGetGiornoIdx = function () { return 0; };
+  var ym3 = _hkIso(G[3].data).slice(0, 7);
+  try {
+    _hkRecupero = function () { return _hkRecuperoCalc([]); };
+    var a = hkSuggestMoves(3, 3);
+    ok('senza recupero: G3 2 · 2 è in pari, nessuna mossa', a.focus.sbilanciato + '|' + a.mosse.length, 'false|0');
+    _hkRecupero = function () { return { attivo: true, verso: 'altre', giorni: 7, ym: ym3, idxM: 19.1, idxA: 12, perc: 0.59, gM: 11, gA: 11 }; };
+    var b = hkSuggestMoves(3, 3);
+    ok('col recupero: G3 è da sistemare', b.focus.sbilanciato, true);
+    var m = b.mosse[0] || {};
+    ok('col recupero: una partenza da Matarese alle Altre', b.mosse.length > 0 && MATARESE.has(m.from) && !MATARESE.has(m.to), true);
+    ok('il motore dice che c\'è il recupero', !!(b.recupero && b.recupero.attivo), true);
+    ok('le schedine e la fascia lo dicono', /_recRiga/.test(String(renderHkSuggestions)) && /recupero del mese: una partenza/.test(String(renderHkSuggestions)) && /_hkRecuperoFascia\(\)\+avviso/.test(String(_renderRoomDivision)), true);
+  } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; _hkRecupero = _rec; _hkObiettivo = null; }
+  ok('riga sotto il Totale mese', /_hkRecuperoRiga\(ymSel,fineSel\.getDate\(\),!_hkMeseSel\)/.test(String(renderHkWeekViewContainer)), true);
+  // Traccia: testo leggibile giorno per giorno.
+  var t = _hkRecuperoTesto([{ g: 9, rec: r, pM: 6, pA: 4, lavorato: true }, { g: 1, rec: _hkRecuperoCalc([]), pM: 0, pA: 0, lavorato: false }], '2026-12');
+  ok('traccia: giorno, indici, recupero, partenze fatte', /9 dic · Matarese 19,1 · Altre 12,0 \(\+59%\) → RECUPERO alle Altre, \d+ giorni · partenze fatte: Matarese 6 · Altre 4/.test(t) && /\n1 dic · —/.test(t), true);
+})();
+
 sez('Bilanciamento Camere: con le partenze dispari si bilancia il carico della settimana (29/11/2026)');
 // QM: «quando le camere in partenza sono dispari c'è per forza uno sbilanciamento: approfittane per
 // proporre comunque dei cambi che bilancino meglio il carico settimanale». Camere inventate.

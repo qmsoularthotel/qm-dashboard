@@ -780,3 +780,30 @@ La scheda «Ditta esterna» (Boutique) mostra solo il numero di partenze (aranci
 fermate (grigio), senza le camere, senza indice di carico e carico settimana: `hkSchedaSemplice`.
 Le schede del personale interno restano dettagliate (`hkScheda`). Sopra non ci sono più i tre
 riquadri del Boutique (partenze, fermate, camere): stessi numeri, tolti su richiesta del QM.
+
+### Recupero del mese oltre il 25% (13/12/2026, QM)
+
+Caso: a dicembre (1–13) Matarese 66 partenze e indice 19,1, le Altre 44 e 12,0. Anushka poteva
+lavorare solo dalle 13 e Matarese ha fatto partenze non programmate; il motore pareggiava ogni giorno
+da capo e lo scarto (che entrava solo come spareggio e nel riquadro del carico, senza mai poter
+sbilanciare un giorno) non si recuperava. Scelte del QM: **mese solare**, **soglia 25%**, **+1 quando
+serve, fino a tutti i giorni nei casi limite**, e **traccia e avvisi** di quello che succede.
+- `_hkRecuperoCalc(lista)` (pura, sulla lista di `_hkIndicePersone` dal 1 a **ieri**, Operativa HKP):
+  indice di Matarese contro le Altre sommate. Oltre `HK_RECUPERO_SOGLIA` (0,25) in una delle due
+  direzioni → `attivo`, `verso` ('altre'/'matarese'), `giorni` = carico da spostare per tornare a 1,25
+  volte diviso `HK_WEIGHT_PARTENZA` (una partenza spostata), arrotondato in su. 19,1 · 12,0 in 11 giorni
+  → 11 giorni, cioè tutta la settimana. `_hkRecupero()` = quella di oggi (cache 3 s).
+- `_hkObiettivoDa(rec,giorni,primo)`: i primi `rec.giorni` giorni del Piano da domani, **solo del
+  mese del recupero**; `_hkObiettivo[i]` = −1,5 (verso le Altre) o +1,5. Lo scrive `hkSuggestMoves`.
+- Nei giorni di recupero l'obiettivo delle partenze pesate non è 0 ma `t`: `_hkSbil(a,b,i)` è «da
+  sistemare» se `|a−b−t| ≥ 1,5` (pari e Matarese +1 sì, Altre +1 e +2 no, Altre +3 sì), `_hkDayScore(d,i)`
+  e i confronti del modo `'carico'` misurano dall'obiettivo (carico: `HK_WEIGHT_PARTENZA×t`). Cioè una
+  partenza spostata: giorno dispari → Altre +1, giorno pari → Altre +2. Gli altri vincoli restano.
+- **Avvisi**: fascia ambra in cima al Bilanciamento (`_hkRecuperoFascia`, con indici, percentuale,
+  giorni e pulsante «Traccia»); sulle schedine dei giorni la riga «recupero»; esito delle mosse
+  «recupero del mese: una partenza alle Altre …»; nel menu il suggerimento del numero dice «recupero
+  del mese attivo»; sotto la tabella del **Totale mese** sempre una riga (`_hkRecuperoRiga`): «non serve
+  (+8%…)», «attivo dal …» o «chiuso: acceso N giorni dal …». Cliccandola (o «Traccia») si apre la
+  **traccia giorno per giorno** (`_hkRecuperoStorico`, calcolata dai dati, nessuna chiave nuova): ogni
+  mattina gli indici, se il recupero era acceso e le partenze fatte quel giorno.
+Controlli: «Bilanciamento Camere: recupero del mese oltre il 25%» (sabotando soglia e obiettivo, 5 falliscono).
