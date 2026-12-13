@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1367-20261213';
+const QM_APPJS_V='1368-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17942,7 +17942,7 @@ function _biaAvvisoAttesi(h){
     'Media per fermata'+(medie.every(x=>x.vera)?' (da '+gg+' giorni registrati)':' (di partenza: pochi giorni registrati)')+': '+BIA_ATT_GRUPPI.map(([k,v,nome],i)=>nome.split(' ')[0]+(nome.indexOf('asciugamani')===0?' '+nome.split(' ')[1]:'')+' '+vir(medie[i].m)).join(', ')+'.');
   // «Dato corretto» (QM, 13/12/2026): il giorno è giusto anche se fuori misura → non si segnala più.
   _biaAttMem=t.map(r=>typeof r==='object'?`<button type="button" class="bia5-link" onclick="biaAttConferma('${_esc(r.id)}')">   ✓ Segna come dato corretto</button>`:_esc(r)).join('\n');
-  return`<div style="margin-top:12px;"><div class="hk5-avviso" onclick="biaAvvisoAttesi()" title="Clicca per vedere il dettaglio.">${v.map(_esc).join('<br>')}</div></div>`;
+  return`<div style="margin-top:12px;"><div class="hk5-avviso hk5-lampeggia" onclick="biaAvvisoAttesi()" title="Clicca per vedere il dettaglio.">${v.map(_esc).join('<br>')}</div></div>`;
 }
 function biaAvvisoAttesi(){if(_biaAttMem)cqAvviso('Consumi e camere lavorate',_biaAttMem);}
 // Il segno vale per QUEI numeri: se il consumo si corregge dopo, il giorno si ricontrolla da capo.

@@ -6873,6 +6873,7 @@ sez('Biancheria: «Dato corretto» toglie un giorno dai consumi da ricontrollare
     var q = { 'Federa': 4 };
     _bia = { consumi: [{ id: 'cx1', hotel: 'bh', data: '06/12/2026', q: q, ts: 1 }], giri: [] };
     ok('senza segno il giorno è da ricontrollare', /06\/12/.test(_biaAvvisoAttesi('bh')), true);
+    ok('l\'avviso lampeggia (QM, 13/12/2026)', /class="hk5-avviso hk5-lampeggia"/.test(_biaAvvisoAttesi('bh')), true);
     ok('il dettaglio ha il pulsante', /biaAttConferma\('cx1'\)/.test(_biaAttMem), true);
     _bia.consumi[0].okAtt = JSON.stringify(q);
     ok('segnato «Dato corretto»: non si segnala più', _biaAvvisoAttesi('bh'), '');

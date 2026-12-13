@@ -1180,6 +1180,10 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 /* Matarese / Altre su due righe: sotto «Altre», quanto fa ciascuna, in piccolo (09/12/2026, QM) */
 .hk5-avviso{font-size:11px;color:var(--amber);margin:-6px 0 12px;line-height:1.4;cursor:pointer;}
 .hk5-avviso:hover{text-decoration:underline;}
+/* Consumo Biancheria: gli avvisi lampeggiano (QM, 13/12/2026); fermi al passaggio del mouse e per chi riduce le animazioni */
+.hk5-avviso.hk5-lampeggia{animation:tcLampeggia 1.2s ease-in-out infinite;}
+.hk5-avviso.hk5-lampeggia:hover{animation:none;}
+@media (prefers-reduced-motion:reduce){.hk5-avviso.hk5-lampeggia{animation:none;}}
 .hk5-tab tr.hk5-sub td{font-size:12px;color:var(--text-muted);border-top:none;}
 .hk5-tab tr.hk5-sub td:first-child{padding-left:14px;font-weight:400;}
 .hk5-tab tr.hk5-sub td.hk5-idx{font-weight:600;color:var(--text-muted);}
