@@ -1589,6 +1589,9 @@ ok('il giorno del ritiro resta aperto',       RC.filter(function (r) { return r.
 ok('una riga gia consegnata non rientra',     RC.filter(function (r) { return r.id === 'x4'; }).length, 0);
 ok('l altra struttura resta fuori',           RC.filter(function (r) { return r.id === 'x5'; }).length, 0);
 ok('totale pezzi della distinta',             RC.reduce(function (s, r) { return s + r.qta; }, 0), 6);
+// Su scelta del QM (13/12/2026) il sacco puo' portare via anche i resi del giorno stesso.
+ok('con i resi di oggi: entra anche il giorno del ritiro', _resiDaConsegnare('01/09/2026', 'sa', true).map(function (r) { return r.id; }).join(','), 'x1,x2,x3');
+ok('con i resi di oggi: il giorno dopo resta fuori',       _resiDaConsegnare('31/08/2026', 'sa', true).map(function (r) { return r.id; }).join(','), 'x1,x2');
 // Dopo la consegna in elenco resta esattamente quello che il sacco non ha portato via.
 ok('cosa resta in elenco dopo la consegna',   _resiAperte().length - RC.length, 1);
 

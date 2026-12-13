@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1364-20261213';
+const QM_APPJS_V='1365-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15997,10 +15997,12 @@ async function resiEditQta(id){
 // dopo il passaggio sparivano dentro una distinta gia' consegnata.
 // Una riga con data illeggibile si consegna invece di restare aperta per sempre: meglio
 // in distinta che dimenticata.
-function _resiDaConsegnare(dataRitiro,h){
+// `conOggi` (QM, 13/12/2026): quando il sacco parte DOPO il lavoro della giornata, il QM
+// sceglie di metterci anche i resi datati il giorno stesso del ritiro. Solo su sua scelta.
+function _resiDaConsegnare(dataRitiro,h,conOggi){
   const lim=_resiParseData(dataRitiro);
   if(!lim)return [];
-  return _resiAperte(h).filter(r=>{const d=_resiParseData(r.data);return !d||d<lim;});
+  return _resiAperte(h).filter(r=>{const d=_resiParseData(r.data);return !d||(conOggi?d<=lim:d<lim);});
 }
 
 // RIGHE TORNATE INDIETRO — riparazione dei dati gia' danneggiati.
@@ -16053,7 +16055,16 @@ async function _resiChiudiPeriodo(){
     {etichetta:'Data del ritiro (gg/mm/aaaa)',valore:_resiFmtData(new Date())},{ok:'Avanti'});
   if(!dataRitiro)return null;
   if(!_resiParseData(dataRitiro)){cqAvviso('Data non valida','Scrivi la data come gg/mm/aaaa, per esempio '+_resiFmtData(new Date())+'.');return null;}
-  const consegnate=_resiDaConsegnare(dataRitiro);
+  const _lim=_resiParseData(dataRitiro);
+  const delGiorno=aperte.filter(r=>{const d=_resiParseData(r.data);return d&&+d===+_lim;});
+  let conOggi=false;
+  if(delGiorno.length){
+    const pz=delGiorno.reduce((s,r)=>s+r.qta,0);
+    conOggi=await cqConferma('Mettere nel sacco anche i resi del '+dataRitiro+'?',
+      delGiorno.length+' righe ('+pz+' pezzi) sono datate '+dataRitiro+'.<br><br><strong>Includi</strong> se il sacco parte dopo il lavoro della giornata: si chiude tutto oggi.<br>Con <strong>Annulla</strong> restano nel periodo aperto per il prossimo sacco (Raimondo alle 8:00, prima delle cameriere).',
+      {ok:'Includi'});
+  }
+  const consegnate=_resiDaConsegnare(dataRitiro,undefined,conOggi);
   const restano=aperte.length-consegnate.length;
   // Tutto quello che c'e' in elenco e' del giorno del ritiro o dopo: il sacco e' vuoto.
   // Si dice perche', invece di lasciar credere a un guasto.
@@ -16068,7 +16079,7 @@ async function _resiChiudiPeriodo(){
   const al=date.length?_resiFmtData(date[date.length-1]):dataRitiro;
   if(!await cqConferma('Consegnare '+totPezzi+' pezzi a Raimondo?',
       RESI_HOTELS[_resiHotel]+' &middot; '+consegnate.length+' righe dal <strong>'+dal+'</strong> al <strong>'+al+'</strong>.'
-      +(restano?'<br><br>I '+restano+' resi dal '+dataRitiro+' in poi <strong>restano nel periodo aperto</strong>: Raimondo passa alle 8:00, quei pezzi vanno nel sacco del prossimo ritiro.':''),
+      +(restano?'<br><br>I '+restano+' resi '+(conOggi?'dopo il ':'dal ')+dataRitiro+' in poi <strong>restano nel periodo aperto</strong>: Raimondo passa alle 8:00, quei pezzi vanno nel sacco del prossimo ritiro.':''),
       {ok:'Consegna e chiudi'}))return null;
   const sacchi=await cqChiedi('Quanti sacchi ha ritirato Raimondo?','Totale pezzi: <strong>'+totPezzi+'</strong>',
     {etichetta:'Sacchi',valore:'1'},{ok:'Consegna e chiudi'});
@@ -16165,7 +16176,7 @@ function resiRender(){
       <span style="font-size:18px;">⚠️</span>
       <div style="flex:1;min-width:0;">
         <div style="font-size:var(--fs-sm);font-weight:700;color:#7a3a00;">Sacco da consegnare a Raimondo — ${gg} giorni dall'ultimo ritiro</div>
-        <div style="font-size:var(--fs-xs);color:var(--text-muted);margin-top:2px;">${totPezzi} pezzi in attesa per ${esc(RESI_HOTELS[_resiHotel])}. Stampando la distinta il periodo si chiude: i resi di oggi restano in elenco per il prossimo sacco.</div>
+        <div style="font-size:var(--fs-xs);color:var(--text-muted);margin-top:2px;">${totPezzi} pezzi in attesa per ${esc(RESI_HOTELS[_resiHotel])}. Stampando la distinta il periodo si chiude: per i resi di oggi Compass chiede se metterli nel sacco o lasciarli al prossimo.</div>
       </div>
     </div>`;
   }

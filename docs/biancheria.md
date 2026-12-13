@@ -43,6 +43,8 @@ Due difetti che si sommavano, entrambi invisibili guardando la schermata:
 
 **La regola del taglio è la stessa del modulo Biancheria** ("il consumo del giorno del giro finisce nel giro successivo"): stesso fornitore, stesso passaggio delle 8:00. Se un domani cambia l'orario di Raimondo, vanno cambiate tutte e due.
 
+**Eccezione a scelta (QM, 13/12/2026):** chiudendo il periodo, se ci sono resi datati il giorno stesso del ritiro Compass chiede se metterli nel sacco (*Includi*: il sacco parte dopo il lavoro della giornata) o lasciarli al prossimo (*Annulla*). Il default della regola non cambia: `_resiDaConsegnare(data, hotel, conOggi)`.
+
 La conferma prima di chiudere **dice sempre quante righe restano aperte** e perché: senza, un elenco che non si svuota del tutto sembrerebbe un guasto. Se *tutte* le righe aperte sono del giorno del ritiro o successive non si registra un ritiro da zero pezzi: si spiega che quel sacco è vuoto.
 
 **Attenzione all'ordine dentro `_resiChiudiPeriodo`**: `ritiroId` e il `push` del ritiro vanno fatti **prima** dell'`await _resiSave()`. `_resiSave()` riassegna `_resi` con l'archivio fuso dal cloud, quindi dopo l'attesa quegli oggetti non sono più quelli dentro `_resi` e le modifiche andrebbero perse (stessa trappola annotata in "Salvataggio sicuro degli archivi a elenchi").
