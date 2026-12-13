@@ -5224,8 +5224,10 @@ sez('Intolleranze: solo nei giorni di colazione (non il check-in, si il check-ou
     ok('giorno del check-in: si vede spenta, «salvata»', /opacity:\.55[\s\S]*Lattosio[\s\S]*salvata · a colazione dal 11\/12, fino al 12\/12/.test(ci), true);
     ok('il giorno dopo: tutte e due a colazione',     /· 3 coperti/.test(mezzo) && !/opacity:\.55/.test(mezzo), true);
     ok('giorno del check-out: ancora a colazione',    /· 3 coperti/.test(co), true);
+    // Date nel futuro: _bkfIntCamere scarta chi è già partito rispetto a oggi (il test invecchiava il 13/12/2026).
+    BKF_ROOM_INFO = { '207': [{ camera: '207', nome: 'Rosa Elena', checkin: '10/12/2099', checkout: '12/12/2099', tipo: 'arrivo' }] };
     var cam = _bkfIntCamere().filter(function (c) { return c.camera === '207'; })[0];
-    ok('scegliendo la camera si salva il primo giorno', cam && cam.dal, '2026-12-11');
+    ok('scegliendo la camera si salva il primo giorno', cam && cam.dal, '2099-12-11');
   } finally {
     BKF_ROOM_INFO = ri;
     if (prima == null) localStorage.removeItem('qm_bkf_intolleranze'); else localStorage.setItem('qm_bkf_intolleranze', prima);
@@ -5710,7 +5712,7 @@ sez('Bilanciamento Camere: Totale mese anche dei mesi passati (08/12/2026)');
     ok('stampa: mese nel titolo',                      /novembre 2026/.test(st), true);
     ok('stampa: totale reparto partenze e fermate',    /Totale reparto<\/td><td><\/td><td>6,5<\/td><td>5<\/td>/.test(st), true);
     ok('stampa: nomi passati da _esc',                 /Prova &lt;b&gt;/.test(st)&&!/Prova <b>/.test(st), true);
-    ok('stampa: indice nascosto sotto 3 giorni',       /Altra<\/td><td[^>]*>1<\/td><td[^>]*>1<\/td><td[^>]*>2<\/td><td[^>]*>—/.test(st), true);
+    ok('stampa: indice anche con 1 giorno (13/12/2026)', /Altra<\/td><td[^>]*>1<\/td><td[^>]*>1<\/td><td[^>]*>2<\/td><td[^>]*>4[,<]/.test(st), true);
     _hkMeseSel=null;hkMeseNav(-1);
     const o=new Date();const p=new Date(o.getFullYear(),o.getMonth()-1,1,12);
     const atteso=p.getFullYear()+'-'+String(p.getMonth()+1).padStart(2,'0');
@@ -5730,7 +5732,8 @@ sez('Bilanciamento Camere: il carico già fatto nel mese conta, con gli indici (
   ok('scarto del mese dagli indici',                 Math.round(_hkMeseScarto([L('AM',42.9,3),L('LC',41.1,3)])*10)/10, 1.8);
   ok('scarto: altre in più → negativo',              _hkMeseScarto([L('AM',30,3),L('LC',45,3)])<0, true);
   ok('scarto: media pesata delle altre',             Math.round(_hkMeseScarto([L('AM',30,3),L('LC',30,3),L('RO',20,1)])*100)/100, Math.round((10-50/4)*3*100)/100);
-  ok('scarto: Matarese sotto 3 giorni → 0',          _hkMeseScarto([L('AM',30,2),L('LC',10,2)]), 0);
+  ok('scarto: Matarese con 2 giorni conta (13/12/2026)', _hkMeseScarto([L('AM',30,2),L('LC',10,2)]), 20);
+  ok('scarto: Matarese a zero giorni → 0',           _hkMeseScarto([L('AM',0,0),L('LC',10,2)]), 0);
   ok('scarto: senza Matarese → 0',                   _hkMeseScarto([L('LC',10,3)]), 0);
   ok('il motore parte dallo scarto del mese',        / G0=GF\+GP;/.test(String(hkSuggestMoves))&&/ GP=_hkMeseGap\(\);/.test(String(hkSuggestMoves)), true);
   ok('spareggio sul carico, non sulle partenze',     / _scMese=GF\+GP;/.test(String(hkSuggestMoves))&&/x\.dC/.test(String(hkSuggestMoves))&&!/_hkMeseTotali\(\);return t\.M-t\.A/.test(String(hkSuggestMoves)), true);
@@ -5844,9 +5847,9 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     ok('partenze e fermate fatte da ciascuna', pf('AM') + ' · ' + pf('LC'), '3/0 · 0/0.5');
     var tab = _hkPersoneTabella(L, '');
     ok('nella tabella: mezza camera con la virgola', /0,5/.test(tab) && />Matarese</.test(tab), true);
-    // Meno di 3 giorni lavorati: l'indice non si mostra (Roberta 21,5 con un giorno solo, 29/11/2026).
+    // Dal 13/12/2026 l'indice si mostra anche con 1 giorno lavorato (gli extra di passaggio, es. ANT).
     var tre = _hkPersoneTabella([{ sigla: 'RO', nome: 'Roberta', gg: 1, idx: 21.5, part: 9, ferm: 2 }, { sigla: 'AM', nome: 'Matarese', gg: 3, idx: 15.2, part: 31, ferm: 20 }], '');
-    ok('con 1 giorno niente indice, con 3 sì', /21,5/.test(tre) + ' ' + /15,2/.test(tre) + ' ' + />9</.test(tre), 'false true true');
+    ok('indice anche con 1 giorno lavorato', HK_IDX_MIN_GG + ' ' + /21,5/.test(tre) + ' ' + /15,2/.test(tre) + ' ' + />9</.test(tre), '1 true true true');
     // Un giorno passato si registra una volta (09/12/2026): un Piano caricato dopo non lo riscrive.
     (function () {
       var salvato = localStorage.getItem(HK_MESE_KEY);
@@ -5888,7 +5891,7 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     var _min = HK_IDX_MIN_GG; HK_IDX_MIN_GG = 1;      // qui le persone hanno 1-2 giorni
     var h1 = hkpMonthlyCameriereHtml('sa', null, 'al SoulArt', null);
     HK_IDX_MIN_GG = _min;
-    ok('Riepilogo: con meno di 3 giorni niente indice', /indice di carico/.test(h), false);
+    ok('Riepilogo: indice anche con 1-2 giorni', /indice di carico/.test(h), true);
     h = h1;
     ok('Riepilogo: stessi numeri del calcolo per persona', idx('Matarese') + ' · ' + idx('Cavaliere') + ' · ' + idx('Roberta'), '3,3 · 1,3 · 0,5');
     ok('Riepilogo Boutique: niente indice', /indice di carico/.test(hkpMonthlyCameriereHtml('sa', null, 'al Boutique', null, null, 'bou')), false);

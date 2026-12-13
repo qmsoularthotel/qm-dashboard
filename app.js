@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1356-20261212';
+const QM_APPJS_V='1357-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4455,9 +4455,10 @@ function _hkIndicePersone(dal,al,datiDi){
 // Riquadro per persona (QM, 29/11/2026: «non mi interessano i gruppi di camere, solo le persone»):
 // una riga per persona con partenze, fermate e indice di carico, tutto dalle sue sigle fino a oggi.
 // Mezza partenza = camera fatta in due (due sigle sulla stessa casella).
-// Con meno di 3 giorni lavorati l'indice non si mostra (QM, 29/11/2026: Roberta 21,5 con un giorno solo,
-// la domenica più pesante, accanto a medie di 6 giorni — «spropositato»). Partenze e fermate restano.
-const HK_IDX_MIN_GG=3;
+// Soglia di giorni lavorati per mostrare l'indice. Era 3 (QM, 29/11/2026: Roberta 21,5 con un giorno
+// solo); dal 13/12/2026 è 1 (QM: «spesso transitano degli extra che lavorano meno di tre giorni»,
+// es. ANT con 1 giorno mostrava «—»): l'indice si vede da un giorno lavorato in su.
+const HK_IDX_MIN_GG=1;
 function _hkIdxCella(x){return x.gg>=HK_IDX_MIN_GG?_hkIdxFmt(x.idx):'—';}
 function _hkNumPers(x){return Number.isInteger(x)?String(x):x.toLocaleString('it-IT',{maximumFractionDigits:1});}
 function _hkPersoneTabella(lista,spiega){
@@ -4516,8 +4517,7 @@ const _HK_IDX_SPIEGA='Carico medio dei giorni in cui ha lavorato, dalle sigle de
 // calcolano solo numericamente le camere ma si deve tenere conto degli indici»). Dalle sigle
 // dell'Operativa HKP (_hkIndicePersone, la stessa tabella «Totale mese»): (indice di Matarese −
 // indice medio delle altre) × giorni lavorati da Matarese. Positivo = Matarese ha avuto di piu'.
-// Es. 14,3 contro 13,7 in 3 giorni → +1,8. Con meno di HK_IDX_MIN_GG giorni l'indice non e'
-// affidabile (la tabella mostra «—»): 0. Puro sulla lista.
+// Es. 14,3 contro 13,7 in 3 giorni → +1,8. Con meno di HK_IDX_MIN_GG giorni (nessuno): 0. Puro sulla lista.
 function _hkMeseScarto(lista){
   const m=(lista||[]).find(x=>x.sigla==='AM');if(!m||m.gg<HK_IDX_MIN_GG)return 0;
   const al=(lista||[]).filter(x=>x.sigla!=='AM'&&x.gg>0);
@@ -5458,7 +5458,7 @@ function _hkMeseStampaHtml(ym,lista,finoA){
   <table><thead><tr><th>Cameriera</th><th>Giorni</th><th>Partenze</th><th>Fermate</th><th>Indice</th></tr></thead>
   <tbody>${rows||'<tr><td colspan="5" style="'+td+'">Nessuna sigla nell\'Operativa HKP.</td></tr>'}</tbody>
   <tfoot><tr><td>Totale reparto</td><td></td><td>${n(tp)}</td><td>${n(tf)}</td><td></td></tr></tfoot></table>
-  <div class="nota">${finoA?'Dati fino al '+finoA+'. ':''}Cambio = partenza. Camera fatta in due: mezza a testa. ND, RP, NE e LIB non contano. Indice = carico medio dei giorni lavorati (partenza 2, fermata 1; 2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio), solo con almeno ${HK_IDX_MIN_GG} giorni.</div>
+  <div class="nota">${finoA?'Dati fino al '+finoA+'. ':''}Cambio = partenza. Camera fatta in due: mezza a testa. ND, RP, NE e LIB non contano. Indice = carico medio dei giorni lavorati (partenza 2, fermata 1; 2,5 e 1,5 per Art 1, 2, 3, 8, 9, 13 e San Liborio), anche con un giorno solo.</div>
   </body></html>`;
 }
 function hkMeseStampa(){

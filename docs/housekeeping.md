@@ -716,6 +716,9 @@ decidere gli spostamenti. Il registro del mese (`_hkMeseTotali`) resta: lo usa l
 l'indice non si mostra («—» in tabella, nessuna riga nella scheda del Riepilogo), partenze e fermate
 sì (`HK_IDX_MIN_GG`). Caso: Roberta 21,5 con un giorno solo — la domenica 29/11, la più pesante della
 settimana — accanto alle medie di 6 giorni di Matarese (15,2) e Cavaliere (14,8).
+**Cambiata il 13/12/2026 (QM)**: la soglia ora è **1 giorno** (`HK_IDX_MIN_GG=1`) — «spesso
+transitano degli extra che lavorano meno di tre giorni» (es. ANT, 1 giorno, mostrava «—»). L'indice
+si vede per chiunque abbia almeno un giorno lavorato, anche nel Riepilogo e nello spareggio di Matarese.
 
 ### Proposta scartata: date anche in fondo all'Operativa HKP (29/11/2026)
 
