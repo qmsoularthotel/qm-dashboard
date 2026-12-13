@@ -5742,7 +5742,7 @@ sez('Bilanciamento Camere: il carico già fatto nel mese conta, con gli indici (
   ok('senza mosse la riga si vede',                  /else if\(c\.ok&&c\.caricoSett\)\{/.test(String(renderHkSuggestions))&&/_hkCaricoRiga\(c\.caricoSett\)/.test(String(renderHkSuggestions)), true);
   ok('il mese passato si ferma a ieri',              /ieri\.setDate\(o\.getDate\(\)-1\)/.test(String(_hkMeseGap)), true);
 })();
-sez('Bilanciamento Camere: recupero del mese oltre il 25% (13/12/2026)');
+sez('Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sotto il 5% (13/12/2026)');
 // QM: «questo mese Matarese ha 66 partenze contro 44 e un carico 19,1 contro 12,0 … quando il carico si
 // sbilancia eccessivamente bisogna intervenire con un bilanciamento differente». Nomi e camere inventati.
 (function () {
@@ -5751,8 +5751,13 @@ sez('Bilanciamento Camere: recupero del mese oltre il 25% (13/12/2026)');
   ok('19,1 contro 12,0: recupero acceso verso le Altre', r.attivo + '|' + r.verso, 'true|altre');
   ok('scarto in percentuale (+59%)', _hkPerc(r.perc), '+59%');
   ok('caso limite: servono tutti i giorni della settimana', r.giorni >= 7, true);
-  ok('sotto il 25% non si accende', _hkRecuperoCalc([L('AM', 14, 10), L('XA', 12, 10)]).attivo, false);
-  ok('appena sopra il 25%: un giorno solo', _hkRecuperoCalc([L('AM', 15.2, 10), L('XA', 12, 10)]).giorni, 1);
+  ok('soglie: si accende al 10%, rientra al 5%', HK_RECUPERO_SOGLIA + ' ' + HK_RECUPERO_RIENTRO, '0.1 0.05');
+  ok('sotto il 10% non si accende (+8%)', _hkRecuperoCalc([L('AM', 12.96, 10), L('XA', 12, 10)]).attivo, false);
+  ok('sopra il 10% si accende (+12%)', _hkRecuperoCalc([L('AM', 13.44, 10), L('XA', 12, 10)]).attivo, true);
+  ok('gia\' acceso: a +8% resta acceso', _hkRecuperoCalc([L('AM', 12.96, 10), L('XA', 12, 10)], true).attivo, true);
+  ok('gia\' acceso: a +4% si spegne', _hkRecuperoCalc([L('AM', 12.48, 10), L('XA', 12, 10)], true).attivo, false);
+  ok('i giorni contano fino al 5%: a +8% con 10+10 giorni ne serve 1', _hkRecuperoCalc([L('AM', 12.96, 10), L('XA', 12, 10)], true).giorni, 1);
+  ok('la traccia passa lo stato del giorno prima', /_hkRecuperoCalc\(_hkIndicePersone\(p1,ieri,datiDi\),prima\)/.test(String(_hkRecuperoStorico)) && /_hkRecuperoStorico\(ym0,o\.getDate\(\)\)/.test(String(_hkRecupero)), true);
   ok('anche al contrario: verso Matarese', _hkRecuperoCalc([L('AM', 10, 10), L('XA', 13, 10)]).verso, 'matarese');
   ok('senza Matarese: spento', _hkRecuperoCalc([L('XA', 13, 10)]).attivo, false);
   // Giorni scelti: da domani, solo del mese del recupero, al massimo quanti ne servono.
