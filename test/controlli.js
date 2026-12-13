@@ -6789,12 +6789,12 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   })();
   var D5 = D.slice(); D5.quota = 0.5;
   ok('previsti: solo la quota di fermate che si lavora', _biaPrevisti('sa', pv, mv, '2031-03-10', D5)[1].q.teli, 1);
-  ok('previsti: il riquadro sta sotto i consumi giornalieri', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRender)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
+  ok('previsti: il riquadro sta in Previsionali (13/12/2026)', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRenderPrevisionali)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
   ok('app.js porta lo stesso numero di versione che index.html chiede (cache di GitHub)', (function () { var i = leggi('index.html').match(/app\.js\?v=([\d-]+)/), a = leggi('app.js').match(/const QM_APPJS_V='([\d-]+)'/); return !!(i && a && i[1] === a[1]) && /typeof QM_APPJS_V/.test(leggi('index.html')); })(), true);
   // 10/12/2026: il riquadro usava esc(), che esiste solo dentro biaRender: in Compass non compariva.
   ok('previsti e avviso: solo funzioni globali (_esc, non esc)', [_biaPannelloPrevisti, _biaAvvisoAttesi, _biaPrevisti, _biaConsumoAtteso].some(function (f) { return /(^|[^_\w])esc\(/.test(String(f)); }), false);
   ok('previsti: il riquadro si disegna con un Piano', (function () { var vero = pianoData; try { pianoData = pv; return /<table class="inv5-tab hk5-tab bia-prev-tab">/.test(_biaPannelloPrevisti('sa')); } finally { pianoData = vero; } })(), true);
-  ok('un errore del riquadro si dice, non sparisce', /catch\(e\)\{console\.error\('Consumi previsti:'/.test(String(biaRender)), true);
+  ok('un errore del riquadro si dice, non sparisce', /catch\(e\)\{console\.error\('Consumi previsti:'/.test(String(biaRenderPrevisionali)), true);
   ok('l\'avviso sta sotto i consumi giornalieri e si clicca', /_biaAvvisoAttesi\(_biaHotel\)/.test(String(biaRender)) && /onclick="biaAvvisoAttesi\(\)"/.test(String(_biaAvvisoAttesi)), true);
 })();
 
@@ -6921,6 +6921,6 @@ sez('Biancheria: previsto e consumato nei giorni passati, per giorno e per giro 
     ok('giro del 05/01: dal giro del 02 al 04 (date, non oggetti); in corso senza giorni non c\'è', gi.map(function (p) { return (p.giro || 'in corso') + ':' + p.dal + '>' + p.al; }).join(' '), '05/01/2027:2027-01-02>2027-01-04');
     ok('nel giro si sommano solo i giorni col previsto', gi[0].giorni + '|' + gi[0].conPrev + '|' + gi[0].eff[0], '3|2|8');
     ok('la casella si colora oltre il 15%', /bia-sto-su/.test(_biaStoCella(12, 10)) + '|' + /bia-sto-giu/.test(_biaStoCella(8, 10)) + '|' + /bia-sto-/.test(_biaStoCella(11, 10).replace('bia-sto-prev', '')), 'true|true|false');
-    ok('il riquadro compare nel Consumo Biancheria', /_biaPannelloStorico\(_biaHotel\)/.test(String(biaRender)), true);
+    ok('i riquadri stanno in Previsionali, non in Consumi', /_biaPannelloStorico\(_biaHotel\)/.test(String(biaRenderPrevisionali)) + '|' + /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRenderPrevisionali)) + '|' + /_biaPannello(Storico|Previsti)\(/.test(String(biaRender)) + '|' + /biaRenderPrevisionali\(\)/.test(String(biaRender)), 'true|true|false|true');
   } finally { _bia = _b; try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
 })();

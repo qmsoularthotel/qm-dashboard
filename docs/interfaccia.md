@@ -10,7 +10,7 @@
 
 **Menu Housekeeping e Gestione Biancheria (QM, 13/12/2026)**: in «Housekeeping» restano solo Operativa HKP
 e Bilanciamento Camere. La biancheria ha una sezione sua, «Gestione Biancheria», con le voci rinominate
-Consumi, Conteggi, Resi e Giacenze (titoli di pagina: «Consumi Biancheria», «Conteggi Biancheria», «Resi
+Consumi, Conteggi, Resi, Giacenze e Previsionali (consumi previsti e previsto/consumato; titoli di pagina: «Consumi Biancheria», «Conteggi Biancheria», «Resi
 Biancheria», «Giacenze Biancheria»). Le chiavi delle viste (`biancheria`, `conteggio-biancheria`,
 `resi-biancheria`, `giacenza`) non cambiano. Compass OPS della Galleria non è toccato.
 

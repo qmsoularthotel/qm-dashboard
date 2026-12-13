@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1371-20261213';
+const QM_APPJS_V='1372-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1256,7 +1256,7 @@ function resetTurni(){weekData=null;activeDay=0;ucSetState('turno','','Non caric
   try{localStorage.removeItem('qm_ts_turnoTs');}catch(e){}
   try{kvSet('qm_weekData',null).catch(()=>{});}catch(e){}document.getElementById('loadedInfo').classList.remove('visible');document.getElementById('weekNavWrap').style.display='none';document.getElementById('btnReload').style.display='none';const ts=document.getElementById('turnoTs');if(ts){ts.textContent='';ts.classList.remove('visible');}updateStaffPanelHeader();_setStaffAreaHTML(`<div class="ov-empty"><div class="ov-empty-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="ov-empty-text">Nessun turno caricato</div><div class="ov-empty-sub">Carica uno screenshot o PDF del planning dalla sidebar</div></div>`);}
 // §§ NAVIGAZIONE VISTE (setView, pageTitles, toggleRecGroup)
-const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',musica:'Musica lobby',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Resi Biancheria',biancheria:'Consumi Biancheria','conteggio-biancheria':'Conteggi Biancheria',giacenza:'Giacenze Biancheria'};
+const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',musica:'Musica lobby',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Resi Biancheria',biancheria:'Consumi Biancheria','conteggio-biancheria':'Conteggi Biancheria',giacenza:'Giacenze Biancheria',previsionali:'Previsionali Biancheria'};
 const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',musica:'Pannello di Controllo · Applicazioni',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
 // §§ HKP OPERATIVE — Google Sheets (hkpLoad, hkpRenderAll, hkpRenderContent, hkpTab, hkpSave, hkpRestore)
 // Operativa HKP: solo SoulArt. Art Resort è stato rimosso (17/08/2026) — non più
@@ -2453,6 +2453,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   if(id==='resi-biancheria'){try{resiLoad();}catch(e){}}
   if(id==='biancheria'){try{biaLoad();}catch(e){}}
   if(id==='conteggio-biancheria'){try{biaLoad();}catch(e){}}
+  if(id==='previsionali'){try{biaLoad();}catch(e){}}
   if(id==='giacenza'){try{giacLoad();}catch(e){}}
   if(id==='agenda'){try{agLoad();}catch(e){}try{miniappRenderDaSistemare();}catch(e){}}   // «Da sistemare» sta in Agenda (26/11/2026)
   // "Turnazione Corrente" mostra lo stesso pannello turno di Overview (stesso renderDay(),
@@ -18515,8 +18516,7 @@ function biaRender(){
   </div>`;
   // Un errore qui non deve fermare la pagina, ma nemmeno sparire (10/12/2026: il riquadro mancava in silenzio).
   try{_biaPrevistiPubblica();}catch(e){}
-  try{h+=_biaPannelloPrevisti(_biaHotel);}catch(e){console.error('Consumi previsti:',e);h+=`<div class="hk5-avviso" style="margin:0 0 16px;">Consumi previsti: non si possono mostrare (${_esc(String(e&&e.message||e))}).</div>`;}
-  try{h+=_biaPannelloStorico(_biaHotel);}catch(e){console.error('Previsto e consumato:',e);h+=`<div class="hk5-avviso" style="margin:0 0 16px;">Previsto e consumato: non si può mostrare (${_esc(String(e&&e.message||e))}).</div>`;}
+  // Consumi previsti e Previsto e consumato: voce «Previsionali» (QM, 13/12/2026), biaRenderPrevisionali.
 
   // ── Consumi registrati di recente ──
   const tuttiC=_biaConsumi().slice().sort((a,b)=>(_biaParse(b.data)||0)-(_biaParse(a.data)||0));
@@ -18741,6 +18741,19 @@ function biaRender(){
   h+=`<div class="inv5-fascia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Raimondo passa ${BIA_GIORNI_GIRO_TXT}: ritira lo sporco dei giorni dal passaggio precedente fino al giorno prima, e porta lo stesso numero di pezzi puliti. Se ne porta meno, la differenza resta nei «pezzi non rientrati».</span></div>`;
   el.innerHTML='<div class="inv5-cornice bia5">'+h+'</div>';
   biaRenderConteggio();
+  biaRenderPrevisionali();
+}
+// ── PREVISIONALI ── voce di menu a sé in Gestione Biancheria (QM, 13/12/2026): «Consumi previsti nei
+// prossimi giorni» e «Previsto e consumato nei giorni passati», tolti da Consumi. Stessi dati e stessa
+// struttura scelta (_biaHotel); si ridisegna insieme a biaRender, come il Conteggio. Solo SoulArt e
+// Boutique: sono le sole con il Piano e l'Operativa HKP.
+function biaRenderPrevisionali(){
+  const el=document.getElementById('biap-content');if(!el)return;
+  const seg=`<div class="bia5-seg">${Object.keys(BIA_HOTELS).map(k=>`<button onclick="biaSetHotel('${k}')" class="${k===_biaHotel?'on':''}">${_esc(BIA_HOTELS[k])}</button>`).join('')}</div>`;
+  let h=`<div class="inv5-hero"><div><div class="inv5-k">${_esc(BIA_HOTELS[_biaHotel])} · Biancheria Raimondo</div><div class="inv5-t">Previsionali</div></div>${seg}</div>`;
+  try{h+=_biaPannelloPrevisti(_biaHotel);}catch(e){console.error('Consumi previsti:',e);h+=`<div class="hk5-avviso" style="margin:0 0 16px;">Consumi previsti: non si possono mostrare (${_esc(String(e&&e.message||e))}).</div>`;}
+  try{h+=_biaPannelloStorico(_biaHotel);}catch(e){console.error('Previsto e consumato:',e);h+=`<div class="hk5-avviso" style="margin:0 0 16px;">Previsto e consumato: non si può mostrare (${_esc(String(e&&e.message||e))}).</div>`;}
+  el.innerHTML='<div class="inv5-cornice bia5">'+h+'</div>';
 }
 
 // ── CONTEGGIO BIANCHERIA ── voce di menu a sé (16/11/2026, il QM): il Conteggio a scorrere
@@ -20962,7 +20975,7 @@ function _qmRidisegnaVista(id){
     else if(id==='turni-crea'){if(!_qmOccupato())tcRender();}
     else if(id==='controllo-mattino')cmLoad();
     else if(id==='resi-biancheria')resiLoad();
-    else if(id==='biancheria'||id==='conteggio-biancheria')biaLoad();
+    else if(id==='biancheria'||id==='conteggio-biancheria'||id==='previsionali')biaLoad();
     else if(id==='giacenza')giacLoad();
     else if(id==='agenda')agRender();
     else if(id==='turnazione'){if(weekData)renderDay(activeDay);}
