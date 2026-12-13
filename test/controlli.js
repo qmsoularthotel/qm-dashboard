@@ -6859,3 +6859,25 @@ sez('Biancheria Boutique: camere del 30/11–9/12 ricostruite dai backup (13/12/
     ok('copre dal 30/11 al 9/12', Object.keys(HK_MESE_BOUT_STORICO).sort().join(',').replace(/2026-/g, ''), '11-30,12-01,12-02,12-03,12-04,12-05,12-06,12-07,12-08,12-09');
   } finally { try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Biancheria: «Dato corretto» toglie un giorno dai consumi da ricontrollare (13/12/2026)');
+// QM: il 06/12 Boutique (4 federe con 9 fermate) era giusto, ma restava segnalato per 14 giorni.
+(function () {
+  var _an = _biaAnomalieAttese, _me = _biaAttMedie, _b = _bia;
+  try {
+    _biaAttMedie = function () { return BIA_ATT_GRUPPI.map(function () { return { m: 1, giorni: 9, vera: true }; }); };
+    _biaAnomalieAttese = function (h, data) {
+      return { a: { nP: 0, nF: 9 }, out: [{ k: 'F', nome: 'federe', val: 4, lo: 10, hi: 11, msg: 'federe 4: attese almeno 10' }] };
+    };
+    var q = { 'Federa': 4 };
+    _bia = { consumi: [{ id: 'cx1', hotel: 'bh', data: '06/12/2026', q: q, ts: 1 }], giri: [] };
+    ok('senza segno il giorno è da ricontrollare', /06\/12/.test(_biaAvvisoAttesi('bh')), true);
+    ok('il dettaglio ha il pulsante', /biaAttConferma\('cx1'\)/.test(_biaAttMem), true);
+    _bia.consumi[0].okAtt = JSON.stringify(q);
+    ok('segnato «Dato corretto»: non si segnala più', _biaAvvisoAttesi('bh'), '');
+    _bia.consumi[0].q = { 'Federa': 5 };
+    ok('numeri cambiati dopo il segno: si ricontrolla', /06\/12/.test(_biaAvvisoAttesi('bh')), true);
+    ok('il segno si salva sul consumo (va nel cloud con lui)', /c\.okAtt=JSON\.stringify\(c\.q\|\|\{\}\);c\.ts=Date\.now\(\);\s*await _biaSave\(\)/.test(String(biaAttConferma)), true);
+  } finally { _biaAnomalieAttese = _an; _biaAttMedie = _me; _bia = _b; }
+})();

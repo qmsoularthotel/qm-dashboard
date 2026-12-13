@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1366-20261213';
+const QM_APPJS_V='1367-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17921,7 +17921,7 @@ function _biaAvvisoAttesi(h){
   cons.forEach(c=>{
     const r=_biaAnomalieAttese(h,c.data,c.q,mese,undefined,medie);
     if(!r)senza.push(c.data.slice(0,5));
-    else if(r.out.length)fuori.push({data:c.data,r});
+    else if(r.out.length&&!_biaAttConfermato(c))fuori.push({data:c.data,id:c.id,r});
   });
   if(!fuori.length&&!senza.length)return'';
   const v=[];
@@ -17930,8 +17930,9 @@ function _biaAvvisoAttesi(h){
   const t=[];
   fuori.forEach(x=>{
     const a=x.r.a;
-    t.push(x.data+' — '+a.nP+(a.nP===1?' partenza':' partenze')+', '+a.nF+(a.nF===1?' fermata lavorata':' fermate lavorate')+')');
+    t.push(x.data+' — '+a.nP+(a.nP===1?' partenza':' partenze')+', '+a.nF+(a.nF===1?' fermata lavorata':' fermate lavorate'));
     x.r.out.forEach(o=>t.push('   '+o.msg+(o.lo!==o.hi?' (attese tra '+o.lo+' e '+o.hi+')':'')));
+    t.push({id:x.id});
     t.push('');
   });
   if(senza.length)t.push('Non controllati: '+senza.join(', ')+'. Servono le camere del registro delle partenze e fermate (dal caricamento del Piano) e le sigle dell\'Operativa HKP di quel giorno.');
@@ -17939,10 +17940,20 @@ function _biaAvvisoAttesi(h){
   const gg=Math.max(...medie.map(x=>x.giorni));
   t.push('','Come si calcola: partenza = rifacimento completo (il letto in più di quadruple e tripla conta solo se usato); fermata con sigla = la media vera dei cambi in fermata fatti finora, voce per voce (il cambio ogni 3 giorni vale per tutta la dotazione ma non è fisso); RP, LIB e ND nessun cambio.',
     'Media per fermata'+(medie.every(x=>x.vera)?' (da '+gg+' giorni registrati)':' (di partenza: pochi giorni registrati)')+': '+BIA_ATT_GRUPPI.map(([k,v,nome],i)=>nome.split(' ')[0]+(nome.indexOf('asciugamani')===0?' '+nome.split(' ')[1]:'')+' '+vir(medie[i].m)).join(', ')+'.');
-  _biaAttMem=t.map(_esc).join('\n');
+  // «Dato corretto» (QM, 13/12/2026): il giorno è giusto anche se fuori misura → non si segnala più.
+  _biaAttMem=t.map(r=>typeof r==='object'?`<button type="button" class="bia5-link" onclick="biaAttConferma('${_esc(r.id)}')">   ✓ Segna come dato corretto</button>`:_esc(r)).join('\n');
   return`<div style="margin-top:12px;"><div class="hk5-avviso" onclick="biaAvvisoAttesi()" title="Clicca per vedere il dettaglio.">${v.map(_esc).join('<br>')}</div></div>`;
 }
 function biaAvvisoAttesi(){if(_biaAttMem)cqAvviso('Consumi e camere lavorate',_biaAttMem);}
+// Il segno vale per QUEI numeri: se il consumo si corregge dopo, il giorno si ricontrolla da capo.
+function _biaAttConfermato(c){return!!(c&&c.okAtt&&c.okAtt===JSON.stringify(c.q||{}));}
+async function biaAttConferma(id){
+  const c=_bia.consumi.find(x=>x.id===id);if(!c)return;
+  try{if(_cqChiudi)_cqChiudi(false);}catch(e){}
+  if(!await cqConferma('Consumi del '+_esc(c.data)+' corretti?','Il giorno non verrà più segnalato tra i consumi da ricontrollare. Se poi correggi i numeri, si ricontrolla da capo.',{ok:'Dato corretto'}))return;
+  c.okAtt=JSON.stringify(c.q||{});c.ts=Date.now();
+  await _biaSave();biaRender();
+}
 // ── Consumi previsti, giorno per giorno, dal Piano del mattino (QM, 10/12/2026) ─────────
 // Per i giorni a venire non si sa quali fermate saranno RP o ND, né quali letti in più saranno usati.
 // Partenze (o partenza con arrivo): medie nov–dic 2026, 1,9 lenzuola, +0,9 col letto in più

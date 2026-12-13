@@ -1955,6 +1955,10 @@ Boutique dal 30/11 al 9/12/2026 (13/12/2026): le camere `B`/`BF` di quei giorni 
 consumi risultavano «non controllati». Ricostruite in `HK_MESE_BOUT_STORICO` dal Piano stampato quel giorno
 (copia notturna del giorno dopo su Drive); `_hkMese` le aggiunge solo dove `B` manca. Ne sono usciti due giorni
 fuori misura veri: 05/12 (2 lenzuola con 8 partenze) e 06/12 (4 federe).
+**«Dato corretto»** (QM, 13/12/2026): nel dettaglio dell'avviso, sotto ogni giorno fuori misura, il pulsante
+segna il consumo come giusto (`okAtt` = i numeri confermati, salvato sul consumo e quindi nel cloud); il giorno
+non si segnala più (`_biaAttConfermato`). Se i numeri si correggono dopo, il segno non vale più. Il giorno
+resta comunque nelle medie. Nato dal 06/12 Boutique: 4 federe con 9 fermate, dato vero.
 
 **Taratura sui dati veri** (backup 10/12): ottobre (al completo; fermate vere = sigle dell'Operativa −
 partenze del registro) per partenza ~2,3 lenzuola, 3,4 federe, 1,9 teli; fermata lavorata ~1 asciugamano
