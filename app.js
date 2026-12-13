@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1358-20261213';
+const QM_APPJS_V='1360-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4614,19 +4614,41 @@ function _hkRecuperoStorico(ym,fino,datiDi){
   }
   return out;
 }
+// Traccia come tabella (QM, 13/12/2026: «organizza meglio questo»): prima un riassunto, poi una riga
+// per giorno — indici del mattino, scarto, recupero, partenze fatte — con i giorni di recupero in ambra.
 function _hkRecuperoTesto(st,ym){
   const M3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],mm=M3[+ym.slice(5,7)-1];
-  const r=['Ogni mattina Compass confronta l\'indice di carico del mese (dal 1 al giorno prima) di Matarese e delle Altre. Oltre il '+Math.round(HK_RECUPERO_SOGLIA*100)+'% di scarto chiede, nei giorni che servono, una partenza spostata verso chi ha lavorato meno.',''];
-  st.forEach(x=>{
-    const c=x.rec;
-    const stato=!c.idxM||!c.idxA?'—':('Matarese '+_hkIdxFmt(c.idxM)+' · Altre '+_hkIdxFmt(c.idxA)+' ('+_hkPerc(c.perc)+')'+
-      (c.attivo?' → RECUPERO '+_hkRecChi(c)+', '+c.giorni+(c.giorni===1?' giorno':' giorni'):''));
-    r.push(x.g+' '+mm+' · '+stato+(x.lavorato?' · partenze fatte: Matarese '+_hkNumPers(x.pM)+' · Altre '+_hkNumPers(x.pA):''));
-  });
-  return r.join('\n');
+  const n=_hkNumPers,sog=Math.round(HK_RECUPERO_SOGLIA*100);
+  const acc=st.filter(x=>x.rec.attivo);
+  const som=(l,k)=>l.reduce((t,x)=>t+x[k],0);
+  const ultimo=st.length?st[st.length-1].rec:null;
+  let ries;
+  if(!acc.length)ries=`Il recupero non è mai servito questo mese: lo scarto è sempre rimasto entro il ${sog}%.`;
+  else{
+    const aA=acc.filter(x=>x.rec.verso==='altre'),aM=acc.filter(x=>x.rec.verso==='matarese');
+    const dir=l=>l.length?`<strong>${l.length} ${l.length===1?'giorno':'giorni'}</strong> ${l[0].rec.verso==='altre'?'verso le Altre':'verso Matarese'} (${l.map(x=>x.g).join(', ')} ${mm})`:'';
+    ries=`Recupero acceso ${[dir(aA),dir(aM)].filter(Boolean).join(' e ')}.`
+      +` Partenze fatte in quei giorni: Matarese <strong>${n(som(acc,'pM'))}</strong> · Altre <strong>${n(som(acc,'pA'))}</strong>.`
+      +(ultimo?` Oggi: ${ultimo.attivo?`<strong style="color:var(--amber);">acceso</strong>, ${ultimo.giorni} ${ultimo.giorni===1?'giorno':'giorni'} da recuperare`:'spento'}.`:'');
+  }
+  const righe=st.map(x=>{
+    const c=x.rec,ha=c.idxM&&c.idxA;
+    const rec=c.attivo?`<span style="color:var(--amber);font-weight:700;">${c.verso==='altre'?'→ Altre':'→ Matarese'} · ${c.giorni} gg</span>`:'<span style="color:var(--text-dim);">—</span>';
+    return`<tr${c.attivo?' style="background:var(--amber-bg);"':''}><td style="white-space:nowrap;">${x.g} ${mm}</td>
+      <td class="r">${ha?_hkIdxFmt(c.idxM)+' · '+_hkIdxFmt(c.idxA):'—'}</td>
+      <td class="r"${ha&&Math.abs(c.perc)>HK_RECUPERO_SOGLIA?' style="color:var(--amber);font-weight:700;"':''}>${ha?_hkPerc(c.perc):'—'}</td>
+      <td style="white-space:nowrap;">${rec}</td>
+      <td class="r">${x.lavorato?n(x.pM)+' · '+n(x.pA):'—'}</td></tr>`;
+  }).join('');
+  return`<div style="text-align:left;">
+    <div style="margin-bottom:10px;">${ries}</div>
+    <table class="inv5-tab hk5-tab"><thead><tr><th>Giorno</th><th class="r" title="Indice di carico del mese, dal 1 al giorno prima">Indice</th><th class="r">Scarto</th><th>Recupero</th><th class="r" title="Partenze fatte quel giorno (sigle dell'Operativa HKP)">Partenze</th></tr></thead>
+    <tbody>${righe}</tbody></table>
+    <div style="font-size:11.5px;color:var(--text-dim);line-height:1.45;">Indice e partenze: Matarese · Altre. Indice: carico medio del mese dal 1 al giorno prima. Oltre il ${sog}% di scarto, nei giorni indicati Compass chiede una partenza spostata verso chi ha lavorato meno; con pochi giorni contati lo scarto oscilla molto.</div>
+  </div>`.replace(/\n\s*/g,'');                          // cqAvviso trasforma gli a capo in <br>
 }
 const _HK_REC_MEM=[];
-function hkRecuperoDettaglio(i){const t=_HK_REC_MEM[i];if(t)cqAvviso('Recupero del mese: traccia giorno per giorno',t);}
+function hkRecuperoDettaglio(i){const t=_HK_REC_MEM[i];if(t)cqAvviso('Recupero del mese: giorno per giorno',t);}
 // Riga sotto la tabella del Totale mese: sempre, cosi' si sa a che punto e' lo scarto anche quando
 // il recupero non serve. Si clicca per la traccia.
 function _hkRecuperoRiga(ym,fino,inCorso){
@@ -4659,7 +4681,7 @@ function _hkRecuperoFascia(){
     <button onclick="hkRecuperoTraccia('${ym}',${oggi.getDate()})" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Traccia</button>
   </div>`;
 }
-function hkRecuperoTraccia(ym,fino){try{cqAvviso('Recupero del mese: traccia giorno per giorno',_hkRecuperoTesto(_hkRecuperoStorico(ym,fino),ym));}catch(e){cqAvviso('Traccia del recupero non disponibile: '+(e&&e.message||e));}}
+function hkRecuperoTraccia(ym,fino){try{cqAvviso('Recupero del mese: giorno per giorno',_hkRecuperoTesto(_hkRecuperoStorico(ym,fino),ym));}catch(e){cqAvviso('Traccia del recupero non disponibile: '+(e&&e.message||e));}}
 function _hkIdxFmt(x){return(Math.round(x*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});}
 function _hkIso(d){const p=_hkNormData(d).split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:'';}
 function _hkMeseRegistra(piano,oggi){

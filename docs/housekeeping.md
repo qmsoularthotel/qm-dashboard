@@ -805,5 +805,7 @@ serve, fino a tutti i giorni nei casi limite**, e **traccia e avvisi** di quello
   del mese attivo»; sotto la tabella del **Totale mese** sempre una riga (`_hkRecuperoRiga`): «non serve
   (+8%…)», «attivo dal …» o «chiuso: acceso N giorni dal …». Cliccandola (o «Traccia») si apre la
   **traccia giorno per giorno** (`_hkRecuperoStorico`, calcolata dai dati, nessuna chiave nuova): ogni
-  mattina gli indici, se il recupero era acceso e le partenze fatte quel giorno.
+  mattina gli indici, se il recupero era acceso e le partenze fatte quel giorno. Dal 13/12 sera è una
+  tabella (Giorno · Indice · Scarto · Recupero · Partenze, giorni di recupero in ambra) con un riassunto
+  sopra; niente a capo nell'HTML: `cqAvviso` li trasforma in `<br>`.
 Controlli: «Bilanciamento Camere: recupero del mese oltre il 25%» (sabotando soglia e obiettivo, 5 falliscono).

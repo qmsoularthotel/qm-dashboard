@@ -5793,7 +5793,9 @@ sez('Bilanciamento Camere: recupero del mese oltre il 25% (13/12/2026)');
   ok('riga sotto il Totale mese', /_hkRecuperoRiga\(ymSel,fineSel\.getDate\(\),!_hkMeseSel\)/.test(String(renderHkWeekViewContainer)), true);
   // Traccia: testo leggibile giorno per giorno.
   var t = _hkRecuperoTesto([{ g: 9, rec: r, pM: 6, pA: 4, lavorato: true }, { g: 1, rec: _hkRecuperoCalc([]), pM: 0, pA: 0, lavorato: false }], '2026-12');
-  ok('traccia: giorno, indici, recupero, partenze fatte', /9 dic · Matarese 19,1 · Altre 12,0 \(\+59%\) → RECUPERO alle Altre, \d+ giorni · partenze fatte: Matarese 6 · Altre 4/.test(t) && /\n1 dic · —/.test(t), true);
+  ok('traccia: tabella con giorno, indici, scarto, recupero, partenze', /9 dic<\/td><td class="r">19,1 · 12,0<\/td>/.test(t) && /\+59%/.test(t) && /→ Altre · \d+ gg/.test(t) && /6 · 4<\/td>/.test(t), true);
+  ok('traccia: riassunto dei giorni di recupero', /Recupero acceso <strong>1 giorno<\/strong> verso le Altre \(9 dic\)/.test(t) && /Matarese <strong>6<\/strong> · Altre <strong>4<\/strong>/.test(t), true);
+  ok('traccia: giorno senza dati con il trattino', /1 dic<\/td><td class="r">—<\/td>/.test(t) && !/\n/.test(t), true);
 })();
 
 sez('Bilanciamento Camere: con le partenze dispari si bilancia il carico della settimana (29/11/2026)');
