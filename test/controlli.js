@@ -3161,12 +3161,14 @@ sez('Consumo Biancheria: totali del mese per incrociare la fattura');
     ok('riscontro: agosto tolto per il Boutique',    _biaMesiDisponibili('bh').join(','),'2026-09');
   }finally{BIA_INIZIO_MINIMO=_sp;BIA_INIZIO_MINIMO_H=_spH;}
   var box={innerHTML:''},vero=document.getElementById;
-  var boxC={innerHTML:''};
-  document.getElementById=function(id){return id==='bia-content'?box:id==='biac-content'?boxC:null;};
+  var boxC={innerHTML:''},boxF={innerHTML:''};
+  document.getElementById=function(id){return id==='bia-content'?box:id==='biac-content'?boxC:id==='biaf-content'?boxF:null;};
   try{_biaHotel='sa';_biaMeseSel='';biaRender();}finally{document.getElementById=vero;}
   // 16/11/2026: il riquadro sta nella voce «Conteggio Biancheria», non piu' in Consumo Biancheria.
   ok('Riscontro fatturazioni non e\' piu\' in Consumo Biancheria', /Riscontro fatturazioni/.test(box.innerHTML), false);
-  box=boxC;
+  // 13/12/2026: da Conteggi passa alla voce «Fatturazione».
+  ok('Riscontro fatturazioni non e\' piu\' in Conteggi', /Riscontro fatturazioni/.test(boxC.innerHTML), false);
+  box=boxF;
   ok('il riquadro compare, sul mese piu\' recente', /Riscontro fatturazioni/.test(box.innerHTML)&&/<option value="2026-09" selected>/.test(box.innerHTML),true);
   // Fattura LANA.POLI inserita a mano: differenze e importo.
   _bia.fatture={'sa|2026-09':{q:{Federa:20,'Telo doccia':''}}};

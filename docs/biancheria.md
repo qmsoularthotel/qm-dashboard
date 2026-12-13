@@ -1976,6 +1976,11 @@ al massimo 12» e 11/12 «19, almeno 28» (il QM conferma: nessun cambio in ferm
 media (poi, sempre l'11/12, la media vera calcolata dai consumi registrati, voce per voce); con i numeri di quei giorni 10/12 (5 partenze + 10 fermate: 16–17) e 11/12 (9 + 10: 24–25) stanno nel
 margine, il 07/12 (14 lenzuola con 14 partenze, attese ~33) resta da ricontrollare davvero. Anche i **Consumi previsti** usano ora la media vera in fermata.
 
+### Voce «Fatturazione» (13/12/2026)
+QM: il Riscontro fatturazioni lascia Conteggi e va nella voce «Fatturazione» di Gestione Biancheria (vista
+`fatturazione-biancheria`, contenitore `biaf-content`, `biaRenderFatturazione`, ridisegnata con `biaRender`).
+In Conteggi resta il Conteggio a scorrere (o la Dotazione da contratto).
+
 ### Voce «Previsionali» (13/12/2026)
 QM: voce di menu a sé in Gestione Biancheria (vista `previsionali`, contenitore `biap-content`), con «Consumi
 previsti nei prossimi giorni» e «Previsto e consumato nei giorni passati», tolti da Consumi.
