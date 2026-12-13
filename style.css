@@ -1173,8 +1173,15 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .hk5-tab td:first-child{font-weight:600;}
 /* Consumi previsti (Consumo Biancheria, 10/12/2026): larga quanto serve, colonne vicine. */
 .bia-prev-tab{width:auto;}
-.bia-prev-tab th,.bia-prev-tab td{padding-left:18px;}
+.bia-prev-tab th,.bia-prev-tab td{padding-left:18px;white-space:nowrap;}
 .bia-prev-tab th:first-child,.bia-prev-tab td:first-child{padding-left:0;}
+/* Previsto e consumato nei giorni passati (13/12/2026): consumato / previsto, fuori del 15% in colore */
+.bia-sto-tit{font-size:var(--fs-xs);font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.6px;margin:8px 0 2px;}
+.bia-sto-tit+div{margin-bottom:10px;}
+.bia-sto-prev{color:var(--text-dim);font-weight:400;}
+.bia-prev-tab td.bia-sto-su{color:var(--red);font-weight:700;}
+.bia-prev-tab td.bia-sto-giu{color:var(--amber);font-weight:700;}
+.bia-prev-tab tr.bia-sto-tot td{font-weight:700;border-top:2px solid var(--border-light);}
 .hk5-tab .hk5-gg{display:block;font-size:11px;font-weight:400;color:var(--text-dim);}
 .hk5-tab td.hk5-idx{font-weight:700;color:var(--accent);}
 /* Matarese / Altre su due righe: sotto «Altre», quanto fa ciascuna, in piccolo (09/12/2026, QM) */

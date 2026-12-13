@@ -1976,6 +1976,17 @@ al massimo 12» e 11/12 «19, almeno 28» (il QM conferma: nessun cambio in ferm
 media (poi, sempre l'11/12, la media vera calcolata dai consumi registrati, voce per voce); con i numeri di quei giorni 10/12 (5 partenze + 10 fermate: 16–17) e 11/12 (9 + 10: 24–25) stanno nel
 margine, il 07/12 (14 lenzuola con 14 partenze, attese ~33) resta da ricontrollare davvero. Anche i **Consumi previsti** usano ora la media vera in fermata.
 
+### Previsto e consumato nei giorni passati (13/12/2026)
+QM: «è un previsionale per le consegne dei prossimi giri, mi serve sapere cosa è successo nel passato».
+Riquadro sotto i Consumi previsti (SoulArt e Boutique). `_biaStoricoPrevisti`: per ogni consumo registrato
+prima di oggi, il previsto rifatto con la formula dei Consumi previsti (partenze × a + fermate del registro ×
+quota × m) e le **medie di oggi**, sulle camere del registro di quel giorno; senza registro il previsto manca.
+Non è la previsione vista allora (non si salva). `_biaStoricoGiri`: le stesse somme per giro di consegna, con
+`_biaPeriodo` (dal giro precedente al giorno prima, come la distinta), più il giro «in corso» (dall'ultimo giro
+a ieri); si sommano solo i giorni che hanno il previsto. Ultimi 6 giri e 14 giorni; fuori del 15% in rosso
+(sopra) o ambra (sotto). Attenzione: `_biaPeriodo` restituisce oggetti `Date` e `_biaToIso` vuole il testo
+`gg/mm/aaaa`: passare da `_biaFmt`.
+
 ### Consumi previsti nei prossimi giorni (10/12/2026)
 
 Riquadro «Consumi previsti nei prossimi giorni» subito sotto «Consumi giornalieri dai fogli camera»

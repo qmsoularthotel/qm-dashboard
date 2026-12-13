@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1369-20261213';
+const QM_APPJS_V='1370-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -18030,6 +18030,72 @@ function _biaPannelloPrevisti(h){
     :`<div style="padding:12px 14px;font-size:var(--fs-xs);color:var(--text-dim);">Nessun Piano caricato con giorni da oggi in poi.</div>`;
   return`<div class="panel" style="margin-bottom:16px;"><div class="panel-header"><span class="panel-title">Consumi previsti nei prossimi giorni — ${_esc(BIA_HOTELS[h])}</span></div><div class="panel-body" style="padding:0;">${corpo}</div></div>`;
 }
+// ── Previsto e consumato nei giorni passati (QM, 13/12/2026) ────────────────────────────────
+// «È un previsionale per le consegne dei prossimi giri: mi serve sapere cosa è successo nel passato.»
+// Per ogni giorno con consumi registrati si rifà la previsione con la stessa formula dei Consumi
+// previsti (partenze × a + fermate del registro × quota × m, medie di oggi) sulle camere del registro
+// di quel giorno, e si mette accanto al consumato. Poi gli stessi numeri sommati per giro di consegna
+// (_biaPeriodo: dal giro precedente al giorno prima), più il giro in corso. Non è la previsione
+// fatta allora (quella non si salva): è quanto la formula di oggi avrebbe sbagliato quei giorni.
+const BIA_STO_GIORNI=14,BIA_STO_GIRI=6,BIA_STO_SOGLIA=0.15;
+function _biaStoricoPrevisti(h,oggiIso,mese,medie){
+  if(h!=='sa'&&h!=='bh')return[];
+  mese=mese||_hkMese();
+  oggiIso=oggiIso||_biaToIso(_biaFmt(new Date()));
+  medie=medie||_biaAttMedie(h,null,mese);
+  const kP=h==='sa'?'P':'B',kF=h==='sa'?'F':'BF',qu=medie.quota==null?0.88:medie.quota;
+  return _bia.consumi.filter(c=>_biaH(c)===h).map(c=>{
+    const iso=_biaToIso(c.data);if(!iso||iso>=oggiIso)return null;
+    const eff=BIA_ATT_GRUPPI.map(([k,voci])=>voci.reduce((t,v)=>t+(Number(c.q&&c.q[v])||0),0));
+    const g=mese[iso];let prev=null,nP=null,nF=null;
+    if(g&&Array.isArray(g[kP])&&Array.isArray(g[kF])){
+      const A=_biaPrevPartenze(h,g[kP]);nP=g[kP].length;nF=g[kF].length;
+      prev=BIA_ATT_GRUPPI.map((_,i)=>{const md=medie[i]||{};const a=md.a==null?1:md.a,m=md.mp==null?md.m:md.mp;return Math.round(A[i]*a+nF*qu*m);});
+    }
+    return{iso,data:c.data,nP,nF,prev,eff};
+  }).filter(Boolean).sort((a,b)=>a.iso<b.iso?-1:1);
+}
+// Giri di consegna: ogni giro registrato prima di oggi con i suoi giorni, più il giro in corso
+// (dall'ultimo giro a ieri). Previsto e consumato sommati SOLO sui giorni che hanno entrambi.
+function _biaStoricoGiri(h,giorni,oggiIso){
+  oggiIso=oggiIso||_biaToIso(_biaFmt(new Date()));
+  const per=[];
+  _biaGiri(h).forEach(g=>{const iso=_biaToIso(g.data);if(!iso||iso>oggiIso)return;const p=_biaPeriodo(h,g.data);if(p&&!p.vuoto)per.push({giro:g.data,dal:_biaToIso(_biaFmt(p.dal)),al:_biaToIso(_biaFmt(p.al))});});
+  const ult=_biaGiri(h).filter(g=>{const i=_biaToIso(g.data);return i&&i<=oggiIso;}).pop();
+  if(ult){const dal=_biaToIso(ult.data),ieri=_biaToIso(_biaFmt(new Date(new Date(oggiIso+'T12:00:00').getTime()-864e5)));if(dal<=ieri)per.push({giro:null,dal,al:ieri});}
+  return per.map(p=>{
+    const dentro=giorni.filter(d=>d.iso>=p.dal&&d.iso<=p.al),con=dentro.filter(d=>d.prev);
+    const som=k=>BIA_ATT_GRUPPI.map((_,i)=>con.reduce((t,d)=>t+d[k][i],0));
+    return Object.assign(p,{giorni:dentro.length,conPrev:con.length,prev:som('prev'),eff:som('eff')});
+  }).filter(p=>p.giorni);
+}
+function _biaStoCella(eff,prev){
+  if(prev==null)return`<td class="r">${eff}</td>`;
+  const sc=prev?(eff-prev)/prev:(eff?1:0);
+  const cl=sc>BIA_STO_SOGLIA?' bia-sto-su':(sc<-BIA_STO_SOGLIA?' bia-sto-giu':'');
+  return`<td class="r${cl}" title="Consumato ${eff}, previsto ${prev}">${eff} <span class="bia-sto-prev">/ ${prev}</span></td>`;
+}
+function _biaPannelloStorico(h){
+  if(h!=='sa'&&h!=='bh')return'';
+  const giorni=_biaStoricoPrevisti(h);
+  if(!giorni.length)return'';
+  const giri=_biaStoricoGiri(h,giorni).slice(-BIA_STO_GIRI);
+  const gg=giorni.slice(-BIA_STO_GIORNI);
+  const GG=['dom','lun','mar','mer','gio','ven','sab'];
+  const dm=iso=>iso.slice(8,10)+'/'+iso.slice(5,7);
+  const gNome=iso=>GG[new Date(iso+'T12:00:00').getDay()]+' '+dm(iso);
+  const testa=`<th class="r">Lenzuola</th><th class="r">Federe</th><th class="r">Teli</th><th class="r">Viso</th><th class="r">Bidet</th><th class="r">Scendibagno</th>`;
+  const pct=(e,p)=>{const P=p.reduce((t,x)=>t+x,0),E=e.reduce((t,x)=>t+x,0);if(!P)return'—';const v=Math.round((E-P)/P*100);return(v>0?'+':'')+v+'%';};
+  const tGiri=giri.length?`<div class="bia-sto-tit">Per giro di consegna</div><div style="overflow-x:auto;"><table class="inv5-tab hk5-tab bia-prev-tab"><thead><tr><th>Giro</th><th>Giorni</th>${testa}<th class="r">Scarto</th></tr></thead><tbody>${giri.map(p=>{
+      const manca=p.giorni-p.conPrev;
+      return`<tr><td>${p.giro?_esc(p.giro.slice(0,5)):'in corso'}</td><td>${_esc(dm(p.dal))}–${_esc(dm(p.al))}${manca?` <span class="bia-sto-prev" title="Giorni senza le camere del registro: fuori dalla somma">(${manca} senza previsto)</span>`:''}</td>${p.conPrev?p.eff.map((e,i)=>_biaStoCella(e,p.prev[i])).join(''):'<td class="r" colspan="6">—</td>'}<td class="r">${p.conPrev?pct(p.eff,p.prev):'—'}</td></tr>`;}).join('')}</tbody></table></div>`:'';
+  const conP=gg.filter(d=>d.prev);
+  const tot=BIA_ATT_GRUPPI.map((_,i)=>[conP.reduce((t,d)=>t+d.eff[i],0),conP.reduce((t,d)=>t+d.prev[i],0)]);
+  const tGiorni=`<div class="bia-sto-tit">Giorno per giorno</div><div style="overflow-x:auto;"><table class="inv5-tab hk5-tab bia-prev-tab"><thead><tr><th>Giorno</th><th class="r">Partenze</th><th class="r">Fermate</th>${testa}</tr></thead><tbody>${gg.slice().reverse().map(d=>
+      `<tr><td>${_esc(gNome(d.iso))}</td><td class="r">${d.nP==null?'—':d.nP}</td><td class="r">${d.nF==null?'—':d.nF}</td>${d.eff.map((e,i)=>_biaStoCella(e,d.prev?d.prev[i]:null)).join('')}</tr>`).join('')}${conP.length?`<tr class="bia-sto-tot"><td>Totale</td><td class="r" colspan="2">${conP.length} giorni</td>${tot.map(([e,p])=>_biaStoCella(e,p)).join('')}</tr>`:''}</tbody></table></div>`;
+  return`<div class="panel" style="margin-bottom:16px;"><div class="panel-header"><span class="panel-title">Previsto e consumato nei giorni passati — ${_esc(BIA_HOTELS[h])}</span></div><div class="panel-body" style="padding:6px 14px 0;">${tGiri}${tGiorni}</div>
+    <div style="padding:8px 14px 12px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.5;">In ogni casella: consumato <span class="bia-sto-prev">/ previsto</span>. In rosso quando si è consumato più del 15% del previsto, in ambra quando meno del 15%. Il previsto è rifatto con la formula e le medie di oggi sulle partenze e fermate del registro di quel giorno: dice quanto la previsione avrebbe sbagliato, non è quella vista allora. Senza le camere del registro il previsto manca (—) e il giorno resta fuori dalle somme. Per giro: dal giro precedente al giorno prima del giro, come la distinta; «in corso» va dall'ultimo giro a ieri.</div></div>`;
+}
 function _biaAnomaliePortato(h,data,ric){
   const out=[];
   const att=_biaAtteso(h,data);
@@ -18450,6 +18516,7 @@ function biaRender(){
   // Un errore qui non deve fermare la pagina, ma nemmeno sparire (10/12/2026: il riquadro mancava in silenzio).
   try{_biaPrevistiPubblica();}catch(e){}
   try{h+=_biaPannelloPrevisti(_biaHotel);}catch(e){console.error('Consumi previsti:',e);h+=`<div class="hk5-avviso" style="margin:0 0 16px;">Consumi previsti: non si possono mostrare (${_esc(String(e&&e.message||e))}).</div>`;}
+  try{h+=_biaPannelloStorico(_biaHotel);}catch(e){console.error('Previsto e consumato:',e);h+=`<div class="hk5-avviso" style="margin:0 0 16px;">Previsto e consumato: non si può mostrare (${_esc(String(e&&e.message||e))}).</div>`;}
 
   // ── Consumi registrati di recente ──
   const tuttiC=_biaConsumi().slice().sort((a,b)=>(_biaParse(b.data)||0)-(_biaParse(a.data)||0));

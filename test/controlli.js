@@ -6900,3 +6900,27 @@ sez('Biancheria: un giorno «Dato corretto» entra sempre nelle medie in fermata
     ok('segnato «Dato corretto»: entra, con 0 in fermata', m[0].giorni + '|' + (m[0].vera ? m[0].m : 0), '1|0');
   } finally { _biaConsumoAtteso = _ca; }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Biancheria: previsto e consumato nei giorni passati, per giorno e per giro (13/12/2026)');
+(function () {
+  var _b = _bia, prima = null; try { prima = localStorage.getItem(HK_MESE_KEY); } catch (e) {}
+  try {
+    localStorage.setItem(HK_MESE_KEY, JSON.stringify({
+      '2027-01-02': { B: ['201', '203'], BF: ['204'] }, '2027-01-03': { B: [], BF: ['201', '203', '204'] } }));
+    var q = function (n) { return { 'Lenzuolo matrimoniale': n, 'Federa': n, 'Telo doccia': n, 'Asciugamano viso': n, 'Asciugamano bidet': n, 'Scendibagno': n }; };
+    _bia = { consumi: [{ id: 'a', hotel: 'bh', data: '02/01/2027', q: q(5) }, { id: 'b', hotel: 'bh', data: '03/01/2027', q: q(3) },
+                       { id: 'c', hotel: 'bh', data: '04/01/2027', q: q(9) }, { id: 'd', hotel: 'bh', data: '06/01/2027', q: q(1) }],
+             giri: [{ id: 'g1', hotel: 'bh', data: '02/01/2027' }, { id: 'g2', hotel: 'bh', data: '05/01/2027' }] };
+    var gg = _biaStoricoPrevisti('bh', '2027-01-06');
+    ok('solo i giorni prima di oggi', gg.map(function (d) { return d.iso.slice(8); }).join(), '02,03,04');
+    ok('partenze e fermate dal registro di quel giorno', gg[0].nP + '|' + gg[0].nF, '2|1');
+    ok('senza registro: niente previsto', gg[2].prev, null);
+    ok('consumato = le voci sommate', gg[1].eff.join(), '3,3,3,3,3,3');
+    var gi = _biaStoricoGiri('bh', gg, '2027-01-06');
+    ok('giro del 05/01: dal giro del 02 al 04 (date, non oggetti); in corso senza giorni non c\'è', gi.map(function (p) { return (p.giro || 'in corso') + ':' + p.dal + '>' + p.al; }).join(' '), '05/01/2027:2027-01-02>2027-01-04');
+    ok('nel giro si sommano solo i giorni col previsto', gi[0].giorni + '|' + gi[0].conPrev + '|' + gi[0].eff[0], '3|2|8');
+    ok('la casella si colora oltre il 15%', /bia-sto-su/.test(_biaStoCella(12, 10)) + '|' + /bia-sto-giu/.test(_biaStoCella(8, 10)) + '|' + /bia-sto-/.test(_biaStoCella(11, 10).replace('bia-sto-prev', '')), 'true|true|false');
+    ok('il riquadro compare nel Consumo Biancheria', /_biaPannelloStorico\(_biaHotel\)/.test(String(biaRender)), true);
+  } finally { _bia = _b; try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
+})();
