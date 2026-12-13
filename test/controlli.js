@@ -5742,6 +5742,14 @@ sez('Bilanciamento Camere: il carico già fatto nel mese conta, con gli indici (
   ok('senza mosse la riga si vede',                  /else if\(c\.ok&&c\.caricoSett\)\{/.test(String(renderHkSuggestions))&&/_hkCaricoRiga\(c\.caricoSett\)/.test(String(renderHkSuggestions)), true);
   ok('il mese passato si ferma a ieri',              /ieri\.setDate\(o\.getDate\(\)-1\)/.test(String(_hkMeseGap)), true);
 })();
+sez('Bilanciamento Camere: registro del 10/11 corretto dal PMS (13/12/2026)');
+(function () {
+  var g = _hkStoricoGiorno(HK_MESE_STORICO['2026-11-10']);
+  ok('10/11: Art 1 e Art 14 in partenza', g.P.indexOf('Art 1') >= 0 && g.P.indexOf('Art 14') >= 0, true);
+  ok('10/11: Art 4 e Art 22 in fermata', g.F.indexOf('Art 4') >= 0 && g.F.indexOf('Art 22') >= 0, true);
+  ok('10/11: partenze Matarese · Altre', g.m + '·' + g.a, '1·2');
+})();
+
 sez('Bilanciamento Camere: recupero del mese oltre il 25% (13/12/2026)');
 // QM: «questo mese Matarese ha 66 partenze contro 44 e un carico 19,1 contro 12,0 … quando il carico si
 // sbilancia eccessivamente bisogna intervenire con un bilanciamento differente». Nomi e camere inventati.

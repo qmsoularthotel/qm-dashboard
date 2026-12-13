@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1360-20261213';
+const QM_APPJS_V='1361-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4373,7 +4373,8 @@ const HK_MESE_STORICO={
   '2026-11-07':{m:5,a:6,P:'2 5 6 10 15 16 17 18 19 20 22',F:'1 7 11 12 13 21'},
   '2026-11-08':{m:10,a:11,P:'1 2 3 4 5 7 8 9 10 11 12 13 14 15 16 17 19 20 21 22 L',F:'6 18'},
   '2026-11-09':{m:1,a:1,P:'6 21',F:'18 22'},
-  '2026-11-10':{m:0,a:1,P:'19',F:'16 18 20 21'},
+  // 10/11 corretto dal QM sul PMS (13/12/2026): mancavano Art 1 e Art 14 in partenza, Art 4 e Art 22 in fermata.
+  '2026-11-10':{m:1,a:2,P:'1 14 19',F:'4 16 18 20 21 22'},
   '2026-11-11':{m:1,a:5,P:'13 16 18 19 21 22',F:'4 5 6 8 9 20'},
   '2026-11-12':{m:2,a:4,P:'4 8 9 20 22 L',F:'5 6 16 19 21'},
   '2026-11-13':{m:4,a:4,P:'6 11 12 15 17 18 19 22',F:'4 5 7 10 14 16 20 21'},
