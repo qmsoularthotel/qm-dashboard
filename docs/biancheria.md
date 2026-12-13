@@ -1959,6 +1959,8 @@ fuori misura veri: 05/12 (2 lenzuola con 8 partenze) e 06/12 (4 federe).
 segna il consumo come giusto (`okAtt` = i numeri confermati, salvato sul consumo e quindi nel cloud); il giorno
 non si segnala più (`_biaAttConfermato`). Se i numeri si correggono dopo, il segno non vale più. Il giorno
 resta comunque nelle medie. Nato dal 06/12 Boutique: 4 federe con 9 fermate, dato vero.
+Un giorno segnato **entra sempre** nelle medie in fermata e nella taratura dei Consumi previsti, anche se è sotto
+i consumi delle sole partenze (che altrimenti lo scartano come errore di scrittura): lì vale 0 in fermata.
 
 **Taratura sui dati veri** (backup 10/12): ottobre (al completo; fermate vere = sigle dell'Operativa −
 partenze del registro) per partenza ~2,3 lenzuola, 3,4 federe, 1,9 teli; fermata lavorata ~1 asciugamano

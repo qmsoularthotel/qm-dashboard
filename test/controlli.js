@@ -6882,3 +6882,21 @@ sez('Biancheria: «Dato corretto» toglie un giorno dai consumi da ricontrollare
     ok('il segno si salva sul consumo (va nel cloud con lui)', /c\.okAtt=JSON\.stringify\(c\.q\|\|\{\}\);c\.ts=Date\.now\(\);\s*await _biaSave\(\)/.test(String(biaAttConferma)), true);
   } finally { _biaAnomalieAttese = _an; _biaAttMedie = _me; _bia = _b; }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Biancheria: un giorno «Dato corretto» entra sempre nelle medie in fermata (13/12/2026)');
+// Un giorno sotto i consumi delle sole partenze era preso per errore di scrittura e scartato:
+// se il QM dice che è giusto, entra (con 0 in fermata).
+(function () {
+  var _ca = _biaConsumoAtteso;
+  try {
+    var e = { L: [10, 10], F: [10, 10], T: [10, 10], S: [10, 10] };
+    _biaConsumoAtteso = function () { return { e: e, nP: 5, nF: 4, nFtot: 4, P: [] }; };
+    var q = { 'Lenzuolo matrimoniale': 2, 'Federa': 2, 'Telo doccia': 2, 'Asciugamano viso': 2, 'Asciugamano bidet': 2, 'Scendibagno': 2 };
+    var st = [{ id: 'z1', hotel: 'bh', data: '06/12/2026', q: q }];
+    ok('sotto le partenze, senza segno: non entra', _biaAttMedie('bh', st, {}, {})[0].giorni, 0);
+    st[0].okAtt = JSON.stringify(q);
+    var m = _biaAttMedie('bh', st, {}, {});
+    ok('segnato «Dato corretto»: entra, con 0 in fermata', m[0].giorni + '|' + (m[0].vera ? m[0].m : 0), '1|0');
+  } finally { _biaConsumoAtteso = _ca; }
+})();

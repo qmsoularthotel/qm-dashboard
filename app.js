@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1368-20261213';
+const QM_APPJS_V='1369-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -17838,14 +17838,16 @@ function _biaAttMedie(h,storico,mese,griglia){
     let g=griglia;
     if(g===undefined){const ym=iso.slice(0,7);if(!(ym in gr)){try{gr[ym]=_hkLiborioDati(ym);}catch(e){gr[ym]=null;}}g=gr[ym];}
     const a=_biaConsumoAtteso(h,c.data,mese,g);if(!a)return;
-    cal.push({iso,A:_biaPrevPartenze(h,a.P||[]),nF:a.nF,val:BIA_ATT_GRUPPI.map(([k,voci])=>voci.reduce((s,v)=>s+(Number(c.q&&c.q[v])||0),0))});
+    cal.push({iso,ok:_biaAttConfermato(c),A:_biaPrevPartenze(h,a.P||[]),nF:a.nF,val:BIA_ATT_GRUPPI.map(([k,voci])=>voci.reduce((s,v)=>s+(Number(c.q&&c.q[v])||0),0))});
     if(a.nF<3)return;
     qL+=a.nF;qT+=a.nFtot;qG++;
     BIA_ATT_GRUPPI.forEach(([k,voci],i)=>{
       const val=voci.reduce((s,v)=>s+(Number(c.q&&c.q[v])||0),0);
       const res=val-(a.e[k][0]+a.e[k][1])/2;
-      if(res<0)return;
-      som[i][0]+=res;som[i][1]+=a.nF;som[i][2]++;
+      // Un giorno segnato «Dato corretto» entra sempre (QM, 13/12/2026): sotto le partenze vale 0 in fermata.
+      if(res<0&&!_biaAttConfermato(c))return;
+      const resOk=Math.max(0,res);
+      som[i][0]+=resOk;som[i][1]+=a.nF;som[i][2]++;
     });
   });
   const r=som.map((x,i)=>x[2]>=BIA_ATT_MIN_GIORNI&&x[1]>0?{m:x[0]/x[1],giorni:x[2],vera:true}:{m:BIA_ATT_FERMATA[i],giorni:x[2],vera:false});
@@ -17876,7 +17878,7 @@ function _biaPrevTara(r,cal,oggiIso){
   const giorni=cal.slice().sort((x,y)=>x.iso<y.iso?-1:1);
   r.tara={giorni:0,ultimo:''};
   BIA_ATT_GRUPPI.forEach((_,i)=>{
-    const buoni=giorni.filter(d=>d.A[i]+d.nF>0&&!(d.val[i]<0.5*d.A[i]));
+    const buoni=giorni.filter(d=>d.A[i]+d.nF>0&&(d.ok||!(d.val[i]<0.5*d.A[i])));
     const m0=BIA_ATT_FERMATA[i];
     if(buoni.length<BIA_PREV_MIN_GIORNI){r[i].a=1;r[i].mp=r[i].m;return;}
     let AA=0,AF=0,FF=0,AC=0,FC=0,W=0;
