@@ -8,6 +8,12 @@
 
 **Voci convertite**: Overview (casa), Registration Cards (passaporto), Bilanciamento Camere (ex "Room Division"/"Suddivisione Camere", chiave), Distribuzione Culligan (goccia d'acqua), Breakfast Sheet (tazza), Operativa HKP (ex "Operativa Housekeeping", scopa), Passaggi di Cassa (glifo € pieno — stessa icona del bottone "Conta e conferma fondo cassa"), Preferenze Turni (calendario con spunta), Turnazione Corrente (gruppo persone), Recensioni Booking (stella piena), Recensioni Expedia (stella outline), DVR (scudo), Inventari e Ordini (scatola), Spese Fornitori (grafico a barre), Pannello App (griglia app).
 
+**Menu Housekeeping e Gestione Biancheria (QM, 13/12/2026)**: in «Housekeeping» restano solo Operativa HKP
+e Bilanciamento Camere. La biancheria ha una sezione sua, «Gestione Biancheria», con le voci rinominate
+Consumi, Conteggi, Resi e Giacenze (titoli di pagina: «Consumi Biancheria», «Conteggi Biancheria», «Resi
+Biancheria», «Giacenze Biancheria»). Le chiavi delle viste (`biancheria`, `conteggio-biancheria`,
+`resi-biancheria`, `giacenza`) non cambiano. Compass OPS della Galleria non è toccato.
+
 Non c'è generazione di file immagine: sono tutti `<svg>` inline nel markup di `index.html`, nessun asset in `img/icons/` aggiunto o modificato — i PNG originali restano nella cartella ma non più referenziati da queste voci.
 
 ### Icone Upload Center — `.uc-icon-badge`
