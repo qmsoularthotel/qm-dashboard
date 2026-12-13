@@ -5760,6 +5760,10 @@ sez('Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sott
   ok('la traccia passa lo stato del giorno prima', /_hkRecuperoCalc\(_hkIndicePersone\(p1,ieri,datiDi\),prima\)/.test(String(_hkRecuperoStorico)) && /_hkRecuperoStorico\(ym0,o\.getDate\(\)\)/.test(String(_hkRecupero)), true);
   ok('anche al contrario: verso Matarese', _hkRecuperoCalc([L('AM', 10, 10), L('XA', 13, 10)]).verso, 'matarese');
   ok('senza Matarese: spento', _hkRecuperoCalc([L('XA', 13, 10)]).attivo, false);
+  // Almeno 7 giorni lavorati (QM, 13/12/2026: a novembre si accendeva il 4 a +35% con 2 giorni).
+  ok('meno di 7 giorni: non si accende nemmeno a +35%', _hkRecuperoCalc([L('AM', 9, 2), L('XA', 6.67, 2)]).attivo + '|' + _hkRecuperoCalc([L('AM', 9, 2), L('XA', 6.67, 2)]).pochi, 'false|true');
+  ok('Altre con meno di 7 giorni: non si accende', _hkRecuperoCalc([L('AM', 15, 10), L('XA', 10, 6)]).attivo, false);
+  ok('7 giorni a testa: si accende', _hkRecuperoCalc([L('AM', 15, 7), L('XA', 10, 7)]).attivo, true);
   // Giorni scelti: da domani, solo del mese del recupero, al massimo quanti ne servono.
   var GG = [{ data: '28/12/2026' }, { data: '29/12/2026' }, { data: '30/12/2026' }, { data: '31/12/2026' }, { data: '01/01/2027' }];
   ok('obiettivo: da domani, quanti servono', _hkObiettivoDa({ attivo: true, verso: 'altre', giorni: 2, ym: '2026-12' }, GG, 1).join(','), '0,-1.5,-1.5,0,0');

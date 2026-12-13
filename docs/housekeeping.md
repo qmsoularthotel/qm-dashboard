@@ -816,4 +816,11 @@ contano per tornare a 1,05. `_hkRecuperoCalc(lista,giaAcceso)`: con `giaAcceso` 
 Lo stato del giorno prima lo passa `_hkRecuperoStorico`, che scorre il mese dal 1; `_hkRecupero()` prende
 l'ultima riga di quella traccia, così fascia, schedine e traccia dicono sempre la stessa cosa. Senza doppia
 soglia si spegnerebbe a 9,9% e si riaccenderebbe a 10,1%.
+**Almeno 7 giorni lavorati (13/12/2026, QM)**: il recupero non si accende finché Matarese o le Altre
+(giorni-persona sommati) hanno meno di `HK_RECUPERO_MIN_GG` (7) giorni nel mese: `_hkRecuperoCalc` torna
+`pochi:true` e la riga sotto il Totale mese dice «in attesa di 7 giorni lavorati». Simulazione di novembre
+dal backup: senza, il 4/11 si accendeva a +35% con 2 giorni; dal 7 al 29 lo scarto è rimasto fra +13% e
++21% (Matarese 12,5 contro 11,5 a fine mese, +9%), quindi col 10%/5% il recupero sarebbe stato acceso
+tutto il mese; col 25% mai dopo il 6. 16 camere con sigla senza partenza/fermata nel registro (5 di
+Cavaliere il 10/11): contate, lo scarto vero era circa +5–6%.
 Controlli: «Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sotto il 5%».

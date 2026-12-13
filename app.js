@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1361-20261213';
+const QM_APPJS_V='1362-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4558,6 +4558,9 @@ function _hkMeseGap(oggi){
 // riaccenderebbe a 10,1% ogni pochi giorni.
 const HK_RECUPERO_SOGLIA=0.10;
 const HK_RECUPERO_RIENTRO=0.05;
+// Giorni minimi prima di accendersi (QM, 13/12/2026): a novembre scattava il 4 a +35% con 2 giorni
+// lavorati — nei primi giorni basta una giornata pesante. Sia Matarese sia le Altre (giorni-persona).
+const HK_RECUPERO_MIN_GG=7;
 // Puro sulla lista di _hkIndicePersone. Altre = tutte le sigle tranne AM, sommate (come _hkGruppiTabella).
 // giaAcceso = il recupero era acceso il giorno prima: allora vale la soglia di rientro (5%).
 function _hkRecuperoCalc(lista,giaAcceso){
@@ -4570,6 +4573,7 @@ function _hkRecuperoCalc(lista,giaAcceso){
   if(!idxM||!idxA)return Object.assign(no,{idxM,idxA,gM,gA});
   const perc=idxM/idxA-1;                               // +0,59 = Matarese 59% sopra le Altre
   const r=Object.assign(no,{idxM,idxA,gM,gA,perc});
+  if(gM<HK_RECUPERO_MIN_GG||gA<HK_RECUPERO_MIN_GG){r.pochi=true;return r;}
   const s=1+(giaAcceso?HK_RECUPERO_RIENTRO:HK_RECUPERO_SOGLIA),k=1+HK_RECUPERO_RIENTRO;
   let x=0;
   // Si accende oltre s; il carico da spostare e' quello che riporta l'indice piu' alto a 1,05 volte l'altro.
@@ -4674,7 +4678,7 @@ function _hkRecuperoRiga(ym,fino,inCorso){
   const i=_HK_REC_MEM.length-1;
   const tit='Clicca per la traccia giorno per giorno.';
   if(!accesi.length&&!ora.attivo)
-    return`<div class="hk5-gg" style="margin:-6px 0 12px;cursor:pointer;" onclick="hkRecuperoDettaglio(${i})" title="${tit}">Recupero del mese: non serve${ora.idxM&&ora.idxA?' (Matarese '+_hkPerc(ora.perc)+' sulle Altre, '+SOG+')':''}</div>`;
+    return`<div class="hk5-gg" style="margin:-6px 0 12px;cursor:pointer;" onclick="hkRecuperoDettaglio(${i})" title="${tit}">Recupero del mese: ${ora.pochi?'in attesa di '+HK_RECUPERO_MIN_GG+' giorni lavorati nel mese':'non serve'}${ora.idxM&&ora.idxA?' (Matarese '+_hkPerc(ora.perc)+' sulle Altre, '+SOG+')':''}</div>`;
   const dal=accesi.length?accesi[0].g+' '+mm:'';
   const testo=ora.attivo
     ?`Recupero attivo${dal?' dal '+dal:''}: Matarese ${_hkPerc(ora.perc)} sulle Altre (${SOG}) — una partenza ${_hkRecChi(ora)} in ${ora.giorni} ${ora.giorni===1?'giorno':'giorni'}`
