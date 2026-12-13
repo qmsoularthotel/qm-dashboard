@@ -6842,3 +6842,20 @@ sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
   ok('numeri uguali: non si riscrive',                /JSON\.stringify\(\{sa:prima\.sa,bh:prima\.bh\}\)===JSON\.stringify\(d\)/.test(String(_biaPrevistiPubblica)), true);
   ok('senza Piano non si cancella niente',            /!d\.sa\.length&&!d\.bh\.length\)return/.test(String(_biaPrevistiPubblica)), true);
 })();
+
+// ---------------------------------------------------------------------------
+sez('Biancheria Boutique: camere del 30/11–9/12 ricostruite dai backup (13/12/2026)');
+// Il registro salvava le camere della Boutique solo dal 10/12: quei consumi erano «Giorni non controllati».
+(function () {
+  var prima = null; try { prima = localStorage.getItem(HK_MESE_KEY); } catch (e) {}
+  try {
+    localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-12-07': { m: 1, a: 1, P: ['Art 1'], F: [] },
+      '2026-12-11': { m: 0, a: 0, P: [], F: [], B: ['203'], BF: [] } }));
+    var m = _hkMese();
+    ok('un giorno registrato senza Boutique la riceve dal backup', (m['2026-12-07'].B || []).join() + '|' + (m['2026-12-07'].BF || []).length, '211|6');
+    ok('e SoulArt di quel giorno resta com\'era', m['2026-12-07'].P.join(), 'Art 1');
+    ok('un giorno ricostruito (1-5/12) ha anche la Boutique', (m['2026-12-04'].B || []).length + '|' + m['2026-12-04'].P.length, '5|11');
+    ok('dove la Boutique c\'è già, non si tocca', m['2026-12-11'].B.join(), '203');
+    ok('copre dal 30/11 al 9/12', Object.keys(HK_MESE_BOUT_STORICO).sort().join(',').replace(/2026-/g, ''), '11-30,12-01,12-02,12-03,12-04,12-05,12-06,12-07,12-08,12-09');
+  } finally { try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
+})();

@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1365-20261213';
+const QM_APPJS_V='1366-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4401,6 +4401,22 @@ const HK_MESE_STORICO={
   '2026-12-04':{m:4,a:7,P:'1 2 14 16 17 18 19 20 22 5 8',F:'10 11 12 13 15 21 3 4 6 7 L'},
   '2026-12-05':{m:7,a:5,P:'1 11 12 13 14 16 21 22 4 6 7 9',F:'10 15 17 18 19 20 3 5 8 L'}
 };
+// ── Camere della Boutique prima del 10/12/2026, ricostruite dai backup (QM, 13/12/2026) ──────────
+// Il registro salva le camere della Boutique solo dal 10/12: i consumi della biancheria dal 30/11 al
+// 9/12 restavano «Giorni non controllati». Per ogni giorno, il Piano stampato QUEL giorno, preso dalla
+// copia notturna del giorno dopo (Drive, Back-Up Compass QM). Si aggiungono solo dove B/BF mancano.
+const HK_MESE_BOUT_STORICO={
+  '2026-11-30':{B:'209 211 204 205 206 210',BF:'201 203 207 208'},
+  '2026-12-01':{B:'204 206',BF:'201 203 205 207 208 210'},
+  '2026-12-02':{B:'201 203 204 206 207 208 210',BF:'205 209 211'},
+  '2026-12-03':{B:'201 203 210',BF:'204 205 206 207 208 209 211'},
+  '2026-12-04':{B:'211 201 204 206 208',BF:'203 205 207 209 210'},
+  '2026-12-05':{B:'201 203 204 206 207 208 210 211',BF:'205 209'},
+  '2026-12-06':{B:'',BF:'201 203 204 205 206 207 208 209 210 211'},
+  '2026-12-07':{B:'211',BF:'203 205 207 208 209 210'},
+  '2026-12-08':{B:'204 206 207 208 209 210',BF:'203 205 211'},
+  '2026-12-09':{B:'203 204 206 207 209 210',BF:'205 208 211'}
+};
 function _hkStoricoGiorno(v){
   const l=x=>String(x||'').split(' ').filter(Boolean).map(n=>n==='L'?'Liborio':'Art '+n);
   return{m:v.m,a:v.a,P:l(v.P),F:l(v.F)};
@@ -4412,6 +4428,11 @@ function _hkMeseGrezzo(){
 function _hkMese(){
   const o=Object.assign({},_hkMeseGrezzo());
   Object.keys(HK_MESE_STORICO).forEach(k=>{o[k]=_hkStoricoGiorno(HK_MESE_STORICO[k]);});
+  Object.keys(HK_MESE_BOUT_STORICO).forEach(k=>{
+    if(!o[k]||Array.isArray(o[k].B))return;
+    const v=HK_MESE_BOUT_STORICO[k],l=x=>String(x||'').split(' ').filter(Boolean);
+    o[k]=Object.assign({},o[k],{B:l(v.B),BF:l(v.BF)});
+  });
   return o;
 }
 // ── Indice di carico per persona (QM, 29/11/2026) ──────────────────────────────────────

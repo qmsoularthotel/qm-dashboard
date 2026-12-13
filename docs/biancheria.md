@@ -1951,6 +1951,10 @@ Calcolo (`_biaConsumoAtteso`, `_biaAnomalieAttese`), camera per camera, come int
 - lenzuola = matrimoniali + singole insieme; segnalato solo fuori di max(4, 20% del massimo).
 
 Giorni senza camere nel registro o senza Operativa compilata: «non controllati», detti nell'avviso.
+Boutique dal 30/11 al 9/12/2026 (13/12/2026): le camere `B`/`BF` di quei giorni non erano nel registro e i
+consumi risultavano «non controllati». Ricostruite in `HK_MESE_BOUT_STORICO` dal Piano stampato quel giorno
+(copia notturna del giorno dopo su Drive); `_hkMese` le aggiunge solo dove `B` manca. Ne sono usciti due giorni
+fuori misura veri: 05/12 (2 lenzuola con 8 partenze) e 06/12 (4 federe).
 
 **Taratura sui dati veri** (backup 10/12): ottobre (al completo; fermate vere = sigle dell'Operativa −
 partenze del registro) per partenza ~2,3 lenzuola, 3,4 federe, 1,9 teli; fermata lavorata ~1 asciugamano
