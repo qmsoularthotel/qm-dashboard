@@ -824,3 +824,22 @@ dal backup: senza, il 4/11 si accendeva a +35% con 2 giorni; dal 7 al 29 lo scar
 tutto il mese; col 25% mai dopo il 6. 16 camere con sigla senza partenza/fermata nel registro (5 di
 Cavaliere il 10/11): contate, lo scarto vero era circa +5–6%.
 Controlli: «Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sotto il 5%».
+
+### Il 10/11 contato da una previsione (13/12/2026, QM)
+
+Il QM ha verificato sul PMS il 10/11: Art 1 e Art 14 in partenza, Art 4 e Art 22 in fermata, tutte
+siglate da Cavaliere ma nel registro né partenza né fermata (peso zero). **Causa**: quel giorno non era
+stato caricato il Piano del 10/11. Il registro (allora riscritto da ogni Piano che conteneva il giorno)
+è rimasto con la previsione di un Piano stampato prima: 1 partenza (Art 19) invece di 3, senza i
+soggiorni dell'ultimo momento. La ricostruzione di novembre (`HK_MESE_STORICO`, 29/11) ha ripreso
+quel dato: le copie notturne su Drive partono dal 14/11. Corretto il 10/11 a mano dal PMS.
+La stessa cosa poteva ripetersi in silenzio anche con la regola del 09/12 («un giorno si registra una
+volta, dal Piano di quel giorno o da una previsione»): se il Piano del giorno non arriva mai, la
+previsione resta per sempre. Ora:
+- il registro salva `s` = giorno di stampa del Piano; `s` prima del giorno = **previsione**. Una
+  previsione si sostituisce con un Piano stampato più tardi (fino al giorno stesso), mai con uno più vecchio;
+- `_hkIndicePersone` raccoglie `previsti` e l'avviso sotto la tabella dice «Giorni contati da una
+  previsione: …», col dettaglio «10 · dal Piano del 9 nov»;
+- **il giorno stesso**, in cima al Bilanciamento, `_hkPianoOggiHtml`: «Il Piano di oggi non è ancora caricato».
+I giorni di novembre ricostruiti non hanno `s`: lì l'unico segnale resta «camere con sigla che non
+sono né partenza né fermata». Controlli: «previsione: …» e «Piano di oggi non caricato» (sabotati: 3 falliscono).

@@ -5744,6 +5744,13 @@ sez('Bilanciamento Camere: il carico già fatto nel mese conta, con gli indici (
 })();
 sez('Bilanciamento Camere: registro del 10/11 corretto dal PMS (13/12/2026)');
 (function () {
+  var _pp = pianoData;
+  try {
+    pianoData = { stampato: '09/11/2026', giorni: [{ data: '09/11/2026' }, { data: '10/11/2026' }] };
+    ok('Piano di oggi non caricato: avviso', /Il Piano di oggi non è ancora caricato<\/strong> \(l'ultimo è del 9\/11\)/.test(_hkPianoOggiHtml(new Date(2026, 10, 10, 9))), true);
+    ok('Piano di oggi caricato: nessun avviso', _hkPianoOggiHtml(new Date(2026, 10, 9, 9)), '');
+    ok('avviso in cima al Bilanciamento', /_hkPianoOggiHtml\(\)\+avviso/.test(String(_renderRoomDivision)), true);
+  } finally { pianoData = _pp; }
   var g = _hkStoricoGiorno(HK_MESE_STORICO['2026-11-10']);
   ok('10/11: Art 1 e Art 14 in partenza', g.P.indexOf('Art 1') >= 0 && g.P.indexOf('Art 14') >= 0, true);
   ok('10/11: Art 4 e Art 22 in fermata', g.F.indexOf('Art 4') >= 0 && g.F.indexOf('Art 22') >= 0, true);
@@ -5937,6 +5944,19 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
         _hkMeseRegistra(pi('09/02/2032', 'Art 3'), oggi);
         _hkMeseRegistra(pi('11/02/2032', 'Art 4'), oggi);
         ok('registro: un Piano caricato dopo, o più vecchio, non lo riscrive', P(), 'Art 2');
+        // 13/12/2026 (10/11 senza il suo Piano): la previsione ricorda da quale Piano viene, si migliora
+        // con un Piano stampato più tardi e l'avviso la nomina.
+        localStorage.setItem(HK_MESE_KEY, '{}');
+        _hkMeseRegistra(pi('07/02/2032', 'Art 1'), oggi);
+        ok('previsione: ricorda il Piano da cui viene', _hkMeseGrezzo()['2032-02-10'].s, '2032-02-07');
+        _hkMeseRegistra(pi('09/02/2032', 'Art 5'), oggi);
+        ok('previsione: un Piano stampato più tardi la migliora', P(), 'Art 5');
+        _hkMeseRegistra(pi('08/02/2032', 'Art 6'), oggi);
+        ok('previsione: uno più vecchio no', P(), 'Art 5');
+        var LP = _hkIndicePersone(new Date(2032, 1, 10, 12), new Date(2032, 1, 10, 12), function () { return { 'camere:4_10': 'LC' }; });
+        ok('previsione: segnalata nel conto', JSON.stringify(LP.previsti) + ' ' + /Giorno contato da una previsione: 10/.test(_hkAvvisoConto(LP)) + ' ' + /10 · dal Piano del 9 feb/.test(_hkAvvisoTesto(LP)), '[{"gn":10,"s":"2032-02-09"}] true true');
+        _hkMeseRegistra(pi('10/02/2032', 'Art 2'), oggi);
+        ok('previsione: il Piano del giorno la sostituisce e non è più previsione', P() + ' ' + _hkIndicePersone(new Date(2032, 1, 10, 12), new Date(2032, 1, 10, 12), function () { return { 'camere:4_10': 'LC' }; }).previsti.length, 'Art 2 0');
       } finally { if (salvato === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, salvato); }
     })();
     ok('dicembre 1-5 rimesso a posto: Art 20 l\'1, Art 11 il 2 e il 3, Art 1 il 5', (function () { var t = leggi('app.js'), r = function (d) { var m = t.match(new RegExp("'2026-12-0" + d + "':\\{m:\\d+,a:\\d+,P:'([^']*)',F:'([^']*)'")); return m ? { P: m[1].split(' '), F: m[2].split(' ') } : { P: [], F: [] }; }; return [r(1).P.indexOf('20') >= 0, r(2).F.indexOf('11') >= 0, r(3).F.indexOf('11') >= 0, r(5).P.indexOf('1') >= 0].join(); })(), 'true,true,true,true');

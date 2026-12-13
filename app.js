@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1363-20261213';
+const QM_APPJS_V='1364-20261213';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4433,7 +4433,7 @@ function _hkIndicePersone(dal,al,datiDi){
   const mese=_hkMese(),car={},gg={},cache={},np={},nf={};
   // Cosa non si e' potuto contare (09/12/2026, QM): giorni con sigle ma senza il registro partenze/fermate
   // (saltati) e camere con sigla che nel registro non sono ne' partenza ne' fermata (senzaTipo).
-  const saltati=[],dett=[];let senzaTipo=0;
+  const saltati=[],dett=[],previsti=[];let senzaTipo=0;
   const camere=Object.keys((_hkRigaHkp('Art 1'),_hkRigheHkp));
   const d0=new Date(dal);d0.setHours(12,0,0,0);const d1=new Date(al);d1.setHours(12,0,0,0);
   for(const d=new Date(d0);d<=d1;d.setDate(d.getDate()+1)){
@@ -4445,6 +4445,7 @@ function _hkIndicePersone(dal,al,datiDi){
       if(camere.some(cam=>String(dati['camere:'+_hkRigaHkp(cam)+'_'+gn]||'').split('/').map(x=>x.trim()).filter(Boolean).some(t=>!HKP_SYM[t]&&!HKP_SYM[t.toUpperCase()])))saltati.push(gn);
       continue;
     }
+    if(reg.s&&reg.s<ym+'-'+String(gn).padStart(2,'0'))previsti.push({gn,s:reg.s});
     camere.forEach(cam=>{
       const chi=String(dati['camere:'+_hkRigaHkp(cam)+'_'+gn]||'').split('/').map(x=>x.trim()).filter(Boolean)
         .filter(t=>!HKP_SYM[t]&&!HKP_SYM[t.toUpperCase()]).map(t=>t.toUpperCase());
@@ -4457,7 +4458,7 @@ function _hkIndicePersone(dal,al,datiDi){
   }
   const ris=Object.keys(gg).map(t=>({sigla:t,nome:HKP_HW_NAMES[t]||t,car:car[t]||0,gg:gg[t].size,idx:(car[t]||0)/gg[t].size,part:np[t]||0,ferm:nf[t]||0}))
     .sort((x,y)=>y.gg-x.gg||y.car-x.car);
-  ris.saltati=saltati;ris.senzaTipo=senzaTipo;ris.dett=dett;
+  ris.saltati=saltati;ris.senzaTipo=senzaTipo;ris.dett=dett;ris.previsti=previsti;
   return ris;
 }
 // Riquadro per persona (QM, 29/11/2026: «non mi interessano i gruppi di camere, solo le persone»):
@@ -4485,7 +4486,13 @@ const _HK_AVV_MEM=[];
 function _hkAvvisoTesto(lista){
   const M3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
   const gm=iso=>{const p=iso.split('-');return(+p[2])+' '+M3[+p[1]-1];};
-  const sa=(lista&&lista.saltati)||[],dt=(lista&&lista.dett)||[],r=[];
+  const sa=(lista&&lista.saltati)||[],dt=(lista&&lista.dett)||[],pv=(lista&&lista.previsti)||[],r=[];
+  if(pv.length){
+    r.push('Giorni in cui non è stato caricato il Piano di quel giorno: partenze e fermate vengono da un Piano stampato prima, senza i cambi dell\'ultimo momento. Controllali sul PMS.');
+    r.push('');
+    pv.forEach(x=>r.push(x.gn+' · dal Piano del '+_esc(gm(x.s))));
+    r.push('');
+  }
   if(dt.length){
     r.push('Camere con la sigla nell\'Operativa HKP che nel registro di quel giorno non sono né partenza né fermata (per esempio pulite per un arrivo): hanno peso zero.');
     r.push('');
@@ -4498,7 +4505,8 @@ function hkAvvisoDettaglio(i){const t=_HK_AVV_MEM[i];if(t)cqAvviso('Cosa non è 
 // Avviso sotto la tabella: cosa non e' entrato nel conto, cosi' non si salta in silenzio (QM, 09/12/2026).
 // Si clicca per vedere quali camere e quando.
 function _hkAvvisoConto(lista){
-  const sa=(lista&&lista.saltati)||[],st=(lista&&lista.senzaTipo)||0,v=[];
+  const sa=(lista&&lista.saltati)||[],st=(lista&&lista.senzaTipo)||0,pv=(lista&&lista.previsti)||[],v=[];
+  if(pv.length)v.push((pv.length===1?'Giorno contato':'Giorni contati')+' da una previsione: '+pv.map(x=>x.gn).join(', ')+' (quel giorno non è stato caricato il Piano)');
   if(sa.length)v.push((sa.length===1?'Giorno non contato':'Giorni non contati')+': '+sa.join(', ')+' (manca il registro delle partenze e fermate)');
   if(st)v.push(st+(st===1?' camera con sigla non conta':' camere con sigla non contano')+': non risultano né partenza né fermata nel registro');
   if(!v.length)return '';
@@ -4719,8 +4727,14 @@ function _hkMeseRegistra(piano,oggi){
     // Boutique (10/12/2026): le sue camere servono ai consumi attesi della biancheria.
     const bo=g.boutique;
     if(bo){v.B=[...(bo.partenze||[]),...(bo.cambi||[])];v.BF=[...(bo.fermate||[])];}
+    // s = giorno di stampa del Piano da cui viene (13/12/2026). Se e' prima del giorno registrato, il
+    // giorno e' una PREVISIONE: i cambi dell'ultimo momento non ci sono (10/11: Art 1 e 14 partite,
+    // Art 4 e 22 in fermata, assenti perche' quel giorno nessun Piano era stato caricato). Si dice.
+    const st=_hkIso(piano.stampato||'');if(st)v.s=st;
     if(HK_MESE_STORICO[iso])return;                     // ricostruito dai backup: vale quello
     const o=mese[iso];
+    // Una previsione si migliora con un Piano stampato piu' tardi (ma non dopo quel giorno).
+    if(o&&o.s&&o.s<iso&&st&&st>o.s&&st<=iso){mese[iso]=v;cambiato=true;return;}
     // Un giorno passato si registra UNA volta (QM, 09/12/2026): dal Piano stampato quel giorno (il suo
     // primo giorno, quello vero) o, in mancanza, da un Piano precedente (previsione). Poi nessun Piano
     // caricato dopo lo riscrive: il 4/12 era passato da 11 a 8 partenze e il 5/12 da Art 1 ad Art 2.
@@ -5871,6 +5885,21 @@ function _hkGiorniDaSistemare(){
     .map(g=>{let n=0;try{n=hkSuggestMoves(1,g.i).totMosse||0;}catch(e){}return Object.assign({n},g);})
     .filter(g=>g.n>0);
 }
+// Il Piano di oggi non e' stato caricato (13/12/2026): il registro di oggi sarebbe una previsione e i
+// cambi dell'ultimo momento non entrerebbero nell'indice (successo il 10/11). Si dice il giorno stesso.
+function _hkPianoOggiHtml(oggi){
+  if(!pianoData||!pianoData.giorni||!pianoData.giorni.length)return'';
+  const o=oggi?new Date(oggi):new Date();o.setHours(12,0,0,0);
+  const iso=o.getFullYear()+'-'+String(o.getMonth()+1).padStart(2,'0')+'-'+String(o.getDate()).padStart(2,'0');
+  const st=_hkIso(pianoData.stampato||'');
+  if(!st||st>=iso)return'';
+  if(!pianoData.giorni.some(g=>_hkIso(g.data)===iso))return'';   // oggi non e' nel Piano: c'e' gia' altro avviso
+  const p=st.split('-');
+  return`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--amber-bg);border:1px solid var(--amber);border-radius:8px;padding:10px 14px;margin-bottom:14px;">
+    <span style="color:var(--amber);display:inline-flex;">${_invIco('allerta',18)}</span>
+    <span style="font-size:13px;color:var(--text);flex:1;min-width:220px;line-height:1.5;"><strong>Il Piano di oggi non è ancora caricato</strong> (l'ultimo è del ${+p[2]}/${+p[1]}). Partenze e fermate di oggi sono una previsione: senza il Piano di oggi i cambi dell'ultimo momento restano fuori dall'indice di carico.</span>
+  </div>`;
+}
 function _hkAvvisoHtml(){
   const giorni=_hkGiorniDaSistemare();
   if(!giorni.length)return'';
@@ -5978,6 +6007,7 @@ function _renderRoomDivision(idx){
   try{sugg=renderHkSuggestions(idx);}catch(e){sugg='';}
   let avviso='';try{avviso=_hkAvvisoHtml();}catch(e){}
   try{avviso=_hkRecuperoFascia()+avviso;}catch(e){console.error('Recupero del mese:',e);}
+  try{avviso=_hkPianoOggiHtml()+avviso;}catch(e){console.error('Piano di oggi:',e);}
   el.innerHTML=`${avviso}${mHtml}${sugg}${monthlyHtml}`;
   if(mCard||aCard)renderHkWeekChart(idx);
 }
