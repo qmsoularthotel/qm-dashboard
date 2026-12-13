@@ -781,7 +781,7 @@ fermate (grigio), senza le camere, senza indice di carico e carico settimana: `h
 Le schede del personale interno restano dettagliate (`hkScheda`). Sopra non ci sono più i tre
 riquadri del Boutique (partenze, fermate, camere): stessi numeri, tolti su richiesta del QM.
 
-### Recupero del mese oltre il 25% (13/12/2026, QM)
+### Recupero del mese oltre il 10%, fino al 5% (13/12/2026, QM)
 
 Caso: a dicembre (1–13) Matarese 66 partenze e indice 19,1, le Altre 44 e 12,0. Anushka poteva
 lavorare solo dalle 13 e Matarese ha fatto partenze non programmate; il motore pareggiava ogni giorno
@@ -808,4 +808,19 @@ serve, fino a tutti i giorni nei casi limite**, e **traccia e avvisi** di quello
   mattina gli indici, se il recupero era acceso e le partenze fatte quel giorno. Dal 13/12 sera è una
   tabella (Giorno · Indice · Scarto · Recupero · Partenze, giorni di recupero in ambra) con un riassunto
   sopra; niente a capo nell'HTML: `cqAvviso` li trasforma in `<br>`.
-Controlli: «Bilanciamento Camere: recupero del mese oltre il 25%» (sabotando soglia e obiettivo, 5 falliscono).
+**Percentuali cambiate la sera del 13/12/2026 (QM: «metti le percentuali idonee»)**: il 25% era troppo largo
+sul mese (~4 partenze in più al giorno, ~90 in un mese). Ora doppia soglia: si **accende oltre il 10%**
+(`HK_RECUPERO_SOGLIA`, ~35 partenze di differenza in un mese = tendenza) e **resta acceso finché non torna
+sotto il 5%** (`HK_RECUPERO_RIENTRO`, ~18 partenze = rumore dei giorni dispari); i giorni da recuperare si
+contano per tornare a 1,05. `_hkRecuperoCalc(lista,giaAcceso)`: con `giaAcceso` vale la soglia del 5%.
+Lo stato del giorno prima lo passa `_hkRecuperoStorico`, che scorre il mese dal 1; `_hkRecupero()` prende
+l'ultima riga di quella traccia, così fascia, schedine e traccia dicono sempre la stessa cosa. Senza doppia
+soglia si spegnerebbe a 9,9% e si riaccenderebbe a 10,1%.
+**Almeno 7 giorni lavorati (13/12/2026, QM)**: il recupero non si accende finché Matarese o le Altre
+(giorni-persona sommati) hanno meno di `HK_RECUPERO_MIN_GG` (7) giorni nel mese: `_hkRecuperoCalc` torna
+`pochi:true` e la riga sotto il Totale mese dice «in attesa di 7 giorni lavorati». Simulazione di novembre
+dal backup: senza, il 4/11 si accendeva a +35% con 2 giorni; dal 7 al 29 lo scarto è rimasto fra +13% e
++21% (Matarese 12,5 contro 11,5 a fine mese, +9%), quindi col 10%/5% il recupero sarebbe stato acceso
+tutto il mese; col 25% mai dopo il 6. 16 camere con sigla senza partenza/fermata nel registro (5 di
+Cavaliere il 10/11): contate, lo scarto vero era circa +5–6%.
+Controlli: «Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sotto il 5%».

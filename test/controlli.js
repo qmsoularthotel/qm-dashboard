@@ -5750,7 +5750,7 @@ sez('Bilanciamento Camere: registro del 10/11 corretto dal PMS (13/12/2026)');
   ok('10/11: partenze Matarese · Altre', g.m + '·' + g.a, '1·2');
 })();
 
-sez('Bilanciamento Camere: recupero del mese oltre il 25% (13/12/2026)');
+sez('Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sotto il 5% (13/12/2026)');
 // QM: «questo mese Matarese ha 66 partenze contro 44 e un carico 19,1 contro 12,0 … quando il carico si
 // sbilancia eccessivamente bisogna intervenire con un bilanciamento differente». Nomi e camere inventati.
 (function () {
@@ -5759,10 +5759,19 @@ sez('Bilanciamento Camere: recupero del mese oltre il 25% (13/12/2026)');
   ok('19,1 contro 12,0: recupero acceso verso le Altre', r.attivo + '|' + r.verso, 'true|altre');
   ok('scarto in percentuale (+59%)', _hkPerc(r.perc), '+59%');
   ok('caso limite: servono tutti i giorni della settimana', r.giorni >= 7, true);
-  ok('sotto il 25% non si accende', _hkRecuperoCalc([L('AM', 14, 10), L('XA', 12, 10)]).attivo, false);
-  ok('appena sopra il 25%: un giorno solo', _hkRecuperoCalc([L('AM', 15.2, 10), L('XA', 12, 10)]).giorni, 1);
+  ok('soglie: si accende al 10%, rientra al 5%', HK_RECUPERO_SOGLIA + ' ' + HK_RECUPERO_RIENTRO, '0.1 0.05');
+  ok('sotto il 10% non si accende (+8%)', _hkRecuperoCalc([L('AM', 12.96, 10), L('XA', 12, 10)]).attivo, false);
+  ok('sopra il 10% si accende (+12%)', _hkRecuperoCalc([L('AM', 13.44, 10), L('XA', 12, 10)]).attivo, true);
+  ok('gia\' acceso: a +8% resta acceso', _hkRecuperoCalc([L('AM', 12.96, 10), L('XA', 12, 10)], true).attivo, true);
+  ok('gia\' acceso: a +4% si spegne', _hkRecuperoCalc([L('AM', 12.48, 10), L('XA', 12, 10)], true).attivo, false);
+  ok('i giorni contano fino al 5%: a +8% con 10+10 giorni ne serve 1', _hkRecuperoCalc([L('AM', 12.96, 10), L('XA', 12, 10)], true).giorni, 1);
+  ok('la traccia passa lo stato del giorno prima', /_hkRecuperoCalc\(_hkIndicePersone\(p1,ieri,datiDi\),prima\)/.test(String(_hkRecuperoStorico)) && /_hkRecuperoStorico\(ym0,o\.getDate\(\)\)/.test(String(_hkRecupero)), true);
   ok('anche al contrario: verso Matarese', _hkRecuperoCalc([L('AM', 10, 10), L('XA', 13, 10)]).verso, 'matarese');
   ok('senza Matarese: spento', _hkRecuperoCalc([L('XA', 13, 10)]).attivo, false);
+  // Almeno 7 giorni lavorati (QM, 13/12/2026: a novembre si accendeva il 4 a +35% con 2 giorni).
+  ok('meno di 7 giorni: non si accende nemmeno a +35%', _hkRecuperoCalc([L('AM', 9, 2), L('XA', 6.67, 2)]).attivo + '|' + _hkRecuperoCalc([L('AM', 9, 2), L('XA', 6.67, 2)]).pochi, 'false|true');
+  ok('Altre con meno di 7 giorni: non si accende', _hkRecuperoCalc([L('AM', 15, 10), L('XA', 10, 6)]).attivo, false);
+  ok('7 giorni a testa: si accende', _hkRecuperoCalc([L('AM', 15, 7), L('XA', 10, 7)]).attivo, true);
   // Giorni scelti: da domani, solo del mese del recupero, al massimo quanti ne servono.
   var GG = [{ data: '28/12/2026' }, { data: '29/12/2026' }, { data: '30/12/2026' }, { data: '31/12/2026' }, { data: '01/01/2027' }];
   ok('obiettivo: da domani, quanti servono', _hkObiettivoDa({ attivo: true, verso: 'altre', giorni: 2, ym: '2026-12' }, GG, 1).join(','), '0,-1.5,-1.5,0,0');
