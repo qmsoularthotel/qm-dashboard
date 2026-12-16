@@ -463,3 +463,8 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   solo nella lista della finestra (`#musCorpo`); nella pagina di gestione (`#musGCorpo`) restavano
   quadrati blu. Ora guarda tutte e due (`MUS_MINI_LISTE`, un osservatore per lista). Un brano senza
   copertina salvata mostra quella disegnata (`_musCopGenerata`), non più il ♪.
+- **Scarica il brano** (16/12/2026, QM): nell'elenco della pagina Musica lobby (solo lì, non nella
+  finestra di ascolto) il pulsante ⤓ (`.mus-via.mus-via-mod`, prima di ✎) → `musScarica(i)`. Prende il
+  file dalla memoria `cq-musica` se c'è, altrimenti da `/musica/brano`, **senza** metterlo in memoria
+  (non deve scalzare i brani pronti per la lobby). Nome del file = titolo del brano ripulito +
+  estensione originale (`_musNomeScarica`). Se il cloud non risponde lo dice con `cqAvviso`.

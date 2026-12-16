@@ -6535,6 +6535,8 @@ ok('Worker: la copia ha il formato di «Scarica copia»', /archivio: 'Compass QM
 ok('Worker: niente più Suno',                         /suno\.(com|ai)|studio-api/i.test(String(_workerFetch.fetch)), false);
 ok('nome del file → titolo',                         [_musTitoloFile('Lobby 03.mp3'), _musTitoloFile('a\u0007b.MP3'), _musTitoloFile('')].join('|'), 'Lobby 03|ab|Senza titolo');
 ok('titoli nuovi: tanti quanti i brani, tutti diversi',  (() => { const t = _musTitoliNuovi(130); return t.length + ',' + new Set(t).size; })(), '130,130');
+ok('scarica: nome del file dal titolo, estensione dal brano', [_musNomeScarica({ k: 'brani/lobby-9.m4a', titolo: 'Golden Hour: Toledo/Night?' }), _musNomeScarica({ k: 'brani/x-1.mp3', titolo: '' }), _musNomeScarica({ k: 'brani/x-1.MP3', titolo: 'a\u0007b' })].join('|'), 'Golden Hour Toledo Night.m4a|brano.mp3|a b.mp3');
+ok('scarica: pulsante ⤓ nell\'elenco della pagina di gestione, non nella finestra', (() => { const g = String(_musListaHtml).split('gest\n    ?')[1] || ''; const [ges, asc] = g.split('\n    :'); return /musScarica\(/.test(ges) + ',' + /musScarica\(/.test(asc || ''); })(), 'true,false');
 ok('miniature anche nella pagina Musica lobby, non solo nella finestra', MUS_MINI_LISTE.join('|'), '#musCorpo .mus-lista|#musGCorpo .mus-lista');
 ok('miniature: senza copertina salvata si usa quella disegnata', /else metti\(_musCopGenerata\(b\.titolo\)\)/.test(String(_musMiniature)), true);
 ok('copertine nuove: cinque brani di fila, cinque disegni diversi', (() => { const st = []; for (let i = 0; i < 5; i++) st.push(_musCopScelta('x', 0, i).stile); return new Set(st).size; })(), 5);

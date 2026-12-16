@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1374-20261213';
+const QM_APPJS_V='1375-20261216';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -23393,8 +23393,35 @@ function _musListaHtml(gest){
   if(!_musBrani)return `<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico i brani…'}</div>`;
   if(!_musBrani.length)return `<div class="panel-body mus-vuoto">${gest?'Nessun brano ancora: trascina qui la cartella con gli MP3 o M4A scaricati da Suno, oppure «Aggiungi brani».':'Nessun brano ancora: si caricano dal Pannello di Controllo, «Musica lobby».'}</div>`;
   return `<div class="mus-lista">${_musBrani.map((b,i)=>gest
-    ?`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" draggable="true" onclick="musSuona(${i})" ondragstart="musTrascinaInizio(event,${i})" ondragover="musTrascinaSopra(event)" ondrop="musTrascinaLascia(event,${i})" ondragend="musTrascinaFine()"><span class="mus-presa" title="Trascina per spostare il brano">⋮⋮</span><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via mus-via-mod" onclick="event.stopPropagation();musModifica(${i})" title="Titolo e copertina">✎</button><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`
+    ?`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" draggable="true" onclick="musSuona(${i})" ondragstart="musTrascinaInizio(event,${i})" ondragover="musTrascinaSopra(event)" ondrop="musTrascinaLascia(event,${i})" ondragend="musTrascinaFine()"><span class="mus-presa" title="Trascina per spostare il brano">⋮⋮</span><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via mus-via-mod" onclick="event.stopPropagation();musScarica(${i})" title="Scarica il brano">⤓</button><button class="mus-via mus-via-mod" onclick="event.stopPropagation();musModifica(${i})" title="Titolo e copertina">✎</button><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`
     :`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" onclick="musSuona(${i})"><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span></div>`).join('')}</div>`;
+}
+// Scarica un brano sul PC (16/12/2026, QM): dalla memoria del browser se c'è, altrimenti dal
+// Worker, senza metterlo in memoria (non deve scalzare i brani pronti per la lobby).
+// Il nome del file è il titolo del brano con l'estensione originale.
+function _musNomeScarica(b){
+  const est=(String(b.k||'').match(/\.(mp3|m4a)$/i)||['','mp3'])[1].toLowerCase();
+  return (String(b.titolo||'').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim()||'brano')+'.'+est;
+}
+let _musScaricaInCorso='';
+async function musScarica(i){
+  const b=_musBrani&&_musBrani[i];if(!b||_musScaricaInCorso===b.k)return;
+  _musScaricaInCorso=b.k;
+  let blob=null;
+  try{
+    let c=null;try{c=await caches.open(MUS_CACHE);}catch(e){c=null;}
+    if(c){let m=null;try{m=await c.match(b.k);}catch(e){m=null;}if(m){try{blob=await m.blob();}catch(e){blob=null;}}}
+    if(!blob){
+      let r=null;try{r=await fetch(PROXY+'/musica/brano?k='+encodeURIComponent(b.k));}catch(e){r=null;}
+      if(r&&r.ok){try{blob=await r.blob();}catch(e){blob=null;}}
+    }
+  }finally{_musScaricaInCorso='';}
+  if(!blob){cqAvviso('Brano non scaricato','«'+(b.titolo||b.k)+'» non è arrivato dal cloud. Controlla la connessione e riprova.');return;}
+  const nome=_musNomeScarica(b);
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=nome;a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 // ── Pagina «Musica lobby» del Pannello di Controllo (06/12/2026, QM: scelta 2) ──
 // Qui tutto quello che non serve per ascoltare: brani da caricare, ordine, titoli e
