@@ -301,7 +301,7 @@ giorni in cui sono di riposo queste voci non metterle». `AG_FISSI` in app.js: *
 Raimondo** lun/mer/ven, **Consumi Raimondo** ogni giorno, da `AG_FISSI_DAL` (02/12/2026: prima
 niente, per non inventare ritardi). Per cambiarli o aggiungerne si tocca solo `AG_FISSI`
 (`giorni`: 0 = lunedì … 6 = domenica).
-- **Ordine DECA e carrelli** (02/12/2026, QM): **Ordine DECA SoulArt e Art Resort** ogni 2
+- **Ordine DECA e carrelli** (02/12/2026, QM; DECA dal 18/12/2026 sul nuovo ritmo: 25/12, 8/1… — `fino` chiude il vecchio): **Ordine DECA SoulArt e Art Resort** ogni 2
   venerdì dal 4/12 (`ogni:2`, settimane contate da `dal`); se il venerdì sono di riposo va al
   **giovedì prima** (`riposo:-1`). **Distribuzione ai carrelli SoulArt** ogni mercoledì; di riposo
   va al **giovedì** (`riposo:1`). Distinte e Consumi invece, di riposo, non ci sono

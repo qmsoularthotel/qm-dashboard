@@ -4146,13 +4146,21 @@ sez('Agenda: impegni fissi (Distinte e Consumi Biancheria), non nei giorni di ri
   ok('senza data: niente',                           _agFissiDel(AG_SENZA,new Set(),null,{}).length, 0);
   // Ordine DECA ogni 2 venerdi' dal 4/12, carrelli ogni mercoledi'; di riposo si spostano a giovedi'
   // (02/12/2026, QM). Nomi del planning inventati come sopra.
+  var g0=function(d,v){return {label:d,date:d,shifts:{'Presta P.':v}};};
   var dove=function(iso,k,wd){var x=_agFissiDel(iso,new Set(),wd,{}).filter(function(t){return t.fisso===k;})[0];return x?x.giorno:'';};
   ok('DECA il 4 dicembre',                          dove('2026-12-04','deca',null), '2026-12-04');
   ok('DECA non il venerdi\' dopo',                  dove('2026-12-11','deca',null), '');
-  ok('DECA di nuovo dopo due settimane',            dove('2026-12-18','deca',null), '2026-12-18');
+  // 18/12/2026, QM: da oggi il ritmo cambia — non il 18/12 ma il 25/12, poi ogni 2 venerdi'.
+  ok('DECA non il 18/12 (ritmo cambiato)',          dove('2026-12-18','deca',null), '');
+  ok('DECA il 25 dicembre',                         dove('2026-12-25','deca',null), '2026-12-25');
+  ok('DECA non il 1 gennaio',                       dove('2027-01-01','deca',null), '');
+  ok('DECA di nuovo dopo due settimane, l\'8 gennaio', dove('2027-01-08','deca',null), '2027-01-08');
+  ok('il vecchio ritmo resta per il passato (4/12)', _agFissoDaId('agf-deca-2026-12-04').testo, 'Ordine DECA SoulArt e Art Resort');
+  var WDD={giorni:[{label:'Ven 08/01',date:'2027-01-08',shifts:{'Presta P.':'R'}}]};
+  var WDD3={giorni:[g0('2027-01-06','AC'),g0('2027-01-07','CC'),g0('2027-01-08','CC'),g0('2027-01-09','P')]};
   ok('DECA mai prima del 4 dicembre',               dove('2026-11-20','deca',null), '');
   var WD2={giorni:[{label:'Mer 16/12',date:'2026-12-16',shifts:{'Presta P.':'R'}},{label:'Ven 18/12',date:'2026-12-18',shifts:{'Presta P.':'R'}}]};
-  ok('venerdi\' di riposo: DECA anticipato a giovedi\'', dove('2026-12-18','deca',WD2), '2026-12-17');
+  ok('venerdi\' di riposo: DECA anticipato a giovedi\'', dove('2027-01-08','deca',WDD), '2027-01-07');
   ok('mercoledi\' di riposo: carrelli a giovedi\'',    dove('2026-12-16','carrelli',WD2), '2026-12-17');
   ok('mercoledi\' di lavoro: carrelli il mercoledi\'', dove('2026-12-09','carrelli',null), '2026-12-09');
   // Legionella ogni venerdi'; AC/CC come il riposo per chi si sposta, non per Distinte e Consumi (QM, 05/12/2026)
@@ -4163,20 +4171,20 @@ sez('Agenda: impegni fissi (Distinte e Consumi Biancheria), non nei giorni di ri
   ok('Legionella mai prima dell\'11 dicembre',       dove('2026-12-04','legionella',null), '');
   ok('Legionella di riposo: al sabato',              dove('2026-12-18','legionella',WD2), '2026-12-19');
   var WD3={giorni:[g('2026-12-16','AC'),g('2026-12-17','CC'),g('2026-12-18','CC'),g('2026-12-19','P')]};
-  ok('venerdi\' CC: DECA al giorno prima, ma giovedi\' CC → sabato', dove('2026-12-18','deca',WD3), '2026-12-19');
+  ok('venerdi\' CC: DECA al giorno prima, ma giovedi\' CC → sabato', dove('2027-01-08','deca',WDD3), '2027-01-09');
   ok('venerdi\' CC: Legionella al sabato',           dove('2026-12-18','legionella',WD3), '2026-12-19');
   ok('mercoledi\' AC: carrelli giovedi\' CC → martedi\'', dove('2026-12-16','carrelli',WD3), '2026-12-15');
   ok('AC: Distinte e Consumi restano',               nomi(_agFissiDel('2026-12-16',new Set(),WD3,{}).filter(function(t){return t.fisso==='distinte'||t.fisso==='consumi';})), 'Consumi Biancheria,Distinte Raimondo');
   var WD4={giorni:[g('2026-12-17','CC'),g('2026-12-18','R'),g('2026-12-19','R')]};
   ok('tutti e due i lati occupati: il lato della voce', dove('2026-12-18','legionella',WD4), '2026-12-19');
   ok('spostato per CC: lo dice',                     /in programma ven 18 dic · CC/.test(_agRiga(_agFissoDaId('agf-legionella-2026-12-18',WD3,{}),false)), true);
-  ok('spostato: ricorda il giorno in programma',    _agFissoDaId('agf-deca-2026-12-18',WD2,{}).daGiorno, '2026-12-18');
-  ok('e lo dice sotto il testo',                    /in programma ven 18 dic · riposo/.test(_agRiga(_agFissoDaId('agf-deca-2026-12-18',WD2,{}),false)), true);
+  ok('spostato: ricorda il giorno in programma',    _agFissoDaId('agf-deca-2027-01-08',WDD,{}).daGiorno, '2027-01-08');
+  ok('e lo dice sotto il testo',                    /in programma ven 8 gen · riposo/.test(_agRiga(_agFissoDaId('agf-deca-2027-01-08',WDD,{}),false)), true);
   (function(){
     var v=localStorage.getItem('qm_agenda'),ar=agRender,wd=weekData;
-    localStorage.setItem('qm_agenda','[]');agRender=function(){};weekData=WD2;
-    try{agSpunta('agf-deca-2026-12-18');var r=_agLeggi()[0];
-      ok('spuntato da spostato: resta sul giovedi\'', r&&r.giorno+'|'+r.fatto, '2026-12-17|true');}
+    localStorage.setItem('qm_agenda','[]');agRender=function(){};weekData=WDD;
+    try{agSpunta('agf-deca-2027-01-08');var r=_agLeggi()[0];
+      ok('spuntato da spostato: resta sul giovedi\'', r&&r.giorno+'|'+r.fatto, '2027-01-07|true');}
     finally{agRender=ar;weekData=wd;if(v==null)localStorage.removeItem('qm_agenda');else localStorage.setItem('qm_agenda',v);}
   })();
   // Nell'elenco vero (spuntato, spostato o tolto) non si rimette.

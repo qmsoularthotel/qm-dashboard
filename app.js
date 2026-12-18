@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1379-20261218';
+const QM_APPJS_V='1380-20261218';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -21409,7 +21409,7 @@ function _agTurnoPill(tu){
 // resta una lapide `tolto:true` (con fatto:true, cosi' una postazione con l'app.js vecchia lo
 // vede spuntato e non da fare), altrimenti ricomparirebbe al disegno dopo.
 // Giorni: 0 = lunedi' … 6 = domenica. Turno non ancora noto: si mettono.
-// `dal`: primo giorno. `ogni`: ogni quante settimane (1 se manca), contate da `dal`.
+// `dal`: primo giorno; `fino`: ultimo giorno (un ritmo cambiato: stessa chiave, una riga per periodo). `ogni`: ogni quante settimane (1 se manca), contate da `dal`.
 // `riposo`: cosa fare se quel giorno sono di riposo, ferie o malattia — 'salta' (non c'e'),
 // oppure i giorni di cui spostarlo (-1 = il giorno prima, +1 = il giorno dopo). Spostato,
 // resta lo stesso impegno (l'id e' del giorno in programma), solo su un altro giorno.
@@ -21419,7 +21419,10 @@ function _agTurnoPill(tu){
 const AG_FISSI=[
   {k:'distinte',testo:'Distinte Raimondo',giorni:[0,2,4],dal:'2026-12-02',riposo:'salta'},
   {k:'consumi',testo:'Consumi Biancheria',giorni:[0,1,2,3,4,5,6],dal:'2026-12-02',riposo:'salta'},
-  {k:'deca',testo:'Ordine DECA SoulArt e Art Resort',giorni:[4],ogni:2,dal:'2026-12-04',riposo:-1},
+  // 18/12/2026, QM: «da oggi cambia: non previsto oggi ma venerdi' prossimo, e come al solito ogni 2
+  // venerdi'». Il vecchio ritmo resta per il passato (`fino`), il nuovo parte dal 25/12.
+  {k:'deca',testo:'Ordine DECA SoulArt e Art Resort',giorni:[4],ogni:2,dal:'2026-12-04',fino:'2026-12-17',riposo:-1},
+  {k:'deca',testo:'Ordine DECA SoulArt e Art Resort',giorni:[4],ogni:2,dal:'2026-12-25',riposo:-1},
   {k:'carrelli',testo:'Distribuzione ai carrelli SoulArt',giorni:[2],dal:'2026-12-02',riposo:1},
   // 05/12/2026, QM: «aggiungi Legionella ogni venerdi'; se sono di riposo, sposta al giorno dopo».
   {k:'legionella',testo:'Legionella',giorni:[4],dal:'2026-12-11',riposo:1}
@@ -21437,7 +21440,7 @@ const AG_FISSI_DAL=AG_FISSI.reduce((a,f)=>f.dal<a?f.dal:a,'9999');   // il primo
 function _agFissoId(k,iso){return 'agf-'+k+'-'+iso;}
 // In programma quel giorno? (giorno della settimana, primo giorno, cadenza)
 function _agFissoInProgramma(f,iso){
-  if(iso<f.dal)return false;
+  if(iso<f.dal||(f.fino&&iso>f.fino))return false;
   if(f.giorni.indexOf((_agDaIso(iso).getDay()+6)%7)<0)return false;
   const ogni=f.ogni||1;if(ogni===1)return true;
   const sett=Math.round((_agDaIso(iso)-_agDaIso(f.dal))/86400000/7);
@@ -21455,7 +21458,7 @@ function _agFissoGiorno(f,iso,wd,arch){
 // turno passato (wd/arch) e' quello in programma.
 function _agFissoDaId(id,wd,arch){
   const m=/^agf-([a-z]+)-(\d{4}-\d\d-\d\d)$/.exec(String(id||''));if(!m)return null;
-  const f=AG_FISSI.find(x=>x.k===m[1]);if(!f)return null;
+  const f=AG_FISSI.find(x=>x.k===m[1]&&m[2]>=x.dal&&!(x.fino&&m[2]>x.fino))||AG_FISSI.find(x=>x.k===m[1]);if(!f)return null;
   const giorno=(wd||arch)?(_agFissoGiorno(f,m[2],wd,arch)||m[2]):m[2];
   const t={id:String(id),giorno,testo:f.testo,ora:'',fatto:false,ts:0,fisso:f.k};
   if(giorno!==m[2]){t.daGiorno=m[2];t.daMotivo=_agMotivo(_agTurnoQM(m[2],wd,arch))||'riposo';}   // spostato (riposo, AC o CC): lo si dice sotto il testo
