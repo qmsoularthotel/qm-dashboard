@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1376-20261218';
+const QM_APPJS_V='1377-20261218';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -24121,6 +24121,9 @@ async function istatFile(files){
   if(err.length)cqAvviso('Alcuni PDF non sono stati letti',err.map(_esc).join('<br>'));
   return letti;
 }
+// Giorno senza ospiti in Art 1-3: nessun PDF, conteggi a zero.
+function istatGiornoVuoto(iso){const g=istatGiorno({data:iso,ospiti:[]});g.vuoto=true;return g;}
+function istatVuoto(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return;const st=_istatCarica();if(!st.giorni[iso])st.giorni[iso]=istatGiornoVuoto(iso);_istatSel=iso;_istatSalva();istatRender();}
 function istatVai(n){const d=Object.keys(_istatCarica().giorni).sort();if(!d.length)return;let i=d.indexOf(_istatSel);if(i<0)i=0;i=Math.max(0,Math.min(d.length-1,i+n));_istatSel=d[i];istatRender();}
 function istatFatto(){const st=_istatCarica();if(!_istatSel)return;st.fatti[_istatSel]=!st.fatti[_istatSel];_istatSalva();if(st.fatti[_istatSel])istatVai(1);else istatRender();}
 async function istatSvuota(){
@@ -24141,9 +24144,11 @@ function istatRender(){
   const avvisi=[];
   if(conti)avvisi.push(`I conti non tornano col giorno prima: ieri in casa ${st.giorni[_istatIsoPiu(_istatSel,-1)].casa}, oggi +${g.arr} arrivati −${g.par} partiti = ${conti.atteso}, ma il PDF ne ha ${conti.trovato}. Controlla in Hotel in Cloud prima di inserire.`);
   if(g.dubbi)avvisi.push(`${g.dubbi} ${g.dubbi===1?'ospite ha':'ospiti hanno'} una residenza da controllare (vedi «Righe lette dal PDF»).`);
-  if(man.length)avvisi.push(`Mancano i PDF di ${man.length} ${man.length===1?'giorno':'giorni'} in mezzo: ${man.slice(0,8).map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')}${man.length>8?'…':''}.`);
+  // Un giorno con Art 1-3 tutte vuote non ha PDF (Hotel in Cloud non lo scarica, QM 18/12/2026):
+  // si segna «vuoto» da qui e il giorno diventa uno «Imposta a zero».
+  if(man.length)avvisi.push(`Mancano i PDF di ${man.length} ${man.length===1?'giorno':'giorni'} in mezzo. Se quel giorno le camere erano vuote (niente PDF), segnalo qui: ${man.slice(0,8).map(d=>`<button class="btn-ghost" style="padding:2px 8px;margin:2px;font-size:12px;" onclick="istatVuoto('${d}')">${d.slice(8)}/${d.slice(5,7)} vuoto</button>`).join('')}${man.length>8?' …':''}`);
   let cosa;
-  if(!g.arr&&!g.par&&!g.casa)cosa='Struttura vuota: nel portale usa «Imposta a zero».';
+  if(!g.arr&&!g.par&&!g.casa)cosa=(g.vuoto?'Segnato come vuoto (nessun PDF). ':'')+'Struttura vuota: nel portale usa «Imposta a zero» per questo giorno (anche più giorni di fila insieme).';
   else if(!g.arr&&!g.par)cosa='Nessun arrivo né partenza: non aggiungere righe, inserisci solo le camere occupate e premi «Genera Modello C59».';
   else cosa='Aggiungi le righe qui sotto, inserisci le camere occupate, controlla con «Anteprima» e premi «Genera Modello C59».';
   const righe=g.righe.map(r=>`<tr><td>${_esc(r.camera)}</td><td>${_esc(r.stato)}</td><td>${_esc(r.residenza)}</td><td>${_esc(r.targa)}</td><td${r.dubbio?' style="color:var(--red);font-weight:600;"':''}>${_esc(r.come)}</td></tr>`).join('');

@@ -6961,3 +6961,12 @@ sez('Dichiarazione ISTAT: PDF «Registrazioni» di Hotel in Cloud → modello C/
   ok('conti col giorno prima: non tornano', JSON.stringify(istatControllaConti({ casa: 5 }, d)), '{"atteso":6,"trovato":4}');
   ok('giorni mancanti in mezzo', _istatGiorniMancanti(['2027-02-27', '2027-03-02', '2027-02-28']).join(), '2027-03-01');
 })();
+
+// ---------------------------------------------------------------------------
+sez('Dichiarazione ISTAT: giorno con Art 1-3 vuote, senza PDF (18/12/2026)');
+(function () {
+  var v = istatGiornoVuoto('2026-01-06');
+  ok('giorno vuoto: tutto a zero e segnato', v.data + '|' + v.arr + '|' + v.par + '|' + v.casa + '|' + v.camere + '|' + v.vuoto, '2026-01-06|0|0|0|0|true');
+  ok('dopo un giorno vuoto i conti partono da zero', istatControllaConti(v, { arr: 2, par: 0, casa: 2 }), null);
+  ok('segnato vuoto non è più un giorno mancante', _istatGiorniMancanti(['2026-01-05', '2026-01-06', '2026-01-07']).length, 0);
+})();

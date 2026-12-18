@@ -487,3 +487,5 @@ Vista `istat` (Operativo Quotidiano → **Dichiarazione ISTAT**), sezione `§§ 
   «Inserito, vai al dopo» segna il giorno come fatto su questo dispositivo.
 - **Primo giorno**: il portale parte da «Presenti notte precedente 0»; gli ospiti già in casa il 01/01/2026
   sono stati inseriti come **arrivati** quel giorno.
+- **Giorno senza PDF**: con Art 1-3 tutte vuote Hotel in Cloud non scarica il PDF. Il giorno compare tra i
+  mancanti con il pulsante «GG/MM vuoto» (`istatVuoto`): diventa un giorno a zero da dichiarare con «Imposta a zero».
