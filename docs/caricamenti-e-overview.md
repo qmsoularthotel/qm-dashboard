@@ -467,7 +467,7 @@ convince» — le cose che disturbavano erano «Lib», i colori e Oggi confuso c
 
 ## Dichiarazione ISTAT — modello C/59 (18/12/2026, QM)
 
-Vista `istat` (Operativo Quotidiano → **Dichiarazione ISTAT**), sezione `§§ DICHIARAZIONE ISTAT` in `app.js`.
+Vista `istat` (Operativo Quotidiano → **ISTAT JS**, fino al 18/12/2026 «Dichiarazione ISTAT»), sezione `§§ DICHIARAZIONE ISTAT` in `app.js`.
 
 - **Perché**: il portale della Regione Campania (**Sinfonia Turismo Smart**) chiede il C/59 un giorno
   alla volta, dalla «Data Rilevazione» che decide lui (non modificabile). L'export .txt del PMS è

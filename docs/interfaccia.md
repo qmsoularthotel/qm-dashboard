@@ -41,7 +41,7 @@ grep -n 'id="view-' index.html
 | `view-overview` | Dashboard principale con KPI e turni (il meteo è stato tolto il 29/11/2026) |
 | `view-agenda` | **Agenda** — to-do personale della settimana del QM (vedi sotto) |
 | `view-registrazione` | Registration cards ospiti |
-| `view-istat` | **Dichiarazione ISTAT** — modello C/59 del SoulArt (Art 1-3) dai PDF «Registrazioni» di Hotel in Cloud |
+| `view-istat` | **ISTAT JS** (Dichiarazione ISTAT) — modello C/59 del SoulArt (Art 1-3) dai PDF «Registrazioni» di Hotel in Cloud |
 | `view-recensioni-sa` | Recensioni SoulArt |
 | `view-recensioni-bh` | Recensioni Boutique |
 | `view-recensioni-sl` | Recensioni San Liborio |
