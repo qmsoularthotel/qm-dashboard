@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1380-20261218';
+const QM_APPJS_V='1381-20261218';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2557,7 +2557,7 @@ try{
   const _qmPagAvvia=()=>{
     const el=document.querySelector('.content');if(!el)return;
     _qmPagLarghezza(el);
-    if(window.ResizeObserver)new ResizeObserver(()=>_qmPagLarghezza(el)).observe(el);
+    if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(()=>_qmPagLarghezza(el))).observe(el);   // al fotogramma dopo: niente «ResizeObserver loop»
     else window.addEventListener('resize',()=>_qmPagLarghezza(el));
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_qmPagAvvia);else _qmPagAvvia();
@@ -6361,8 +6361,12 @@ function _qmErroriChiave(){
   return QM_ERRORI_KEY+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 function qmErroriOggi(){
-  try{return JSON.parse(localStorage.getItem(_qmErroriChiave())||'[]')||[];}catch(e){return[];}
+  try{return (JSON.parse(localStorage.getItem(_qmErroriChiave())||'[]')||[]).filter(e=>!_qmErroreInnocuo(e&&e.msg));}catch(e){return[];}   // quelli già segnati oggi spariscono
 }
+// «ResizeObserver loop completed with undelivered notifications» (18/12/2026): non è un errore del
+// programma ma un avviso di Chrome quando un riquadro cambia misura mentre lo si osserva. Non
+// rompe niente e non va contato negli errori dello Stato del sistema.
+function _qmErroreInnocuo(msg){return /^ResizeObserver loop (completed with undelivered notifications|limit exceeded)/i.test(String(msg||''));}
 function _qmSegnaErrore(msg,dove){
   try{
     const l=qmErroriOggi();
@@ -6378,6 +6382,7 @@ function _qmSegnaErrore(msg,dove){
 }
 try{
   window.addEventListener('error',ev=>{
+    if(_qmErroreInnocuo(ev&&ev.message))return;
     _qmSegnaErrore((ev&&ev.message)||'errore',((ev&&ev.filename)||'').split('/').pop()+':'+((ev&&ev.lineno)||'?'));
   });
   // Una promessa che fallisce senza `catch` non passa da 'error': e' il caso piu' comune in

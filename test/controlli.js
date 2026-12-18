@@ -6990,3 +6990,9 @@ sez('ISTAT JS: si apre sull\'ultima data caricata (18/12/2026)');
     ok('setView apre con istatApri', /id==='istat'\)\{try\{istatApri\(\)/.test(String(setView)), true);
   } finally { _istat = prima; _istatSel = sel; }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Stato del sistema: l\'avviso «ResizeObserver loop» non è un errore del programma (18/12/2026)');
+ok('ResizeObserver loop: ignorato', _qmErroreInnocuo('ResizeObserver loop completed with undelivered notifications.'), true);
+ok('ResizeObserver loop limit: ignorato', _qmErroreInnocuo('ResizeObserver loop limit exceeded'), true);
+ok('un errore vero resta un errore', _qmErroreInnocuo('TypeError: x is undefined'), false);

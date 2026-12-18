@@ -622,6 +622,11 @@ tagliati a 300 caratteri — uno stack intero gonfierebbe il registro senza aggi
 **I `catch(e){}` sparsi nel codice non passano di qui**, ed è voluto: quelli sono errori
 previsti e gestiti. Qui arriva solo ciò che nessuno aveva previsto.
 
+**Avvisi innocui esclusi** (`_qmErroreInnocuo`, 18/12/2026): «ResizeObserver loop completed with
+undelivered notifications» è un avviso di Chrome, non un guasto; non si conta e sparisce anche se
+già segnato. L'osservatore della larghezza di `.content` aggiorna al fotogramma dopo
+(`requestAnimationFrame`), così l'avviso non nasce più.
+
 **Il pallino accanto alla voce di menu** (`#navStatoDot`, `qmAggiornaPallinoStato()`) è verde
 solo se **tutto** è come deve essere: Worker raggiungibile, versione uguale a quella attesa,
 porta dichiarata chiusa, nessuna scrittura persa e nessun errore del programma oggi. Rosso in ogni altro caso — anche per un
