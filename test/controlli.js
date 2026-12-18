@@ -6928,3 +6928,36 @@ sez('Biancheria: previsto e consumato nei giorni passati, per giorno e per giro 
     ok('i riquadri stanno in Previsionali, non in Consumi', /_biaPannelloStorico\(_biaHotel\)/.test(String(biaRenderPrevisionali)) + '|' + /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRenderPrevisionali)) + '|' + /_biaPannello(Storico|Previsti)\(/.test(String(biaRender)) + '|' + /biaRenderPrevisionali\(\)/.test(String(biaRender)), 'true|true|false|true');
   } finally { _bia = _b; try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
 })();
+
+// ---------------------------------------------------------------------------
+sez('Dichiarazione ISTAT: PDF «Registrazioni» di Hotel in Cloud → modello C/59 (18/12/2026)');
+(function () {
+  // Pezzi di testo come li dà pdf.js: tra le celle uno spazio largo (8), nelle celle stretto (2-3).
+  function riga(y, celle) {
+    var out = [], x = 40;
+    celle.forEach(function (c) { c.split(' ').forEach(function (w, i) { if (i) x += 2.5; out.push({ str: w, x: x, y: y, w: w.length * 6 }); x += w.length * 6; }); x += 8; });
+    return out;
+  }
+  var items = [].concat(
+    riga(788, ['Registrazioni - Hotel in Cloud']), riga(763, ['Data: 05/03/2027']),
+    riga(736, ['Camera', 'Stato', 'Ospite', 'Residenza', 'Targa']),
+    riga(720, ['Art 1 (AS Junior Suite Depandance)', 'Arrivo', 'ROSSI MARIO', 'ROMA', 'RM']),
+    riga(705, ['Art 1 (AS Junior Suite Depandance)', 'Arrivo', 'ROSSI ANNA', 'ROMA', 'RM']),
+    riga(690, ['Art 2 (AS Deluxe)', 'Partenza', 'MULLER HANS', 'SVIZZERA', 'CH']),
+    riga(675, ['Art 3 (AS Deluxe)', 'Permanenza', 'PAPAS NIKOS', 'GRECIA', 'GR']),
+    riga(660, ['Art 3 (AS Deluxe)', 'Permanenza', 'BIANCHI LUCA', 'CHIETI', 'CH']),
+    riga(645, ['Art 12 (AS Superior)', 'Arrivo', 'VERDI SARA', 'MILANO', 'MI']));
+  var g = istatLeggiRegistrazioni(_istatRighe(items));
+  ok('data dal PDF', g.data, '2027-03-05');
+  ok('celle separate dallo spazio largo', g.ospiti[0].camera + '|' + g.ospiti[0].stato + '|' + g.ospiti[0].ospite + '|' + g.ospiti[0].residenza + '|' + g.ospiti[0].targa, 'Art 1|Arrivo|ROSSI MARIO|ROMA|RM');
+  ok('solo Art 1, Art 2, Art 3 (Art 12 escluso)', g.ospiti.length + '|' + g.esclusi, '5|1');
+  var d = istatGiorno(g);
+  ok('Italiani per provincia dalla targa', JSON.stringify(d.it), '[{"nome":"Roma","arr":2,"par":0}]');
+  ok('CH con residenza Svizzera è straniero, non Chieti', JSON.stringify(d.es), '[{"nome":"Svizzera","arr":0,"par":1}]');
+  ok('totali, in casa, camere occupate (chi parte non conta)', d.arr + '|' + d.par + '|' + d.casa + '|' + d.camere, '2|1|4|2');
+  ok('nessun nome dell\'ospite nei conteggi salvati', /ROSSI|MULLER/.test(JSON.stringify(d)), false);
+  ok('provenienza: residenza Italia senza sigla da controllare', _istatProvenienza('ITALIA', '').dubbio, true);
+  ok('conti col giorno prima: tornano', istatControllaConti({ casa: 3 }, d), null);
+  ok('conti col giorno prima: non tornano', JSON.stringify(istatControllaConti({ casa: 5 }, d)), '{"atteso":6,"trovato":4}');
+  ok('giorni mancanti in mezzo', _istatGiorniMancanti(['2027-02-27', '2027-03-02', '2027-02-28']).join(), '2027-03-01');
+})();

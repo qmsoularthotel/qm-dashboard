@@ -464,3 +464,26 @@ convince» — le cose che disturbavano erano «Lib», i colori e Oggi confuso c
   le partenze/azzurro le fermate (quelli di prima) e cerchi grigi neutri.
 - **Cerchi sempre tondi** (QM: «uno è ovale, l'altro è tondo»): con due cifre il cerchio si allungava
   (`min-width` + imbottitura). Ora `.pw-n` ha larghezza fissa uguale all'altezza (28px, 24px stretto).
+
+## Dichiarazione ISTAT — modello C/59 (18/12/2026, QM)
+
+Vista `istat` (Operativo Quotidiano → **Dichiarazione ISTAT**), sezione `§§ DICHIARAZIONE ISTAT` in `app.js`.
+
+- **Perché**: il portale della Regione Campania (**Sinfonia Turismo Smart**) chiede il C/59 un giorno
+  alla volta, dalla «Data Rilevazione» che decide lui (non modificabile). L'export .txt del PMS è
+  rifiutato («formato non valido») ed esce **vuoto** nei giorni senza arrivi né partenze: si inserisce
+  **a mano**. Riguarda **solo il SoulArt, camere Art 1, Art 2, Art 3** (`ISTAT_CAMERA`).
+- **Fonte**: i PDF giornalieri **«Registrazioni» di Hotel in Cloud** (Camera · Stato · Ospite · Residenza ·
+  Targa). Non esiste un PDF di un periodo: uno per giorno, si trascinano anche tutti insieme.
+- **Lettura** (`_istatRighe`): le celle si separano dalla distanza tra i pezzi di testo (spazio largo ~8
+  punti tra celle, 2-3 dentro la cella), non dalle intestazioni, che sono spostate rispetto ai dati.
+- **Provenienza** (`_istatProvenienza`): se la Residenza è un Paese (`ISTAT_PAESI`) → Stranieri; altrimenti la
+  Targa è la sigla della provincia (`ISTAT_PROV`) → Italiani. La residenza decide prima della sigla perché
+  molte sigle estere coincidono con una provincia (CH, GR, RO, BG, TN…). Casi incerti segnati in rosso.
+- **Conti**: arrivati/partiti per provincia o Paese; camere occupate = camere con almeno un ospite che non
+  parte; «in casa stanotte» = da confrontare con «Presenti nella notte» dell'Anteprima del portale.
+  Avvisi: conti che non tornano col giorno prima, residenze da controllare, giorni mancanti.
+- **Dati**: solo conteggi (senza nomi), solo in `localStorage` (`qm_istat_c59`), mai sul cloud. Il pulsante
+  «Inserito, vai al dopo» segna il giorno come fatto su questo dispositivo.
+- **Primo giorno**: il portale parte da «Presenti notte precedente 0»; gli ospiti già in casa il 01/01/2026
+  sono stati inseriti come **arrivati** quel giorno.

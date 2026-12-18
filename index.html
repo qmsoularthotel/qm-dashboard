@@ -9,7 +9,7 @@
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='856-20261216';
+  const V='857-20261218';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -90,6 +90,7 @@
       <div class="nav-section">Operativo Quotidiano</div>
       <div class="nav-item" onclick="setView('registrazione',this)"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17c0-2 2-3 4-3s4 1 4 3"/></svg></span></span>Registration Cards</div>
       <div class="nav-item" onclick="setView('controllo-mattino',this)"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2C9 7 5 11.5 5 15.5A7 7 0 0 0 19 15.5C19 11.5 15 7 12 2z"/></svg></span></span>Distribuzione Culligan</div>
+      <div class="nav-item" onclick="setView('istat',this)"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span></span>Dichiarazione ISTAT<span class="nav-badge" data-nuovo-fino="2026-12-23" style="display:none;">NEW</span></div>
       <div class="nav-group-header" id="bkfGroupToggle" onclick="toggleBkfGroup()">
         <span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a5 5 0 0 1-5 5H8a4 4 0 0 1-4-4z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2"/><path d="M6 5c0-.8.5-1 1-2M10 5c0-.8.5-1 1-2"/></svg></span></span>
         <span>Breakfast Sheet</span>
@@ -1709,6 +1710,18 @@
           <div id="biaf-content"></div>
         </div>
       </div>
+      <div class="view" id="view-istat">
+        <!-- Dichiarazione ISTAT (18/12/2026): modello C/59 del SoulArt (solo Art 1, Art 2, Art 3)
+             dai PDF giornalieri «Registrazioni» di Hotel in Cloud. Si ricopia a mano nel portale
+             della Regione (Sinfonia Turismo Smart). Conteggi solo su questo dispositivo. -->
+        <div class="rev-upload-zone" id="istatZona">
+          <input type="file" id="istatInput" accept=".pdf,application/pdf" multiple style="display:none">
+          <div class="rev-upload-icon">📊</div>
+          <div class="rev-upload-title">Carica i PDF «Registrazioni» — SoulArt, Art 1 · Art 2 · Art 3</div>
+          <div class="rev-upload-sub">Hotel in Cloud → Registrazioni → un PDF per giorno. Si possono trascinare anche tutti insieme.</div>
+        </div>
+        <div id="istat-content"></div>
+      </div>
       <div class="view" id="view-previsionali">
         <div class="panel" style="background:none;border:none;box-shadow:none;padding:0;">
           <div id="biap-content"></div>
@@ -1754,7 +1767,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1375-20261216"></script>
+<script src="app.js?v=1376-20261218"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.

@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1375-20261216';
+const QM_APPJS_V='1376-20261218';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1256,8 +1256,8 @@ function resetTurni(){weekData=null;activeDay=0;ucSetState('turno','','Non caric
   try{localStorage.removeItem('qm_ts_turnoTs');}catch(e){}
   try{kvSet('qm_weekData',null).catch(()=>{});}catch(e){}document.getElementById('loadedInfo').classList.remove('visible');document.getElementById('weekNavWrap').style.display='none';document.getElementById('btnReload').style.display='none';const ts=document.getElementById('turnoTs');if(ts){ts.textContent='';ts.classList.remove('visible');}updateStaffPanelHeader();_setStaffAreaHTML(`<div class="ov-empty"><div class="ov-empty-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="ov-empty-text">Nessun turno caricato</div><div class="ov-empty-sub">Carica uno screenshot o PDF del planning dalla sidebar</div></div>`);}
 // §§ NAVIGAZIONE VISTE (setView, pageTitles, toggleRecGroup)
-const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',musica:'Musica lobby',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Resi Biancheria',biancheria:'Consumi e consegne Biancheria','conteggio-biancheria':'Conteggi Biancheria',giacenza:'Giacenze Biancheria',previsionali:'Previsionali Biancheria','fatturazione-biancheria':'Fatturazione Biancheria'};
-const breadcrumbs={agenda:'Agenda personale',sistema:'Pannello di Controllo',musica:'Pannello di Controllo · Applicazioni',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
+const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',musica:'Musica lobby',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Resi Biancheria',biancheria:'Consumi e consegne Biancheria','conteggio-biancheria':'Conteggi Biancheria',giacenza:'Giacenze Biancheria',previsionali:'Previsionali Biancheria','fatturazione-biancheria':'Fatturazione Biancheria',istat:'Dichiarazione ISTAT'};
+const breadcrumbs={agenda:'Agenda personale',istat:'Operativo Quotidiano',sistema:'Pannello di Controllo',musica:'Pannello di Controllo · Applicazioni',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
 // §§ HKP OPERATIVE — Google Sheets (hkpLoad, hkpRenderAll, hkpRenderContent, hkpTab, hkpSave, hkpRestore)
 // Operativa HKP: solo SoulArt. Art Resort è stato rimosso (17/08/2026) — non più
 // necessario, quindi via anche la scelta della struttura dal menu.
@@ -2456,6 +2456,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   if(id==='previsionali'){try{biaLoad();}catch(e){}}
   if(id==='fatturazione-biancheria'){try{biaLoad();}catch(e){}}
   if(id==='giacenza'){try{giacLoad();}catch(e){}}
+  if(id==='istat'){try{istatRender();}catch(e){}}
   if(id==='agenda'){try{agLoad();}catch(e){}try{miniappRenderDaSistemare();}catch(e){}}   // «Da sistemare» sta in Agenda (26/11/2026)
   // "Turnazione Corrente" mostra lo stesso pannello turno di Overview (stesso renderDay(),
   // .staff-area-mirror) — ririchiamato qui solo per popolare lo specchio se la vista
@@ -24010,4 +24011,183 @@ try{
   document.addEventListener('drop',e=>{if(!_musGestioneVista()||!_musSonoFile(e))return;const b=document.querySelector('.mus-g-brani');if(b)b.classList.remove('mus-sopra');musRilascia(e);});
   // Orari automatici: un controllo ogni 20 secondi (il primo dopo la ripresa).
   setTimeout(_musOrariGiro,4000);setInterval(_musOrariGiro,20000);
+}catch(e){}
+// §§ DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026)
+// Il portale della Regione Campania (Sinfonia Turismo Smart) non accetta il .txt del PMS: la
+// dichiarazione si fa a mano, un giorno alla volta, dalla «Data Rilevazione» che decide il
+// portale. Qui si caricano i PDF giornalieri «Registrazioni» (Camera · Stato · Ospite ·
+// Residenza · Targa) e per ogni giorno esce la tabella da ricopiare: Italiani per provincia,
+// Stranieri per Paese, arrivati, partiti, camere occupate. Contano solo Art 1, Art 2, Art 3 del
+// SoulArt (QM, 18/12/2026). Si tengono SOLO i conteggi e solo su questo dispositivo: niente
+// nomi degli ospiti, niente cloud (il portale stesso dice quale giorno è il prossimo).
+const ISTAT_KEY='qm_istat_c59';
+const ISTAT_CAMERA=/^Art\s*[123](?!\d)/i;
+// Sigle delle province (la «Targa» del PDF, per i residenti in Italia).
+const ISTAT_PROV={AG:'Agrigento',AL:'Alessandria',AN:'Ancona',AO:'Aosta',AP:'Ascoli Piceno',AQ:"L'Aquila",AR:'Arezzo',AT:'Asti',AV:'Avellino',BA:'Bari',BG:'Bergamo',BI:'Biella',BL:'Belluno',BN:'Benevento',BO:'Bologna',BR:'Brindisi',BS:'Brescia',BT:'Barletta-Andria-Trani',BZ:'Bolzano',CA:'Cagliari',CB:'Campobasso',CE:'Caserta',CH:'Chieti',CI:'Carbonia-Iglesias',CL:'Caltanissetta',CN:'Cuneo',CO:'Como',CR:'Cremona',CS:'Cosenza',CT:'Catania',CZ:'Catanzaro',EN:'Enna',FC:'Forlì-Cesena',FE:'Ferrara',FG:'Foggia',FI:'Firenze',FM:'Fermo',FR:'Frosinone',GE:'Genova',GO:'Gorizia',GR:'Grosseto',IM:'Imperia',IS:'Isernia',KR:'Crotone',LC:'Lecco',LE:'Lecce',LI:'Livorno',LO:'Lodi',LT:'Latina',LU:'Lucca',MB:'Monza e Brianza',MC:'Macerata',ME:'Messina',MI:'Milano',MN:'Mantova',MO:'Modena',MS:'Massa-Carrara',MT:'Matera',NA:'Napoli',NO:'Novara',NU:'Nuoro',OG:'Ogliastra',OR:'Oristano',OT:'Olbia-Tempio',PA:'Palermo',PC:'Piacenza',PD:'Padova',PE:'Pescara',PG:'Perugia',PI:'Pisa',PN:'Pordenone',PO:'Prato',PR:'Parma',PT:'Pistoia',PU:'Pesaro e Urbino',PV:'Pavia',PZ:'Potenza',RA:'Ravenna',RC:'Reggio Calabria',RE:'Reggio Emilia',RG:'Ragusa',RI:'Rieti',RM:'Roma',RN:'Rimini',RO:'Rovigo',SA:'Salerno',SI:'Siena',SO:'Sondrio',SP:'La Spezia',SR:'Siracusa',SS:'Sassari',SU:'Sud Sardegna',SV:'Savona',TA:'Taranto',TE:'Teramo',TN:'Trento',TO:'Torino',TP:'Trapani',TR:'Terni',TS:'Trieste',TV:'Treviso',UD:'Udine',VA:'Varese',VB:'Verbano-Cusio-Ossola',VC:'Vercelli',VE:'Venezia',VI:'Vicenza',VR:'Verona',VS:'Medio Campidano',VT:'Viterbo',VV:'Vibo Valentia'};
+// Molte sigle estere coincidono con una provincia (CH Svizzera/Chieti, GR Grecia/Grosseto,
+// RO Romania/Rovigo…): decide la Residenza. Se è un Paese, l'ospite è straniero.
+const ISTAT_PAESI=new Set(("AFGHANISTAN,ALBANIA,ALGERIA,ANDORRA,ANGOLA,ARABIA SAUDITA,ARGENTINA,ARMENIA,AUSTRALIA,AUSTRIA,AZERBAIGIAN,BAHRAIN,BANGLADESH,BELGIO,BIELORUSSIA,BOLIVIA,BOSNIA ERZEGOVINA,BRASILE,BULGARIA,CANADA,CECA,REPUBBLICA CECA,CECHIA,CILE,CINA,CIPRO,COLOMBIA,COREA DEL SUD,COREA,COSTA RICA,CROAZIA,CUBA,DANIMARCA,ECUADOR,EGITTO,EMIRATI ARABI UNITI,ESTONIA,ETIOPIA,FILIPPINE,FINLANDIA,FRANCIA,GEORGIA,GERMANIA,GHANA,GIAMAICA,GIAPPONE,GIORDANIA,GRECIA,GUATEMALA,HONG KONG,INDIA,INDONESIA,IRAN,IRAQ,IRLANDA,ISLANDA,ISRAELE,KAZAKISTAN,KENYA,KOSOVO,KUWAIT,LETTONIA,LIBANO,LIBIA,LIECHTENSTEIN,LITUANIA,LUSSEMBURGO,MACEDONIA,MACEDONIA DEL NORD,MALAYSIA,MALTA,MAROCCO,MESSICO,MOLDAVIA,MONACO,PRINCIPATO DI MONACO,MONTENEGRO,NIGERIA,NORVEGIA,NUOVA ZELANDA,OLANDA,PAESI BASSI,PAKISTAN,PANAMA,PARAGUAY,PERU,POLONIA,PORTOGALLO,QATAR,REGNO UNITO,GRAN BRETAGNA,ROMANIA,RUSSIA,FEDERAZIONE RUSSA,SAN MARINO,SENEGAL,SERBIA,SINGAPORE,SLOVACCHIA,SLOVENIA,SPAGNA,SRI LANKA,STATI UNITI,STATI UNITI D'AMERICA,SUDAFRICA,SVEZIA,SVIZZERA,TAIWAN,THAILANDIA,TUNISIA,TURCHIA,UCRAINA,UNGHERIA,URUGUAY,UZBEKISTAN,VENEZUELA,VIETNAM,CITTA DEL VATICANO,VATICANO").split(',').map(s=>_istatNorm(s)));
+function _istatNorm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');}
+function _istatTitolo(s){return String(s||'').toLowerCase().replace(/(^|[\s'(-])([a-zà-ù])/g,(m,a,b)=>a+b.toUpperCase());}
+// Residenza + Targa → {it:true|false|null, nome, dubbio}.
+function _istatProvenienza(res,targa){
+  const r=String(res||'').trim(),t=String(targa||'').trim().toUpperCase(),n=_istatNorm(r);
+  const paese=!!n&&n!=='ITALIA'&&[...ISTAT_PAESI].some(p=>n===p||(p.length>=5&&n.startsWith(p)));
+  if(paese)return{it:false,nome:_istatTitolo(r),dubbio:false};
+  if(ISTAT_PROV[t])return{it:true,nome:ISTAT_PROV[t],dubbio:false};
+  if(n==='ITALIA')return{it:true,nome:'Provincia da verificare',dubbio:true};
+  if(r)return{it:false,nome:_istatTitolo(r),dubbio:true};
+  return{it:null,nome:'Senza residenza',dubbio:true};
+}
+// Testo del PDF → righe di celle. Le celle della tabella sono separate da uno spazio largo
+// (8 punti), le parole dentro una cella da uno stretto (2-3): decide la distanza tra i pezzi.
+function _istatRighe(items){
+  const per={};
+  (items||[]).forEach(it=>{if(!String(it.str||'').trim())return;const k=Math.round(it.y);(per[k]=per[k]||[]).push(it);});
+  return Object.keys(per).map(Number).sort((a,b)=>b-a).map(y=>{
+    const celle=[];let cur=null,fine=-1e9;
+    per[y].sort((a,b)=>a.x-b.x).forEach(it=>{
+      const gap=it.x-fine;
+      if(cur!==null&&gap<=4.5)cur+=(gap>0.8?' ':'')+it.str;
+      else{if(cur!==null)celle.push(cur.trim());cur=String(it.str);}
+      fine=it.x+(it.w||0);
+    });
+    if(cur!==null)celle.push(cur.trim());
+    return celle;
+  });
+}
+// Righe → {data:'AAAA-MM-GG', ospiti:[{camera,stato,ospite,residenza,targa}], esclusi}.
+function istatLeggiRegistrazioni(righe){
+  let data=null,esclusi=0;const ospiti=[];
+  (righe||[]).forEach(c=>{
+    const m=c.join(' ').match(/Data:\s*(\d{2})\/(\d{2})\/(\d{4})/);
+    if(m){data=m[3]+'-'+m[2]+'-'+m[1];return;}
+    const iS=c.findIndex(x=>/^(arriv|partenz|partit|perman)/i.test(x));
+    if(iS<1)return;
+    const camera=c.slice(0,iS).join(' '),resto=c.slice(iS+1);
+    let residenza='',targa='';
+    if(resto.length>=3){targa=resto[resto.length-1];residenza=resto.slice(1,-1).join(' ');}
+    else if(resto.length===2){if(/^[A-Z]{1,3}$/.test(resto[1]))targa=resto[1];else residenza=resto[1];}
+    if(!ISTAT_CAMERA.test(camera)){esclusi++;return;}
+    ospiti.push({camera:camera.match(/^Art\s*\d+/i)[0].replace(/\s+/,' '),stato:c[iS],ospite:resto[0]||'',residenza,targa});
+  });
+  return{data,ospiti,esclusi};
+}
+// Un giorno: i conteggi da ricopiare. Nessun nome esce da qui.
+function istatGiorno(g){
+  const it={},es={},righe=[];let arr=0,par=0,casa=0,dubbi=0;const camere=new Set();
+  (g.ospiti||[]).forEach(o=>{
+    const a=/arriv/i.test(o.stato),p=/part/i.test(o.stato),pr=_istatProvenienza(o.residenza,o.targa);
+    const tab=pr.it?it:es,r=tab[pr.nome]=tab[pr.nome]||{arr:0,par:0};
+    if(a){r.arr++;arr++;}if(p){r.par++;par++;}
+    if(!p){casa++;camere.add(o.camera);}
+    if(pr.dubbio)dubbi++;
+    righe.push({camera:o.camera,stato:o.stato,residenza:o.residenza,targa:o.targa,come:(pr.it?'Italiani':'Stranieri')+' · '+pr.nome,dubbio:pr.dubbio});
+  });
+  const elenco=t=>Object.keys(t).sort((a,b)=>a.localeCompare(b,'it')).map(k=>({nome:k,arr:t[k].arr,par:t[k].par})).filter(x=>x.arr||x.par);
+  return{data:g.data,it:elenco(it),es:elenco(es),arr,par,casa,camere:camere.size,dubbi,righe,esclusi:g.esclusi||0};
+}
+// Controllo dei conti col giorno prima: in casa ieri + arrivati − partiti = in casa oggi.
+function istatControllaConti(prima,oggi){
+  if(!prima||!oggi)return null;
+  const atteso=prima.casa+oggi.arr-oggi.par;
+  return atteso===oggi.casa?null:{atteso,trovato:oggi.casa};
+}
+function _istatIsoPiu(iso,n){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function _istatGiorniMancanti(date){
+  const s=[...date].sort(),man=[];if(!s.length)return man;
+  const ci=new Set(s);for(let d=s[0];d<s[s.length-1];d=_istatIsoPiu(d,1))if(!ci.has(d))man.push(d);
+  return man;
+}
+let _istat=null,_istatSel=null;
+function _istatCarica(){if(_istat)return _istat;try{_istat=JSON.parse(localStorage.getItem(ISTAT_KEY)||'null');}catch(e){}if(!_istat||typeof _istat!=='object')_istat={giorni:{},fatti:{}};_istat.giorni=_istat.giorni||{};_istat.fatti=_istat.fatti||{};return _istat;}
+function _istatSalva(){try{localStorage.setItem(ISTAT_KEY,JSON.stringify(_istat));}catch(e){}}
+function _istatDataIt(iso){const d=new Date(iso+'T12:00:00');return d.toLocaleDateString('it-IT',{weekday:'long'}).replace(/^./,c=>c.toUpperCase())+' '+iso.slice(8)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4);}
+async function istatFile(files){
+  const st=_istatCarica(),err=[];let letti=0,ultimo=null;
+  for(const f of [...(files||[])]){
+    try{
+      const doc=await _pdfApri(await f.arrayBuffer());const items=[];
+      for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();
+        tc.items.forEach(i=>items.push({str:i.str,x:i.transform[4],y:i.transform[5]-p*2000,w:i.width}));}
+      const g=istatLeggiRegistrazioni(_istatRighe(items));
+      if(!g.data){err.push(f.name+': non trovo la data (è il PDF «Registrazioni» di Hotel in Cloud?)');continue;}
+      st.giorni[g.data]=istatGiorno(g);letti++;if(!ultimo||g.data<ultimo)ultimo=g.data;
+    }catch(e){err.push(f.name+': '+e.message);}
+  }
+  _istatSalva();
+  if(ultimo)_istatSel=ultimo;
+  istatRender();
+  if(err.length)cqAvviso('Alcuni PDF non sono stati letti',err.map(_esc).join('<br>'));
+  return letti;
+}
+function istatVai(n){const d=Object.keys(_istatCarica().giorni).sort();if(!d.length)return;let i=d.indexOf(_istatSel);if(i<0)i=0;i=Math.max(0,Math.min(d.length-1,i+n));_istatSel=d[i];istatRender();}
+function istatFatto(){const st=_istatCarica();if(!_istatSel)return;st.fatti[_istatSel]=!st.fatti[_istatSel];_istatSalva();if(st.fatti[_istatSel])istatVai(1);else istatRender();}
+async function istatSvuota(){
+  if(!await cqConferma('Svuotare la Dichiarazione ISTAT?','Si cancellano i giorni caricati e le spunte, solo su questo dispositivo. I PDF sul Mac restano.',{ok:'Svuota'}))return;
+  _istat={giorni:{},fatti:{}};_istatSel=null;_istatSalva();istatRender();
+}
+function _istatTab(titolo,col,el){
+  const corpo=el.length?el.map(x=>`<tr><td>${_esc(x.nome)}</td><td class="r">${x.arr}</td><td class="r">${x.par}</td></tr>`).join(''):`<tr><td colspan="3" style="color:var(--text-dim);">Nessuna riga da aggiungere</td></tr>`;
+  return `<div class="inv5-ll" style="margin:12px 0 4px;">${titolo}</div><table class="inv5-tab"><thead><tr><th>${col}</th><th class="r">Arrivati</th><th class="r">Partiti</th></tr></thead><tbody>${corpo}</tbody></table>`;
+}
+function istatRender(){
+  const box=document.getElementById('istat-content');if(!box)return;
+  const st=_istatCarica(),date=Object.keys(st.giorni).sort();
+  if(!date.length){box.innerHTML='';return;}
+  if(!st.giorni[_istatSel]){_istatSel=date.find(d=>!st.fatti[d])||date[date.length-1];}
+  const g=st.giorni[_istatSel],i=date.indexOf(_istatSel),fatti=date.filter(d=>st.fatti[d]).length;
+  const man=_istatGiorniMancanti(date),conti=istatControllaConti(st.giorni[_istatIsoPiu(_istatSel,-1)],g);
+  const avvisi=[];
+  if(conti)avvisi.push(`I conti non tornano col giorno prima: ieri in casa ${st.giorni[_istatIsoPiu(_istatSel,-1)].casa}, oggi +${g.arr} arrivati −${g.par} partiti = ${conti.atteso}, ma il PDF ne ha ${conti.trovato}. Controlla in Hotel in Cloud prima di inserire.`);
+  if(g.dubbi)avvisi.push(`${g.dubbi} ${g.dubbi===1?'ospite ha':'ospiti hanno'} una residenza da controllare (vedi «Righe lette dal PDF»).`);
+  if(man.length)avvisi.push(`Mancano i PDF di ${man.length} ${man.length===1?'giorno':'giorni'} in mezzo: ${man.slice(0,8).map(d=>d.slice(8)+'/'+d.slice(5,7)).join(', ')}${man.length>8?'…':''}.`);
+  let cosa;
+  if(!g.arr&&!g.par&&!g.casa)cosa='Struttura vuota: nel portale usa «Imposta a zero».';
+  else if(!g.arr&&!g.par)cosa='Nessun arrivo né partenza: non aggiungere righe, inserisci solo le camere occupate e premi «Genera Modello C59».';
+  else cosa='Aggiungi le righe qui sotto, inserisci le camere occupate, controlla con «Anteprima» e premi «Genera Modello C59».';
+  const righe=g.righe.map(r=>`<tr><td>${_esc(r.camera)}</td><td>${_esc(r.stato)}</td><td>${_esc(r.residenza)}</td><td>${_esc(r.targa)}</td><td${r.dubbio?' style="color:var(--red);font-weight:600;"':''}>${_esc(r.come)}</td></tr>`).join('');
+  box.innerHTML=`<div class="inv5-cornice" style="margin-top:14px;">
+    <div class="inv5-hero">
+      <div><div class="inv5-k">Giorno ${i+1} di ${date.length}${st.fatti[_istatSel]?' · inserito':''}</div><div class="inv5-t">${_istatDataIt(_istatSel)}</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-ghost" onclick="istatVai(-1)"${i===0?' disabled':''}>‹ Prima</button>
+        <button class="btn-ghost" onclick="istatVai(1)"${i===date.length-1?' disabled':''}>Dopo ›</button>
+        <button class="btn-primary" onclick="istatFatto()">${st.fatti[_istatSel]?'Togli «inserito»':'Inserito, vai al dopo'}</button>
+      </div>
+    </div>
+    ${avvisi.map(a=>`<div class="rc-error" style="display:block;">${a}</div>`).join('')}
+    <div class="inv5-griglia">
+      <div class="inv5-grande">
+        <div style="font-size:13px;color:var(--text-muted);">${cosa}</div>
+        ${_istatTab('Italiani','Provincia',g.it)}
+        ${_istatTab('Stranieri','Paese',g.es)}
+      </div>
+      <div class="inv5-lato">
+        <div class="inv5-ll">Riepilogo del giorno</div>
+        <table class="inv5-tab"><tbody>
+          <tr><td>Totale arrivi</td><td class="r">${g.arr}</td></tr>
+          <tr><td>Totale partenze</td><td class="r">${g.par}</td></tr>
+          <tr><td>Ospiti in casa stanotte</td><td class="r">${g.casa}</td></tr>
+          <tr><td><b>Camere occupate</b></td><td class="r"><b>${g.camere}</b></td></tr>
+        </tbody></table>
+        <div class="inv5-nota" style="text-align:left;">«Ospiti in casa stanotte» deve coincidere con i «Presenti nella notte» dell'Anteprima del portale.</div>
+        <div class="inv5-nota" style="text-align:left;">Giorni caricati: ${date.length} · inseriti: ${fatti}</div>
+        <button class="btn-ghost" style="margin-top:auto;" onclick="istatSvuota()">Svuota</button>
+      </div>
+    </div>
+    <details style="margin-top:12px;font-size:12px;"><summary style="cursor:pointer;color:var(--text-muted);">Righe lette dal PDF (${g.righe.length}${g.esclusi?', più '+g.esclusi+' di altre camere escluse':''})</summary>
+      <table class="inv5-tab" style="margin-top:6px;"><thead><tr><th>Camera</th><th>Stato</th><th>Residenza</th><th>Targa</th><th>Va in</th></tr></thead><tbody>${righe||'<tr><td colspan="5">Nessun ospite in Art 1, Art 2, Art 3</td></tr>'}</tbody></table>
+    </details>
+  </div>`;
+}
+try{
+  const z=document.getElementById('istatZona'),inp=document.getElementById('istatInput');
+  if(z&&inp){
+    z.addEventListener('click',()=>inp.click());
+    z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('dragover');});
+    z.addEventListener('dragleave',()=>z.classList.remove('dragover'));
+    z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('dragover');istatFile(e.dataTransfer.files);});
+    inp.addEventListener('change',e=>{istatFile(e.target.files);e.target.value='';});
+  }
 }catch(e){}
