@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1378-20261218';
+const QM_APPJS_V='1379-20261218';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2456,7 +2456,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   if(id==='previsionali'){try{biaLoad();}catch(e){}}
   if(id==='fatturazione-biancheria'){try{biaLoad();}catch(e){}}
   if(id==='giacenza'){try{giacLoad();}catch(e){}}
-  if(id==='istat'){try{istatRender();}catch(e){}}
+  if(id==='istat'){try{istatApri();}catch(e){}}
   if(id==='agenda'){try{agLoad();}catch(e){}try{miniappRenderDaSistemare();}catch(e){}}   // «Da sistemare» sta in Agenda (26/11/2026)
   // "Turnazione Corrente" mostra lo stesso pannello turno di Overview (stesso renderDay(),
   // .staff-area-mirror) — ririchiamato qui solo per popolare lo specchio se la vista
@@ -24124,6 +24124,8 @@ async function istatFile(files){
 // Giorno senza ospiti in Art 1-3: nessun PDF, conteggi a zero.
 function istatGiornoVuoto(iso){const g=istatGiorno({data:iso,ospiti:[]});g.vuoto=true;return g;}
 function istatVuoto(iso){if(!/^\d{4}-\d{2}-\d{2}$/.test(iso))return;const st=_istatCarica();if(!st.giorni[iso])st.giorni[iso]=istatGiornoVuoto(iso);_istatSel=iso;_istatSalva();istatRender();}
+// Aprendo ISTAT JS si va all'ultima data caricata (QM, 18/12/2026).
+function istatApri(){const d=Object.keys(_istatCarica().giorni).sort();if(d.length)_istatSel=d[d.length-1];istatRender();}
 function istatVai(n){const d=Object.keys(_istatCarica().giorni).sort();if(!d.length)return;let i=d.indexOf(_istatSel);if(i<0)i=0;i=Math.max(0,Math.min(d.length-1,i+n));_istatSel=d[i];istatRender();}
 function istatFatto(){const st=_istatCarica();if(!_istatSel)return;st.fatti[_istatSel]=!st.fatti[_istatSel];_istatSalva();if(st.fatti[_istatSel])istatVai(1);else istatRender();}
 async function istatSvuota(){

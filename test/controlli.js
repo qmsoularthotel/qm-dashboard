@@ -6970,3 +6970,15 @@ sez('Dichiarazione ISTAT: giorno con Art 1-3 vuote, senza PDF (18/12/2026)');
   ok('dopo un giorno vuoto i conti partono da zero', istatControllaConti(v, { arr: 2, par: 0, casa: 2 }), null);
   ok('segnato vuoto non è più un giorno mancante', _istatGiorniMancanti(['2026-01-05', '2026-01-06', '2026-01-07']).length, 0);
 })();
+
+// ---------------------------------------------------------------------------
+sez('ISTAT JS: si apre sull\'ultima data caricata (18/12/2026)');
+(function () {
+  var prima = _istat, sel = _istatSel;
+  try {
+    _istat = { giorni: { '2026-01-03': istatGiornoVuoto('2026-01-03'), '2026-01-09': istatGiornoVuoto('2026-01-09'), '2026-01-05': istatGiornoVuoto('2026-01-05') }, fatti: {} }; _istatSel = '2026-01-03';
+    istatApri();
+    ok('apre il giorno più recente', _istatSel, '2026-01-09');
+    ok('setView apre con istatApri', /id==='istat'\)\{try\{istatApri\(\)/.test(String(setView)), true);
+  } finally { _istat = prima; _istatSel = sel; }
+})();

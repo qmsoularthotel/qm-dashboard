@@ -484,7 +484,8 @@ Vista `istat` (Operativo Quotidiano → **ISTAT JS**, fino al 18/12/2026 «Dichi
   parte; «in casa stanotte» = da confrontare con «Presenti nella notte» dell'Anteprima del portale.
   Avvisi: conti che non tornano col giorno prima, residenze da controllare, giorni mancanti.
 - **Dati**: solo conteggi (senza nomi), solo in `localStorage` (`qm_istat_c59`), mai sul cloud. Il pulsante
-  «Inserito, vai al dopo» segna il giorno come fatto su questo dispositivo.
+  «Inserito, vai al dopo» segna il giorno come fatto su questo dispositivo. Aprendo la vista si va
+  all'ultima data caricata (`istatApri`, QM 18/12/2026).
 - **Primo giorno**: il portale parte da «Presenti notte precedente 0»; gli ospiti già in casa il 01/01/2026
   sono stati inseriti come **arrivati** quel giorno.
 - **Giorno senza PDF**: con Art 1-3 tutte vuote Hotel in Cloud non scarica il PDF. Il giorno compare tra i
