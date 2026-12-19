@@ -843,3 +843,18 @@ previsione resta per sempre. Ora:
 - **il giorno stesso**, in cima al Bilanciamento, `_hkPianoOggiHtml`: «Il Piano di oggi non è ancora caricato».
 I giorni di novembre ricostruiti non hanno `s`: lì l'unico segnale resta «camere con sigla che non
 sono né partenza né fermata». Controlli: «previsione: …» e «Piano di oggi non caricato» (sabotati: 3 falliscono).
+
+### Recupero: 2 camere in più alle Altre · riquadro che non schiaccia più il grafico (19/12/2026, QM)
+
+QM: *«metti in conto anche di dare 2 camere in più alle altre per recuperare il carico quando necessario»*.
+Nei giorni di recupero del mese l'obiettivo era «una partenza spostata» (±1,5: un giorno dispari a
+Altre +1 andava già bene, cioè di fatto niente da recuperare). Ora `HK_RECUPERO_CAMERE=2`: obiettivo
+±2,5, cioè chi ha lavorato meno deve avere **almeno 2 camere in partenza in più** (vanno bene +2 e +3,
+non +1 né +4): pari 5 · 5 → 4 · 6, dispari 5 · 6 → 4 · 7. Quanti giorni (`rec.giorni`) e soglie
+(10% / 5%) invariati: il calcolo si rifà ogni mattina e si spegne da solo. Testi della fascia, schedine
+ed esito delle mosse dicono «2 camere in più». Controlli: «recupero: 2 camere in più alle Altre».
+
+**Impaginazione**: con la finestra stretta (non smartphone) il riquadro a destra, largo quanto le sue
+tabelle e le note ambra lunghe, schiacciava spiegazione e grafico in una colonna di una parola (la
+`@media` guarda lo schermo, non lo spazio). Ora la vista settimanale è in `.side-split-box`: riquadro
+al massimo 460px e, sotto 860px di spazio, grafico e tabelle impilati (`@container`). Nella guida di stile.

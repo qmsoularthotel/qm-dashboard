@@ -5794,12 +5794,13 @@ sez('Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sott
   ok('7 giorni a testa: si accende', _hkRecuperoCalc([L('AM', 15, 7), L('XA', 10, 7)]).attivo, true);
   // Giorni scelti: da domani, solo del mese del recupero, al massimo quanti ne servono.
   var GG = [{ data: '28/12/2026' }, { data: '29/12/2026' }, { data: '30/12/2026' }, { data: '31/12/2026' }, { data: '01/01/2027' }];
-  ok('obiettivo: da domani, quanti servono', _hkObiettivoDa({ attivo: true, verso: 'altre', giorni: 2, ym: '2026-12' }, GG, 1).join(','), '0,-1.5,-1.5,0,0');
-  ok('obiettivo: mai nel mese dopo', _hkObiettivoDa({ attivo: true, verso: 'matarese', giorni: 9, ym: '2026-12' }, GG, 1).join(','), '0,1.5,1.5,1.5,0');
-  // Nei giorni di recupero: pari e Matarese +1 sono da sistemare; Altre +1 e +2 vanno bene; +3 troppo.
+  ok('obiettivo: da domani, quanti servono', _hkObiettivoDa({ attivo: true, verso: 'altre', giorni: 2, ym: '2026-12' }, GG, 1).join(','), '0,-2.5,-2.5,0,0');
+  ok('obiettivo: mai nel mese dopo', _hkObiettivoDa({ attivo: true, verso: 'matarese', giorni: 9, ym: '2026-12' }, GG, 1).join(','), '0,2.5,2.5,2.5,0');
+  // Nei giorni di recupero (19/12/2026: 2 camere in più alle Altre): pari, Matarese +1 e Altre +1 sono
+  // da sistemare; Altre +2 e +3 vanno bene; +4 troppo.
   var _ob = _hkObiettivo;
-  _hkObiettivo = [-1.5];
-  ok('recupero: cosa è da sistemare', [_hkSbil(2, 2, 0), _hkSbil(3, 2, 0), _hkSbil(2, 3, 0), _hkSbil(1, 3, 0), _hkSbil(1, 4, 0)].join(','), 'true,true,false,false,true');
+  _hkObiettivo = _hkObiettivoDa({ attivo: true, verso: 'altre', giorni: 1 }, [{}], 0);
+  ok('recupero: 2 camere in più alle Altre', [_hkSbil(2, 2, 0), _hkSbil(3, 2, 0), _hkSbil(2, 3, 0), _hkSbil(2, 4, 0), _hkSbil(1, 4, 0), _hkSbil(1, 5, 0)].join(','), 'true,true,true,false,false,true');
   _hkObiettivo = _ob;
   // Il motore: G3 a 2 · 2 (pari). Senza recupero niente; col recupero una partenza va alle Altre.
   var _piano = pianoData, _oggi = pianoGetGiornoIdx, _rec = _hkRecupero;
@@ -5825,7 +5826,7 @@ sez('Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sott
     var m = b.mosse[0] || {};
     ok('col recupero: una partenza da Matarese alle Altre', b.mosse.length > 0 && MATARESE.has(m.from) && !MATARESE.has(m.to), true);
     ok('il motore dice che c\'è il recupero', !!(b.recupero && b.recupero.attivo), true);
-    ok('le schedine e la fascia lo dicono', /_recRiga/.test(String(renderHkSuggestions)) && /recupero del mese: una partenza/.test(String(renderHkSuggestions)) && /_hkRecuperoFascia\(\)\+avviso/.test(String(_renderRoomDivision)), true);
+    ok('le schedine e la fascia lo dicono', /_recRiga/.test(String(renderHkSuggestions)) && /recupero del mese: \$\{HK_RECUPERO_CAMERE\} camere in più/.test(String(renderHkSuggestions)) && /_hkRecuperoFascia\(\)\+avviso/.test(String(_renderRoomDivision)), true);
   } finally { pianoData = _piano; pianoGetGiornoIdx = _oggi; _hkRecupero = _rec; _hkObiettivo = null; }
   ok('riga sotto il Totale mese', /_hkRecuperoRiga\(ymSel,fineSel\.getDate\(\),!_hkMeseSel\)/.test(String(renderHkWeekViewContainer)), true);
   // Traccia: testo leggibile giorno per giorno.

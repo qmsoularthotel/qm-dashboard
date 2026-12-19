@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1381-20261218';
+const QM_APPJS_V='1382-20261219';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4106,6 +4106,11 @@ const HK_SOGLIA_PART=2;   // scarto di partenze pesate da cui un giorno è da si
 // SPOSTATA verso chi ha lavorato meno: dispari → +1, pari → +2 (Matarese −1, Altre +1).
 // _hkObiettivo[i] = scarto di partenze pesate cercato nel giorno i (M−A): 0 di norma, −1,5 verso le
 // Altre, +1,5 verso Matarese (cosi' −1 e −2 sono entrambi a 0,5 dall'obiettivo). Lo scrive hkSuggestMoves.
+// 19/12/2026 (QM: «dare 2 camere in più alle altre per recuperare il carico quando necessario»): nei
+// giorni di recupero chi ha lavorato meno deve avere ALMENO HK_RECUPERO_CAMERE partenze in più, non
+// una: obiettivo ±2,5 → vanno bene −2 e −3 (Altre +2 o +3), non piu' −1. Un giorno pari passa da
+// 5 · 5 a 4 · 6, un dispari da 5 · 6 a 4 · 7.
+const HK_RECUPERO_CAMERE=2;
 let _hkObiettivo=null;
 function _hkT(i){return(_hkObiettivo&&typeof i==='number'&&_hkObiettivo[i])||0;}
 const _hkSbil=(a,b,i)=>{const t=_hkT(i);return t?Math.abs(a-b-t)>=1.5-1e-9:Math.abs(a-b)>=HK_SOGLIA_PART-1e-9;};
@@ -4637,7 +4642,7 @@ function _hkRecupero(oggi){
 function _hkObiettivoDa(rec,giorni,primo){
   const out=new Array((giorni||[]).length).fill(0);
   if(!rec||!rec.attivo)return out;
-  const t=rec.verso==='altre'?-1.5:1.5;let n=0;
+  const t=(rec.verso==='altre'?-1:1)*(HK_RECUPERO_CAMERE+0.5);let n=0;
   for(let i=Math.max(0,primo);i<out.length&&n<rec.giorni;i++){
     const iso=_hkIso((giorni[i]||{}).data||'');
     if(rec.ym&&iso&&iso.slice(0,7)!==rec.ym)continue;
@@ -4714,7 +4719,7 @@ function _hkRecuperoRiga(ym,fino,inCorso){
     return`<div class="hk5-gg" style="margin:-6px 0 12px;cursor:pointer;" onclick="hkRecuperoDettaglio(${i})" title="${tit}">Recupero del mese: ${ora.pochi?'in attesa di '+HK_RECUPERO_MIN_GG+' giorni lavorati nel mese':'non serve'}${ora.idxM&&ora.idxA?' (Matarese '+_hkPerc(ora.perc)+' sulle Altre, '+SOG+')':''}</div>`;
   const dal=accesi.length?accesi[0].g+' '+mm:'';
   const testo=ora.attivo
-    ?`Recupero attivo${dal?' dal '+dal:''}: Matarese ${_hkPerc(ora.perc)} sulle Altre (${SOG}) — una partenza ${_hkRecChi(ora)} in ${ora.giorni} ${ora.giorni===1?'giorno':'giorni'}`
+    ?`Recupero attivo${dal?' dal '+dal:''}: Matarese ${_hkPerc(ora.perc)} sulle Altre (${SOG}) — ${HK_RECUPERO_CAMERE} camere in più ${_hkRecChi(ora)} in ${ora.giorni} ${ora.giorni===1?'giorno':'giorni'}`
     :`Recupero chiuso: acceso ${accesi.length} ${accesi.length===1?'giorno':'giorni'} dal ${dal}, ora Matarese ${_hkPerc(ora.perc)} (sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%)`;
   return`<div class="hk5-avviso" onclick="hkRecuperoDettaglio(${i})" title="${tit}">${_esc(testo)}</div>`;
 }
@@ -4726,7 +4731,7 @@ function _hkRecuperoFascia(){
   const ym=rec.ym,oggi=new Date();
   return`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--amber-bg);border:1px solid var(--amber);border-radius:8px;padding:10px 14px;margin-bottom:14px;">
     <span style="color:var(--amber);display:inline-flex;">${_invIco('allerta',18)}</span>
-    <span style="font-size:13px;color:var(--text);flex:1;min-width:220px;line-height:1.5;"><strong>Recupero del mese attivo.</strong> Dal 1 a ieri indice di carico Matarese ${_hkIdxFmt(rec.idxM)}, Altre ${_hkIdxFmt(rec.idxA)} (${_hkPerc(rec.perc)}; si accende oltre il ${Math.round(HK_RECUPERO_SOGLIA*100)}%, si spegne sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%). Per rientrare servono ${rec.giorni} ${rec.giorni===1?'giorno':'giorni'} con una partenza ${_hkRecChi(rec)}${gg.length?': '+_esc(gg.join(', ')):' — nessun giorno di questo mese nel Piano'}${gg.length<rec.giorni&&gg.length?' (il Piano non ne ha altri)':''}. In quei giorni il «pari» è con ${rec.verso==='altre'?'le Altre':'Matarese'} avanti di una partenza. Si spegne da solo sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%.</span>
+    <span style="font-size:13px;color:var(--text);flex:1;min-width:220px;line-height:1.5;"><strong>Recupero del mese attivo.</strong> Dal 1 a ieri indice di carico Matarese ${_hkIdxFmt(rec.idxM)}, Altre ${_hkIdxFmt(rec.idxA)} (${_hkPerc(rec.perc)}; si accende oltre il ${Math.round(HK_RECUPERO_SOGLIA*100)}%, si spegne sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%). Per rientrare servono ${rec.giorni} ${rec.giorni===1?'giorno':'giorni'} con ${HK_RECUPERO_CAMERE} camere in partenza in più ${_hkRecChi(rec)}${gg.length?': '+_esc(gg.join(', ')):' — nessun giorno di questo mese nel Piano'}${gg.length<rec.giorni&&gg.length?' (il Piano non ne ha altri)':''}. In quei giorni il «pari» è con ${rec.verso==='altre'?'le Altre':'Matarese'} avanti di almeno ${HK_RECUPERO_CAMERE} camere in partenza. Si spegne da solo sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%.</span>
     <button onclick="hkRecuperoTraccia('${ym}',${oggi.getDate()})" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Traccia</button>
   </div>`;
 }
@@ -5312,7 +5317,7 @@ function renderHkSuggestions(focusIdx){
           if(_recRiga){
             const tr=_hkT(i);
             mosse+=`<div style="font-size:9.5px;font-weight:700;margin-top:2px;min-height:12px;color:${att?'#FFC96B':'var(--amber)'};">${tr?'recupero':''}</div>`;
-            if(tr)tip+=' · recupero del mese: '+(tr<0?'una partenza in più alle Altre':'una partenza in più a Matarese');
+            if(tr)tip+=' · recupero del mese: '+HK_RECUPERO_CAMERE+' camere in partenza in più '+(tr<0?'alle Altre':'a Matarese');
           }
           if(_libRiga){
             const sl=_libPart(g);
@@ -5494,7 +5499,7 @@ function renderHkSuggestions(focusIdx){
     const _piuGiorni=n=>n>1?` e altri ${n-1}`:'';
     let esito;
     const recM=migliorano.filter(e=>_hkT(e.i));
-    if(recM.length)esito=`recupero del mese: una partenza ${_hkT(recM[0].i)<0?'alle Altre':'a Matarese'} ${lbl(recM[0].i)}${_piuGiorni(recM.length)}`;
+    if(recM.length)esito=`recupero del mese: ${HK_RECUPERO_CAMERE} camere in più ${_hkT(recM[0].i)<0?'alle Altre':'a Matarese'} ${lbl(recM[0].i)}${_piuGiorni(recM.length)}`;
     else if(migliorano.length)esito=`pareggia le partenze di ${lbl(migliorano[0].i)}${_piuGiorni(migliorano.length)}`;
     else if(cambiano.length)esito=`sposta una partenza di ${lbl(cambiano[0].i)}`;
     else esito='non cambia le partenze, alleggerisce solo il carico';
@@ -5745,7 +5750,7 @@ function renderHkWeekViewContainer(){
       </div>`;
     }
   }catch(e){}
-  return`<div class="side-split" style="margin-top:14px;border-top:1px solid var(--border-light);padding-top:14px;">
+  return`<div class="side-split-box"><div class="side-split" style="margin-top:14px;border-top:1px solid var(--border-light);padding-top:14px;">
     <div class="side-split-main">
       <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">Vista settimanale (carico pesato)</div>
       <div style="font-size:13px;font-weight:500;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">Il numero sopra ogni colonna non è il totale camere: una partenza pesa 2 e una fermata 1 (2,5 e 1,5 per le camere Art 1,2,3,8,9,13 e San Liborio, più impegnative) — es. 6 partenze + 3 fermate = 15.</div>
@@ -5757,7 +5762,7 @@ function renderHkWeekViewContainer(){
       ${meseHtml}
       <button onclick="setView('hkpsheet')" style="font-size:var(--fs-xs);padding:9px 16px;border:1px solid var(--accent);border-radius:7px;background:var(--accent-bg);color:var(--accent);cursor:pointer;font-weight:600;white-space:nowrap;">Operativa HKP SoulArt</button>
     </div>
-  </div>`;
+  </div></div>`;
 }
 // Matarese e Altre come due colonne affiancate per giorno (non barra+linea) — stessa
 // griglia/etichette/font del grafico standard (_bkfChartRender). Colori: quelli già
