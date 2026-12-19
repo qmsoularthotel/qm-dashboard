@@ -3532,6 +3532,7 @@ sez('Operativa HKP: card separate SoulArt / Boutique ditta esterna');
   ok('MA e\' Martina, della ditta', HKP_HW_NAMES.MA + ' ' + HKP_DITTA_ESTERNA.has('MA'), 'Martina true');
   ok('PI e\' Pina, della ditta (non interna nelle 200)', HKP_HW_NAMES.PI + ' ' + HKP_DITTA_ESTERNA.has('PI'), 'Pina true');
   ok('AR e\' Arabella', HKP_HW_NAMES.AR, 'Arabella');
+  ok('AB e\' Botta, CA e\' Carola (19/12/2026), interne', HKP_HW_NAMES.AB + ' ' + HKP_HW_NAMES.CA + ' ' + HKP_DITTA_ESTERNA.has('AB') + HKP_DITTA_ESTERNA.has('CA'), 'Botta Carola falsefalse');
   ok('simboli separati per struttura', /symArt:symBou/.test(String(hkpNRenderGrid)) && /sub\('SoulArt · San Liborio'\)/.test(String(hkpNRenderGrid)), true);
   ok('Bilanciamento: interne nelle 200 evidenziate come in Operativa', /HKP_DITTA_ESTERNA\.has\(c\)/.test(String(_renderRoomDivision)), true);
   // San Liborio: interne. Dal 21/09/2026 conta con la SoulArt, prima col Boutique.

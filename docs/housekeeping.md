@@ -865,3 +865,8 @@ Ora fascia e riga sotto il Totale mese usano `_hkRecGiorniTesto`: se bastano, «
 camere in partenza in più alle Altre»; se no, «nel mese restano 12 giorni e ne servirebbero 25: … in tutti
 i giorni fino a fine mese, che recuperano circa il 48% dello scarto». La traccia giorno per giorno continua
 a mostrare i giorni che sarebbero serviti. Controlli: «giorni del recupero: …».
+
+### Sigle nuove: AB = Botta, CA = Carola (19/12/2026, QM)
+
+In `HKP_HW_NAMES`: nelle tabelle del Bilanciamento e nei riepiloghi dell'Operativa HKP compaiono col nome
+invece che con la sigla. Interne (non in `HKP_DITTA_ESTERNA`), quindi contano fra le «Altre».
