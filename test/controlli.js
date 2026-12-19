@@ -5802,6 +5802,10 @@ sez('Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sott
   _hkObiettivo = _hkObiettivoDa({ attivo: true, verso: 'altre', giorni: 1 }, [{}], 0);
   ok('recupero: 2 camere in più alle Altre', [_hkSbil(2, 2, 0), _hkSbil(3, 2, 0), _hkSbil(2, 3, 0), _hkSbil(2, 4, 0), _hkSbil(1, 4, 0), _hkSbil(1, 5, 0)].join(','), 'true,true,true,false,false,true');
   _hkObiettivo = _ob;
+  // 19/12/2026: il 19 dicembre restano 12 giorni nel mese; «servono 25 giorni» non si dice più.
+  var _g19 = new Date(2026, 11, 19, 12);
+  ok('giorni del recupero: mai più di quelli che restano nel mese', _hkRecGiorni({ giorni: 25 }, _g19).n + '|' + _hkRecGiorni({ giorni: 5 }, _g19).n, '12|5');
+  ok('giorni del recupero: lo dice in parole', /restano 12 giorni e ne servirebbero 25: 2 camere in partenza in più alle Altre in tutti i giorni fino a fine mese, che recuperano circa il 48%/.test(_hkRecGiorniTesto({ giorni: 25, verso: 'altre' }, _g19)), true);
   // Il motore: G3 a 2 · 2 (pari). Senza recupero niente; col recupero una partenza va alle Altre.
   var _piano = pianoData, _oggi = pianoGetGiornoIdx, _rec = _hkRecupero;
   var base = new Date(); base.setHours(12, 0, 0, 0);

@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1382-20261219';
+const QM_APPJS_V='1383-20261219';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4719,9 +4719,20 @@ function _hkRecuperoRiga(ym,fino,inCorso){
     return`<div class="hk5-gg" style="margin:-6px 0 12px;cursor:pointer;" onclick="hkRecuperoDettaglio(${i})" title="${tit}">Recupero del mese: ${ora.pochi?'in attesa di '+HK_RECUPERO_MIN_GG+' giorni lavorati nel mese':'non serve'}${ora.idxM&&ora.idxA?' (Matarese '+_hkPerc(ora.perc)+' sulle Altre, '+SOG+')':''}</div>`;
   const dal=accesi.length?accesi[0].g+' '+mm:'';
   const testo=ora.attivo
-    ?`Recupero attivo${dal?' dal '+dal:''}: Matarese ${_hkPerc(ora.perc)} sulle Altre (${SOG}) — ${HK_RECUPERO_CAMERE} camere in più ${_hkRecChi(ora)} in ${ora.giorni} ${ora.giorni===1?'giorno':'giorni'}`
+    ?`Recupero attivo${dal?' dal '+dal:''}: Matarese ${_hkPerc(ora.perc)} sulle Altre (${SOG}) — ${_hkRecGiorniTesto(ora)}`
     :`Recupero chiuso: acceso ${accesi.length} ${accesi.length===1?'giorno':'giorni'} dal ${dal}, ora Matarese ${_hkPerc(ora.perc)} (sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%)`;
   return`<div class="hk5-avviso" onclick="hkRecuperoDettaglio(${i})" title="${tit}">${_esc(testo)}</div>`;
+}
+// Giorni che restano nel mese dopo oggi (19/12/2026, QM: «dice che servono 25 giorni ma oggi siamo
+// al 19»): il recupero vale solo nel mese, quindi i giorni utili non possono essere piu' di questi.
+function _hkRecRestano(oggi){const o=oggi?new Date(oggi):new Date();return new Date(o.getFullYear(),o.getMonth()+1,0).getDate()-o.getDate();}
+// Quanti giorni dire, e se bastano: {n: giorni di recupero nel mese, tutti: non bastano a rientrare}.
+function _hkRecGiorni(rec,oggi){const rest=_hkRecRestano(oggi);return{n:Math.min(rec.giorni,rest),servono:rec.giorni,rest,tutti:rec.giorni>rest};}
+function _hkRecGiorniTesto(rec,oggi){
+  const g=_hkRecGiorni(rec,oggi),cam=HK_RECUPERO_CAMERE+' camere in partenza in più '+_hkRecChi(rec);
+  if(!g.tutti)return'servono '+g.n+' '+(g.n===1?'giorno':'giorni')+' con '+cam;
+  if(!g.rest)return'il mese è finito: lo scarto non si recupera più';
+  return'nel mese restano '+g.rest+' '+(g.rest===1?'giorno':'giorni')+' e ne servirebbero '+g.servono+': '+cam+' in tutti i giorni fino a fine mese, che recuperano circa il '+Math.round(g.rest/g.servono*100)+'% dello scarto';
 }
 // Fascia in cima al Bilanciamento quando il recupero e' acceso.
 function _hkRecuperoFascia(){
@@ -4731,7 +4742,7 @@ function _hkRecuperoFascia(){
   const ym=rec.ym,oggi=new Date();
   return`<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--amber-bg);border:1px solid var(--amber);border-radius:8px;padding:10px 14px;margin-bottom:14px;">
     <span style="color:var(--amber);display:inline-flex;">${_invIco('allerta',18)}</span>
-    <span style="font-size:13px;color:var(--text);flex:1;min-width:220px;line-height:1.5;"><strong>Recupero del mese attivo.</strong> Dal 1 a ieri indice di carico Matarese ${_hkIdxFmt(rec.idxM)}, Altre ${_hkIdxFmt(rec.idxA)} (${_hkPerc(rec.perc)}; si accende oltre il ${Math.round(HK_RECUPERO_SOGLIA*100)}%, si spegne sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%). Per rientrare servono ${rec.giorni} ${rec.giorni===1?'giorno':'giorni'} con ${HK_RECUPERO_CAMERE} camere in partenza in più ${_hkRecChi(rec)}${gg.length?': '+_esc(gg.join(', ')):' — nessun giorno di questo mese nel Piano'}${gg.length<rec.giorni&&gg.length?' (il Piano non ne ha altri)':''}. In quei giorni il «pari» è con ${rec.verso==='altre'?'le Altre':'Matarese'} avanti di almeno ${HK_RECUPERO_CAMERE} camere in partenza. Si spegne da solo sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%.</span>
+    <span style="font-size:13px;color:var(--text);flex:1;min-width:220px;line-height:1.5;"><strong>Recupero del mese attivo.</strong> Dal 1 a ieri indice di carico Matarese ${_hkIdxFmt(rec.idxM)}, Altre ${_hkIdxFmt(rec.idxA)} (${_hkPerc(rec.perc)}; si accende oltre il ${Math.round(HK_RECUPERO_SOGLIA*100)}%, si spegne sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%). Per rientrare ${_hkRecGiorniTesto(rec)}${gg.length?'. Nel Piano: '+_esc(gg.join(', ')):' — nessun giorno di questo mese nel Piano'}${gg.length<_hkRecGiorni(rec).n&&gg.length?' (il Piano non ne ha altri)':''}. In quei giorni il «pari» è con ${rec.verso==='altre'?'le Altre':'Matarese'} avanti di almeno ${HK_RECUPERO_CAMERE} camere in partenza. Si spegne da solo sotto il ${Math.round(HK_RECUPERO_RIENTRO*100)}%.</span>
     <button onclick="hkRecuperoTraccia('${ym}',${oggi.getDate()})" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;">Traccia</button>
   </div>`;
 }

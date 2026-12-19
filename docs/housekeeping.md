@@ -858,3 +858,10 @@ ed esito delle mosse dicono «2 camere in più». Controlli: «recupero: 2 camer
 tabelle e le note ambra lunghe, schiacciava spiegazione e grafico in una colonna di una parola (la
 `@media` guarda lo schermo, non lo spazio). Ora la vista settimanale è in `.side-split-box`: riquadro
 al massimo 460px e, sotto 860px di spazio, grafico e tabelle impilati (`@container`). Nella guida di stile.
+
+**Giorni oltre la fine del mese (19/12/2026, QM: «dice che servono 25 giorni ma oggi siamo al 19»)**: il
+conto dei giorni (`rec.giorni`) può superare quelli rimasti nel mese, ma il recupero vale solo nel mese.
+Ora fascia e riga sotto il Totale mese usano `_hkRecGiorniTesto`: se bastano, «servono N giorni con 2
+camere in partenza in più alle Altre»; se no, «nel mese restano 12 giorni e ne servirebbero 25: … in tutti
+i giorni fino a fine mese, che recuperano circa il 48% dello scarto». La traccia giorno per giorno continua
+a mostrare i giorni che sarebbero serviti. Controlli: «giorni del recupero: …».
