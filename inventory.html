@@ -348,6 +348,22 @@
     .ddt-stato { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: var(--fs-xs);
       background: var(--accent-bg); color: var(--accent); }
     .ddt-stato.err { background: var(--red-bg); color: var(--red); }
+    .ddt-doc { background: var(--surface); border: 1px solid var(--border-light); border-left: 3px solid var(--border);
+      border-radius: 12px; margin-bottom: 8px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .ddt-doc-t { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; user-select: none; }
+    .ddt-doc-tot { font-size: var(--fs-sm); font-weight: 800; color: var(--accent); white-space: nowrap; text-align: right; }
+    .ddt-chev { display: block; font-size: 10px; color: var(--text-dim); margin-top: 3px; transition: transform .2s; }
+    .ddt-chev.su { transform: rotate(180deg); }
+    .ddt-badge { font-size: 10px; font-weight: 700; color: var(--text-muted); background: var(--surface2); border-radius: 9px; padding: 1px 7px; white-space: nowrap; }
+    .ddt-tab { width: 100%; border-collapse: collapse; }
+    .ddt-tab th { background: var(--surface2); font-size: 10px; font-weight: 700; color: var(--text-dim); text-align: left; padding: 5px 8px; }
+    .ddt-tab td { font-size: 11px; padding: 5px 8px; border-top: 1px solid var(--border-light); }
+    .ddt-tab .r { text-align: right; white-space: nowrap; color: var(--text-muted); }
+    .ddt-tab .b { font-weight: 700; color: var(--text); }
+    .ddt-doc-az { display: flex; gap: 8px; justify-content: flex-end; padding: 10px 14px; border-top: 1px solid var(--border-light); }
+    .ddt-az { font-family: inherit; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 8px; cursor: pointer;
+      background: var(--accent-bg); border: 1px solid var(--accent); color: var(--accent); }
+    .ddt-az.del { background: var(--red-bg); border-color: var(--red); color: var(--red); }
     .ddt-tre { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .ddt-due { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
     .ddt-art { border-bottom: 1px dashed var(--border-light); padding: 8px 0; }
@@ -821,7 +837,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-20.1';
+const QM_APP_BUILD='2026-12-20.2';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1642,7 +1658,17 @@ let _invDdtCaricaForn = '';
 let _invDdtCaricaHotel = '';
 
 function invDdtNorm(s) { return ddtNormFornGeneric(s, INV_DDT_FORN); }
-function invDdtTutti() { try { return JSON.parse(localStorage.getItem(INV_DDT_KEY) || '[]'); } catch (e) { return []; } }
+// L'elenco sta in MEMORIA, letto dal cloud, e non nella memoria del browser (20/12/2026, QM:
+// «in app non ritrovo i dati di Compass, e su Compass non ritrovo quelli caricati in app»).
+// La memoria del browser è di circa 5 MB per tutto il sito, e sullo stesso browser Compass
+// la riempie: la copia di qm_ddt non entrava, l'errore veniva taciuto, l'app vedeva un
+// elenco vuoto e — salvando — la fusione rileggeva la copia locale senza il documento nuovo,
+// che quindi non partiva mai. Ora ogni salvataggio rilegge il cloud, ci applica SOLO la
+// propria modifica (aggiunta, correzione o eliminazione per id) e lo riscrive.
+let _invDdtDati = null;        // null = mai letto dal cloud
+let _invDdtLetto = false;      // ultima lettura riuscita
+const _invDdtAperti = new Set();
+function invDdtTutti() { return Array.isArray(_invDdtDati) ? _invDdtDati : []; }
 function invDdtYM(d) {
   const p = String(d.data || '').split('/');
   if (p.length === 3 && p[2].length === 4) return p[2] + '-' + p[1].padStart(2, '0');
@@ -1694,6 +1720,12 @@ function invDdtFiltra(f) { _invDdtFiltro = _invDdtFiltro === f ? '' : f; invDdtR
 
 function invDdtRenderLista() {
   const box = document.getElementById('ddtLista'); if (!box) return;
+  if (_invDdtDati === null) {
+    box.innerHTML = `<div class="empty-state"><div class="empty-text">${_invDdtLetto === false && box.dataset.provato ? 'Il cloud non risponde: i documenti non si possono mostrare. Riprova tra poco.' : 'Caricamento dei documenti…'}</div></div>`;
+    box.dataset.provato = '1';
+    return;
+  }
+  box.dataset.pronto = '1';
   const _pd = s => { const p = String(s || '').split('/'); return p.length === 3 ? new Date(p[2], p[1] - 1, p[0]).getTime() : 0; };
   const docs = invDdtDelMese().filter(d => !_invDdtFiltro || invDdtNorm(d.fornitore) === _invDdtFiltro)
     .sort((a, b) => (_pd(b.data) - _pd(a.data)) || ((b.ts || 0) - (a.ts || 0)));
@@ -1701,18 +1733,39 @@ function invDdtRenderLista() {
     box.innerHTML = `<div class="empty-state"><div class="empty-text">Nessun documento ${_invDdtFiltro ? 'di ' + esc(_invDdtFiltro) + ' ' : ''}in questo mese.</div></div>`;
     return;
   }
-  box.innerHTML = `<div class="scheda"><div class="gt">${_invDdtFiltro ? esc(_invDdtFiltro) : 'Tutti i fornitori'} <span class="gc">${docs.length}</span></div>` +
+  const eu = n => n == null || n === '' ? '' : invDdtEuro(n);
+  box.innerHTML = `<div class="gt">${_invDdtFiltro ? 'Documenti ' + esc(_invDdtFiltro) : 'Tutti i fornitori'} <span class="gc">${docs.length}</span></div>` +
     docs.map(d => {
-      const f = invDdtNorm(d.fornitore);
+      const f = invDdtNorm(d.fornitore), id = esc(String(d.id));
+      const aperto = _invDdtAperti.has(String(d.id));
       const tipo = d.tipo_doc === 'fattura' ? 'Fattura' : 'DDT';
-      return `<div class="riga tocca" onclick="invDdtApriModifica('${esc(String(d.id))}')">
-        <div class="riga-info">
-          <div class="riga-n">${esc(f)} · ${tipo}${d.numero_ddt ? ' ' + esc(d.numero_ddt) : ''}</div>
-          <div class="riga-s">${esc(d.data || '—')} · ${esc(INV_DDT_HOTEL[d.hotel] || d.hotel || '')} · ${(d.articoli || []).length === 1 ? '1 riga' : (d.articoli || []).length + ' righe'}</div>
+      const n = (d.articoli || []).length;
+      const righe = (d.articoli || []).map(a => `<tr>
+          <td>${esc(a.descrizione || '')}</td>
+          <td class="r">${a.qta != null ? esc(String(a.qta)) : ''} ${esc(a.unita || '')}</td>
+          <td class="r">${eu(a.prezzo_unit)}</td>
+          <td class="r b">${eu(a.totale)}</td></tr>`).join('');
+      return `<div class="ddt-doc" style="border-left-color:${INV_DDT_FORN[f] ? INV_DDT_FORN[f].col : 'var(--border)'};">
+        <div class="ddt-doc-t" onclick="invDdtApriChiudi('${id}')">
+          <div class="riga-info">
+            <div class="riga-n">${esc(d.data || '—')} · ${tipo}${d.numero_ddt ? ' ' + esc(d.numero_ddt) : ''} <span class="ddt-badge">${esc(INV_DDT_HOTEL[d.hotel] || d.hotel || '')}</span></div>
+            <div class="riga-s">${_invDdtFiltro ? '' : esc(f) + ' · '}${n === 1 ? '1 articolo' : n + ' articoli'}</div>
+          </div>
+          <div class="ddt-doc-tot">${invDdtEuro(d.totale_ordine)}<span class="ddt-chev${aperto ? ' su' : ''}">▼</span></div>
         </div>
-        <div class="q">${invDdtEuro(d.totale_ordine)}</div>
+        ${aperto ? `<div class="ddt-doc-b">
+          <table class="ddt-tab"><thead><tr><th>Articolo</th><th class="r">Qtà</th><th class="r">P.Unit</th><th class="r">Totale</th></tr></thead>
+          <tbody>${righe || '<tr><td colspan="4">Nessuna riga.</td></tr>'}</tbody></table>
+          <div class="ddt-doc-az">
+            <button class="ddt-az" onclick="invDdtApriModifica('${id}')">Modifica</button>
+            <button class="ddt-az del" onclick="invDdtElimina('${id}')">Elimina</button>
+          </div></div>` : ''}
       </div>`;
-    }).join('') + `</div>`;
+    }).join('');
+}
+function invDdtApriChiudi(id) {
+  if (_invDdtAperti.has(id)) _invDdtAperti.delete(id); else _invDdtAperti.add(id);
+  invDdtRenderLista();
 }
 
 // ── Finestra: scelta fornitore + foto/PDF, poi verifica dei dati letti dall'AI ──
@@ -1843,7 +1896,7 @@ function invDdtRenderVerifica() {
       <button class="altre" style="margin-top:10px;" onclick="invDdtAggiungiRiga()">+ Aggiungi riga</button>
     </div>
     <button class="btn-primary" onclick="invDdtSalva()">Salva</button>
-    ${_invDdtIdModifica ? '<button class="btn-ghost" style="color:var(--red);" onclick="invDdtElimina()">Elimina documento</button>' : ''}
+    
     <button class="btn-ghost" onclick="invDdtChiudi()">Annulla</button>`;
 }
 // Quantità e prezzo ricalcolano il totale della riga, e ogni riga il totale del documento
@@ -1873,43 +1926,75 @@ async function invDdtSalva() {
   const d = _invDdtDoc; if (!d) return;
   if (!INV_DDT_FORN[d.fornitore]) { cqAvviso('Manca il fornitore', 'Scegli DECA, LANA.POLI, Amonn o Vistaprint.'); return; }
   if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(d.data || ''))) { cqAvviso('Data da controllare', 'Scrivi la data del documento come GG/MM/AAAA: serve a metterlo nel mese giusto.'); return; }
-  const arr = invDdtTutti();
   const rec = { data: d.data, fornitore: d.fornitore, reparto: INV_DDT_FORN[d.fornitore].reparto, hotel: d.hotel || 'sa',
     tipo_doc: d.tipo_doc === 'fattura' ? 'fattura' : 'ddt', numero_ddt: d.numero_ddt || '',
     articoli: d.articoli || [], totale_ordine: Number(d.totale_ordine) || 0 };
-  if (_invDdtIdModifica) {
-    const i = arr.findIndex(x => String(x.id) === String(_invDdtIdModifica));
-    if (i < 0) { cqAvviso('Documento non trovato', 'Nel frattempo è stato eliminato da un\'altra postazione.'); invDdtChiudi(); invDdtRender(); return; }
-    arr[i] = { ...arr[i], ...rec };
-  } else {
+  const idMod = _invDdtIdModifica;
+  if (!idMod) {
     // Stesso fornitore e stesso numero già caricato (da qui, da Compass o da Breakfast):
     // contarlo due volte gonfierebbe la spesa del mese.
-    const doppio = rec.numero_ddt && arr.find(x => invDdtNorm(x.fornitore) === rec.fornitore && String(x.numero_ddt || '').trim() === rec.numero_ddt.trim());
+    const doppio = rec.numero_ddt && invDdtTutti().find(x => invDdtNorm(x.fornitore) === rec.fornitore && String(x.numero_ddt || '').trim() === rec.numero_ddt.trim());
     if (doppio && !await cqConferma('Documento già caricato?', rec.fornitore + ' n° ' + rec.numero_ddt + ' c\'è già (' + (doppio.data || 's.d.') + '). Salvarlo lo stesso?', { ok: 'Salva lo stesso' })) return;
-    arr.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), ts: Date.now(), ...rec });
   }
-  invDdtScrivi(arr);
-  const ym = invDdtYM(rec); _invDdtMese = ym;
+  const nuovoId = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+  let sparito = false;
+  const ok = await invDdtCambia(arr => {
+    if (idMod) {
+      const i = arr.findIndex(x => String(x.id) === String(idMod));
+      if (i < 0) { sparito = true; return null; }
+      arr[i] = { ...arr[i], ...rec };
+    } else arr.push({ id: nuovoId, ts: Date.now(), ...rec });
+    return arr;
+  });
+  if (sparito) { cqAvviso('Documento non trovato', 'Nel frattempo è stato eliminato da un\'altra postazione.'); invDdtChiudi(); invDdtRender(); return; }
+  if (!ok) return;
+  _invDdtMese = invDdtYM(rec);
+  _invDdtAperti.add(String(idMod || nuovoId));
   invDdtChiudi();
   invDdtRender();
   showToast('Documento salvato');
 }
-async function invDdtElimina() {
-  if (!_invDdtIdModifica) return;
+async function invDdtElimina(idDaElenco) {
+  const id = idDaElenco || _invDdtIdModifica; if (!id) return;
   if (!await cqConferma('Eliminare questo documento?', 'Sparirà anche dalle Spese Fornitori di Compass.', { ok: 'Elimina' })) return;
-  const id = _invDdtIdModifica;
-  invDdtScrivi(invDdtTutti().filter(x => String(x.id) !== String(id)));
+  const ok = await invDdtCambia(arr => arr.filter(x => String(x.id) !== String(id)));
+  if (!ok) return;
+  _invDdtAperti.delete(String(id));
   invDdtChiudi();
   invDdtRender();
 }
-function invDdtScrivi(arr) {
-  try { localStorage.setItem(INV_DDT_KEY, JSON.stringify(arr)); } catch (e) {}
-  _qmElencoSalva(INV_DDT_KEY, [], () => { try { invDdtRender(); } catch (e) {} });
+// Una modifica per volta: rilegge il cloud, ci applica la modifica, lo riscrive. Se il
+// cloud non si legge NON si scrive (un elenco vuoto non vuol dire «tutto cancellato») e
+// lo si dice subito, senza chiudere la finestra: il documento non va perso.
+let _invDdtCoda = Promise.resolve();
+function invDdtCambia(fn) {
+  const p = _invDdtCoda.then(async () => {
+    const c = await _qmCloudLeggi(INV_DDT_KEY);
+    if (!c.ok) { cqAvviso('Non salvato', 'Il cloud non risponde: controlla la connessione e riprova. Il documento è ancora nella finestra.'); return false; }
+    const arr = fn((Array.isArray(c.val) ? c.val : []).slice());
+    if (!arr) { _invDdtDati = Array.isArray(c.val) ? c.val : []; return false; }
+    let ok = false;
+    try { ok = await qmKvSet(INV_DDT_KEY, JSON.stringify(arr)); } catch (e) { ok = false; }
+    if (!ok) { cqAvviso('Non salvato', 'Il documento non è arrivato sul cloud: riprova tra poco.'); return false; }
+    _invDdtDati = arr; _invDdtLetto = true;
+    return true;
+  });
+  _invDdtCoda = p.catch(() => {});
+  return p;
 }
 // Si rilegge il cloud solo con la scheda DDT aperta e l'app in vista: l'elenco serve
 // solo qui, e le letture inutili consumano il tetto KV.
 async function invDdtSync() {
-  try { if (await _qmElencoAggiorna(INV_DDT_KEY, [])) invDdtRender(); } catch (e) {}
+  const c = await _qmCloudLeggi(INV_DDT_KEY);
+  _invDdtLetto = c.ok;
+  if (c.ok) {
+    const nuovo = Array.isArray(c.val) ? c.val : [];
+    const cambiato = JSON.stringify(nuovo) !== JSON.stringify(_invDdtDati);
+    _invDdtDati = nuovo;
+    if (!cambiato && document.getElementById('ddtLista').dataset.pronto) return;
+  }
+  // Niente ridisegno mentre la finestra di caricamento o modifica è aperta.
+  if (!document.getElementById('ddtModal').classList.contains('open')) invDdtRender();
 }
 setInterval(() => { if (document.visibilityState === 'visible' && currentTab === 'ddt') invDdtSync(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && currentTab === 'ddt') invDdtSync(); });

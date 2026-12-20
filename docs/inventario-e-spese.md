@@ -294,8 +294,17 @@ In `inventory.html` c'è una quarta scheda **«DDT»** per caricare DDT **o fatt
 LANA.POLI, Amonn e Vistaprint** (solo loro: gli altri si caricano da Breakfast o da Compass), da
 foto o PDF, letti dall'AI come in Breakfast. Scrive nello **stesso elenco `qm_ddt`** con nomi e
 reparti di `DDT_FORNITORI` (`INV_DDT_FORN`: DECA e LANA.POLI `hk`, Amonn e Vistaprint `altro`):
-se cambiano in `app.js` vanno cambiati anche lì. Salvataggio solo con la fusione a tre
-(`invDdtScrivi` → `_qmElencoSalva`); il cloud si rilegge solo con la scheda DDT aperta.
+se cambiano in `app.js` vanno cambiati anche lì. Il cloud si rilegge solo con la scheda DDT aperta.
+- **Niente copia nella memoria del browser** (corretto lo stesso giorno, QM: «in app non ritrovo i
+  dati di Compass e su Compass non ritrovo quelli caricati in app»). La memoria del browser è di
+  ~5 MB per tutto il sito e, sul browser dove gira Compass, è piena: `localStorage.setItem('qm_ddt')`
+  falliva in silenzio, l'app vedeva un elenco vuoto e la fusione a tre, rileggendo la copia locale,
+  non mandava mai il documento nuovo. Ora l'elenco sta in memoria (`_invDdtDati`, letto dal cloud) e
+  ogni salvataggio passa da `invDdtCambia`: rilegge il cloud, applica **solo** la sua modifica
+  (aggiunta / correzione / eliminazione per id), riscrive; cloud illeggibile → non scrive e lo dice.
+  **Breakfast usa ancora la copia locale**: se lì si vedesse lo stesso sintomo, la causa è questa.
+- Elenco come in Breakfast: una scheda per documento (`.ddt-doc`), che si apre sulla tabella degli
+  articoli con «Modifica» ed «Elimina».
 - Campo in più `tipo_doc` (`ddt` | `fattura`), usato solo dall'app; il numero della fattura va in
   `numero_ddt`. Il totale chiesto all'AI è l'**imponibile senza IVA** (somma delle righe), come i DDT.
 - Struttura scelta nella finestra (SoulArt / Boutique / Art Resort, di base il magazzino aperto).
