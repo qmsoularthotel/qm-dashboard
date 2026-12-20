@@ -741,3 +741,25 @@ e compone testata, «Da guardare» (non verde o app spenta) e le righe brevi di 
 nella tabella (`ms-bg-breve`, `ms-rc-breve`). Si rifà da solo: `MutationObserver` sui riquadri
 degli stati (`_msOsserva`) e dopo ogni interruttore. `_miniappStatusHTML` non ha più il riquadro
 colorato: pallino + parola (`.miniapp-st`).
+
+## Housekeeping Boutique — `housekeeper-boutique.html` (20/12/2026, QM)
+
+Seconda app Housekeeping, **solo per il Boutique** (camere 200, ditta esterna). È una copia di
+`housekeeper.html` con lo stesso stile; cambia solo il contenuto della pagina (`renderDay`):
+
+- **Tre giorni nella stessa schermata**: il giorno scelto con le frecce (di norma oggi) e i due
+  seguenti, con le scritte «OGGI», «Domani», «Dopodomani».
+- **Oggi**: partenze e fermate con i **chip delle camere** come nell'app SoulArt (⇄ = cambio, B =
+  Booking.com da `qm_arriviData`). **Domani e dopodomani**: solo i due numeri (QM: «partenze e
+  fermate solo per oggi»). Niente arrivi, niente divisione fra housekeeper, niente indice di
+  carico, niente biancheria.
+- **Dati**: il Piano settimanale (`qm_piano`, sezione `boutique`; cambio = partenza); se un giorno
+  non c'è nel Piano, i conteggi `qm_hk_bout` (solo numeri). Nessun caricamento nuovo.
+- **Interruttore suo** nel Pannello App: `qm_app_status.hkb` (riga «Housekeeping Boutique»), lo
+  stato colorato è lo stesso dell'app SoulArt (`miniappHkStatus`, il Piano).
+- Chiavi locali sue (`hkb_day_idx`, `hkb_bout_cache`, `hkb_piano_cache`), così le due app sullo
+  stesso telefono non si pestano il giorno scelto.
+- Il lasciapassare è lo stesso del sito: un telefono già abilitato per `housekeeper.html` apre
+  anche questa.
+- Nella copia restano funzioni dell'app SoulArt non usate (biancheria, schede per cameriera):
+  innocue, tenute per non divergere dall'originale.

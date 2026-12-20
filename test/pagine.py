@@ -20,7 +20,7 @@ CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 EXTRA = []
 if not os.path.exists(CHROME) and os.path.exists('/opt/pw-browsers/chromium'):
     CHROME, EXTRA = '/opt/pw-browsers/chromium', ['--no-sandbox']
-PAGINE = ['index.html', 'housekeeper.html', 'breakfast.html', 'inventory.html',
+PAGINE = ['index.html', 'housekeeper.html', 'housekeeper-boutique.html', 'breakfast.html', 'inventory.html',
           'controllo-mattino.html', 'dvr.html',
           'registration-galleria.html', 'compass-ops.html', 'richieste.html']
 # Errori che non dipendono dal nostro codice: rete assente o rifiutata (il browser di prova

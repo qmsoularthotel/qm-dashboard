@@ -68,7 +68,7 @@ if s != orig:
 # la confrontano con quella pubblicata e, se non coincide, si ricaricano. Senza questo
 # aggiornamento automatico il numero resterebbe fermo e il controllo diventerebbe inutile:
 # l'app crederebbe di essere aggiornata qualunque cosa succeda.
-for app in ('housekeeper.html', 'breakfast.html', 'controllo-mattino.html',
+for app in ('housekeeper.html', 'housekeeper-boutique.html', 'breakfast.html', 'controllo-mattino.html',
             'inventory.html', 'dvr.html', 'registration-galleria.html',
             'compass-ops.html', 'richieste.html'):
     if not cambiato(app):

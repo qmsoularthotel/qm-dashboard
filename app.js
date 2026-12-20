@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1387-20261220';
+const QM_APPJS_V='1388-20261220';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3144,7 +3144,7 @@ function miniappVai(vista){
 // Interruttore acceso/spento per ciascuna app standalone (qm_app_status in KV,
 // letto da ogni app all'avvio: se il proprio flag è false mostra la schermata
 // "in aggiornamento" invece della UI normale).
-const MINIAPP_KEYS=['hk','bkf','cm','inv','dvr'];
+const MINIAPP_KEYS=['hk','hkb','bkf','cm','inv','dvr'];   // hkb: Housekeeping Boutique (20/12/2026)
 let _appStatus={};
 // ── Richieste di turno (06/12/2026, QM) ──
 // Interruttore della pagina richieste.html: qm_rich_status, {attiva:true} = accesa. Parte
@@ -3682,6 +3682,7 @@ const MS_APPS=[
   {k:'cm',nome:'Distribuzione Culligan',on:()=>_appStatus.cm!==false},
   {k:'dvr',nome:'DVR & Compliance',on:()=>_appStatus.dvr!==false},
   {k:'hk',nome:'Housekeeping',on:()=>_appStatus.hk!==false},
+  {k:'hkb',nome:'Housekeeping Boutique',on:()=>_appStatus.hkb!==false},
   {k:'inv',nome:'Inventari Detersivi',on:()=>_appStatus.inv!==false},
   {k:'bg',nome:'Compass OPS',on:()=>_bgAppAttiva!==false},
   {k:'rc',nome:'Registration Cards',on:()=>_rcAttiva!==false}];
@@ -3729,6 +3730,8 @@ function _msOsserva(){
 }
 function miniappRenderStatus(){
   const hk=document.getElementById('miniapp-hk-status');if(hk)hk.innerHTML=miniappHkStatus();
+  // Housekeeping Boutique legge lo stesso Piano: stesso stato (20/12/2026).
+  const hkb=document.getElementById('miniapp-hkb-status');if(hkb)hkb.innerHTML=miniappHkStatus();
   const bkf=document.getElementById('miniapp-bkf-status');if(bkf)bkf.innerHTML=miniappBkfStatus();
   const dvr=document.getElementById('miniapp-dvr-status');if(dvr)dvr.innerHTML=miniappDvrStatus();
   const inv=document.getElementById('miniapp-inv-status');if(inv)inv.innerHTML=miniappInvStatus();

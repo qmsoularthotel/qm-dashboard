@@ -116,7 +116,7 @@ Classi disponibili (definite sopra il blocco `@media`, collassate dentro):
 - **`sw.js`** — Service worker unico per tutto il sito
 - **`test/`** — 771 controlli automatici (`bash test/esegui.sh`), `strumenti/` — script di versionamento
 
-Le **6 app del Pannello App** (housekeeper, breakfast, controllo-mattino, inventory, dvr e, dal
+Le **7 app del Pannello App** (housekeeper, housekeeper-boutique dal 20/12/2026, breakfast, controllo-mattino, inventory, dvr e, dal
 12/09/2026, **biancheria-galleria**) sono accendibili e spegnibili da remoto — vedi
 [Pannello App](#pannello-app--centro-controllo-app-standalone). La Galleria usa una chiave sua,
 `bg_app_status`, perché il suo codice legge solo chiavi `bg_*`.

@@ -9,7 +9,7 @@
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='868-20261220';
+  const V='869-20261220';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -1554,6 +1554,10 @@
                 <td class="ms-chi">SoulArt · Boutique</td><td><div id="miniapp-hk-status" class="miniapp-stato"></div></td>
                 <td><button id="miniapp-hk-toggle" onclick="miniappToggleApp('hk')" class="miniapp-sw" title="Accendi o spegni l'app"><span class="miniapp-toggle-knob"></span></button></td>
                 <td class="r"><input id="hk-url-input" type="hidden" value="https://compass-qm.com/housekeeper.html"><div class="miniapp-azioni"><button onclick="miniappCopy('hk-url-input',this)" class="miniapp-btn">Copia link</button><button onclick="miniappOpen('hk-url-input')" class="miniapp-btn miniapp-btn-primario">Apri</button></div></td></tr>
+              <tr data-ms="hkb"><td><div class="ms-app"><span class="miniapp-ico miniapp-ico-badge ms-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h15"/><path d="M4 12h10"/><path d="M4 17.5h6"/></svg></span><b>Housekeeping Boutique</b></div></td>
+                <td class="ms-chi">Boutique</td><td><div id="miniapp-hkb-status" class="miniapp-stato"></div></td>
+                <td><button id="miniapp-hkb-toggle" onclick="miniappToggleApp('hkb')" class="miniapp-sw" title="Accendi o spegni l'app"><span class="miniapp-toggle-knob"></span></button></td>
+                <td class="r"><input id="hkb-url-input" type="hidden" value="https://compass-qm.com/housekeeper-boutique.html"><div class="miniapp-azioni"><button onclick="miniappCopy('hkb-url-input',this)" class="miniapp-btn">Copia link</button><button onclick="miniappOpen('hkb-url-input')" class="miniapp-btn miniapp-btn-primario">Apri</button></div></td></tr>
               <tr data-ms="inv"><td><div class="ms-app"><span class="miniapp-ico miniapp-ico-badge ms-ico"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span><b>Inventari Detersivi</b></div></td>
                 <td class="ms-chi">SoulArt · Art Resort</td><td><div id="miniapp-inv-status" class="miniapp-stato"></div></td>
                 <td><button id="miniapp-inv-toggle" onclick="miniappToggleApp('inv')" class="miniapp-sw" title="Accendi o spegni l'app"><span class="miniapp-toggle-knob"></span></button></td>
@@ -1767,7 +1771,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1387-20261220"></script>
+<script src="app.js?v=1388-20261220"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.
