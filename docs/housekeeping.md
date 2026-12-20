@@ -855,6 +855,11 @@ memoria) ha aperto il Bilanciamento; `_hkMeseRegistra` ha trattato quei giorni c
 (`_qmTre`: chiave assente nella base = cambiata qui) ha dato ragione a lei.
 - **Ripristino**: 9–14/12 in `HK_MESE_STORICO` dalla copia notturna del 18/12, con le camere della Boutique
   (`_hkStoricoGiorno` ora porta anche `B`/`BF` se ci sono). L'8/12 non è cambiato (stesso Piano).
+- **Controllo di tutti i giorni dal 20/11 al 14/12** contro il Piano stampato quel giorno nella copia
+  notturna della notte dopo (le copie su Drive partono dal 21/11): giusti tutti tranne il **29/11** (senza
+  Art 5 e Art 15 in partenza, riscritto tra il 1 e il 2/12) e il **30/11** (senza Art 6 in fermata, tra il 2
+  e il 9/12), stessa causa; rimessi in `HK_MESE_STORICO`. Il 25/11 non si può verificare (la copia del 26/11
+  è delle 12:41, col Piano del 26). Dall'1 al 19/11 non ci sono più copie.
 - **Protezione**: `_qmElencoAssorbi`, per `HK_MESE_KEY`, passa il risultato a `_hkMeseFondi`: se due copie
   hanno lo stesso giorno vince il Piano migliore (`_hkMeseGrado`): stampato quel giorno > senza data di
   stampa (registro prima del 13/12) > previsione più recente. Controlli: «una postazione ferma a un Piano

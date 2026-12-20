@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1385-20261220';
+const QM_APPJS_V='1386-20261220';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4401,6 +4401,11 @@ const HK_MESE_STORICO={
   '2026-11-26':{m:5,a:5,P:'6 7 8 9 10 11 16 19 21 22',F:'1 2 3 12 13 14 18 20 L'},
   '2026-11-27':{m:9,a:8,P:'1 2 3 4 5 6 7 8 9 12 13 14 18 19 20 21 22',F:'10 11 15 16 17 L'},
   '2026-11-28':{m:6,a:5,P:'4 5 10 11 12 15 16 17 18 21 22',F:'1 3 6 7 8 9 13 14 L'},
+  // 29-30/11 rimessi a posto il 20/12/2026 dalla copia notturna del 1/12 (uguale al Piano stampato quel giorno):
+  // una postazione con un Piano piu' vecchio li aveva riscritti dopo (29/11 senza Art 5 e Art 15 in partenza,
+  // tra il 1 e il 2/12; 30/11 senza Art 6 in fermata, tra il 2 e il 9/12).
+  '2026-11-29':{m:9,a:10,P:'1 11 13 15 17 18 19 20 3 4 5 7 8 9 10 12 14 16 6',F:'2 21 22 L'},
+  '2026-11-30':{m:1,a:2,P:'22 21 L',F:'10 12 14 16 2 6'},
   // 1-5 dicembre rimessi a posto il 09/12/2026: un Piano caricato dopo aveva riscritto il registro (vedi
   // _hkMeseRegistra). 1-3 dalla copia notturna del 4/12, 4-5 dalla copia del 5/12 sera.
   '2026-12-01':{m:1,a:3,P:'12 14 20 21',F:'10 16 18 2 6'},

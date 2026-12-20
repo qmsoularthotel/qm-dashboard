@@ -5779,6 +5779,9 @@ sez('Bilanciamento Camere: una postazione ferma a un Piano vecchio non riscrive 
   ok('14/12: Art 2, 4, 12 e Liborio in partenza', ['Art 2', 'Art 4', 'Art 12', 'Liborio'].every(function (c) { return h.P.indexOf(c) >= 0; }), true);
   ok('14/12: Art 17 in fermata', h.F.indexOf('Art 17') >= 0, true);
   ok('14/12: la Boutique resta', (h.B || []).length + '·' + (h.BF || []).length, '5·3');
+  var n29 = _hkMese()['2026-11-29'], n30 = _hkMese()['2026-11-30'];
+  ok('29/11: Art 5 e Art 15 in partenza', n29.P.indexOf('Art 5') >= 0 && n29.P.indexOf('Art 15') >= 0, true);
+  ok('30/11: Art 6 in fermata, Boutique dal backup', n30.F.indexOf('Art 6') >= 0 && (n30.B || []).length > 0, true);
   var buono = { m: 4, a: 4, P: ['Art 2'], F: ['Art 17'], s: '2026-12-14' };
   var vecchio = { m: 3, a: 3, P: ['Art 3'], F: ['Art 1'], s: '2026-12-08' };
   var senzaS = { m: 4, a: 1, P: ['Art 12'], F: ['Art 1'] };
