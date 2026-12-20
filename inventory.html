@@ -841,7 +841,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-20.3';
+const QM_APP_BUILD='2026-12-20.4';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1109,7 +1109,15 @@ function setWarehouse(wh) {
   catalog = lsGet('qm_inv_catalog_' + currentWH, {});
   document.getElementById('tab-sa').classList.toggle('active', wh === 'sa');
   document.getElementById('tab-ar').classList.toggle('active', wh === 'ar');
+  invDdtSoloSoulArt();
   renderAll();
+}
+// La scheda DDT c'è solo nel magazzino SoulArt (20/12/2026, QM): in Art Resort sparisce, e
+// se era aperta si torna allo Stock.
+function invDdtSoloSoulArt() {
+  const t = document.getElementById('ntab-ddt'); if (!t) return;
+  t.style.display = currentWH === 'ar' ? 'none' : '';
+  if (currentWH === 'ar' && currentTab === 'ddt') setNavTab('stock');
 }
 
 function setNavTab(tab) {
@@ -1590,6 +1598,7 @@ function initHWScanner() {
   // Ripristina tab magazzino attivo
   document.getElementById('tab-sa').classList.toggle('active', currentWH === 'sa');
   document.getElementById('tab-ar').classList.toggle('active', currentWH === 'ar');
+  invDdtSoloSoulArt();
   renderAll();
   loadFromCloud();
   initHWScanner();
