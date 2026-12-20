@@ -855,6 +855,14 @@ memoria) ha aperto il Bilanciamento; `_hkMeseRegistra` ha trattato quei giorni c
 (`_qmTre`: chiave assente nella base = cambiata qui) ha dato ragione a lei.
 - **Ripristino**: 9–14/12 in `HK_MESE_STORICO` dalla copia notturna del 18/12, con le camere della Boutique
   (`_hkStoricoGiorno` ora porta anche `B`/`BF` se ci sono). L'8/12 non è cambiato (stesso Piano).
+- **Seconda difesa, alla fonte** (QM: «fai in modo che non possa ripetersi»): all'avvio `pianoSetLoaded`
+  chiama `_hkMeseRegistra` col Piano che la postazione ha in memoria, **prima** di leggere dal cloud quello
+  nuovo. Ora `_hkMesePianoFresco` lo ferma se il Piano è stampato prima di **ieri** (si carica tutti i giorni)
+  o è più vecchio dell'ultimo `s` già nel registro. Un giorno senza Piano resta vuoto e l'avviso lo segnala
+  (meglio vuoto e detto che sbagliato in silenzio); una previsione ora può venire solo dal Piano di ieri.
+  Una pagina aperta col codice vecchio si ricarica da sola (`qmCheckVersione`) e quello che scrive lo
+  correggono le postazioni col codice nuovo alla fusione (`_hkMeseFondi`, che riscrive sul cloud).
+  Controlli: «Piano dell'8/12 aperto il 18/12: non scrive», «Piano più vecchio dell'ultimo registrato».
 - **Controllo di tutti i giorni dal 20/11 al 14/12** contro il Piano stampato quel giorno nella copia
   notturna della notte dopo (le copie su Drive partono dal 21/11): giusti tutti tranne il **29/11** (senza
   Art 5 e Art 15 in partenza, riscritto tra il 1 e il 2/12) e il **30/11** (senza Art 6 in fermata, tra il 2

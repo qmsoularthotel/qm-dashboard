@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1386-20261220';
+const QM_APPJS_V='1387-20261220';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4790,10 +4790,25 @@ function _hkRecuperoFascia(){
 function hkRecuperoTraccia(ym,fino){try{cqAvviso('Recupero del mese: giorno per giorno',_hkRecuperoTesto(_hkRecuperoStorico(ym,fino),ym));}catch(e){cqAvviso('Traccia del recupero non disponibile: '+(e&&e.message||e));}}
 function _hkIdxFmt(x){return(Math.round(x*10)/10).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});}
 function _hkIso(d){const p=_hkNormData(d).split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:'';}
+// Solo un Piano fresco scrive il registro (20/12/2026, QM: «fai in modo che non possa ripetersi»).
+// All'avvio Compass registrava subito dal Piano che la postazione aveva in memoria, PRIMA di leggere
+// dal cloud quello nuovo: una postazione ferma all'8/12, aperta il 18/12, ha riscritto 9-14/12. Ora il
+// Piano deve essere stampato oggi o ieri (si carica tutti i giorni) e non più vecchio dell'ultimo già
+// registrato. Se manca, i giorni restano vuoti e l'avviso sotto il Bilanciamento li segnala.
+function _hkMesePianoFresco(piano,ref,mese){
+  const st=_hkIso((piano&&piano.stampato)||'');
+  if(!st)return true;                                  // Piano senza data di stampa: come prima
+  const ie=new Date(ref);ie.setDate(ie.getDate()-1);
+  const ieri=ie.getFullYear()+'-'+String(ie.getMonth()+1).padStart(2,'0')+'-'+String(ie.getDate()).padStart(2,'0');
+  if(st<ieri)return false;
+  let max='';Object.keys(mese||{}).forEach(k=>{const v=mese[k];if(v&&v.s&&v.s>max)max=v.s;});
+  return !(max&&st<max);
+}
 function _hkMeseRegistra(piano,oggi){
   if(!piano||!piano.giorni)return false;
   const ref=oggi?new Date(oggi):new Date();ref.setHours(12,0,0,0);
   const mese=_hkMeseGrezzo();let cambiato=false;
+  if(!_hkMesePianoFresco(piano,ref,mese))return false;
   piano.giorni.forEach(g=>{
     const iso=_hkIso(g.data);if(!iso)return;
     const d=new Date(iso+'T12:00:00');if(isNaN(d)||d>ref)return;

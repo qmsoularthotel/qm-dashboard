@@ -3456,11 +3456,13 @@ sez('Bilanciamento: mosse fatte nel PMS, piano della settimana, mese');
   ok('il piano non cambia il Piano caricato', part(pianoData, 4), '3-0');
   // Partenze del mese: si registrano i giorni fino a oggi, non quelli dopo.
   var _sto2 = HK_MESE_STORICO; HK_MESE_STORICO = {};   // il caso cade (anche) in novembre 2026
-  _hkMeseRegistra(pianoData);
+  // Piano stampato ieri (20/12/2026: un Piano più vecchio di ieri non scrive più il registro).
+  var pIeri = Object.assign({}, pianoData, { stampato: G[1].data });
+  _hkMeseRegistra(pIeri);
   var reg = Object.keys(_hkMeseGrezzo());   // il registro, senza i giorni ricostruiti dai backup
   ok('mese: registrati i giorni fino a oggi', reg.length, 3);
   ok('mese: e salvati sul cloud', salvate.indexOf(HK_MESE_KEY) >= 0, true);
-  var n = salvate.length; _hkMeseRegistra(pianoData);
+  var n = salvate.length; _hkMeseRegistra(pIeri);
   ok('mese: niente scrittura se non cambia nulla', salvate.length, n);
   HK_MESE_STORICO = _sto2;
   localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2031-05-01': { m: 5, a: 2 }, '2031-05-02': { m: 3, a: 3 }, '2031-04-30': { m: 9, a: 0 } }));
@@ -5796,6 +5798,20 @@ sez('Bilanciamento Camere: una postazione ferma a un Piano vecchio non riscrive 
   ok('vale anche al contrario (locale buono, cloud vecchio)', f2['2026-12-14'].s, '2026-12-14');
   var prev2 = { m: 1, P: [], F: [], s: '2026-12-12' };
   ok('fra due previsioni vince la più recente', _hkMeseFondi({ '2026-12-14': vecchio }, { '2026-12-14': vecchio }, { '2026-12-14': prev2 })['2026-12-14'].s, '2026-12-12');
+  // Seconda difesa: una postazione ferma non scrive proprio (Piano dell'8/12 aperto il 18/12).
+  var pz = function (stamp, giorno, camera) { return { stampato: stamp, giorni: [{ data: giorno, soulart: { partenze: [camera], fermate: [], cambi: [], arrivi: [] } }] }; };
+  var sal = localStorage.getItem(HK_MESE_KEY), _sal = _qmElencoSalva, _sto3 = HK_MESE_STORICO;
+  _qmElencoSalva = function () { return Promise.resolve(true); }; HK_MESE_STORICO = {};
+  try {
+    localStorage.setItem(HK_MESE_KEY, '{}');
+    ok('Piano dell\'8/12 aperto il 18/12: non scrive', _hkMeseRegistra(pz('08/12/2031', '14/12/2031', 'Art 3'), new Date(2031, 11, 18, 12)) + ' ' + Object.keys(_hkMeseGrezzo()).length, 'false 0');
+    ok('Piano di ieri: scrive', _hkMeseRegistra(pz('17/12/2031', '17/12/2031', 'Art 2'), new Date(2031, 11, 18, 12)), true);
+    localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2031-12-18': { m: 1, a: 0, P: ['Art 2'], F: [], s: '2031-12-18' } }));
+    ok('Piano più vecchio dell\'ultimo registrato: non scrive', _hkMeseRegistra(pz('17/12/2031', '17/12/2031', 'Art 9'), new Date(2031, 11, 18, 12)) + ' ' + !_hkMeseGrezzo()['2031-12-17'], 'false true');
+  } finally {
+    _qmElencoSalva = _sal; HK_MESE_STORICO = _sto3;
+    if (sal === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, sal);
+  }
   ok('la fusione del registro passa da _hkMeseFondi', /HK_MESE_KEY\)fuso=_hkMeseFondi/.test(String(_qmElencoAssorbi)), true);
 })();
 
@@ -5981,7 +5997,8 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
     (function () {
       var salvato = localStorage.getItem(HK_MESE_KEY);
       var pi = function (stamp, camera) { return { stampato: stamp, giorni: [{ data: '10/02/2032', soulart: { partenze: [camera], fermate: [], cambi: [], arrivi: [] } }] }; };
-      var oggi = new Date(2032, 1, 12, 12), P = function () { var r = _hkMeseGrezzo()['2032-02-10']; return r ? r.P.join() : '-'; };
+      // oggi = il 10/02: dal 20/12/2026 scrive solo un Piano stampato oggi o ieri.
+      var oggi = new Date(2032, 1, 10, 12), P = function () { var r = _hkMeseGrezzo()['2032-02-10']; return r ? r.P.join() : '-'; };
       try {
         localStorage.setItem(HK_MESE_KEY, '{}');
         _hkMeseRegistra(pi('09/02/2032', 'Art 1'), oggi);
@@ -5994,10 +6011,8 @@ sez('Bilanciamento Camere: indice di carico per persona (29/11/2026)');
         // 13/12/2026 (10/11 senza il suo Piano): la previsione ricorda da quale Piano viene, si migliora
         // con un Piano stampato più tardi e l'avviso la nomina.
         localStorage.setItem(HK_MESE_KEY, '{}');
-        _hkMeseRegistra(pi('07/02/2032', 'Art 1'), oggi);
-        ok('previsione: ricorda il Piano da cui viene', _hkMeseGrezzo()['2032-02-10'].s, '2032-02-07');
         _hkMeseRegistra(pi('09/02/2032', 'Art 5'), oggi);
-        ok('previsione: un Piano stampato più tardi la migliora', P(), 'Art 5');
+        ok('previsione: ricorda il Piano da cui viene', _hkMeseGrezzo()['2032-02-10'].s, '2032-02-09');
         _hkMeseRegistra(pi('08/02/2032', 'Art 6'), oggi);
         ok('previsione: uno più vecchio no', P(), 'Art 5');
         var LP = _hkIndicePersone(new Date(2032, 1, 10, 12), new Date(2032, 1, 10, 12), function () { return { 'camere:4_10': 'LC' }; });
