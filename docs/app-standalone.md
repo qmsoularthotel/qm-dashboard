@@ -749,9 +749,11 @@ Seconda app Housekeeping, **solo per il Boutique** (camere 200, ditta esterna). 
 
 - **Tre giorni nella stessa schermata**: il giorno scelto con le frecce (di norma oggi) e i due
   seguenti, con le scritte «OGGI», «Domani», «Dopodomani».
-- **Oggi**: partenze divise in «con arrivo» (cambi) e «senza arrivo» (20/12/2026), e fermate, con i **chip delle camere** come nell'app SoulArt (⇄ = cambio, B =
+- **Oggi**, un colore per categoria: partenze **con arrivo** (cambi, rosso), partenze **senza arrivo**
+  (arancio), **da controllare** = arrivi senza partenza, la camera era libera (verde), fermate (grigio);
+  in alto solo partenze e fermate («da controllare» no, QM). Tutto con i **chip delle camere** come nell'app SoulArt (⇄ = cambio, B =
   Booking.com da `qm_arriviData`). **Domani e dopodomani**: solo i due numeri (QM: «partenze e
-  fermate solo per oggi»). Niente arrivi, niente divisione fra housekeeper, niente indice di
+  fermate solo per oggi»). Niente divisione fra housekeeper, niente indice di
   carico, niente biancheria.
 - **Senza codice** (QM, 20/12/2026: «non bloccarla con il codice»): l'app non chiede il
   lasciapassare (`HKB_SENZA_CODICE`) e legge **una sola chiave**, `pub_hkb`, l'unica che il Worker

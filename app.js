@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1389-20261220';
+const QM_APPJS_V='1391-20261220';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -10583,14 +10583,15 @@ function hkpDeriveFromPiano(){
 // ── Housekeeping Boutique senza codice (20/12/2026, QM: «non bloccarla con il codice») ──
 // L'app housekeeper-boutique.html non ha lasciapassare: legge SOLO pub_hkb, l'unica chiave che
 // il Worker apre senza codice (chiavePubblica). Qui si mette dentro il minimo indispensabile:
-// per ogni giorno del Piano i NUMERI DI CAMERA del Boutique (partenze, cambi, fermate), le
+// per ogni giorno del Piano i NUMERI DI CAMERA del Boutique (partenze, cambi, fermate e, dal
+// 20/12/2026, arrivi senza partenza = camere da controllare), le
 // camere Booking.com di oggi e l'interruttore del Pannello App. Mai nomi, mai altri dati di
 // ospiti: chiunque abbia il link la può leggere. Si scrive solo se il contenuto cambia.
 function _hkbDati(){
   if(!pianoData||!Array.isArray(pianoData.giorni))return null;
   const L=a=>(Array.isArray(a)?a:[]).map(x=>String(x)).filter(x=>/^[A-Za-z0-9 ]{1,12}$/.test(x));
-  const giorni=pianoData.giorni.map(g=>{const b=g.boutique||{};return{data:String(g.data||''),label:String(g.label||''),partenze:L(b.partenze),cambi:L(b.cambi),fermate:L(b.fermate)};});
-  const camere=new Set();giorni.forEach(g=>[...g.partenze,...g.cambi,...g.fermate].forEach(r=>camere.add(r.replace(/\s+/g,'').toLowerCase())));
+  const giorni=pianoData.giorni.map(g=>{const b=g.boutique||{};return{data:String(g.data||''),label:String(g.label||''),partenze:L(b.partenze),cambi:L(b.cambi),fermate:L(b.fermate),arrivi:L(b.arrivi)};});
+  const camere=new Set();giorni.forEach(g=>[...g.partenze,...g.cambi,...g.fermate,...g.arrivi].forEach(r=>camere.add(r.replace(/\s+/g,'').toLowerCase())));
   const booking=new Set();
   try{['arrivi','fermate','partenze'].forEach(k=>((arriviData&&arriviData[k])||[]).forEach(x=>{
     const c=String(x&&x.camera||'').replace(/\s+/g,'').toLowerCase();

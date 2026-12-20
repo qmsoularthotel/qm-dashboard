@@ -67,6 +67,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hkb-giorno .hkb-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:0;}
 .hkb-data{font-size:12px;color:var(--text-dim);margin-top:4px;}
 .hkb-sez2{margin-top:11px;}
+/* Un colore per categoria (QM, 20/12/2026): partenze con arrivo rosso, senza arrivo arancio
+   (--hk-part, come prima), da controllare verde (arriva qualcuno in una camera libera), fermate grigio. */
+:root{--hkb-cambio:#b91c1c;--hkb-cambio-bg:#fde4e4;--hkb-cambio-br:#f3b4b4;--hkb-ctrl:#1a7f5a;--hkb-ctrl-bg:#e3f3ec;--hkb-ctrl-br:#a9d9c3;}
+.hk-sez.cambio{color:var(--hkb-cambio);}
+.hk-sez.ctrl{color:var(--hkb-ctrl);margin-top:11px;}
+.hk-chip.cambio{background:var(--hkb-cambio-bg);border:1px solid var(--hkb-cambio-br);color:var(--hkb-cambio);}
+.hk-chip.ctrl{background:var(--hkb-ctrl-bg);border:1px solid var(--hkb-ctrl-br);color:var(--hkb-ctrl);}
+/* «da controllare» NON va nell'intestazione della scheda (QM, 20/12/2026): solo nell'elenco di oggi. */
 .hk-scheda-semplice .hk-scheda-nome:has(.hkb-giorno){flex-direction:column;align-items:flex-start;justify-content:center;}
 .hk-tile{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm);}
 .hk-tile-n{display:flex;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:700;line-height:1.1;}
@@ -525,7 +533,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-20.4';
+const QM_APP_BUILD='2026-12-20.6';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -736,19 +744,21 @@ function hkSchedaSemplice(nome,nP,nF){
 // avviene in app housekeeping SoulArt»): stessi chip di hkScheda (cambio = partenza col suo
 // simbolo, B di Booking.com), senza indice di carico. Senza Piano (solo conteggi) niente chip.
 function hkbDaPub(pub){
-  return{_ts:pub._ts||null,giorni:(pub.giorni||[]).map(g=>({data:g.data,label:g.label,boutique:{partenze:g.partenze||[],cambi:g.cambi||[],fermate:g.fermate||[]}}))};
+  return{_ts:pub._ts||null,giorni:(pub.giorni||[]).map(g=>({data:g.data,label:g.label,boutique:{partenze:g.partenze||[],cambi:g.cambi||[],fermate:g.fermate||[],arrivi:g.arrivi||[]}}))};
 }
 function hkbScheda(intesta,rooms,conti){
-  const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[];
+  const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[],arrivi=rooms?rooms.arrivi||[]:[];
   const nP=rooms?cambi.length+partenze.length:conti.partenze,nF=rooms?fermate.length:conti.fermate;
   const normCam=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
   const bk=r=>_arriviBooking.has(normCam(r))?HK_BK:'';
   // Partenze CON arrivo (cambi: la camera va rifatta per chi arriva) separate da quelle SENZA
   // arrivo (QM, 20/12/2026: «distingui partenze con arrivo da partenze senza arrivo»).
-  const chipC=roomSort(cambi).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('cambio',16)}${bk(r)}</span>`).join('');
+  const chipC=roomSort(cambi).map(r=>`<span class="hk-chip cambio">${hkNomeCamera(r)}${hkIco('cambio',16)}${bk(r)}</span>`).join('');
   const chipP=roomSort(partenze).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('partenza',16)}${bk(r)}</span>`).join('');
   const chipF=roomSort(fermate).map(r=>`<span class="hk-chip ferm">${hkNomeCamera(r)}${bk(r)}</span>`).join('');
-  const sezP=(chipC?`<div class="hk-sez part">${hkIco('cambio',12)}Partenze con arrivo · ${cambi.length}</div><div class="hk-chips">${chipC}</div>`:'')
+  // Arrivi senza partenza (QM, 20/12/2026): la camera era libera, va solo controllata.
+  const chipA=roomSort(arrivi).map(r=>`<span class="hk-chip ctrl">${hkNomeCamera(r)}${hkIco('arrivo',16)}${bk(r)}</span>`).join('');
+  const sezP=(chipC?`<div class="hk-sez cambio">${hkIco('cambio',12)}Partenze con arrivo · ${cambi.length}</div><div class="hk-chips">${chipC}</div>`:'')
     +(chipP?`<div class="hk-sez part${chipC?' hkb-sez2':''}">${hkIco('partenza',12)}Partenze senza arrivo · ${partenze.length}</div><div class="hk-chips">${chipP}</div>`:'');
   const nessuna='<span style="font-size:12px;color:var(--text-dim);">nessuna</span>';
   return`<div class="hk-scheda${rooms?'':' hk-scheda-semplice'}"><div class="hk-scheda-top">
@@ -757,6 +767,7 @@ function hkbScheda(intesta,rooms,conti){
     <div class="hk-scheda-ferm"><div class="hk-scheda-part-n">${hkIco('fermata',18)}${nF}</div><div class="hk-scheda-part-l">${nF===1?'fermata':'fermate'}</div></div>
   </div>${rooms?`<div class="hk-scheda-body">
     ${sezP||`<div class="hk-sez part">${hkIco('partenza',12)}Partenze</div><div class="hk-chips">${nessuna}</div>`}
+    ${chipA?`<div class="hk-sez ctrl">${hkIco('arrivo',12)}Da controllare (arrivo senza partenza) · ${arrivi.length}</div><div class="hk-chips">${chipA}</div>`:''}
     <div class="hk-sez ferm">${hkIco('fermata',12)}Fermate</div><div class="hk-chips">${chipF||nessuna}</div>
   </div>`:''}</div>`;
 }
