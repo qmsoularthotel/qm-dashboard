@@ -442,7 +442,8 @@ _senza_funzione(){  # $1 = pagina, altri = file che ne compongono il codice
 }
 _senza_funzione index.html index.html app.js ddt-shared.js
 _senza_funzione breakfast.html breakfast.html ddt-shared.js
-for _f in housekeeper.html inventory.html controllo-mattino.html dvr.html compass-ops.html registration-galleria.html; do
+_senza_funzione inventory.html inventory.html ddt-shared.js
+for _f in housekeeper.html controllo-mattino.html dvr.html compass-ops.html registration-galleria.html; do
   _senza_funzione "$_f" "$_f"
 done
 # Quale avviso va a schermo oggi: Compass lo dice al QM, l'app lo mostra in cucina. Se le
@@ -852,6 +853,15 @@ done
 grep -qF ".sort((a, b) => ((Number(a[0].ts) || 0) - (Number(b[0].ts) || 0)) || (a[1] - b[1]))" inventory.html \
   && ! grep -q "Also process moves before lastInit" inventory.html \
   || { echo ""; echo "  ERRORE      inventory.html: lo stock non segue piu' l'ordine di data, o conta due volte i movimenti."; BKF_KO=1; }
+# inventory.html, scheda DDT (20/12/2026): i quattro fornitori devono avere in Compass
+# (DDT_FORNITORI) lo stesso nome e lo stesso reparto, o le spese caricate dal telefono
+# non comparirebbero nelle Spese Fornitori.
+for _c in "DECA:hk" "LANA.POLI:hk" "Amonn:altro" "Vistaprint:altro"; do
+  _n="${_c%%:*}"; _r="${_c##*:}"
+  grep -qE "^  '?${_n}'?: *\{ *reparto: *'${_r}'" inventory.html \
+    && grep -qE "^  '?${_n}'?: *\{reparto: *'${_r}'" app.js \
+    || { echo ""; echo "  ERRORE      $_n: nome o reparto diversi fra l'app Inventario (INV_DDT_FORN) e Compass (DDT_FORNITORI)."; BKF_KO=1; }
+done
 # inventory.html, Movimenti (25/11/2026): in ordine di DATA (prima l'ordine di salvataggio mescolava i giorni).
 grep -qF ".sort((a, b) => ((Number(b[0].ts) || 0) - (Number(a[0].ts) || 0)) || (b[1] - a[1]))" inventory.html \
   || { echo ""; echo "  ERRORE      inventory.html: i Movimenti non sono piu' in ordine di data."; BKF_KO=1; }

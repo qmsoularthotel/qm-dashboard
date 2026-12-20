@@ -322,6 +322,40 @@
     .altre { display: block; margin: 0 auto 12px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--accent);
       background: none; border: 1px solid var(--border); border-radius: 20px; padding: 6px 16px; cursor: pointer; }
     .ico { width: 14px; height: 14px; vertical-align: -2px; }
+    /* ── Scheda DDT (20/12/2026): documenti e fatture di DECA, LANA.POLI, Amonn e Vistaprint,
+       nello stesso elenco qm_ddt di Compass (Spese Fornitori) e dell'app Breakfast. ── */
+    .ddt-mese { display: flex; align-items: center; gap: 10px; padding: 10px 14px 0; }
+    .ddt-mese-t { flex: 1; text-align: center; font-size: var(--fs-sm); font-weight: 700; }
+    .ddt-forn-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px 0; }
+    .ddt-forn { background: var(--surface); border: 1px solid var(--border-light); border-top: 3px solid var(--border);
+      border-radius: 12px; padding: 10px 10px 9px; text-align: center; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+    .ddt-forn.sel { border-color: var(--accent); background: var(--accent-bg); }
+    .ddt-forn img { height: 34px; max-width: 100%; object-fit: contain; display: block; margin: 2px auto 6px; }
+    .ddt-forn-tot { font-size: 17px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .ddt-forn-tot.zero { color: var(--text-dim); }
+    .ddt-forn-n { font-size: var(--fs-xxs); color: var(--text-dim); margin-top: 1px; }
+    .ddt-lista { padding: 12px 14px 0; }
+    .ddt-carica { padding: 12px 14px 0; }
+    .ddt-scelta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ddt-scelta .ddt-forn img { height: 26px; margin-bottom: 0; }
+    .ddt-file { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ddt-file label { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      min-height: 74px; border-radius: 12px; font-size: var(--fs-xs); font-weight: 700; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--accent); }
+    .ddt-file label.pieno { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ddt-file label svg { width: 22px; height: 22px; }
+    .ddt-file input { display: none; }
+    .ddt-stato { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: var(--fs-xs);
+      background: var(--accent-bg); color: var(--accent); }
+    .ddt-stato.err { background: var(--red-bg); color: var(--red); }
+    .ddt-tre { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .ddt-due { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+    .ddt-art { border-bottom: 1px dashed var(--border-light); padding: 8px 0; }
+    .ddt-art-num { display: grid; grid-template-columns: 1fr .7fr 1fr 1fr 30px; gap: 6px; margin-top: 6px; align-items: center; }
+    .ddt-art-num .form-input, .ddt-art .form-input { padding: 7px 8px; font-size: var(--fs-xs); }
+    .ddt-art-num input[type=number] { text-align: right; }
+    .ddt-art-h { display: grid; grid-template-columns: 1fr .7fr 1fr 1fr 30px; gap: 6px; font-size: 10px; font-weight: 700;
+      color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em; }
   /* Firma in fondo (24/11/2026): copia di .firma di style.css. In questa app i nomi dei due grigi sono gli stessi di Compass: il colore è lo stesso. */
 .firma{margin:26px 16px 24px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;line-height:1.7;color:var(--text-muted);text-align:center;}
 .firma-marchio{display:block;font-size:12px;font-weight:700;color:var(--text-dim);letter-spacing:-.01em;margin-bottom:3px;}
@@ -398,6 +432,7 @@
     <div class="nav-tab active" id="ntab-stock"   onclick="setNavTab('stock')">Stock</div>
     <div class="nav-tab"        id="ntab-moves"   onclick="setNavTab('moves')">Movimenti</div>
     <div class="nav-tab"        id="ntab-catalog" onclick="setNavTab('catalog')">Catalogo</div>
+    <div class="nav-tab"        id="ntab-ddt"     onclick="setNavTab('ddt')">DDT</div>
   </div>
   <div class="hw-scan-bar">
     <div class="hw-scan-dot" id="hwScanDot"></div>
@@ -439,6 +474,19 @@
       <button class="btn-primary" onclick="openManualNewProduct()" style="width:auto;padding:9px 14px;white-space:nowrap;margin-top:0;">+ Nuovo</button>
     </div>
     <div class="catalog-list" id="catalogList"></div>
+  </div>
+
+  <!-- DDT E FATTURE (20/12/2026) -->
+  <div id="view-ddt" style="display:none;">
+    <div class="hero"><div class="hk" id="ddtK"></div><div class="ht" id="ddtT"></div></div>
+    <div class="ddt-mese">
+      <button class="tondo" onclick="invDdtMese(-1)" title="Mese prima">‹</button>
+      <div class="ddt-mese-t" id="ddtMeseT"></div>
+      <button class="tondo" onclick="invDdtMese(1)" title="Mese dopo">›</button>
+    </div>
+    <div class="ddt-forn-griglia" id="ddtFornitori"></div>
+    <div class="ddt-carica"><button class="btn-primary" onclick="invDdtApriCarica()">Carica DDT o fattura</button></div>
+    <div class="ddt-lista" id="ddtLista"></div>
   </div>
 
 </div>
@@ -535,6 +583,11 @@
     <button class="btn-primary" onclick="saveEditProduct()">Salva modifiche</button>
     <button class="btn-ghost" onclick="closeEditProductModal()">Annulla</button>
   </div>
+</div>
+
+<!-- DDT / fattura: caricamento e modifica -->
+<div class="modal-backdrop" id="ddtModal" onclick="if(event.target===this)invDdtChiudi()">
+  <div class="modal-sheet" id="ddtSheet"></div>
 </div>
 
 <!-- Toast -->
@@ -768,7 +821,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-11-25.2';
+const QM_APP_BUILD='2026-12-20.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1041,10 +1094,11 @@ function setWarehouse(wh) {
 
 function setNavTab(tab) {
   currentTab = tab;
-  ['stock','moves','catalog'].forEach(t => {
+  ['stock','moves','catalog','ddt'].forEach(t => {
     document.getElementById('ntab-' + t).classList.toggle('active', t === tab);
     document.getElementById('view-' + t).style.display = t === tab ? '' : 'none';
   });
+  if (tab === 'ddt') { invDdtRender(); invDdtSync(); }
 }
 
 function renderAll() {
@@ -1562,6 +1616,303 @@ function initHWScanner() {
   window.addEventListener('offline', updateOnlineStatus);
   if (!navigator.onLine) updateOnlineStatus();
 })();
+</script>
+<script src="ddt-shared.js?v=3"></script>
+<script>
+'use strict';
+// ── DDT E FATTURE (20/12/2026, QM) ────────────────────────────────────────────
+// Come nell'app Breakfast, ma solo per i quattro fornitori di Housekeeping e Altro.
+// Si scrive nello STESSO elenco di Compass (qm_ddt, Spese Fornitori) con gli stessi nomi
+// e reparti di DDT_FORNITORI in app.js: se cambiano là, vanno cambiati qui. L'elenco è
+// condiviso con Compass e con Breakfast, quindi si salva SOLO con la fusione a tre
+// (_qmElencoSalva), mai per intero.
+const INV_DDT_KEY = 'qm_ddt';
+const INV_DDT_FORN = {
+  'DECA':      { reparto: 'hk',    logo: 'deca.png',       col: '#6b6b6b' },
+  'LANA.POLI': { reparto: 'hk',    logo: 'lanapoli.png',   col: '#6e747b' },
+  'Amonn':     { reparto: 'altro', logo: 'amonn.png',      col: '#d90e13' },
+  'Vistaprint':{ reparto: 'altro', logo: 'vistaprint.png', col: '#006196' },
+};
+const INV_DDT_HOTEL = { sa: 'SoulArt Hotel', bh: 'Boutique Hotel', ar: 'Art Resort' };
+let _invDdtMese = '';
+let _invDdtFiltro = '';
+let _invDdtDoc = null;       // documento in lavorazione nella finestra
+let _invDdtIdModifica = null;
+let _invDdtCaricaForn = '';
+let _invDdtCaricaHotel = '';
+
+function invDdtNorm(s) { return ddtNormFornGeneric(s, INV_DDT_FORN); }
+function invDdtTutti() { try { return JSON.parse(localStorage.getItem(INV_DDT_KEY) || '[]'); } catch (e) { return []; } }
+function invDdtYM(d) {
+  const p = String(d.data || '').split('/');
+  if (p.length === 3 && p[2].length === 4) return p[2] + '-' + p[1].padStart(2, '0');
+  const t = new Date(d.ts || Date.now());
+  return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0');
+}
+function invDdtMeseCorr() {
+  if (!_invDdtMese) { const n = new Date(); _invDdtMese = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); }
+  return _invDdtMese;
+}
+function invDdtMese(dir) {
+  const [y, m] = invDdtMeseCorr().split('-').map(Number);
+  const d = new Date(y, m - 1 + dir, 1);
+  _invDdtMese = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  invDdtRender();
+}
+function invDdtEuro(n) {
+  return '€ ' + Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: true });
+}
+function invDdtV(v) { return v == null ? '' : esc(String(v)); }
+function invDdtDelMese() {
+  const mon = invDdtMeseCorr();
+  return invDdtTutti().filter(d => INV_DDT_FORN[invDdtNorm(d.fornitore)] && invDdtYM(d) === mon);
+}
+
+function invDdtRender() {
+  const view = document.getElementById('view-ddt'); if (!view) return;
+  const mon = invDdtMeseCorr();
+  const [y, m] = mon.split('-').map(Number);
+  const mese = DDT_MON[m - 1] + ' ' + y;
+  const docs = invDdtDelMese();
+  const tot = docs.reduce((s, d) => s + (Number(d.totale_ordine) || 0), 0);
+  document.getElementById('ddtK').textContent = 'DDT e fatture · ' + mese;
+  document.getElementById('ddtT').textContent = invDdtEuro(tot);
+  document.getElementById('ddtMeseT').textContent = mese;
+  document.getElementById('ddtFornitori').innerHTML = Object.keys(INV_DDT_FORN).map(f => {
+    const c = INV_DDT_FORN[f];
+    const fd = docs.filter(d => invDdtNorm(d.fornitore) === f);
+    const ft = fd.reduce((s, d) => s + (Number(d.totale_ordine) || 0), 0);
+    return `<div class="ddt-forn${_invDdtFiltro === f ? ' sel' : ''}" style="border-top-color:${c.col};" onclick="invDdtFiltra('${f}')">
+      <img src="${c.logo}" alt="${esc(f)}">
+      <div class="ddt-forn-tot${ft ? '' : ' zero'}">${ft ? invDdtEuro(ft) : '—'}</div>
+      <div class="ddt-forn-n">${fd.length} document${fd.length === 1 ? 'o' : 'i'}</div>
+    </div>`;
+  }).join('');
+  invDdtRenderLista();
+}
+function invDdtFiltra(f) { _invDdtFiltro = _invDdtFiltro === f ? '' : f; invDdtRender(); }
+
+function invDdtRenderLista() {
+  const box = document.getElementById('ddtLista'); if (!box) return;
+  const _pd = s => { const p = String(s || '').split('/'); return p.length === 3 ? new Date(p[2], p[1] - 1, p[0]).getTime() : 0; };
+  const docs = invDdtDelMese().filter(d => !_invDdtFiltro || invDdtNorm(d.fornitore) === _invDdtFiltro)
+    .sort((a, b) => (_pd(b.data) - _pd(a.data)) || ((b.ts || 0) - (a.ts || 0)));
+  if (!docs.length) {
+    box.innerHTML = `<div class="empty-state"><div class="empty-text">Nessun documento ${_invDdtFiltro ? 'di ' + esc(_invDdtFiltro) + ' ' : ''}in questo mese.</div></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="scheda"><div class="gt">${_invDdtFiltro ? esc(_invDdtFiltro) : 'Tutti i fornitori'} <span class="gc">${docs.length}</span></div>` +
+    docs.map(d => {
+      const f = invDdtNorm(d.fornitore);
+      const tipo = d.tipo_doc === 'fattura' ? 'Fattura' : 'DDT';
+      return `<div class="riga tocca" onclick="invDdtApriModifica('${esc(String(d.id))}')">
+        <div class="riga-info">
+          <div class="riga-n">${esc(f)} · ${tipo}${d.numero_ddt ? ' ' + esc(d.numero_ddt) : ''}</div>
+          <div class="riga-s">${esc(d.data || '—')} · ${esc(INV_DDT_HOTEL[d.hotel] || d.hotel || '')} · ${(d.articoli || []).length === 1 ? '1 riga' : (d.articoli || []).length + ' righe'}</div>
+        </div>
+        <div class="q">${invDdtEuro(d.totale_ordine)}</div>
+      </div>`;
+    }).join('') + `</div>`;
+}
+
+// ── Finestra: scelta fornitore + foto/PDF, poi verifica dei dati letti dall'AI ──
+function invDdtChiudi() {
+  document.getElementById('ddtModal').classList.remove('open');
+  _invDdtDoc = null; _invDdtIdModifica = null;
+}
+function invDdtApriCarica() {
+  _invDdtDoc = null; _invDdtIdModifica = null;
+  _invDdtCaricaForn = _invDdtFiltro || '';
+  _invDdtCaricaHotel = (typeof currentWH !== 'undefined' && INV_DDT_HOTEL[currentWH]) ? currentWH : 'sa';
+  invDdtRenderCarica();
+  document.getElementById('ddtModal').classList.add('open');
+}
+function invDdtRenderCarica() {
+  const ICO_FOTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  const ICO_PDF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>';
+  document.getElementById('ddtSheet').innerHTML = `<div class="sheet-handle"></div>
+    <div class="sheet-title">Carica DDT o fattura</div>
+    <div class="form-group"><label class="form-label">Fornitore</label>
+      <div class="ddt-scelta">${Object.keys(INV_DDT_FORN).map(f => `<div class="ddt-forn${_invDdtCaricaForn === f ? ' sel' : ''}" style="border-top-color:${INV_DDT_FORN[f].col};" onclick="invDdtScegliForn('${f}')"><img src="${INV_DDT_FORN[f].logo}" alt="${esc(f)}"></div>`).join('')}</div>
+    </div>
+    <div class="form-group"><label class="form-label">Struttura</label>
+      <select class="form-input" onchange="_invDdtCaricaHotel=this.value">${Object.keys(INV_DDT_HOTEL).map(h => `<option value="${h}"${h === _invDdtCaricaHotel ? ' selected' : ''}>${INV_DDT_HOTEL[h]}</option>`).join('')}</select>
+    </div>
+    <div class="form-group"><label class="form-label">Documento</label>
+      <div class="ddt-file">
+        <label class="pieno">${ICO_FOTO}Fotocamera<input type="file" accept="image/*" capture="environment" onchange="invDdtLeggiFile(this)"></label>
+        <label>${ICO_PDF}PDF o foto<input type="file" accept=".pdf,application/pdf,image/*" onchange="invDdtLeggiFile(this)"></label>
+      </div>
+      <div class="ddt-stato" id="ddtStato" style="display:none;"></div>
+    </div>
+    <button class="btn-ghost" onclick="invDdtChiudi()">Annulla</button>`;
+}
+function invDdtScegliForn(f) { _invDdtCaricaForn = f; invDdtRenderCarica(); }
+function invDdtStato(msg, err) {
+  const s = document.getElementById('ddtStato'); if (!s) return;
+  s.style.display = ''; s.className = 'ddt-stato' + (err ? ' err' : ''); s.textContent = msg;
+}
+
+async function invDdtLeggiFile(input) {
+  const file = input.files && input.files[0]; if (!file) return;
+  input.value = '';
+  if (!_invDdtCaricaForn) { invDdtStato('Scegli prima il fornitore.', true); return; }
+  const forn = _invDdtCaricaForn, hotel = _invDdtCaricaHotel || 'sa';
+  invDdtStato('Lettura del documento in corso…');
+  let base64;
+  try {
+    base64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(String(e.target.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+  } catch (e) { invDdtStato('Il file non si apre.', true); return; }
+  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  const mediaType = isPdf ? 'application/pdf' : (file.type || 'image/jpeg');
+  const prompt = 'Questo è un documento italiano del fornitore ' + forn + ': un documento di trasporto (DDT) oppure una fattura. ' +
+    'Estrai i dati e restituisci SOLO JSON valido, niente altro:\n' +
+    '{"tipo":"ddt o fattura","numero":"stringa","data":"DD/MM/YYYY","articoli":[{"descrizione":"nome prodotto o servizio","qta":numero,"unita":"pz, kg, lt, cf…","prezzo_unit":numero,"totale":numero}],"totale_ordine":numero}\n' +
+    'Prezzi in EUR senza simbolo, IVA esclusa: totale_ordine è l\'imponibile (la somma delle righe), non il totale con IVA. ' +
+    'Se un valore non è leggibile usa null.';
+  const body = { model: 'claude-sonnet-4-6', max_tokens: 4096, messages: [{ role: 'user', content: [
+    isPdf ? { type: 'document', source: { type: 'base64', media_type: mediaType, data: base64 } }
+          : { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+    { type: 'text', text: prompt }
+  ] }] };
+  let resp;
+  try {
+    resp = await fetch(PROXY + '/v1/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (e) { invDdtStato('Nessuna connessione: il documento non è stato letto. Riprova.', true); return; }
+  if (!resp.ok) { invDdtStato('Lettura non riuscita (errore ' + resp.status + '). Riprova.', true); return; }
+  let parsed;
+  try {
+    const data = await resp.json();
+    const text = (data && data.content && data.content[0] && data.content[0].text) || '';
+    const cm = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+    const js = cm ? cm[1] : (text.match(/\{[\s\S]*\}/) || [])[0];
+    parsed = JSON.parse(js);
+  } catch (e) { invDdtStato('Il documento non è stato riconosciuto. Prova con una foto più nitida o col PDF.', true); return; }
+  const num = v => (v == null || v === '' || isNaN(Number(v))) ? null : Number(v);
+  _invDdtDoc = {
+    fornitore: forn, hotel, reparto: INV_DDT_FORN[forn].reparto,
+    tipo_doc: String(parsed.tipo || '').toLowerCase().indexOf('fatt') >= 0 ? 'fattura' : 'ddt',
+    numero_ddt: parsed.numero != null ? String(parsed.numero) : '',
+    data: parsed.data ? String(parsed.data) : '',
+    articoli: (Array.isArray(parsed.articoli) ? parsed.articoli : []).map(a => ({
+      descrizione: a && a.descrizione != null ? String(a.descrizione) : '',
+      qta: num(a && a.qta), unita: a && a.unita != null ? String(a.unita) : '',
+      prezzo_unit: num(a && a.prezzo_unit), totale: num(a && a.totale) })),
+    totale_ordine: num(parsed.totale_ordine) || 0,
+  };
+  invDdtRenderVerifica();
+}
+
+function invDdtApriModifica(id) {
+  const it = invDdtTutti().find(d => String(d.id) === String(id)); if (!it) return;
+  _invDdtIdModifica = it.id;
+  _invDdtDoc = { ...it, fornitore: invDdtNorm(it.fornitore), articoli: (it.articoli || []).map(a => ({ ...a })) };
+  invDdtRenderVerifica();
+  document.getElementById('ddtModal').classList.add('open');
+}
+
+function invDdtRenderVerifica() {
+  const d = _invDdtDoc; if (!d) return;
+  const righe = (d.articoli || []).map((a, i) => `<div class="ddt-art">
+      <input class="form-input" value="${invDdtV(a.descrizione)}" placeholder="Descrizione" onchange="_invDdtDoc.articoli[${i}].descrizione=this.value">
+      <div class="ddt-art-num">
+        <input class="form-input" type="number" step="0.001" value="${invDdtV(a.qta)}" onchange="invDdtCampo(${i},'qta',this.value)">
+        <input class="form-input" value="${invDdtV(a.unita)}" onchange="_invDdtDoc.articoli[${i}].unita=this.value">
+        <input class="form-input" type="number" step="0.01" value="${invDdtV(a.prezzo_unit)}" onchange="invDdtCampo(${i},'prezzo_unit',this.value)">
+        <input class="form-input" type="number" step="0.01" id="ddtArtTot${i}" value="${invDdtV(a.totale)}" onchange="invDdtCampo(${i},'totale',this.value)">
+        <button class="tondo del" onclick="invDdtTogliRiga(${i})" title="Togli la riga">✕</button>
+      </div>
+    </div>`).join('');
+  document.getElementById('ddtSheet').innerHTML = `<div class="sheet-handle"></div>
+    <div class="sheet-title">${_invDdtIdModifica ? 'Modifica documento' : 'Verifica e salva'}</div>
+    <div class="form-group"><label class="form-label">Fornitore</label>
+      <select class="form-input" onchange="_invDdtDoc.fornitore=this.value;_invDdtDoc.reparto=INV_DDT_FORN[this.value].reparto">${Object.keys(INV_DDT_FORN).map(f => `<option value="${f}"${f === d.fornitore ? ' selected' : ''}>${f}</option>`).join('')}</select>
+    </div>
+    <div class="ddt-tre form-group">
+      <div><label class="form-label">Tipo</label><select class="form-input" onchange="_invDdtDoc.tipo_doc=this.value"><option value="ddt"${d.tipo_doc !== 'fattura' ? ' selected' : ''}>DDT</option><option value="fattura"${d.tipo_doc === 'fattura' ? ' selected' : ''}>Fattura</option></select></div>
+      <div><label class="form-label">Data</label><input class="form-input" value="${invDdtV(d.data)}" placeholder="GG/MM/AAAA" onchange="_invDdtDoc.data=this.value.trim()"></div>
+      <div><label class="form-label">Numero</label><input class="form-input" value="${invDdtV(d.numero_ddt)}" onchange="_invDdtDoc.numero_ddt=this.value.trim()"></div>
+    </div>
+    <div class="ddt-due form-group">
+      <div><label class="form-label">Struttura</label><select class="form-input" onchange="_invDdtDoc.hotel=this.value">${Object.keys(INV_DDT_HOTEL).map(h => `<option value="${h}"${h === d.hotel ? ' selected' : ''}>${INV_DDT_HOTEL[h]}</option>`).join('')}</select></div>
+      <div><label class="form-label">Totale € senza IVA</label><input class="form-input" type="number" step="0.01" id="ddtTotale" value="${invDdtV(d.totale_ordine)}" onchange="_invDdtDoc.totale_ordine=parseFloat(this.value)||0"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Righe</label>
+      <div class="ddt-art-h"><span>Qtà</span><span>UM</span><span>Prezzo</span><span>Totale</span><span></span></div>
+      ${righe}
+      <button class="altre" style="margin-top:10px;" onclick="invDdtAggiungiRiga()">+ Aggiungi riga</button>
+    </div>
+    <button class="btn-primary" onclick="invDdtSalva()">Salva</button>
+    ${_invDdtIdModifica ? '<button class="btn-ghost" style="color:var(--red);" onclick="invDdtElimina()">Elimina documento</button>' : ''}
+    <button class="btn-ghost" onclick="invDdtChiudi()">Annulla</button>`;
+}
+// Quantità e prezzo ricalcolano il totale della riga, e ogni riga il totale del documento
+// (ddt-shared.js, come in Compass e in Breakfast). Si aggiornano solo le due caselle,
+// senza ridisegnare la finestra sotto le dita.
+function invDdtCampo(i, campo, val) {
+  if (!_invDdtDoc || !_invDdtDoc.articoli[i]) return;
+  const n = parseFloat(val);
+  _invDdtDoc.articoli[i][campo] = isNaN(n) ? null : n;
+  if (campo !== 'totale') ddtRecalcRowTotale(_invDdtDoc.articoli, i);
+  ddtRecalcTotaleOrdine(_invDdtDoc);
+  const t = document.getElementById('ddtArtTot' + i);
+  if (t && _invDdtDoc.articoli[i].totale != null) t.value = _invDdtDoc.articoli[i].totale;
+  const tt = document.getElementById('ddtTotale'); if (tt) tt.value = _invDdtDoc.totale_ordine;
+}
+function invDdtTogliRiga(i) {
+  if (!_invDdtDoc) return;
+  _invDdtDoc.articoli.splice(i, 1); ddtRecalcTotaleOrdine(_invDdtDoc); invDdtRenderVerifica();
+}
+function invDdtAggiungiRiga() {
+  if (!_invDdtDoc) return;
+  (_invDdtDoc.articoli = _invDdtDoc.articoli || []).push({ descrizione: '', qta: null, unita: '', prezzo_unit: null, totale: null });
+  invDdtRenderVerifica();
+}
+
+async function invDdtSalva() {
+  const d = _invDdtDoc; if (!d) return;
+  if (!INV_DDT_FORN[d.fornitore]) { cqAvviso('Manca il fornitore', 'Scegli DECA, LANA.POLI, Amonn o Vistaprint.'); return; }
+  if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(d.data || ''))) { cqAvviso('Data da controllare', 'Scrivi la data del documento come GG/MM/AAAA: serve a metterlo nel mese giusto.'); return; }
+  const arr = invDdtTutti();
+  const rec = { data: d.data, fornitore: d.fornitore, reparto: INV_DDT_FORN[d.fornitore].reparto, hotel: d.hotel || 'sa',
+    tipo_doc: d.tipo_doc === 'fattura' ? 'fattura' : 'ddt', numero_ddt: d.numero_ddt || '',
+    articoli: d.articoli || [], totale_ordine: Number(d.totale_ordine) || 0 };
+  if (_invDdtIdModifica) {
+    const i = arr.findIndex(x => String(x.id) === String(_invDdtIdModifica));
+    if (i < 0) { cqAvviso('Documento non trovato', 'Nel frattempo è stato eliminato da un\'altra postazione.'); invDdtChiudi(); invDdtRender(); return; }
+    arr[i] = { ...arr[i], ...rec };
+  } else {
+    // Stesso fornitore e stesso numero già caricato (da qui, da Compass o da Breakfast):
+    // contarlo due volte gonfierebbe la spesa del mese.
+    const doppio = rec.numero_ddt && arr.find(x => invDdtNorm(x.fornitore) === rec.fornitore && String(x.numero_ddt || '').trim() === rec.numero_ddt.trim());
+    if (doppio && !await cqConferma('Documento già caricato?', rec.fornitore + ' n° ' + rec.numero_ddt + ' c\'è già (' + (doppio.data || 's.d.') + '). Salvarlo lo stesso?', { ok: 'Salva lo stesso' })) return;
+    arr.push({ id: Date.now() + '_' + Math.random().toString(36).slice(2, 6), ts: Date.now(), ...rec });
+  }
+  invDdtScrivi(arr);
+  const ym = invDdtYM(rec); _invDdtMese = ym;
+  invDdtChiudi();
+  invDdtRender();
+  showToast('Documento salvato');
+}
+async function invDdtElimina() {
+  if (!_invDdtIdModifica) return;
+  if (!await cqConferma('Eliminare questo documento?', 'Sparirà anche dalle Spese Fornitori di Compass.', { ok: 'Elimina' })) return;
+  const id = _invDdtIdModifica;
+  invDdtScrivi(invDdtTutti().filter(x => String(x.id) !== String(id)));
+  invDdtChiudi();
+  invDdtRender();
+}
+function invDdtScrivi(arr) {
+  try { localStorage.setItem(INV_DDT_KEY, JSON.stringify(arr)); } catch (e) {}
+  _qmElencoSalva(INV_DDT_KEY, [], () => { try { invDdtRender(); } catch (e) {} });
+}
+// Si rilegge il cloud solo con la scheda DDT aperta e l'app in vista: l'elenco serve
+// solo qui, e le letture inutili consumano il tetto KV.
+async function invDdtSync() {
+  try { if (await _qmElencoAggiorna(INV_DDT_KEY, [])) invDdtRender(); } catch (e) {}
+}
+setInterval(() => { if (document.visibilityState === 'visible' && currentTab === 'ddt') invDdtSync(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && currentTab === 'ddt') invDdtSync(); });
 </script>
 <!-- ── Finestra di conferma Compass ─────────────────────────────────────────
      Stessa maschera della dashboard, portata qui il 23/08/2026: le finestre del

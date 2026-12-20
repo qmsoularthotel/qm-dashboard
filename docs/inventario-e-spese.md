@@ -288,6 +288,21 @@ Aprire il DDT da qui usa la stessa maschera di modifica di Compass: si corregge 
 
 ---
 
+### DDT e fatture dall'app Inventario (20/12/2026, QM)
+
+In `inventory.html` c'è una quarta scheda **«DDT»** per caricare DDT **o fatture** di **DECA,
+LANA.POLI, Amonn e Vistaprint** (solo loro: gli altri si caricano da Breakfast o da Compass), da
+foto o PDF, letti dall'AI come in Breakfast. Scrive nello **stesso elenco `qm_ddt`** con nomi e
+reparti di `DDT_FORNITORI` (`INV_DDT_FORN`: DECA e LANA.POLI `hk`, Amonn e Vistaprint `altro`):
+se cambiano in `app.js` vanno cambiati anche lì. Salvataggio solo con la fusione a tre
+(`invDdtScrivi` → `_qmElencoSalva`); il cloud si rilegge solo con la scheda DDT aperta.
+- Campo in più `tipo_doc` (`ddt` | `fattura`), usato solo dall'app; il numero della fattura va in
+  `numero_ddt`. Il totale chiesto all'AI è l'**imponibile senza IVA** (somma delle righe), come i DDT.
+- Struttura scelta nella finestra (SoulArt / Boutique / Art Resort, di base il magazzino aperto).
+- Data obbligatoria in GG/MM/AAAA (decide il mese); stesso fornitore + stesso numero già presente →
+  domanda prima di salvare (una fattura riepilogativa di DDT già caricati raddoppierebbe la spesa).
+- Toccando un documento si apre la modifica, con «Elimina documento».
+
 ### LANA.POLI — lavanderia (24/09/2026)
 
 Nuovo fornitore in `DDT_FORNITORI`: `'LANA.POLI'`, reparto Housekeeping, stessa card e stessi
