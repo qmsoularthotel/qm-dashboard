@@ -848,6 +848,10 @@ Corretto:
 Rimasto aperto, scelte da fare col QM:
 - `/auth` non ha limite ai tentativi: la password va tenuta lunga (≥ 16 caratteri).
   Un limite per IP richiederebbe una modifica al Worker (pubblicazione a mano).
+- **Unica chiave aperta senza codice** (20/12/2026, Worker `2026-12-20a`): `pub_hkb`, in sola
+  lettura, per l'app Housekeeping Boutique. Contiene solo numeri di camera del Boutique e
+  l'interruttore; vedi `docs/app-standalone.md`. Ogni altra chiave nuova senza codice va
+  aggiunta a mano in `chiavePubblica`, per nome esatto, mai per prefisso.
 - I link `#attiva=` delle app del personale danno il lasciapassare **completo**: un telefono
   del personale può leggere tutto l'archivio. Un codice limitato per app (come `bg.`) è
   possibile ma è un cambio di Worker.

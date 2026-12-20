@@ -78,6 +78,11 @@ ok('Galleria: NON scrive la cassa',                permessoGalleria('/kv/set', '
 ok('Galleria: NON cancella, nemmeno le sue',       permessoGalleria('/kv/delete', 'bg_biancheria'), false);
 ok('Galleria: NON elenca le chiavi',               permessoGalleria('/kv/chiavi', ''), false);
 ok('Galleria: niente trucchi col prefisso',        permessoGalleria('/kv/get', 'bg_../qm_dvr'), false);
+// Housekeeping Boutique senza codice (20/12/2026): una sola chiave si legge senza lasciapassare.
+ok('Senza codice: si legge pub_hkb',               chiavePubblica('pub_hkb'), true);
+ok('Senza codice: NON il Piano',                   chiavePubblica('qm_piano'), false);
+ok('Senza codice: NON gli arrivi (nomi)',          chiavePubblica('qm_arriviData'), false);
+ok('Senza codice: niente prefisso pub_',           chiavePubblica('pub_hkb2') || chiavePubblica('pub_') || chiavePubblica('PUB_HKB'), false);
 ok('Galleria: chiave vuota rifiutata',             permessoGalleria('/kv/get', ''), false);
 
 // ── Due PC che salvano insieme non si cancellano il lavoro (fusione come in Compass) ──

@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1388-20261220';
+const QM_APPJS_V='1389-20261220';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3146,6 +3146,7 @@ function miniappVai(vista){
 // "in aggiornamento" invece della UI normale).
 const MINIAPP_KEYS=['hk','hkb','bkf','cm','inv','dvr'];   // hkb: Housekeeping Boutique (20/12/2026)
 let _appStatus={};
+let _appStatusLetto=false;   // letto davvero dal cloud (serve a _hkbPubblica)
 // ── Richieste di turno (06/12/2026, QM) ──
 // Interruttore della pagina richieste.html: qm_rich_status, {attiva:true} = accesa. Parte
 // SPENTO e una chiave mancante o rovinata vuol dire spenta (come richiesteAttiva nel Worker):
@@ -3175,10 +3176,12 @@ async function miniappLoadAppStatus(){
     const r=await fetch(PROXY+'/kv/get?key=qm_app_status',{cache:'no-store'});
     const j=await r.json();
     _appStatus=j&&j.value?JSON.parse(j.value):{};
+    _appStatusLetto=true;
   }catch(e){
     try{_appStatus=JSON.parse(localStorage.getItem('qm_app_status')||'{}');}catch(e2){_appStatus={};}
   }
   miniappRenderToggles();
+  if(_appStatusLetto){try{_hkbPubblica();}catch(e){}}
 }
 function miniappRenderToggles(){
   try{_msRiepilogo();}catch(e){}
@@ -3263,6 +3266,7 @@ function miniappToggleApp(key){
   const json=JSON.stringify(_appStatus);
   try{localStorage.setItem('qm_app_status',json);}catch(e){}
   kvSet('qm_app_status',json).catch(()=>{});
+  if(key==='hkb'){try{_hkbPubblica();}catch(e){}}   // l'app Boutique legge l'interruttore da pub_hkb
   miniappRenderToggles();
 }
 // QUALE AVVISO VA A SCHERMO OGGI — copiata identica in breakfast.html (esegui.sh lo
@@ -6298,7 +6302,9 @@ function _setUcTs(elId,ts){
   if(subId){const slot=document.getElementById(subId.replace('-sub',''));
     _ucStaleClasses(slot,ts);}
 }
-function setUploadTs(elId,ts){const t=ts||Date.now();_setUcTs(elId,t);try{localStorage.setItem('qm_ts_'+elId,String(t));}catch(e){}try{_ovDopoUpload();}catch(e){}}
+function setUploadTs(elId,ts){const t=ts||Date.now();_setUcTs(elId,t);try{localStorage.setItem('qm_ts_'+elId,String(t));}catch(e){}try{_ovDopoUpload();}catch(e){}
+  // Dopo le Prenotazioni cambia il segno Booking.com dell'app Boutique (20/12/2026)
+  setTimeout(()=>{try{_hkbPubblica();}catch(e){}},0);}
 function restoreUploadTs(elId,ts){if(!ts)return;try{const existing=parseInt(localStorage.getItem('qm_ts_'+elId)||'0');if(existing>ts){_setUcTs(elId,existing);return;}_setUcTs(elId,ts);localStorage.setItem('qm_ts_'+elId,String(ts));}catch(e){_setUcTs(elId,ts);}}
 function loadStoredTs(elId){try{const t=localStorage.getItem('qm_ts_'+elId);if(t)_setUcTs(elId,parseInt(t));}catch(e){}}
 // Ricalcola i pallini ambra/rosso lampeggianti anche senza nuovi upload (il tempo passa da solo)
@@ -6419,7 +6425,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-12-09a';
+const WORKER_VERSIONE_ATTESA='2026-12-20a';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -10574,6 +10580,40 @@ function hkpDeriveFromPiano(){
   hkBoutData=_hkSalvaDerivato('qm_hk_bout',{struttura:'Boutique Hotel',giorni:mk(['boutique']),caricato:new Date(ts).toISOString(),_ts:ts});
   try{hkSetLoaded('soul',true);hkSetLoaded('bout',true);}catch(e){}
 }
+// ── Housekeeping Boutique senza codice (20/12/2026, QM: «non bloccarla con il codice») ──
+// L'app housekeeper-boutique.html non ha lasciapassare: legge SOLO pub_hkb, l'unica chiave che
+// il Worker apre senza codice (chiavePubblica). Qui si mette dentro il minimo indispensabile:
+// per ogni giorno del Piano i NUMERI DI CAMERA del Boutique (partenze, cambi, fermate), le
+// camere Booking.com di oggi e l'interruttore del Pannello App. Mai nomi, mai altri dati di
+// ospiti: chiunque abbia il link la può leggere. Si scrive solo se il contenuto cambia.
+function _hkbDati(){
+  if(!pianoData||!Array.isArray(pianoData.giorni))return null;
+  const L=a=>(Array.isArray(a)?a:[]).map(x=>String(x)).filter(x=>/^[A-Za-z0-9 ]{1,12}$/.test(x));
+  const giorni=pianoData.giorni.map(g=>{const b=g.boutique||{};return{data:String(g.data||''),label:String(g.label||''),partenze:L(b.partenze),cambi:L(b.cambi),fermate:L(b.fermate)};});
+  const camere=new Set();giorni.forEach(g=>[...g.partenze,...g.cambi,...g.fermate].forEach(r=>camere.add(r.replace(/\s+/g,'').toLowerCase())));
+  const booking=new Set();
+  try{['arrivi','fermate','partenze'].forEach(k=>((arriviData&&arriviData[k])||[]).forEach(x=>{
+    const c=String(x&&x.camera||'').replace(/\s+/g,'').toLowerCase();
+    if(c&&camere.has(c)&&/booking/i.test(String(x.origine||'')))booking.add(c);}));}catch(e){}
+  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,giorni,booking:[...booking].sort()};
+}
+// L'interruttore si prende solo da una lettura vera del cloud: _appStatus vuoto (Pannello App
+// mai aperto in questa sessione) riaccenderebbe un'app spenta. Se la lettura non riesce, non
+// si pubblica niente: resta quello che c'è.
+async function _hkbPubblica(){
+  if(!pianoData||!Array.isArray(pianoData.giorni))return;
+  if(!_appStatusLetto){
+    let r;try{r=await fetch(PROXY+'/kv/get?key=qm_app_status',{cache:'no-store'});}catch(e){return;}
+    if(!r.ok)return;
+    let j=null;try{j=await r.json();}catch(e){return;}
+    try{_appStatus=j&&j.value?JSON.parse(j.value):{};}catch(e){return;}
+    _appStatusLetto=true;
+  }
+  const d=_hkbDati();if(!d)return;
+  const v=JSON.stringify(d);
+  try{if(localStorage.getItem('qm_pub_hkb')===v)return;localStorage.setItem('qm_pub_hkb',v);}catch(e){}
+  kvSet('pub_hkb',v).catch(()=>{});
+}
 function pianoSetLoaded(silent){
   if(!pianoData||!pianoData.giorni)return;
   const range=(pianoData.giorni[0]?.label||'')+' – '+(pianoData.giorni[pianoData.giorni.length-1]?.label||'');
@@ -10589,6 +10629,7 @@ function pianoSetLoaded(silent){
   try{_hkMeseRegistra(_hkPianoEffettivo(pianoData,_hkFatte()).piano);}catch(e){}
   // Consumi previsti per l'app Housekeeper (11/12/2026)
   try{_biaPrevistiPubblica();}catch(e){}
+  try{_hkbPubblica();}catch(e){}
   // Registration card: il Piano di oggi è uno dei due file che le sbloccano.
   try{rcApplicaScadenza();}catch(e){}
   // Se si sta già guardando un giorno specifico (pianoNavIdx già impostato), resta lì

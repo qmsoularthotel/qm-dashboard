@@ -753,13 +753,22 @@ Seconda app Housekeeping, **solo per il Boutique** (camere 200, ditta esterna). 
   Booking.com da `qm_arriviData`). **Domani e dopodomani**: solo i due numeri (QM: «partenze e
   fermate solo per oggi»). Niente arrivi, niente divisione fra housekeeper, niente indice di
   carico, niente biancheria.
-- **Dati**: il Piano settimanale (`qm_piano`, sezione `boutique`; cambio = partenza); se un giorno
-  non c'è nel Piano, i conteggi `qm_hk_bout` (solo numeri). Nessun caricamento nuovo.
-- **Interruttore suo** nel Pannello App: `qm_app_status.hkb` (riga «Housekeeping Boutique»), lo
-  stato colorato è lo stesso dell'app SoulArt (`miniappHkStatus`, il Piano).
+- **Senza codice** (QM, 20/12/2026: «non bloccarla con il codice»): l'app non chiede il
+  lasciapassare (`HKB_SENZA_CODICE`) e legge **una sola chiave**, `pub_hkb`, l'unica che il Worker
+  apre senza codice (`chiavePubblica` in `worker.js`, solo `/kv/get`, solo quel nome esatto).
+- **Cosa c'è in `pub_hkb`** (la scrive Compass, `_hkbDati`/`_hkbPubblica` in `app.js`): per ogni
+  giorno del Piano i numeri di camera del Boutique (partenze, cambi, fermate), le camere
+  Booking.com di oggi (dal file Prenotazioni, solo camere del Boutique) e `spenta`
+  (l'interruttore). **Mai nomi né altri dati di ospiti**: chiunque abbia il link la legge.
+  Controlli in `test/controlli.js` e `test/galleria.js`.
+- **Quando si aggiorna**: a ogni caricamento del Piano (`pianoSetLoaded`), dopo ogni
+  caricamento (`setUploadTs`, per il segno Booking.com) e toccando l'interruttore; solo se il
+  contenuto cambia. L'interruttore si prende da una lettura vera di `qm_app_status`: se non
+  riesce non si pubblica (un `_appStatus` vuoto riaccenderebbe un'app spenta).
+- **Interruttore suo** nel Pannello App: `qm_app_status.hkb` (riga «Housekeeping Boutique»),
+  copiato in `pub_hkb.spenta`; lo stato colorato è lo stesso dell'app SoulArt
+  (`miniappHkStatus`, il Piano).
 - Chiavi locali sue (`hkb_day_idx`, `hkb_bout_cache`, `hkb_piano_cache`), così le due app sullo
   stesso telefono non si pestano il giorno scelto.
-- Il lasciapassare è lo stesso del sito: un telefono già abilitato per `housekeeper.html` apre
-  anche questa.
 - Nella copia restano funzioni dell'app SoulArt non usate (biancheria, schede per cameriera):
   innocue, tenute per non divergere dall'originale.

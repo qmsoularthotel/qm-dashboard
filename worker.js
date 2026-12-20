@@ -17,7 +17,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-09a';
+const WORKER_VERSIONE = '2026-12-20a';
 
 export default {
   // Copia notturna dell'archivio su R2 (09/12/2026, QM): scatta dal Cron Trigger di Cloudflare,
@@ -286,6 +286,13 @@ export default {
         return json({ ok: false, error: 'Il foglio delle richieste non risponde: riprova fra poco' }, 502);
       }
     }
+
+    // Housekeeping Boutique senza codice (20/12/2026, QM: «non bloccarla con il codice»): la
+    // SOLA chiave pub_hkb si LEGGE senza lasciapassare. Dentro ci sono solo numeri di camera del
+    // Boutique (partenza/cambio/fermata) e il segno Booking.com: nessun nome, nessun dato di
+    // ospiti. La scrive Compass (_hkbPubblica); scriverla resta riservato al lasciapassare.
+    if (url.pathname === '/kv/get' && request.method === 'GET' && chiavePubblica(url.searchParams.get('key') || ''))
+      return json({ value: await env.QM_STORAGE.get(url.searchParams.get('key')) });
 
     // Vale per tutti i percorsi /kv/*. Finche' QM_AUTH_OBBLIGATORIA non e' 'si' non blocca
     // niente: si limita a contare chi passa senza lasciapassare, cosi' la decisione di
@@ -739,6 +746,10 @@ async function verificaPassBg(env, pass) {
 }
 // Cosa apre il codice della Galleria: SOLO /kv/get e /kv/set, SOLO chiavi bg_*. Niente
 // elenco delle chiavi, niente cancellazioni, niente proxy AI.
+// Le chiavi che si leggono senza lasciapassare: una sola, scritta per intero, mai un prefisso.
+function chiavePubblica(chiave) {
+  return chiave === 'pub_hkb';
+}
 function permessoGalleria(percorso, chiave) {
   if (percorso !== '/kv/get' && percorso !== '/kv/set') return false;
   return /^bg_[A-Za-z0-9_]+$/.test(String(chiave || ''));

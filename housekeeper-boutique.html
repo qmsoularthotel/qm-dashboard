@@ -379,8 +379,12 @@ function qmMostraAttivazione(bloccante){
 // che non legge niente — e il velo tornava comunque alla prima richiesta rifiutata.
 // L'argomento `bloccante` resta: distingue l'avvio dal rifiuto 401, e serve se un domani
 // la porta venisse riaperta.
+// Housekeeping Boutique SENZA CODICE (20/12/2026, QM: «non bloccarla con il codice»): il velo
+// non si mostra mai. L'app legge solo pub_hkb, che il Worker apre senza lasciapassare
+// (chiavePubblica in worker.js) e che contiene solo numeri di camera del Boutique.
+const HKB_SENZA_CODICE=true;
 (function(){
-  if(_qmPass)return;
+  if(_qmPass||HKB_SENZA_CODICE)return;
   try{
     if(document.readyState==='loading')
       document.addEventListener('DOMContentLoaded',function(){qmMostraAttivazione(false);});
@@ -416,7 +420,7 @@ function qmMostraAttivazione(bloccante){
           if(res&&res.status===401){
             try{localStorage.removeItem(QM_PASS_KEY);}catch(e){}
             _qmPass='';
-            try{qmMostraAttivazione(true);}catch(e){}
+            try{if(!HKB_SENZA_CODICE)qmMostraAttivazione(true);}catch(e){}
           }
         }).catch(function(){});
       }
@@ -480,10 +484,12 @@ function qmKvSet(key,value){
 
 async function qmCheckAppStatus(){
   try{
-    const r=await fetch(PROXY+'/kv/get?key=qm_app_status',{cache:'no-store'});
+    // L'interruttore «Housekeeping Boutique» del Pannello App arriva dentro pub_hkb (spenta),
+    // perché qm_app_status senza codice non si legge.
+    const r=await fetch(PROXY+'/kv/get?key=pub_hkb',{cache:'no-store'});
     const j=await r.json();
     const st=j&&j.value?JSON.parse(j.value):{};
-    const disabled=st.hkb===false;   // interruttore suo, non quello dell'app SoulArt
+    const disabled=st.spenta===true;
     const scr=document.getElementById('qm-maintenance-screen');
     if(scr)scr.style.display=disabled?'flex':'none';
     document.body.style.overflow=disabled?'hidden':'';
@@ -518,7 +524,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-20.1';
+const QM_APP_BUILD='2026-12-20.3';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -611,13 +617,6 @@ function tick(){
 }
 tick();setInterval(tick,10000);
 
-async function fetchKV(key){
-  try{
-    const res=await fetch(PROXY+'/kv/get?key=qm_hk_'+encodeURIComponent(key));
-    const json=await res.json();
-    return json.value?JSON.parse(json.value):null;
-  }catch(e){return null;}
-}
 async function fetchKVRaw(key){
   try{
     const res=await fetch(PROXY+'/kv/get?key='+encodeURIComponent(key));
@@ -634,22 +633,6 @@ const MATARESE=new Set(['Art 1','Art 2','Art 3','Art 4','Art 5','Art 6','Art 7',
 let _arriviBooking = new Set(); // camere Booking.com oggi (arrivi + fermate + partenze)
 let _arriviTs = null;            // quando sono stati caricati gli arrivi (file Prenotazioni)
 
-async function _loadArriviBooking(){
-  try{
-    const r=await fetch(PROXY+'/kv/get?key=qm_arriviData');
-    if(!r.ok)return;
-    const j=await r.json();
-    if(!j||!j.value)return;
-    const ad=JSON.parse(j.value);
-    if(!ad)return;
-    _arriviTs=ad._ts||null;
-    const norm=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
-    const isBooking=x=>/booking/i.test(x.origine||'');
-    (ad.arrivi||[]).forEach(a=>{ if(isBooking(a)) _arriviBooking.add(norm(a.camera)); });
-    (ad.fermate||[]).forEach(f=>{ if(isBooking(f)) _arriviBooking.add(norm(f.camera)); });
-    (ad.partenze||[]).forEach(p=>{ if(isBooking(p)) _arriviBooking.add(norm(p.camera)); });
-  }catch(e){}
-}
 function splitSoulart(rooms){
   const m={partenze:[],fermate:[],cambi:[]},a={partenze:[],fermate:[],cambi:[]};
   if(!rooms)return{m,a};
@@ -751,6 +734,9 @@ function hkSchedaSemplice(nome,nP,nF){
 // Scheda di un giorno (QM, 20/12/2026: «indica solo partenze e fermate… indica le camere come
 // avviene in app housekeeping SoulArt»): stessi chip di hkScheda (cambio = partenza col suo
 // simbolo, B di Booking.com), senza indice di carico. Senza Piano (solo conteggi) niente chip.
+function hkbDaPub(pub){
+  return{_ts:pub._ts||null,giorni:(pub.giorni||[]).map(g=>({data:g.data,label:g.label,boutique:{partenze:g.partenze||[],cambi:g.cambi||[],fermate:g.fermate||[]}}))};
+}
 function hkbScheda(intesta,rooms,conti){
   const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[];
   const nP=rooms?cambi.length+partenze.length:conti.partenze,nF=rooms?fermate.length:conti.fermate;
@@ -954,8 +940,14 @@ let _hkUltimoCarico=Date.now();
 async function loadAll(){
   _hkUltimoCarico=Date.now();
   document.getElementById('mainContent').innerHTML=`<div class="loading"><div class="spinner"></div>Caricamento...</div>`;
-  [boutData,pianoData]=await Promise.all([fetchKV('bout'),fetchKVRaw('qm_piano')]);
-  await _loadArriviBooking();
+  // Una sola lettura, pub_hkb (vedi HKB_SENZA_CODICE): giorni del Piano con le sole camere del
+  // Boutique e le camere Booking.com di oggi. boutData non serve più.
+  const pub=await fetchKVRaw('pub_hkb');
+  if(pub&&Array.isArray(pub.giorni)){
+    pianoData=hkbDaPub(pub);
+    _arriviBooking=new Set((pub.booking||[]).map(x=>String(x)));
+  }
+  boutData=null;
   // Salva in localStorage per persistenza
   try{if(boutData)localStorage.setItem('hkb_bout_cache',JSON.stringify(boutData));}catch(e){}
   try{if(pianoData)localStorage.setItem('hkb_piano_cache',JSON.stringify(pianoData));}catch(e){}

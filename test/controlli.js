@@ -6860,6 +6860,27 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
 })();
 
 
+sez('Housekeeping Boutique senza codice: cosa va in pub_hkb (20/12/2026)');
+(function () {
+  var pd0 = pianoData, ad0 = arriviData, as0 = _appStatus;
+  pianoData = { _ts: 5, giorni: [{ data: '20/12/2031', label: 'Sab 20/12', boutique: { partenze: ['201'], cambi: ['204'], fermate: ['210'], arrivi: ['207'] }, soulart: { partenze: ['Art 3'] } }] };
+  arriviData = { arrivi: [{ camera: '204', nome: 'Mario Inventato', origine: 'Booking.com' }, { camera: 'Art 3', nome: 'Anna Finta', origine: 'Booking.com' }], fermate: [{ camera: '210', nome: 'Luca Prova', origine: 'Expedia' }], partenze: [] };
+  _appStatus = { hkb: false };
+  var d = _hkbDati(), j = JSON.stringify(d);
+  ok('pub_hkb: le camere del Boutique del giorno', [d.giorni[0].partenze.join(), d.giorni[0].cambi.join(), d.giorni[0].fermate.join()].join('|'), '201|204|210');
+  ok('pub_hkb: nessun nome di ospite', /Inventato|Finta|Prova|nome/.test(j), false);
+  ok('pub_hkb: niente camere di altre strutture', /Art 3/.test(j), false);
+  ok('pub_hkb: Booking.com solo per le camere del Boutique', d.booking.join(), '204');
+  ok('pub_hkb: porta l\'interruttore del Pannello App', d.spenta, true);
+  _appStatus = {};
+  ok('pub_hkb: interruttore non toccato = accesa', _hkbDati().spenta, false);
+  pianoData = pd0; arriviData = ad0; _appStatus = as0;
+  var hb = leggi('housekeeper-boutique.html');
+  ok('app Boutique: legge solo pub_hkb (senza codice le altre chiavi sono chiuse)', (hb.match(/key=[A-Za-z_']+/g) || []).join(), "key=pub_hkb',key='");
+  ok('app Boutique: legge pub_hkb e nient\'altro', (hb.match(/fetchKVRaw\('([^']+)'\)/g) || []).join(), "fetchKVRaw('pub_hkb')");
+  ok('app Boutique: il velo del codice non si mostra', /const HKB_SENZA_CODICE=true;/.test(hb) && /if\(_qmPass\|\|HKB_SENZA_CODICE\)return;/.test(hb), true);
+})();
+
 sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
 (function () {
   var hh = leggi('housekeeper.html');
