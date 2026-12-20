@@ -63,11 +63,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 :root{--hk-part:#c2410c;--hk-part-bg:#fdecdf;--hk-part-br:#f3c2a3;}
 .hk-ico{flex-shrink:0;vertical-align:middle;}
 .hk-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
-.hkb-tiles{grid-template-columns:repeat(2,1fr);}
-.hkb-giorno{display:flex;align-items:center;gap:8px;margin:4px 0 7px;}
+.hkb-giorno{display:flex;align-items:center;}
 .hkb-giorno .hkb-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:0;}
-.hkb-nome{font-size:13px;font-weight:700;color:var(--text);}
-.hkb-data{font-size:12px;color:var(--text-dim);}
+.hkb-data{font-size:12px;color:var(--text-dim);margin-top:4px;}
 .hk-tile{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm);}
 .hk-tile-n{display:flex;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:700;line-height:1.1;}
 .hk-tile-l{font-size:12px;color:var(--text-dim);margin-top:2px;}
@@ -749,15 +747,26 @@ function hkSchedaSemplice(nome,nP,nF){
   </div></div>`;
 }
 
-function hkbConta(s){
-  s=s||{};const nC=(s.cambi||[]).length;
-  return{arrivi:nC+(s.arrivi||[]).length,partenze:nC+(s.partenze||[]).length};
-}
-function hkbTiles(arr,part){
-  return`<div class="hk-tiles hkb-tiles">
-    <div class="hk-tile"><div class="hk-tile-n" style="color:var(--green);">${hkIco('arrivo',22)}${arr}</div><div class="hk-tile-l">${arr===1?'arrivo':'arrivi'}</div></div>
-    <div class="hk-tile"><div class="hk-tile-n" style="color:var(--hk-part);">${hkIco('partenza',22)}${part}</div><div class="hk-tile-l">${part===1?'partenza':'partenze'}</div></div>
-  </div>`;
+// Scheda di un giorno (QM, 20/12/2026: «indica solo partenze e fermate… indica le camere come
+// avviene in app housekeeping SoulArt»): stessi chip di hkScheda (cambio = partenza col suo
+// simbolo, B di Booking.com), senza indice di carico. Senza Piano (solo conteggi) niente chip.
+function hkbScheda(intesta,rooms,conti){
+  const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[];
+  const nP=rooms?cambi.length+partenze.length:conti.partenze,nF=rooms?fermate.length:conti.fermate;
+  const normCam=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
+  const bk=r=>_arriviBooking.has(normCam(r))?HK_BK:'';
+  const chipP=[...roomSort(cambi).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('cambio',16)}${bk(r)}</span>`),
+               ...roomSort(partenze).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('partenza',16)}${bk(r)}</span>`)].join('');
+  const chipF=roomSort(fermate).map(r=>`<span class="hk-chip ferm">${hkNomeCamera(r)}${bk(r)}</span>`).join('');
+  const nessuna='<span style="font-size:12px;color:var(--text-dim);">nessuna</span>';
+  return`<div class="hk-scheda${rooms?'':' hk-scheda-semplice'}"><div class="hk-scheda-top">
+    <div class="hk-scheda-nome">${intesta}</div>
+    <div class="hk-scheda-part"><div class="hk-scheda-part-n">${hkIco('partenza',18)}${nP}</div><div class="hk-scheda-part-l">${nP===1?'partenza':'partenze'}</div></div>
+    <div class="hk-scheda-ferm"><div class="hk-scheda-part-n">${hkIco('fermata',18)}${nF}</div><div class="hk-scheda-part-l">${nF===1?'fermata':'fermate'}</div></div>
+  </div>${rooms?`<div class="hk-scheda-body">
+    <div class="hk-sez part">${hkIco('partenza',12)}Partenze</div><div class="hk-chips">${chipP||nessuna}</div>
+    <div class="hk-sez ferm">${hkIco('fermata',12)}Fermate</div><div class="hk-chips">${chipF||nessuna}</div>
+  </div>`:''}</div>`;
 }
 
 function parseDate(str){
@@ -867,15 +876,12 @@ function renderDay(){
     const gd=parseDate(g.data);gd&&gd.setHours(0,0,0,0);
     const dist=gd?Math.round((gd-today)/864e5):null;
     const nome=dist>=0&&dist<=2?NOMI[dist]:null;
-    html+=`<div class="hkb-giorno${dist===0?' oggi':''}">${dist===0?`<span class="today-badge hkb-badge">${hkIco('oggi',12,'#fff')}OGGI</span>`:nome?`<span class="hkb-nome">${nome}</span>`:''}<span class="hkb-data">${g.label}</span></div>`;
+    const intesta=`<div class="hkb-giorno">${dist===0?`<span class="today-badge hkb-badge">${hkIco('oggi',12,'#fff')}OGGI</span>`:nome?`<b>${nome}</b>`:''}</div><div class="hkb-data">${g.label}</div>`;
     const pianoDay=pianoData&&pianoData.giorni?pianoData.giorni.find(x=>sameDate(x.data,g.data)):null;
     const boutDay=boutData?.giorni?.find(x=>sameDate(x.data,g.data));
-    if(pianoDay||boutDay){
-      const c=pianoDay?hkbConta(pianoDay.boutique):{arrivi:+boutDay.arrivi||0,partenze:+boutDay.partenze||0};
-      html+=hkbTiles(c.arrivi,c.partenze);
-    } else {
-      html+=`<div class="no-data" style="padding:16px;font-size:13px;margin-bottom:12px;">Nessun dato per questo giorno</div>`;
-    }
+    if(pianoDay)html+=hkbScheda(intesta,pianoDay.boutique||{},null);
+    else if(boutDay)html+=hkbScheda(intesta,null,{partenze:+boutDay.partenze||0,fermate:+boutDay.fermate||0});
+    else html+=`<div class="no-data" style="padding:16px;font-size:13px;margin-bottom:12px;">${nome||g.label}: nessun dato per questo giorno</div>`;
   }
   html+=`<div class="refresh-row"><a href="javascript:loadAll()">↻ Aggiorna ora</a></div>`;
 
@@ -945,6 +951,7 @@ async function loadAll(){
   _hkUltimoCarico=Date.now();
   document.getElementById('mainContent').innerHTML=`<div class="loading"><div class="spinner"></div>Caricamento...</div>`;
   [boutData,pianoData]=await Promise.all([fetchKV('bout'),fetchKVRaw('qm_piano')]);
+  await _loadArriviBooking();
   // Salva in localStorage per persistenza
   try{if(boutData)localStorage.setItem('hkb_bout_cache',JSON.stringify(boutData));}catch(e){}
   try{if(pianoData)localStorage.setItem('hkb_piano_cache',JSON.stringify(pianoData));}catch(e){}
