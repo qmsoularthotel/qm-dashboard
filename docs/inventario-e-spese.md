@@ -303,6 +303,9 @@ se cambiano in `app.js` vanno cambiati anche lì. Il cloud si rilegge solo con l
   ogni salvataggio passa da `invDdtCambia`: rilegge il cloud, applica **solo** la sua modifica
   (aggiunta / correzione / eliminazione per id), riscrive; cloud illeggibile → non scrive e lo dice.
   **Breakfast usa ancora la copia locale**: se lì si vedesse lo stesso sintomo, la causa è questa.
+- Sotto ogni fornitore, le **pillole dei mesi** dell'anno che hanno documenti, come nelle card di
+  Compass: toccandone una si va a quel mese già filtrati sul fornitore (`invDdtVaiA`). Senza, l'app
+  apriva su dicembre e i documenti degli altri mesi sembravano mancare.
 - Elenco come in Breakfast: una scheda per documento (`.ddt-doc`), che si apre sulla tabella degli
   articoli con «Modifica» ed «Elimina».
 - Campo in più `tipo_doc` (`ddt` | `fattura`), usato solo dall'app; il numero della fattura va in

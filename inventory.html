@@ -334,6 +334,10 @@
     .ddt-forn-tot { font-size: 17px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
     .ddt-forn-tot.zero { color: var(--text-dim); }
     .ddt-forn-n { font-size: var(--fs-xxs); color: var(--text-dim); margin-top: 1px; }
+    .ddt-pill-r { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: 8px; }
+    .ddt-pill { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 5px; cursor: pointer;
+      background: var(--surface2); border: 1px solid var(--border-light); color: var(--text-muted); }
+    .ddt-pill.cur { color: #fff; font-weight: 800; }
     .ddt-lista { padding: 12px 14px 0; }
     .ddt-carica { padding: 12px 14px 0; }
     .ddt-scelta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -837,7 +841,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-20.2';
+const QM_APP_BUILD='2026-12-20.3';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1704,17 +1708,34 @@ function invDdtRender() {
   document.getElementById('ddtK').textContent = 'DDT e fatture · ' + mese;
   document.getElementById('ddtT').textContent = invDdtEuro(tot);
   document.getElementById('ddtMeseT').textContent = mese;
+  // Mesi dell'anno con documenti, per fornitore: le stesse pillole delle card di Compass
+  // (20/12/2026, QM: «non ritrovo i dati che su Compass ci sono per ciascun fornitore» —
+  // l'app mostrava solo il mese aperto e i documenti degli altri mesi sembravano spariti).
+  const MESI = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+  const perForn = {};
+  invDdtTutti().forEach(d => {
+    const f = invDdtNorm(d.fornitore); if (!INV_DDT_FORN[f]) return;
+    const ym = invDdtYM(d); if (ym.slice(0, 4) !== String(y)) return;
+    (perForn[f] = perForn[f] || new Set()).add(Number(ym.slice(5, 7)));
+  });
   document.getElementById('ddtFornitori').innerHTML = Object.keys(INV_DDT_FORN).map(f => {
     const c = INV_DDT_FORN[f];
     const fd = docs.filter(d => invDdtNorm(d.fornitore) === f);
     const ft = fd.reduce((s, d) => s + (Number(d.totale_ordine) || 0), 0);
+    const mesi = [...(perForn[f] || [])].sort((a, b) => a - b);
+    const pill = mesi.length ? `<div class="ddt-pill-r">${mesi.map(mm => `<span class="ddt-pill${mm === m ? ' cur' : ''}" style="${mm === m ? 'background:' + c.col + ';border-color:' + c.col + ';' : ''}" onclick="event.stopPropagation();invDdtVaiA('${f}',${y},${mm})">${MESI[mm - 1]}</span>`).join('')}</div>`
+                             : `<div class="ddt-pill-r"><span class="ddt-forn-n">nessun documento nel ${y}</span></div>`;
     return `<div class="ddt-forn${_invDdtFiltro === f ? ' sel' : ''}" style="border-top-color:${c.col};" onclick="invDdtFiltra('${f}')">
       <img src="${c.logo}" alt="${esc(f)}">
       <div class="ddt-forn-tot${ft ? '' : ' zero'}">${ft ? invDdtEuro(ft) : '—'}</div>
       <div class="ddt-forn-n">${fd.length} document${fd.length === 1 ? 'o' : 'i'}</div>
+      ${pill}
     </div>`;
   }).join('');
   invDdtRenderLista();
+}
+function invDdtVaiA(f, y, m) {
+  _invDdtMese = y + '-' + String(m).padStart(2, '0'); _invDdtFiltro = f; invDdtRender();
 }
 function invDdtFiltra(f) { _invDdtFiltro = _invDdtFiltro === f ? '' : f; invDdtRender(); }
 
