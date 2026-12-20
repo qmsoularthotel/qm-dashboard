@@ -6878,6 +6878,7 @@ sez('Housekeeping Boutique senza codice: cosa va in pub_hkb (20/12/2026)');
   var hb = leggi('housekeeper-boutique.html');
   ok('app Boutique: legge solo pub_hkb (senza codice le altre chiavi sono chiuse)', (hb.match(/key=[A-Za-z_']+/g) || []).join(), "key=pub_hkb',key='");
   ok('app Boutique: legge pub_hkb e nient\'altro', (hb.match(/fetchKVRaw\('([^']+)'\)/g) || []).join(), "fetchKVRaw('pub_hkb')");
+  ok('app Boutique: partenze con arrivo separate da quelle senza arrivo', /roomSort\(cambi\)[^\n]*hkIco\('cambio'/.test(hb) && /Partenze con arrivo · \$\{cambi\.length\}/.test(hb) && /Partenze senza arrivo · \$\{partenze\.length\}/.test(hb), true);
   ok('app Boutique: il velo del codice non si mostra', /const HKB_SENZA_CODICE=true;/.test(hb) && /if\(_qmPass\|\|HKB_SENZA_CODICE\)return;/.test(hb), true);
 })();
 

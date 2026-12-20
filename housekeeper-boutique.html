@@ -66,6 +66,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hkb-giorno{display:flex;align-items:center;}
 .hkb-giorno .hkb-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:0;}
 .hkb-data{font-size:12px;color:var(--text-dim);margin-top:4px;}
+.hkb-sez2{margin-top:11px;}
 .hk-scheda-semplice .hk-scheda-nome:has(.hkb-giorno){flex-direction:column;align-items:flex-start;justify-content:center;}
 .hk-tile{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm);}
 .hk-tile-n{display:flex;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:700;line-height:1.1;}
@@ -524,7 +525,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-20.3';
+const QM_APP_BUILD='2026-12-20.4';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -742,16 +743,20 @@ function hkbScheda(intesta,rooms,conti){
   const nP=rooms?cambi.length+partenze.length:conti.partenze,nF=rooms?fermate.length:conti.fermate;
   const normCam=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
   const bk=r=>_arriviBooking.has(normCam(r))?HK_BK:'';
-  const chipP=[...roomSort(cambi).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('cambio',16)}${bk(r)}</span>`),
-               ...roomSort(partenze).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('partenza',16)}${bk(r)}</span>`)].join('');
+  // Partenze CON arrivo (cambi: la camera va rifatta per chi arriva) separate da quelle SENZA
+  // arrivo (QM, 20/12/2026: «distingui partenze con arrivo da partenze senza arrivo»).
+  const chipC=roomSort(cambi).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('cambio',16)}${bk(r)}</span>`).join('');
+  const chipP=roomSort(partenze).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('partenza',16)}${bk(r)}</span>`).join('');
   const chipF=roomSort(fermate).map(r=>`<span class="hk-chip ferm">${hkNomeCamera(r)}${bk(r)}</span>`).join('');
+  const sezP=(chipC?`<div class="hk-sez part">${hkIco('cambio',12)}Partenze con arrivo · ${cambi.length}</div><div class="hk-chips">${chipC}</div>`:'')
+    +(chipP?`<div class="hk-sez part${chipC?' hkb-sez2':''}">${hkIco('partenza',12)}Partenze senza arrivo · ${partenze.length}</div><div class="hk-chips">${chipP}</div>`:'');
   const nessuna='<span style="font-size:12px;color:var(--text-dim);">nessuna</span>';
   return`<div class="hk-scheda${rooms?'':' hk-scheda-semplice'}"><div class="hk-scheda-top">
     <div class="hk-scheda-nome">${intesta}</div>
     <div class="hk-scheda-part"><div class="hk-scheda-part-n">${hkIco('partenza',18)}${nP}</div><div class="hk-scheda-part-l">${nP===1?'partenza':'partenze'}</div></div>
     <div class="hk-scheda-ferm"><div class="hk-scheda-part-n">${hkIco('fermata',18)}${nF}</div><div class="hk-scheda-part-l">${nF===1?'fermata':'fermate'}</div></div>
   </div>${rooms?`<div class="hk-scheda-body">
-    <div class="hk-sez part">${hkIco('partenza',12)}Partenze</div><div class="hk-chips">${chipP||nessuna}</div>
+    ${sezP||`<div class="hk-sez part">${hkIco('partenza',12)}Partenze</div><div class="hk-chips">${nessuna}</div>`}
     <div class="hk-sez ferm">${hkIco('fermata',12)}Fermate</div><div class="hk-chips">${chipF||nessuna}</div>
   </div>`:''}</div>`;
 }

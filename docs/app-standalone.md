@@ -749,7 +749,7 @@ Seconda app Housekeeping, **solo per il Boutique** (camere 200, ditta esterna). 
 
 - **Tre giorni nella stessa schermata**: il giorno scelto con le frecce (di norma oggi) e i due
   seguenti, con le scritte «OGGI», «Domani», «Dopodomani».
-- **Oggi**: partenze e fermate con i **chip delle camere** come nell'app SoulArt (⇄ = cambio, B =
+- **Oggi**: partenze divise in «con arrivo» (cambi) e «senza arrivo» (20/12/2026), e fermate, con i **chip delle camere** come nell'app SoulArt (⇄ = cambio, B =
   Booking.com da `qm_arriviData`). **Domani e dopodomani**: solo i due numeri (QM: «partenze e
   fermate solo per oggi»). Niente arrivi, niente divisione fra housekeeper, niente indice di
   carico, niente biancheria.
