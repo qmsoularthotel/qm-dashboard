@@ -64,6 +64,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hk-ico{flex-shrink:0;vertical-align:middle;}
 .hk-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
 .hkb-tiles{grid-template-columns:repeat(2,1fr);}
+.hkb-giorno{display:flex;align-items:center;gap:8px;margin:4px 0 7px;}
+.hkb-giorno .hkb-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:0;}
+.hkb-nome{font-size:13px;font-weight:700;color:var(--text);}
+.hkb-data{font-size:12px;color:var(--text-dim);}
 .hk-tile{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm);}
 .hk-tile-n{display:flex;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:700;line-height:1.1;}
 .hk-tile-l{font-size:12px;color:var(--text-dim);margin-top:2px;}
@@ -852,20 +856,26 @@ function renderDay(){
     tsEl.classList.toggle('on',!!t);
     if(nuovo){tsEl.classList.remove('lampo');void tsEl.offsetWidth;tsEl.classList.add('lampo');}
   }
-  let html='';
-  if(isToday)html+=`<div class="today-badge" style="display:inline-flex;align-items:center;gap:5px;">${hkIco('oggi',12,'#fff')}OGGI</div>`;
-
-  // App del solo Boutique (20/12/2026, QM): per ogni giorno solo arrivi e partenze, senza
+  // Oggi, domani e dopodomani nella stessa schermata (QM, 20/12/2026): il giorno scelto con
+  // le frecce e i due seguenti. Per ogni giorno solo arrivi e partenze del Boutique, senza
   // dividere fra housekeeper e senza numeri di camera. Dal Piano (cambio = partenza + arrivo,
   // come _hkpCountDay in Compass); se del giorno manca il Piano, i conteggi qm_hk_bout.
-  const pianoDay=pianoData&&pianoData.giorni?pianoData.giorni.find(g=>sameDate(g.data,day.data)):null;
-  const boutDay=boutData?.giorni?.find(g=>sameDate(g.data,day.data));
-  html+=`<div class="struttura-title"><img src="img/logo-boutique.png" class="brand-logo" alt="Boutique">Boutique Hotel</div>`;
-  if(pianoDay||boutDay){
-    const c=pianoDay?hkbConta(pianoDay.boutique):{arrivi:+boutDay.arrivi||0,partenze:+boutDay.partenze||0};
-    html+=hkbTiles(c.arrivi,c.partenze);
-  } else {
-    html+=`<div class="no-data" style="padding:16px;font-size:13px;">Nessun dato per questo giorno</div>`;
+  let html=`<div class="struttura-title"><img src="img/logo-boutique.png" class="brand-logo" alt="Boutique">Boutique Hotel</div>`;
+  const NOMI=['Oggi','Domani','Dopodomani'];
+  for(let k=0;k<3;k++){
+    const g=allDays[currentIdx+k];if(!g)break;
+    const gd=parseDate(g.data);gd&&gd.setHours(0,0,0,0);
+    const dist=gd?Math.round((gd-today)/864e5):null;
+    const nome=dist>=0&&dist<=2?NOMI[dist]:null;
+    html+=`<div class="hkb-giorno${dist===0?' oggi':''}">${dist===0?`<span class="today-badge hkb-badge">${hkIco('oggi',12,'#fff')}OGGI</span>`:nome?`<span class="hkb-nome">${nome}</span>`:''}<span class="hkb-data">${g.label}</span></div>`;
+    const pianoDay=pianoData&&pianoData.giorni?pianoData.giorni.find(x=>sameDate(x.data,g.data)):null;
+    const boutDay=boutData?.giorni?.find(x=>sameDate(x.data,g.data));
+    if(pianoDay||boutDay){
+      const c=pianoDay?hkbConta(pianoDay.boutique):{arrivi:+boutDay.arrivi||0,partenze:+boutDay.partenze||0};
+      html+=hkbTiles(c.arrivi,c.partenze);
+    } else {
+      html+=`<div class="no-data" style="padding:16px;font-size:13px;margin-bottom:12px;">Nessun dato per questo giorno</div>`;
+    }
   }
   html+=`<div class="refresh-row"><a href="javascript:loadAll()">↻ Aggiorna ora</a></div>`;
 
