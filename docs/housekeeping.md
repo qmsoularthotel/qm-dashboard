@@ -844,6 +844,22 @@ previsione resta per sempre. Ora:
 I giorni di novembre ricostruiti non hanno `s`: lì l'unico segnale resta «camere con sigla che non
 sono né partenza né fermata». Controlli: «previsione: …» e «Piano di oggi non caricato» (sabotati: 3 falliscono).
 
+### Una postazione ferma a un Piano vecchio riscriveva i giorni buoni (20/12/2026, QM)
+
+L'avviso «Cosa non è entrato nel conto» diceva che il 14/12 non era stato caricato il Piano di quel giorno
+(«dal Piano del 8 dic»), e Art 2, Art 4, Art 12, Art 17 e Liborio risultavano a peso zero. Il QM: «il Piano
+viene caricato tutti i giorni». Aveva ragione: le copie notturne del 15–18/12 avevano il 14/12 giusto, dal
+Piano stampato il 14/12; quella del 19/12 aveva i giorni 8–14 riscritti dalla previsione dell'8/12.
+**Causa**: una postazione rimasta ferma all'8/12 (registro locale senza i giorni 9–14, Piano dell'8/12 in
+memoria) ha aperto il Bilanciamento; `_hkMeseRegistra` ha trattato quei giorni come nuovi e la fusione a tre
+(`_qmTre`: chiave assente nella base = cambiata qui) ha dato ragione a lei.
+- **Ripristino**: 9–14/12 in `HK_MESE_STORICO` dalla copia notturna del 18/12, con le camere della Boutique
+  (`_hkStoricoGiorno` ora porta anche `B`/`BF` se ci sono). L'8/12 non è cambiato (stesso Piano).
+- **Protezione**: `_qmElencoAssorbi`, per `HK_MESE_KEY`, passa il risultato a `_hkMeseFondi`: se due copie
+  hanno lo stesso giorno vince il Piano migliore (`_hkMeseGrado`): stampato quel giorno > senza data di
+  stampa (registro prima del 13/12) > previsione più recente. Controlli: «una postazione ferma a un Piano
+  vecchio non riscrive i giorni buoni» (sabotati: 3 falliscono).
+
 ### Recupero: 2 camere in più alle Altre · riquadro che non schiaccia più il grafico (19/12/2026, QM)
 
 QM: *«metti in conto anche di dare 2 camere in più alle altre per recuperare il carico quando necessario»*.

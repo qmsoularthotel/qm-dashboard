@@ -5771,6 +5771,31 @@ sez('Bilanciamento Camere: registro del 10/11 corretto dal PMS (13/12/2026)');
   ok('10/11: partenze Matarese · Altre', g.m + '·' + g.a, '1·2');
 })();
 
+sez('Bilanciamento Camere: una postazione ferma a un Piano vecchio non riscrive i giorni buoni (20/12/2026)');
+// QM: «il Piano viene caricato tutti i giorni»: il 14/12 era giusto fino al 18/12, poi una postazione
+// ferma all'8/12 l'ha riscritto con la previsione. Camere vere, nessun ospite.
+(function () {
+  var h = _hkMese()['2026-12-14'];
+  ok('14/12: Art 2, 4, 12 e Liborio in partenza', ['Art 2', 'Art 4', 'Art 12', 'Liborio'].every(function (c) { return h.P.indexOf(c) >= 0; }), true);
+  ok('14/12: Art 17 in fermata', h.F.indexOf('Art 17') >= 0, true);
+  ok('14/12: la Boutique resta', (h.B || []).length + '·' + (h.BF || []).length, '5·3');
+  var buono = { m: 4, a: 4, P: ['Art 2'], F: ['Art 17'], s: '2026-12-14' };
+  var vecchio = { m: 3, a: 3, P: ['Art 3'], F: ['Art 1'], s: '2026-12-08' };
+  var senzaS = { m: 4, a: 1, P: ['Art 12'], F: ['Art 1'] };
+  // la postazione ferma: base senza quei giorni, locale con la previsione, cloud col giorno buono
+  var base = { '2026-12-08': { m: 1 } };
+  var loc = { '2026-12-08': { m: 1 }, '2026-12-14': vecchio, '2026-12-10': vecchio };
+  var cloud = { '2026-12-08': { m: 1 }, '2026-12-14': buono, '2026-12-10': senzaS };
+  var f = _hkMeseFondi(_qmTre(base, loc, cloud), loc, cloud);
+  ok('Piano del giorno batte la previsione di una postazione ferma', f['2026-12-14'].s, '2026-12-14');
+  ok('registro senza data di stampa batte la previsione', JSON.stringify(f['2026-12-10']), JSON.stringify(senzaS));
+  var f2 = _hkMeseFondi(_qmTre(base, cloud, loc), cloud, loc);
+  ok('vale anche al contrario (locale buono, cloud vecchio)', f2['2026-12-14'].s, '2026-12-14');
+  var prev2 = { m: 1, P: [], F: [], s: '2026-12-12' };
+  ok('fra due previsioni vince la più recente', _hkMeseFondi({ '2026-12-14': vecchio }, { '2026-12-14': vecchio }, { '2026-12-14': prev2 })['2026-12-14'].s, '2026-12-12');
+  ok('la fusione del registro passa da _hkMeseFondi', /HK_MESE_KEY\)fuso=_hkMeseFondi/.test(String(_qmElencoAssorbi)), true);
+})();
+
 sez('Bilanciamento Camere: recupero del mese oltre il 10%, fino a rientrare sotto il 5% (13/12/2026)');
 // QM: «questo mese Matarese ha 66 partenze contro 44 e un carico 19,1 contro 12,0 … quando il carico si
 // sbilancia eccessivamente bisogna intervenire con un bilanciamento differente». Nomi e camere inventati.
@@ -6868,12 +6893,12 @@ sez('Biancheria Boutique: camere del 30/11–9/12 ricostruite dai backup (13/12/
   var prima = null; try { prima = localStorage.getItem(HK_MESE_KEY); } catch (e) {}
   try {
     localStorage.setItem(HK_MESE_KEY, JSON.stringify({ '2026-12-07': { m: 1, a: 1, P: ['Art 1'], F: [] },
-      '2026-12-11': { m: 0, a: 0, P: [], F: [], B: ['203'], BF: [] } }));
+      '2026-12-15': { m: 0, a: 0, P: [], F: [], B: ['203'], BF: [] } }));
     var m = _hkMese();
     ok('un giorno registrato senza Boutique la riceve dal backup', (m['2026-12-07'].B || []).join() + '|' + (m['2026-12-07'].BF || []).length, '211|6');
     ok('e SoulArt di quel giorno resta com\'era', m['2026-12-07'].P.join(), 'Art 1');
     ok('un giorno ricostruito (1-5/12) ha anche la Boutique', (m['2026-12-04'].B || []).length + '|' + m['2026-12-04'].P.length, '5|11');
-    ok('dove la Boutique c\'è già, non si tocca', m['2026-12-11'].B.join(), '203');
+    ok('dove la Boutique c\'è già, non si tocca', m['2026-12-15'].B.join(), '203');
     ok('copre dal 30/11 al 9/12', Object.keys(HK_MESE_BOUT_STORICO).sort().join(',').replace(/2026-/g, ''), '11-30,12-01,12-02,12-03,12-04,12-05,12-06,12-07,12-08,12-09');
   } finally { try { if (prima === null) localStorage.removeItem(HK_MESE_KEY); else localStorage.setItem(HK_MESE_KEY, prima); } catch (e) {} }
 })();

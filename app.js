@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1384-20261219';
+const QM_APPJS_V='1385-20261220';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -4407,7 +4407,16 @@ const HK_MESE_STORICO={
   '2026-12-02':{m:0,a:1,P:'16',F:'10 11 14 18 2 20 21 22 6 7'},
   '2026-12-03':{m:6,a:6,P:'10 12 14 15 16 18 19 2 21 22 6 7',F:'11 13 17 20 3'},
   '2026-12-04':{m:4,a:7,P:'1 2 14 16 17 18 19 20 22 5 8',F:'10 11 12 13 15 21 3 4 6 7 L'},
-  '2026-12-05':{m:7,a:5,P:'1 11 12 13 14 16 21 22 4 6 7 9',F:'10 15 17 18 19 20 3 5 8 L'}
+  '2026-12-05':{m:7,a:5,P:'1 11 12 13 14 16 21 22 4 6 7 9',F:'10 15 17 18 19 20 3 5 8 L'},
+  // 9-14 dicembre rimessi a posto il 20/12/2026 dalla copia notturna del 18/12: tra il 18 e il 19/12 una
+  // postazione rimasta ferma al Piano dell'8/12 li aveva riscritti con quella previsione (il 14/12 risultava
+  // senza Art 2, 4, 12 e Liborio in partenza e Art 17 in fermata). Ora lo impedisce _hkMeseFondi.
+  '2026-12-09':{m:4,a:4,P:'10 13 14 1 19 2 20 3',F:'11 15 16 4 5 6 7'},
+  '2026-12-10':{m:4,a:1,P:'12 15 2 3 4',F:'1 11 16 17 18 19 20 21 5 6 7',B:'201 207 208 209 210 211',BF:'203 204 205 206'},
+  '2026-12-11':{m:5,a:4,P:'10 19 1 12 17 2 20 21 22',F:'11 14 15 16 18 3 4 5 6 7',B:'201 203 204 210',BF:'205 206 207 208 209 211'},
+  '2026-12-12':{m:6,a:7,P:'11 14 15 16 17 18 2 4 5 6 7 8 9',F:'1 12 13 20 21 22 3',B:'205 201 203 204 206 209 211',BF:'207 208 210'},
+  '2026-12-13':{m:8,a:9,P:'1 10 11 13 14 15 5 6 7 8 9 16 17 18 19 3 4',F:'12 2 20 21 22',B:'201 211 210',BF:'203 204 206 207 208 209'},
+  '2026-12-14':{m:4,a:4,P:'12 16 2 20 21 22 4 L',F:'17 18 19 3',B:'203 205 207 208 210',BF:'204 206 209'}
 };
 // ── Camere della Boutique prima del 10/12/2026, ricostruite dai backup (QM, 13/12/2026) ──────────
 // Il registro salva le camere della Boutique solo dal 10/12: i consumi della biancheria dal 30/11 al
@@ -4427,7 +4436,34 @@ const HK_MESE_BOUT_STORICO={
 };
 function _hkStoricoGiorno(v){
   const l=x=>String(x||'').split(' ').filter(Boolean).map(n=>n==='L'?'Liborio':'Art '+n);
-  return{m:v.m,a:v.a,P:l(v.P),F:l(v.F)};
+  const o={m:v.m,a:v.a,P:l(v.P),F:l(v.F)};
+  // Boutique (20/12/2026): i giorni rimessi a posto da dicembre portano anche le sue camere.
+  if(v.B!=null){const b=x=>String(x||'').split(' ').filter(Boolean);o.B=b(v.B);o.BF=b(v.BF);}
+  return o;
+}
+// ── Fusione del registro fra postazioni (20/12/2026, QM) ─────────────────────────────
+// Tra il 18 e il 19/12 una postazione rimasta ferma all'8/12 ha aperto il Bilanciamento: non
+// conosceva i giorni 9-14, li ha registrati col suo Piano dell'8/12 e la fusione a tre ha dato
+// ragione a lei (per lei erano giorni nuovi). Quando due copie hanno lo stesso giorno vince
+// quella che viene dal Piano migliore: stampato quel giorno, poi senza data di stampa (registro
+// accettato prima del 13/12), poi la previsione più recente. A parità resta quella della fusione.
+function _hkMeseGrado(v,iso){
+  if(!v||typeof v!=='object')return[-1,''];
+  if(!v.s)return[2,''];
+  if(v.s===iso)return[3,v.s];
+  return v.s<iso?[1,v.s]:[0,v.s];
+}
+function _hkMeseFondi(fuso,loc,cloud){
+  if(!fuso||typeof fuso!=='object'||Array.isArray(fuso))return fuso;
+  const o=Object.assign({},fuso);
+  [loc,cloud].forEach(x=>{if(!x||typeof x!=='object'||Array.isArray(x))return;
+    Object.keys(x).forEach(iso=>{
+      if(!(iso in o))return;
+      const a=_hkMeseGrado(o[iso],iso),b=_hkMeseGrado(x[iso],iso);
+      if(b[0]>a[0]||(b[0]===a[0]&&b[1]>a[1]))o[iso]=x[iso];
+    });
+  });
+  return o;
 }
 function _hkMeseGrezzo(){
   let v={};try{v=JSON.parse(localStorage.getItem(HK_MESE_KEY)||'{}');}catch(e){v={};}
@@ -20691,7 +20727,9 @@ function _qmLocale(key,vuoto){try{const s=localStorage.getItem(key);return s?JSO
 function _qmElencoAssorbi(key,cloudVal,vuoto,dopo){
   const loc=_qmLocale(key,vuoto);
   if(cloudVal==null)return{fuso:loc,cambiato:false,diverso:true};
-  const fuso=_qmTre(_qmBaseLeggi(key),loc,cloudVal);
+  let fuso=_qmTre(_qmBaseLeggi(key),loc,cloudVal);
+  // Registro del mese: un Piano vecchio non riscrive un giorno buono (20/12/2026).
+  if(key===HK_MESE_KEY)fuso=_hkMeseFondi(fuso,loc,cloudVal);
   _qmBaseScrivi(key,cloudVal);
   const js=JSON.stringify(fuso),cambiato=js!==JSON.stringify(loc);
   if(cambiato){try{localStorage.setItem(key,js);}catch(e){}if(typeof dopo==='function')try{dopo(fuso);}catch(e){}}
