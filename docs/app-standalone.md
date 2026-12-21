@@ -807,5 +807,14 @@ dopodomani solo i numeri). Differenze:
   anche `galleria` per ogni giorno e `spentaGal` (interruttore `qm_app_status.hkg`, riga
   «Housekeeping Galleria» del Pannello App nel gruppo Galleria). Solo numeri di camera.
 - **Niente B di Booking.com**: la Galleria non carica il file Prenotazioni.
+- **Biancheria fino alla prossima consegna** (QM, 21/12/2026: «usa i nostri consumi»), in fondo alla
+  pagina, `hkgPrevisti`: una scheda per Art Resort (consegne lunedì, mercoledì, venerdì) e una per AS
+  Santa Brigida (martedì, giovedì, sabato), come `GB_GIORNI_TXT_H` di Compass OPS. Giorni da domani al
+  giorno prima della prossima consegna; se la consegna è domani, solo «Consegna di Raimondo domani».
+  Consumo = partenze (anche con arrivo) × consumo per partenza + fermate × consumo per fermata, voce
+  per voce. I 12 numeri sono **del SoulArt** e li mette Compass in `pub_hkb.biaCoef` (`_hkgCoef`):
+  partenza = `BIA_PREV` × la correzione imparata `a`, fermata = media in fermata (`mp`/`m`) × `quota`.
+  Senza consumi caricati sulla postazione, `_hkbPubblica` li legge (`_qmLeggiArchivio`, sola lettura);
+  se mancano lo stesso, restano quelli del cloud. Non dipende dal giorno scelto con le frecce.
 - Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`.
 - Controlli in `test/controlli.js` («Housekeeping Galleria»).

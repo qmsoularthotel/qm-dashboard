@@ -539,7 +539,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-21.5';
+const QM_APP_BUILD='2026-12-21.6';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -752,7 +752,7 @@ function hkSchedaSemplice(nome,nP,nF){
 // Galleria (21/12/2026): stesse liste, prese da pub_hkb.galleria di ogni giorno. Si tengono nel
 // campo `boutique` per non toccare le funzioni copiate dall'app Boutique.
 function hkbDaPub(pub){
-  return{_ts:pub._ts||null,giorni:(pub.giorni||[]).map(g=>{const x=g.galleria||{};return{data:g.data,label:g.label,boutique:{partenze:x.partenze||[],cambi:x.cambi||[],fermate:x.fermate||[],arrivi:x.arrivi||[]}};})};
+  return{_ts:pub._ts||null,biaCoef:pub.biaCoef||null,giorni:(pub.giorni||[]).map(g=>{const x=g.galleria||{};return{data:g.data,label:g.label,boutique:{partenze:x.partenze||[],cambi:x.cambi||[],fermate:x.fermate||[],arrivi:x.arrivi||[]}};})};
 }
 // Gruppi di camere (QM, 21/12/2026): Art Resort per piano (100, 300, 400) e Santa Brigida 001-006.
 // Nomi decisi dal QM il 21/12/2026 («camere 400 resta così»). `ar`: conta nel totale Art Resort.
@@ -924,6 +924,7 @@ function renderDay(){
   // (21/12/2026), che le scartava. Si risolve ricaricando il Piano settimanale in Compass.
   const vuoto=!((pianoData&&pianoData.giorni)||[]).some(x=>{const b=x.boutique||{};return['partenze','cambi','fermate','arrivi'].some(c=>(b[c]||[]).length);});
   if(vuoto)html+=`<div class="no-data" style="padding:16px;font-size:13px;margin-bottom:12px;">Nessuna camera della Galleria nel Piano settimanale. Se non è giusto, il Piano va ricaricato in Compass.</div>`;
+  try{html+=hkgPrevisti();}catch(e){console.error('Biancheria prevista:',e);}
   html+=`<div class="refresh-row"><a href="javascript:loadAll()">↻ Aggiorna ora</a></div>`;
 
   document.getElementById('mainContent').innerHTML=html;
@@ -985,6 +986,58 @@ function hkPrevisti(){
   return`<div class="preview-title">Biancheria fino alla prossima consegna</div>
     <div class="prev-cons">Previsione di consumo fino a ${nome(per.consegna)}</div>${c}
     <div class="prev-nota">Quanta biancheria si userà ${per.giorni.length>1?'nei giorni':'il giorno'} prima della consegna, secondo il Piano e i consumi medi (lo calcola Compass). Raimondo consegna martedì, giovedì e sabato.</div>`;
+}
+
+// ── Biancheria fino alla prossima consegna, Galleria (QM, 21/12/2026: «usa i nostri consumi») ──
+// Stesso riquadro dell'app SoulArt, una scheda per struttura con i SUOI giorni di consegna di
+// Raimondo (come in Compass OPS, GB_GIORNI_TXT_H): Art Resort lunedì/mercoledì/venerdì, AS Santa
+// Brigida martedì/giovedì/sabato. Giorni: da domani al giorno prima della prossima consegna.
+// Consumo = partenze × consumo per partenza + fermate × consumo per fermata, voce per voce: i
+// numeri sono quelli del SoulArt (pianoData.biaCoef, li mette Compass in pub_hkb, _hkgCoef).
+// Partenze = partenze + partenze con arrivo, come nei Consumi previsti di Compass.
+const HKG_PREV_STRUTTURE=[{nome:'Art Resort',giro:[1,3,5],giroTxt:'lunedì, mercoledì e venerdì',ar:true},
+  {nome:'AS Santa Brigida',giro:[2,4,6],giroTxt:'martedì, giovedì e sabato',ar:false}];
+function hkgPeriodo(oggiIso,giro){
+  const d=new Date(oggiIso+'T12:00:00'),giorni=[];
+  const avanti=()=>{d.setDate(d.getDate()+1);return _hkIsoDi(d);};
+  let iso=avanti();
+  for(let i=0;i<7&&!giro.includes(d.getDay());i++){giorni.push(iso);iso=avanti();}
+  return{giorni,consegna:iso};
+}
+function hkgPrevisti(){
+  const coef=pianoData&&pianoData.biaCoef;
+  if(!coef||!Array.isArray(coef.p)||!Array.isArray(coef.f)||!pianoData.giorni)return'';
+  const oggi=_hkOggiIso();
+  const GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+  const dt=iso=>new Date(iso+'T12:00:00');
+  const nome=iso=>GGL[dt(iso).getDay()]+' '+dt(iso).getDate();
+  const Nome=iso=>{const x=nome(iso);return x.charAt(0).toUpperCase()+x.slice(1);};
+  const elenco=a=>a.length<2?a.map(nome).join(''):a.slice(0,-1).map(nome).join(', ')+' e '+nome(a[a.length-1]);
+  const isoDi=data=>{const x=parseDate(data);return x?_hkIsoDi(x):'';};
+  const pf=(p,f)=>`<span class="prev-pf"><span class="prev-pf-p">${p} partenz${p===1?'a':'e'}</span><span class="prev-pf-f">${f} ferm${f===1?'ata':'ate'}</span></span>`;
+  const card=st=>{
+    const per=hkgPeriodo(oggi,st.giro),testa=`<div class="preview-struttura">${st.nome}</div>`;
+    if(!per.giorni.length)return`<div class="preview-card prev-card">${testa}<div class="prev-cons" style="margin:0;">Consegna di Raimondo domani</div><div class="prev-per" style="margin:4px 0 0;">Nessuna previsione da fare oggi: la biancheria arriva domani mattina.</div></div>`;
+    const righe=[],mancano=[];
+    per.giorni.forEach(iso=>{
+      const g=pianoData.giorni.find(x=>isoDi(x.data)===iso);
+      if(!g){mancano.push(iso);return;}
+      const c=hkContaPiano(...HKG_GRUPPI.filter(gr=>!!gr.ar===st.ar).map(gr=>hkgFiltra(g.boutique||{},gr.ok)));
+      const q={};HK_PREV_VOCI.forEach((v,i)=>{q[v[0]]=Math.round(c.partenze*(+coef.p[i]||0)+c.fermate*(+coef.f[i]||0));});
+      righe.push({iso,nP:c.partenze,nF:c.fermate,q});
+    });
+    if(!righe.length)return`<div class="preview-card prev-card">${testa}<div class="prev-per">Il Piano non arriva ancora a ${elenco(per.giorni)}: la previsione compare quando Compass carica il Piano nuovo.</div></div>`;
+    const nP=righe.reduce((s,r)=>s+r.nP,0),nF=righe.reduce((s,r)=>s+r.nF,0);
+    const tot={};HK_PREV_VOCI.forEach(v=>{tot[v[0]]=righe.reduce((s,r)=>s+r.q[v[0]],0);});
+    const grid=HK_PREV_VOCI.map(v=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${tot[v[0]]}</span></div>`).join('');
+    const giorni=righe.length>1?`<div class="prev-dopo">${righe.map(r=>`<div class="prev-dopo-r"><b>${Nome(r.iso)}</b> ${pf(r.nP,r.nF)}<br>${HK_PREV_VOCI.map(v=>v[1]+' '+r.q[v[0]]).join(' · ')}</div>`).join('')}</div>`:'';
+    return`<div class="preview-card prev-card">${testa}
+      <div class="prev-per">Consumi previsti di ${elenco(righe.map(r=>r.iso))}${mancano.length?` — manca ${elenco(mancano)}: il Piano non ci arriva ancora`:''}</div>
+      <div class="prev-cam-t">Totale fino alla consegna di ${nome(per.consegna)}</div><div class="prev-cam">${pf(nP,nF)}</div>
+      <div class="prev-grid">${grid}</div>${giorni}</div>`;
+  };
+  return`<div class="preview-title">Biancheria fino alla prossima consegna</div>${HKG_PREV_STRUTTURE.map(card).join('')}
+    <div class="prev-nota">Quanta biancheria si userà prima della prossima consegna, secondo il Piano e i consumi medi del SoulArt per partenza e per fermata (li calcola Compass). Raimondo consegna all'Art Resort ${HKG_PREV_STRUTTURE[0].giroTxt}, a Santa Brigida ${HKG_PREV_STRUTTURE[1].giroTxt}.</div>`;
 }
 
 let _hkUltimoCarico=Date.now();

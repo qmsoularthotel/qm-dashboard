@@ -1967,7 +1967,7 @@ partenze del registro) per partenza ~2,3 lenzuola, 3,4 federe, 1,9 teli; fermata
 per voce, ~0,85 scendibagno. Con la regola dei 3 giorni applicata camera per camera, da novembre le fermate
 dovevano dare ~42 lenzuola e i fogli ne danno ~51: la regola è rispettata (le medie basse dipendono dai
 soggiorni brevi). Su 40 giorni nov–dic il controllo segnala 2 giorni: 07/12 (14 lenzuola con 14 partenze)
-e 10/12 (18 lenzuola con 4 partenze). **Non copiato nella Galleria** (confermato dal QM, 10/12/2026): la Galleria non carica al mattino né Prenotazioni né Piano settimanale e non ha un'Operativa HKP, quindi non ci sono né le camere in partenza/fermata né quelle lavorate. Vale anche per i Consumi previsti.
+e 10/12 (18 lenzuola con 4 partenze). **Non copiato nella Galleria** (confermato dal QM, 10/12/2026): la Galleria non carica al mattino né Prenotazioni né Piano settimanale e non ha un'Operativa HKP, quindi non ci sono né le camere in partenza/fermata né quelle lavorate. Vale anche per i Consumi previsti. Dal 21/12/2026 l'app **Housekeeping Galleria** mostra una previsione semplice per Art Resort e Santa Brigida (Piano settimanale × consumi medi del SoulArt): vedi `docs/app-standalone.md`. Compass OPS resta com'è.
 Controlli: «Biancheria — consumi attesi dalle camere lavorate».
 
 **Correzione dell'11/12/2026**: il primo calcolo voleva il cambio lenzuola **obbligatorio** nelle fermate al

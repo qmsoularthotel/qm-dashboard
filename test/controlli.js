@@ -6936,6 +6936,33 @@ sez('Housekeeping Galleria: camere della Galleria dal Piano settimanale (21/12/2
   ok('app Galleria: gruppi 100 / 300 / 400 / Santa Brigida', ['104', '312', '401', '005'].map(function (r) { return HG.findIndex(function (g) { return g.ok(r); }); }).join(), '0,1,2,3');
 })();
 
+sez('Housekeeping Galleria: biancheria prevista coi consumi del SoulArt (21/12/2026)');
+(function () {
+  var b0 = _bia, am0 = _biaAttMedie, pd0 = pianoData;
+  _bia = { consumi: [], giri: [] };
+  ok('senza consumi caricati nessun numero inventato', _hkgCoef(), null);
+  _bia = { consumi: [{ data: '01/12/2026' }], giri: [] };
+  var md = [{ a: 1, m: 1 }, { a: 0.5, m: 2, mp: 1 }, { m: 1 }, { m: 1 }, { m: 1 }, { m: 0.5 }]; md.quota = 0.5;
+  _biaAttMedie = function () { return md; };
+  var c = _hkgCoef();
+  ok('per partenza: medie BIA_PREV × correzione imparata', c.p.join(), '1.9,1.52,1.8,1.8,1.85,1');
+  ok('per fermata: media in fermata (mp se c\'è) × quota lavorata', c.f.join(), '0.5,0.5,0.5,0.5,0.5,0.25');
+  pianoData = { giorni: [{ data: '21/12/2026', label: 'x', boutique: {}, galleria: {} }] };
+  ok('pub_hkb porta i consumi per la Galleria', JSON.stringify(_hkbDati().biaCoef), JSON.stringify(c));
+  _bia = { consumi: [], giri: [] };
+  ok('senza consumi locali restano quelli del cloud', JSON.stringify(_hkbDati({ biaCoef: { p: [1, 2, 3, 4, 5, 6], f: [1, 1, 1, 1, 1, 1] } }).biaCoef.p), '[1,2,3,4,5,6]');
+  _bia = b0; _biaAttMedie = am0; pianoData = pd0;
+  ok('si leggono i consumi prima di pubblicare, se mancano', /_qmLeggiArchivio\(BIA_KEY[\s\S]*_hkbDati\(prec\)/.test(String(_hkbPubblica)), true);
+  var hg = leggi('housekeeper-galleria.html');
+  var pz = hg.slice(hg.indexOf('function _hkIsoDi'), hg.indexOf('function _hkOggiIso')) + hg.slice(hg.indexOf('const HKG_PREV_STRUTTURE='), hg.indexOf('function hkgPrevisti'));
+  var F = new Function(pz + ';return {S:HKG_PREV_STRUTTURE,P:hkgPeriodo};')();
+  var per = function (iso, k) { var x = F.P(iso, F.S[k].giro); return x.giorni.join() + '>' + x.consegna; };
+  ok('Art Resort, lunedì: martedì, poi consegna mercoledì', per('2026-12-21', 0), '2026-12-22>2026-12-23');
+  ok('Santa Brigida, lunedì: consegna domani', per('2026-12-21', 1), '>2026-12-22');
+  ok('Art Resort, venerdì: sabato e domenica, poi lunedì', per('2026-12-25', 0), '2026-12-26,2026-12-27>2026-12-28');
+  ok('app Galleria: il riquadro della biancheria è nella pagina', /html\+=hkgPrevisti\(\)/.test(hg) && /biaCoef:pub\.biaCoef/.test(hg), true);
+})();
+
 sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
 (function () {
   var hh = leggi('housekeeper.html');
