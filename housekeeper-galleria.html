@@ -64,7 +64,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hk-ico{flex-shrink:0;vertical-align:middle;}
 .hk-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
 .hkb-giorno{display:flex;align-items:center;}
-.hkb-giorno .hkb-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:0;}
+.hkb-giorno .hkb-badge,.hkg-giorno-t .hkb-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:0;}
 .hkb-data{font-size:12px;color:var(--text-dim);margin-top:4px;}
 .hkb-sez2{margin-top:11px;}
 /* Un colore per categoria (QM, 20/12/2026): partenze con arrivo rosso, senza arrivo arancio
@@ -539,7 +539,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-21.3';
+const QM_APP_BUILD='2026-12-21.4';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'

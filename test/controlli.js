@@ -6932,6 +6932,7 @@ sez('Housekeeping Galleria: camere della Galleria dal Piano settimanale (21/12/2
   var HG = new Function(grp + ';return HKG_GRUPPI;')();
   ok('app Galleria: totali in testa per Art Resort (100+300+400) e Santa Brigida', HG.map(function (g) { return !!g.ar; }).join() + '|' + (/<b>Art Resort<\/b>[\s\S]*tot\(true\)/.test(hg) && /<b>AS Santa Brigida<\/b>[\s\S]*tot\(false\)/.test(hg)), 'true,true,true,false|true');
   ok('app Galleria: i totali per struttura anche domani e dopodomani', /if\(pianoDay\)\{[\s\S]*?tot\(true\)[\s\S]*?tot\(false\)[\s\S]*?if\(k===0\)\{/.test(hg), true);
+  ok('app Galleria: «OGGI» nella riga del giorno con icona distanziata e allineato alla data', /\.hkg-giorno-t \.hkb-badge\{display:inline-flex;align-items:center;gap:5px;margin-bottom:0;\}/.test(hg), true);
   ok('app Galleria: gruppi 100 / 300 / 400 / Santa Brigida', ['104', '312', '401', '005'].map(function (r) { return HG.findIndex(function (g) { return g.ok(r); }); }).join(), '0,1,2,3');
 })();
 
