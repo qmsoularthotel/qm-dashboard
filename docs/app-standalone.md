@@ -767,6 +767,13 @@ Seconda app Housekeeping, **solo per il Boutique** (camere 200, ditta esterna). 
   caricamento (`setUploadTs`, per il segno Booking.com) e toccando l'interruttore; solo se il
   contenuto cambia. L'interruttore si prende da una lettura vera di `qm_app_status`: se non
   riesce non si pubblica (un `_appStatus` vuoto riaccenderebbe un'app spenta).
+  Anche quando una postazione riceve dal cloud arrivi nuovi (sincronizzazione continua).
+- **Segno Booking.com protetto (21/12/2026)**: la B era sparita dall'app perché una postazione
+  senza le Prenotazioni di oggi, aprendo Compass, riscriveva `pub_hkb` con `booking:[]`. Ora
+  `_hkbPubblica` **rilegge `pub_hkb` dal cloud** prima di scrivere (senza lettura non scrive) e
+  `_hkbDati(prec)` tiene le camere Booking del cloud se i suoi arrivi (`arriviData._ts`) sono più
+  vecchi di `pub_hkb.bookingTs` o mancano. Il confronto per non riscrivere è col cloud, non con
+  l'ultima scrittura della postazione.
 - **Interruttore suo** nel Pannello App: `qm_app_status.hkb` (riga «Housekeeping Boutique»),
   copiato in `pub_hkb.spenta`; lo stato colorato è lo stesso dell'app SoulArt
   (`miniappHkStatus`, il Piano).

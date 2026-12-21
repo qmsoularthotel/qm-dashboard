@@ -6875,6 +6875,16 @@ sez('Housekeeping Boutique senza codice: cosa va in pub_hkb (20/12/2026)');
   ok('pub_hkb: porta l\'interruttore del Pannello App', d.spenta, true);
   _appStatus = {};
   ok('pub_hkb: interruttore non toccato = accesa', _hkbDati().spenta, false);
+  // 21/12/2026: una postazione senza le Prenotazioni di oggi svuotava la B di Booking.com.
+  var prec = { booking: ['210', 'art3'], bookingTs: 900 };
+  arriviData._ts = 100;
+  ok('pub_hkb: arrivi locali più vecchi → resta la B del cloud', _hkbDati(prec).booking.join(), '210');
+  ok('pub_hkb: arrivi locali più nuovi → vale la B locale', (arriviData._ts = 1000, _hkbDati(prec).booking.join()), '204');
+  var adx = arriviData; arriviData = null;
+  ok('pub_hkb: senza arrivi locali non si svuota la B', _hkbDati(prec).booking.join(), '210');
+  arriviData = adx;
+  ok('pub_hkb: si rilegge il cloud prima di scrivere', /kv\/get\?key=pub_hkb[\s\S]*_hkbDati\(prec\)/.test(String(_hkbPubblica)), true);
+  ok('pub_hkb: gli arrivi arrivati dal cloud ripubblicano', /bkfRoomInfoBuild\(\);\s*try\{_hkbPubblica\(\);\}/.test(leggi('app.js')), true);
   pianoData = pd0; arriviData = ad0; _appStatus = as0;
   var hb = leggi('housekeeper-boutique.html');
   ok('app Boutique: legge solo pub_hkb (senza codice le altre chiavi sono chiuse)', (hb.match(/key=[A-Za-z_']+/g) || []).join(), "key=pub_hkb',key='");

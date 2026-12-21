@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1391-20261220';
+const QM_APPJS_V='1392-20261221';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -7606,6 +7606,7 @@ document.querySelector('.content').addEventListener('scroll',function(){
           restoreUploadTs('arriviTs',obj._ts);
           try{_prenTesseraDaCloud(obj);}catch(e){}
           bkfRoomInfoBuild();
+          try{_hkbPubblica();}catch(e){}   // la B di Booking.com dell'app Boutique (21/12/2026)
           _qmCambiato=true;
         }
       }
@@ -10587,7 +10588,11 @@ function hkpDeriveFromPiano(){
 // 20/12/2026, arrivi senza partenza = camere da controllare), le
 // camere Booking.com di oggi e l'interruttore del Pannello App. Mai nomi, mai altri dati di
 // ospiti: chiunque abbia il link la può leggere. Si scrive solo se il contenuto cambia.
-function _hkbDati(){
+// `prec` = pub_hkb come sta ora sul cloud (21/12/2026). Le camere Booking.com vengono dagli arrivi
+// di QUESTA postazione: se sono più vecchi di quelli già pubblicati (o non ci sono), si tengono
+// quelle del cloud. Prima una postazione senza le Prenotazioni di oggi, aprendo Compass,
+// riscriveva pub_hkb con booking:[] e la B spariva dall'app Boutique.
+function _hkbDati(prec){
   if(!pianoData||!Array.isArray(pianoData.giorni))return null;
   const L=a=>(Array.isArray(a)?a:[]).map(x=>String(x)).filter(x=>/^[A-Za-z0-9 ]{1,12}$/.test(x));
   const giorni=pianoData.giorni.map(g=>{const b=g.boutique||{};return{data:String(g.data||''),label:String(g.label||''),partenze:L(b.partenze),cambi:L(b.cambi),fermate:L(b.fermate),arrivi:L(b.arrivi)};});
@@ -10596,7 +10601,10 @@ function _hkbDati(){
   try{['arrivi','fermate','partenze'].forEach(k=>((arriviData&&arriviData[k])||[]).forEach(x=>{
     const c=String(x&&x.camera||'').replace(/\s+/g,'').toLowerCase();
     if(c&&camere.has(c)&&/booking/i.test(String(x.origine||'')))booking.add(c);}));}catch(e){}
-  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,giorni,booking:[...booking].sort()};
+  const mioTs=(arriviData&&+arriviData._ts)||0;
+  if(prec&&Array.isArray(prec.booking)&&(+prec.bookingTs||0)>mioTs)
+    return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,giorni,booking:L(prec.booking).filter(c=>camere.has(c)).sort(),bookingTs:+prec.bookingTs};
+  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,giorni,booking:[...booking].sort(),bookingTs:mioTs||null};
 }
 // L'interruttore si prende solo da una lettura vera del cloud: _appStatus vuoto (Pannello App
 // mai aperto in questa sessione) riaccenderebbe un'app spenta. Se la lettura non riesce, non
@@ -10610,9 +10618,17 @@ async function _hkbPubblica(){
     try{_appStatus=j&&j.value?JSON.parse(j.value):{};}catch(e){return;}
     _appStatusLetto=true;
   }
-  const d=_hkbDati();if(!d)return;
+  // Si rilegge il cloud prima di scrivere (vedi _hkbDati): senza lettura non si scrive.
+  let r2;try{r2=await fetch(PROXY+'/kv/get?key=pub_hkb',{cache:'no-store'});}catch(e){return;}
+  if(!r2.ok)return;
+  let cloud='';try{const j2=await r2.json();cloud=(j2&&j2.value)||'';}catch(e){return;}
+  let prec=null;try{prec=cloud?JSON.parse(cloud):null;}catch(e){prec=null;}
+  const d=_hkbDati(prec);if(!d)return;
   const v=JSON.stringify(d);
-  try{if(localStorage.getItem('qm_pub_hkb')===v)return;localStorage.setItem('qm_pub_hkb',v);}catch(e){}
+  if(v===cloud)return;
+  // Il confronto è col cloud, non con l'ultima scrittura di questa postazione: se un'altra l'ha
+  // cambiata nel frattempo, il valore giusto va riscritto anche se è uguale al nostro di prima.
+  try{delete _kvUltimo['pub_hkb'];}catch(e){}
   kvSet('pub_hkb',v).catch(()=>{});
 }
 function pianoSetLoaded(silent){
