@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1393-20261221';
+const QM_APPJS_V='1394-20261221';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -5918,7 +5918,10 @@ function renderHkMonthChart(){
   const groupW=Math.min(58,(W-PL0-PR0)/Math.max(7,pts.length)*0.72),barW=groupW/2-1;
   const PL=PL0+groupW/2+20,PR=PR0+groupW/2;
   const plotW=W-PL-PR;
-  const sx=i=>pts.length===1?PL+plotW/2:PL+i/(pts.length-1)*plotW;
+  // Passo fra i mesi come quello fra i giorni della settimana (7 posti): con pochi mesi le coppie
+  // stanno vicine e al centro, non ai due bordi con un vuoto in mezzo (QM, 21/12/2026).
+  const passo=plotW/(Math.max(7,pts.length)-1),x0=PL+(plotW-passo*(pts.length-1))/2;
+  const sx=i=>x0+i*passo;
   const sy=v=>PT+plotH-(v/YMAX)*plotH;
   const fmt=v=>String(v).replace('.',',');
   const M3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
