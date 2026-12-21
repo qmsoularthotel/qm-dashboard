@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1392-20261221';
+const QM_APPJS_V='1393-20261221';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -5829,6 +5829,9 @@ function renderHkWeekViewContainer(){
       <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">Vista settimanale (carico pesato)</div>
       <div style="font-size:13px;font-weight:500;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">Il numero sopra ogni colonna non è il totale camere: una partenza pesa 2 e una fermata 1 (2,5 e 1,5 per le camere Art 1,2,3,8,9,13 e San Liborio, più impegnative) — es. 6 partenze + 3 fermate = 15.</div>
       <div id="hk-week-chart" style="width:100%;box-sizing:border-box;height:300px;display:flex;flex-direction:column;"></div>
+      <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin:18px 0 5px;border-top:1px solid var(--border-light);padding-top:14px;">Vista mensile (indice)</div>
+      <div style="font-size:13px;font-weight:500;color:var(--text-muted);line-height:1.5;margin-bottom:10px;">Una coppia di colonne per mese: l'indice della tabella «Totale mese», cioè il carico pesato medio di un giorno lavorato, dalle sigle dell'Operativa HKP. Il mese in corso conta fino a oggi.</div>
+      <div id="hk-month-chart" style="width:100%;box-sizing:border-box;height:300px;display:flex;flex-direction:column;"></div>
     </div>
     <div class="side-split-aside">
       <div class="kpi-label" style="margin-bottom:8px;">Totale settimana · da lun ${lun.getDate()} ${MESI3[lun.getMonth()]} a oggi</div>
@@ -5872,6 +5875,69 @@ function renderHkWeekChart(activeIdx){
     svg+=`<text x="${x-barW-3+barW/2}" y="${ym-6}" font-size="11" font-weight="700" fill="var(--accent)" text-anchor="middle">${p.cm}</text>`;
     svg+=`<text x="${x+3+barW/2}" y="${ya-6}" font-size="11" font-weight="700" fill="var(--accent)" text-anchor="middle">${p.ca}</text>`;
     svg+=`<text x="${x}" y="${H-8}" font-size="11" fill="${isActive?'var(--accent)':'var(--text-dim)'}" font-weight="${isActive?'700':'400'}" text-anchor="middle">${p.label}</text>`;
+  });
+  svg+='</svg>';
+  el.innerHTML=`${svg}<div style="display:flex;gap:14px;flex-shrink:0;margin-top:2px;">
+    <span style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-dim);"><span style="width:10px;height:10px;background:var(--accent);border-radius:2px;display:inline-block;"></span>Matarese</span>
+    <span style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-dim);"><span style="width:10px;height:10px;background:#e8f0f8;border:1px solid var(--accent);border-radius:2px;display:inline-block;"></span>Altre housekeeper</span>
+  </div>`;
+}
+
+// Vista mensile (QM, 21/12/2026: «un grafico uguale ma solo per il mese… non serve ogni giorno, mi
+// basta il mese intero»): le stesse due colonne Matarese / Altre del grafico settimanale, una coppia
+// per MESE (da HK_PERS_DAL_MESE a oggi, al massimo 12). Il valore e' l'indice del mese della tabella
+// «Totale mese» (_hkIndicePersone, sigle dell'Operativa HKP): carico medio di un giorno lavorato,
+// quindi sulla stessa scala del grafico settimanale. Altre = carico totale / giorni, come _hkGruppiTabella.
+function _hkMesiIndici(oggi){
+  const o=new Date(oggi);o.setHours(12,0,0,0);
+  const ymOggi=o.getFullYear()+'-'+String(o.getMonth()+1).padStart(2,'0'),out=[];
+  for(let k=11;k>=0;k--){
+    const d=new Date(o.getFullYear(),o.getMonth()-k,1,12);
+    const ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(ym<HK_PERS_DAL_MESE)continue;
+    const fine=ym===ymOggi?o:new Date(d.getFullYear(),d.getMonth()+1,0,12);
+    let l=[];try{l=_hkIndicePersone(d,fine);}catch(e){l=[];}
+    const r=x=>Math.round(x*10)/10;
+    const m=l.find(x=>x.sigla==='AM');
+    const al=l.filter(x=>x.sigla!=='AM'&&x.gg>0),gA=al.reduce((t,x)=>t+x.gg,0);
+    out.push({ym,cm:l.length?r(m&&m.gg?m.idx:0):null,ca:l.length?r(gA?al.reduce((t,x)=>t+x.car,0)/gA:0):null});
+  }
+  return out;
+}
+function renderHkMonthChart(){
+  const el=document.getElementById('hk-month-chart');if(!el)return;
+  const oggi=new Date();oggi.setHours(12,0,0,0);
+  const ymOggi=oggi.getFullYear()+'-'+String(oggi.getMonth()+1).padStart(2,'0');
+  const sel=_hkMeseSel||ymOggi;
+  const pts=_hkMesiIndici(oggi);
+  if(!pts.some(p=>p.cm!==null)){el.innerHTML='<div style="margin:auto;color:var(--text-dim);font-size:var(--fs-xs);">Nessuna sigla nell\'Operativa HKP</div>';return;}
+  const W=600,H=290,PL0=34,PR0=14,PT=26,PB=28;
+  const plotH=H-PT-PB;
+  const YMAX=Math.max(10,...pts.map(p=>Math.max(p.cm||0,p.ca||0)))+5;
+  // Larghezza dei gruppi come in una settimana (7): con due mesi le colonne non diventano lastre.
+  const groupW=Math.min(58,(W-PL0-PR0)/Math.max(7,pts.length)*0.72),barW=groupW/2-1;
+  const PL=PL0+groupW/2+20,PR=PR0+groupW/2;
+  const plotW=W-PL-PR;
+  const sx=i=>pts.length===1?PL+plotW/2:PL+i/(pts.length-1)*plotW;
+  const sy=v=>PT+plotH-(v/YMAX)*plotH;
+  const fmt=v=>String(v).replace('.',',');
+  const M3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+  let svg=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" style="width:100%;flex:1;min-height:0;display:block;">`;
+  for(let v=0;v<=YMAX;v+=Math.ceil(YMAX/4/5)*5){
+    const y=sy(v);
+    svg+=`<line x1="${PL0}" y1="${y}" x2="${W-PR+groupW/2}" y2="${y}" stroke="var(--border-light)" stroke-width="${v===0?1.5:1}"/>`;
+    svg+=`<text x="${PL0-4}" y="${y+4}" font-size="11" fill="var(--text-dim)" text-anchor="end">${v}</text>`;
+  }
+  pts.forEach((p,i)=>{
+    const x=sx(i),isActive=p.ym===sel;
+    if(p.cm!==null){
+      const ym2=sy(p.cm),ya=sy(p.ca);
+      svg+=`<rect x="${x-barW-3}" y="${ym2}" width="${barW}" height="${sy(0)-ym2}" rx="4" fill="var(--accent)" stroke="var(--accent)" stroke-width="1.5"/>`;
+      svg+=`<rect x="${x+3}" y="${ya}" width="${barW}" height="${sy(0)-ya}" rx="4" fill="#e8f0f8" stroke="var(--accent)" stroke-width="1.5"/>`;
+      svg+=`<text x="${x-barW-3+barW/2}" y="${ym2-6}" font-size="11" font-weight="700" fill="var(--accent)" text-anchor="middle">${fmt(p.cm)}</text>`;
+      svg+=`<text x="${x+3+barW/2}" y="${ya-6}" font-size="11" font-weight="700" fill="var(--accent)" text-anchor="middle">${fmt(p.ca)}</text>`;
+    }
+    svg+=`<text x="${x}" y="${H-8}" font-size="11" fill="${isActive?'var(--accent)':'var(--text-dim)'}" font-weight="${isActive?'700':'400'}" text-anchor="middle">${M3[+p.ym.slice(5,7)-1]}${p.ym===ymOggi?' (in corso)':''}</text>`;
   });
   svg+='</svg>';
   el.innerHTML=`${svg}<div style="display:flex;gap:14px;flex-shrink:0;margin-top:2px;">
@@ -6113,6 +6179,7 @@ function _renderRoomDivision(idx){
   try{avviso=_hkPianoOggiHtml()+avviso;}catch(e){console.error('Piano di oggi:',e);}
   el.innerHTML=`${avviso}${mHtml}${sugg}${monthlyHtml}`;
   if(mCard||aCard)renderHkWeekChart(idx);
+  try{renderHkMonthChart();}catch(e){console.error('Grafico del mese:',e);}
 }
 
 // Box "Distribuzione Culligan" — accanto al grafico occupazione in Piano del giorno.

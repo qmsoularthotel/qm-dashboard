@@ -899,3 +899,13 @@ a mostrare i giorni che sarebbero serviti. Controlli: «giorni del recupero: …
 
 In `HKP_HW_NAMES`: nelle tabelle del Bilanciamento e nei riepiloghi dell'Operativa HKP compaiono col nome
 invece che con la sigla. Interne (non in `HKP_DITTA_ESTERNA`), quindi contano fra le «Altre».
+
+### Vista mensile (indice) sotto la Vista settimanale (21/12/2026, QM)
+«Un grafico uguale ma solo per il mese… mi basta il mese intero»: sotto il grafico settimanale del
+Bilanciamento c'è `#hk-month-chart` (`renderHkMonthChart`, chiamato da `renderRoomDivision` dopo
+`renderHkWeekChart`). Stesse colonne Matarese / Altre, una coppia per **mese** (da `HK_PERS_DAL_MESE`,
+al massimo 12, il mese in corso fino a oggi). Il valore è l'**indice** della tabella «Totale mese»
+(`_hkMesiIndici` → `_hkIndicePersone`, sigle dell'Operativa HKP; Altre = carico totale / giorni), non il
+Piano: è il carico medio di un giorno lavorato, quindi sulla stessa scala del grafico settimanale. Il
+mese scelto con ‹ › del Totale mese ha l'etichetta in grassetto. Nessuno stile nuovo: stesso SVG del
+grafico settimanale.
