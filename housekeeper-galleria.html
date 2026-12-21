@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="theme-color" content="#1c3a5e">
+<title>Housekeeping Galleria — Compass QM</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  color-scheme: light;
+  --accent:#1c3a5e;
+  --accent2:#2d5a8e;
+  --gold:#c9952f;
+  --green:#2e7d32;
+  --amber:#e65100;
+  --red:#c62828;
+  --bg:#eef1f5;
+  --surface:#f8f9fb;
+  --surface2:#e8ecf1;
+  --border:#cdd4de;
+  --border-light:#dde2ea;
+  --text:#0c1f33;
+  --text-dim:#4a5568;
+  --text-muted:#888;
+  --shadow-sm:0 1px 4px rgba(0,0,0,.06);
+  --shadow-md:0 3px 10px rgba(0,0,0,.08);
+  --shadow-lg:0 6px 20px rgba(0,0,0,.10);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;max-width:480px;margin:0 auto;}
+
+/* Header */
+.header{background:#1c3a5e;padding:16px 20px 14px;position:sticky;top:0;z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.2);border-bottom:2px solid #c9952f;}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.header-title{font-size:18px;font-weight:700;color:#fff;}
+.header-sub{font-size:11px;color:rgba(255,255,255,.65);margin-top:1px;}
+.header-time{font-size:22px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums;}
+/* Ultimo aggiornamento dei dati: pillola leggibile (14/11/2026; prima 10px al 55%) */
+.h-agg{display:none;align-items:center;margin-top:6px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.12);font-size:12px;font-weight:600;color:#fff;line-height:1.3;}
+.h-agg.on{display:inline-flex;}
+/* Lampeggia all'apertura e a ogni dato nuovo, poi resta ferma (non tutto il tempo: distrae) */
+.h-agg.lampo{animation:hAggLampo .9s ease-in-out 10;}
+@keyframes hAggLampo{0%,100%{background:rgba(255,255,255,.12);}50%{background:#c9952f;color:#1c3a5e;}}
+@media (prefers-reduced-motion:reduce){.h-agg.lampo{animation:none;}}
+.header-date{font-size:11px;color:rgba(255,255,255,.7);text-align:right;margin-top:1px;}
+
+/* Day navigator */
+.day-nav{display:flex;align-items:center;gap:0;background:rgba(255,255,255,.18);border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.2);}
+.day-nav button{background:none;border:none;color:#fff;padding:8px 16px;font-size:20px;cursor:pointer;flex-shrink:0;transition:background .15s;}
+.day-nav button:active{background:rgba(255,255,255,.15);}
+.day-label-wrap{flex:1;text-align:center;padding:6px 0;}
+.day-label-main{font-size:15px;font-weight:700;color:#fff;}
+.day-label-sub{font-size:11px;color:rgba(255,255,255,.7);margin-top:1px;}
+
+/* Content */
+.content{padding:14px;}
+
+
+/* Schede per cameriera (06/10/2026) — idea A approvata dal QM */
+:root{--hk-part:#c2410c;--hk-part-bg:#fdecdf;--hk-part-br:#f3c2a3;}
+.hk-ico{flex-shrink:0;vertical-align:middle;}
+.hk-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
+.hkb-giorno{display:flex;align-items:center;}
+.hkb-giorno .hkb-badge{display:inline-flex;align-items:center;gap:5px;margin-bottom:0;}
+.hkb-data{font-size:12px;color:var(--text-dim);margin-top:4px;}
+.hkb-sez2{margin-top:11px;}
+/* Un colore per categoria (QM, 20/12/2026): partenze con arrivo rosso, senza arrivo arancio
+   (--hk-part, come prima), da controllare verde (arriva qualcuno in una camera libera), fermate grigio. */
+:root{--hkb-cambio:#b91c1c;--hkb-cambio-bg:#fde4e4;--hkb-cambio-br:#f3b4b4;--hkb-ctrl:#1a7f5a;--hkb-ctrl-bg:#e3f3ec;--hkb-ctrl-br:#a9d9c3;}
+.hk-sez.cambio{color:var(--hkb-cambio);}
+.hk-sez.ctrl{color:var(--hkb-ctrl);margin-top:11px;}
+.hk-chip.cambio{background:var(--hkb-cambio-bg);border:1px solid var(--hkb-cambio-br);color:var(--hkb-cambio);}
+.hk-chip.ctrl{background:var(--hkb-ctrl-bg);border:1px solid var(--hkb-ctrl-br);color:var(--hkb-ctrl);}
+/* «da controllare» NON va nell'intestazione della scheda (QM, 20/12/2026): solo nell'elenco di oggi. */
+.hkg-giorno-t{display:flex;align-items:center;gap:8px;margin:14px 0 8px;}
+.hkg-giorno-t:first-of-type{margin-top:0;}
+.hkg-giorno-t .hkb-data{margin-top:0;}
+.hk-scheda-semplice .hk-scheda-nome:has(.hkb-giorno){flex-direction:column;align-items:flex-start;justify-content:center;}
+.hk-tile{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm);}
+.hk-tile-n{display:flex;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:700;line-height:1.1;}
+.hk-tile-l{font-size:12px;color:var(--text-dim);margin-top:2px;}
+.hk-scheda{background:var(--surface);border:1px solid var(--border-light);border-radius:14px;overflow:hidden;margin-bottom:12px;box-shadow:var(--shadow-sm);}
+.hk-scheda-top{display:flex;align-items:stretch;border-bottom:1px solid var(--border-light);}
+.hk-scheda-nome{flex:1;padding:12px 14px;min-width:0;}
+.hk-scheda-nome b{font-size:17px;color:var(--text);}
+.hk-scheda-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:5px;}
+.hk-info-ferm{display:inline-flex;align-items:center;gap:5px;font-size:14px;color:var(--text-dim);}
+.hk-info-carico{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:var(--accent);background:var(--accent-bg,#e8f0f8);border-radius:6px;padding:2px 7px;}
+.hk-scheda-part{background:var(--hk-part-bg);border-left:1px solid var(--hk-part-br);padding:8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:88px;color:var(--hk-part);}
+.hk-scheda-ferm{background:var(--surface2);border-left:1px solid var(--border);padding:8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:88px;color:var(--accent);}
+.hk-scheda-semplice .hk-scheda-top{border-bottom:none;}
+.hk-scheda-semplice .hk-scheda-nome{display:flex;align-items:center;}
+.hk-scheda-part-n{display:flex;align-items:center;gap:6px;font-size:30px;font-weight:700;line-height:1;}
+.hk-scheda-part-l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-top:3px;}
+.hk-scheda-body{padding:11px 14px 13px;}
+.hk-sez{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.hk-sez.part{color:var(--hk-part);}
+.hk-sez.ferm{color:var(--text-dim);margin-top:11px;}
+.hk-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.hk-chip{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border-radius:9px;font-weight:700;font-size:17px;}
+.hk-chip.part{background:var(--hk-part-bg);border:1px solid var(--hk-part-br);color:var(--hk-part);}
+.hk-chip.ferm{background:var(--surface2);border:1px solid var(--border);color:var(--text);}
+.hk-legenda{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:10.5px;color:var(--text-dim);margin:12px 2px 4px;}
+.hk-legenda span{display:inline-flex;align-items:center;gap:4px;}
+/* Today badge */
+.today-badge{background:#1c3a5e;color:#fff;font-size:10px;font-weight:700;border-radius:6px;padding:3px 9px;display:inline-block;margin-bottom:10px;letter-spacing:.06em;box-shadow:var(--shadow-sm);border-left:3px solid #c9952f;}
+
+/* Structure section */
+.struttura-title{font-size:11px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.09em;margin:18px 0 9px;padding-left:10px;border-left:3px solid var(--gold);display:flex;align-items:center;gap:7px;}
+.struttura-title:first-of-type{margin-top:0;}
+.brand-logo{width:22px;height:22px;object-fit:contain;mix-blend-mode:multiply;flex-shrink:0;}
+
+/* KPI cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px;}
+.kpi-card{background:var(--surface);border-radius:14px;padding:16px 12px;text-align:center;border:1px solid var(--border-light);box-shadow:var(--shadow-sm);}
+.kpi-card.arrivi{border-top:3px solid var(--gold);background:var(--surface);}
+.kpi-card.fermate{border-top:3px solid var(--gold);background:var(--surface);}
+.kpi-card.partenze{border-top:3px solid var(--red);background:var(--surface);}
+.kpi-icon{font-size:22px;margin-bottom:4px;line-height:1;}
+.kpi-val{font-size:38px;font-weight:800;line-height:1;margin-bottom:5px;}
+.kpi-val.arrivi{color:var(--accent);}
+.kpi-val.fermate{color:var(--accent);}
+.kpi-val.partenze{color:var(--red);}
+.kpi-lbl{font-size:11px;color:var(--text-dim);letter-spacing:.04em;font-weight:500;}
+
+/* No data */
+.no-data{background:var(--surface);border-radius:14px;padding:24px;text-align:center;color:var(--text-dim);font-size:14px;border:1px solid var(--border);box-shadow:var(--shadow-sm);}
+.no-data-icon{font-size:32px;margin-bottom:8px;}
+
+/* Totale giorno */
+.day-total{background:var(--surface);border-radius:14px;padding:16px;margin-top:8px;border:1px solid var(--border);border-top:3px solid var(--gold);box-shadow:var(--shadow-md);}
+.day-total-title{font-size:10px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.09em;margin-bottom:12px;}
+.day-total-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.day-total-item{background:rgba(255,255,255,.8);border-radius:10px;padding:11px 8px;text-align:center;border:1px solid rgba(0,53,128,.08);}
+.day-total-val{font-size:28px;font-weight:800;line-height:1;margin-bottom:3px;color:var(--accent);}
+.day-total-lbl{font-size:10px;color:var(--text-dim);letter-spacing:.04em;}
+
+/* Loading */
+.loading{text-align:center;padding:60px 20px;color:var(--text-dim);}
+.spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Preview giorni successivi */
+.preview-section{margin-top:14px;}
+.preview-title{font-size:10px;font-weight:800;color:var(--text-dim);text-transform:uppercase;letter-spacing:.09em;margin:18px 0 8px;}
+.preview-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;}
+.preview-card{background:var(--surface);border-radius:14px;padding:12px 14px;border:1px solid var(--border-light);margin-bottom:8px;box-shadow:var(--shadow-sm);}
+.preview-day-label{font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px;}
+.preview-struttura{font-size:10px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:flex;align-items:center;gap:5px;}
+.preview-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px;}
+.preview-row .lbl{color:var(--text-dim);}
+.preview-row .val{font-weight:700;}
+/* Biancheria fino alla prossima consegna (12/12/2026): totale dei giorni prima della consegna in
+   grande coi nomi interi, sotto il dettaglio di ogni giorno. */
+.prev-card{padding:14px 12px;}
+.prev-cons{font-size:16px;font-weight:800;color:var(--accent);margin:0 2px 10px;}
+.prev-per{font-size:12px;color:var(--text-dim);margin-bottom:10px;}
+.prev-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.prev-voce{background:var(--surface2);border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.prev-voce-n{font-size:14px;font-weight:600;color:var(--text);}
+.prev-voce-q{font-size:24px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1;}
+.prev-dopo{margin-top:12px;border-top:1px solid var(--border-light);padding-top:8px;}
+.prev-dopo-r{padding:6px 0;font-size:13px;color:var(--text);line-height:1.5;}
+.prev-dopo-r b{color:var(--accent);}
+.prev-dopo-r span{color:var(--text-dim);}
+.prev-cam-t{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;margin:2px 0 4px;}
+.prev-cam{margin:0 0 10px;}
+.prev-pf{display:inline-flex;gap:6px;vertical-align:middle;}
+.prev-pf>span{font-size:12px;font-weight:700;padding:2px 8px;border-radius:7px;}
+.prev-cam .prev-pf>span{font-size:14px;padding:4px 10px;}
+.prev-pf-p{color:var(--hk-part);background:var(--hk-part-bg);border:1px solid var(--hk-part-br);}
+.prev-pf-f{color:var(--accent);background:var(--surface2);border:1px solid var(--border);}
+.prev-nota{font-size:12px;color:var(--text-dim);line-height:1.5;margin:6px 2px 8px;}
+
+/* Timestamp */
+.update-ts{background:var(--surface2);border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11px;color:var(--text-dim);}
+.update-ts-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+
+/* Refresh btn */
+.refresh-row{text-align:center;padding:16px 0 28px;font-size:12px;color:var(--text-dim);}
+.refresh-row a{color:var(--accent);text-decoration:none;font-weight:600;}
+
+/* Room detail card */
+.room-detail-card{background:var(--surface);border-radius:14px;padding:12px 14px;margin-top:8px;border:1px solid var(--border-light);box-shadow:var(--shadow-sm);}
+.room-section{margin-top:6px;}
+.room-section:first-child{margin-top:0;}
+.room-section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:6px 0 5px;display:flex;align-items:center;gap:5px;}
+.room-section-title.partenza{color:var(--red);}
+.room-section-title.arrivo{color:var(--green);}
+.room-section-title.doppio{color:var(--amber);}
+.room-section-title.fermata{color:var(--accent);opacity:.75;}
+.room-chips{display:flex;flex-wrap:wrap;gap:5px;}
+.chip{padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.chip.partenza{background:rgba(220,38,38,.10);color:var(--red);border:1px solid rgba(220,38,38,.18);}
+.chip.arrivo{background:rgba(26,127,90,.10);color:var(--green);border:1px solid rgba(26,127,90,.18);}
+.chip.doppio{background:rgba(180,83,9,.10);color:var(--amber);border:1px solid rgba(180,83,9,.18);}
+.chip.fermata{background:rgba(0,53,128,.07);color:var(--accent);border:1px solid rgba(0,53,128,.12);}
+
+/* Per-housekeeper stats */
+.hk-stats-box{background:var(--surface);border-radius:12px;padding:10px 14px;margin:6px 0 10px;border:1px solid var(--border);border-top:3px solid var(--gold);box-shadow:var(--shadow-sm);}
+.hk-stat-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border-light);}
+.hk-stat-row:last-child{border-bottom:none;padding-bottom:0;}
+.hk-stat-row:first-child{padding-top:0;}
+.hk-stat-name{flex:1;font-size:12px;font-weight:700;color:var(--text);}
+.hk-stat-chip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap;}
+.hk-stat-chip.part{background:rgba(220,38,38,.10);color:var(--red);border:1px solid rgba(220,38,38,.18);}
+.hk-stat-chip.ferm{background:rgba(0,53,128,.07);color:var(--accent);border:1px solid rgba(0,53,128,.14);}
+
+/* Card un po' piu' definite (14/11/2026): filo appena piu' scuro e ombra a due strati,
+   morbida e bassa. Stessi colori Compass (--accent #1c3a5e come tinta dell'ombra). */
+:root{--card-br:#d3dae4;--card-shadow:0 1px 2px rgba(28,58,94,.06),0 4px 14px rgba(28,58,94,.07);}
+.hk-tile,.hk-scheda,.kpi-card,.no-data,.preview-card,.room-detail-card{border:1px solid var(--card-br);box-shadow:var(--card-shadow);}
+.day-total,.hk-stats-box{border-left-color:var(--card-br);border-right-color:var(--card-br);border-bottom-color:var(--card-br);box-shadow:var(--card-shadow);}
+/* Firma in fondo (24/11/2026): copia di .firma di style.css. In questa app i nomi dei due grigi sono scambiati rispetto a Compass: il colore è lo stesso. */
+.firma{margin:26px 14px 20px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;line-height:1.7;color:var(--text-dim);text-align:center;}
+.firma-marchio{display:block;font-size:12px;font-weight:700;color:var(--text-muted);letter-spacing:-.01em;margin-bottom:3px;}
+.firma-marchio span{color:var(--gold);}
+</style>
+</head>
+<body>
+
+<div id="qm-splash" style="position:fixed;inset:0;z-index:99998;background:#1A2E55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .5s ease;" onclick="this.style.opacity='0';setTimeout(()=>this.remove(),520);">
+  <div style="position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center;">
+    <div style="position:absolute;width:150px;height:150px;border-radius:50%;border:2.6px solid rgba(201,149,47,.55);animation:qmSplashRing 1.8s ease-out infinite;"></div>
+    <svg viewBox="0 0 36 36" width="120" height="120" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="18" cy="18" r="16.5" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.3"/>
+      <g style="animation:qmSplashNeedle 2.2s cubic-bezier(.6,0,.4,1) infinite;transform-origin:18px 18px;">
+        <polygon points="18,6 20,18 18,30 16,18" fill="#c9952f"/>
+      </g>
+      <circle cx="18" cy="18" r="2" fill="rgba(255,255,255,.9)"/>
+    </svg>
+  </div>
+  <div style="font-size:30px;font-weight:500;color:#fff;">Compass <span style="color:#c9952f;">QM</span></div>
+  <div style="width:60px;border-top:1px solid rgba(255,255,255,.18);"></div>
+  <div style="font-size:22px;color:rgba(255,255,255,.7);">Housekeeping Galleria</div>
+</div>
+<style>
+@keyframes qmSplashRing{0%{transform:scale(.6);opacity:.8;}100%{transform:scale(2.4);opacity:0;}}
+@keyframes qmSplashNeedle{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+</style>
+<script>
+(function(){
+  var nav=performance.getEntriesByType('navigation')[0];
+  var s=document.getElementById('qm-splash');
+  if(!s) return;
+  var swReload=false;
+  try{ if(sessionStorage.getItem('qm_sw_reload')){ swReload=true; sessionStorage.removeItem('qm_sw_reload'); } }catch(e){}
+  if(nav && nav.type==='reload' && !swReload){ s.remove(); return; }
+  setTimeout(function(){ s.style.opacity='0'; setTimeout(function(){ s.remove(); },520); },3000);
+})();
+</script>
+
+<div id="qm-maintenance-screen" style="display:none;position:fixed;inset:0;z-index:99999;background:#1A2E55;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:20px;box-sizing:border-box;text-align:center;">
+  <img src="img/compass-stella-chiara.png" alt="Compass" width="90" height="90" style="flex-shrink:0;width:90px;height:90px;object-fit:contain;transform:rotate(22deg);">
+  <div>
+    <div style="font-size:23px;font-weight:700;color:#fff;">Compass <span style="color:#c9952f;">QM</span></div>
+    <div style="font-size:13px;color:rgba(255,255,255,.55);margin-top:5px;white-space:nowrap;">Connected · Automated · Precise</div>
+  </div>
+  <div style="width:70px;border-top:1px solid rgba(255,255,255,.15);margin:8px 0;"></div>
+  <div>
+    <div style="font-size:19px;font-weight:600;color:#fff;">Applicazione in aggiornamento</div>
+    <div style="font-size:14px;color:rgba(255,255,255,.6);margin-top:18px;line-height:1.6;">Torna operativa a breve.<br>Contatta il Quality Manager per info.</div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-top">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <svg viewBox="0 0 36 36" width="32" height="32" style="flex-shrink:0;" xmlns="http://www.w3.org/2000/svg"><polygon points="18,1 21,13 27,9 23,15 35,18 23,21 27,27 21,23 18,35 15,23 9,27 13,21 1,18 13,15 9,9 15,13" fill="#c9952f"/><polygon points="18,6 20,14 18,12 16,14" fill="rgba(255,255,255,.5)"/><polygon points="18,30 16,22 18,24 20,22" fill="rgba(255,255,255,.25)"/></svg>
+      <div>
+        <div class="header-title">Housekeeping Galleria</div>
+        <div class="header-sub">Compass QM · Art Resort · Santa Brigida</div>
+        <div id="hDataTs" class="h-agg"></div>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div class="header-time" id="hTime">--:--</div>
+      <div class="header-date" id="hDate">—</div>
+    </div>
+  </div>
+  <div class="day-nav">
+    <button onclick="changeDay(-1)">‹</button>
+    <div class="day-label-wrap">
+      <div class="day-label-main" id="navDayMain">—</div>
+      <div class="day-label-sub" id="navDaySub">—</div>
+    </div>
+    <button onclick="changeDay(1)">›</button>
+  </div>
+</div>
+
+<div class="content" id="mainContent">
+  <div class="loading">
+    <div class="spinner"></div>
+    Caricamento dati...
+  </div>
+</div>
+
+<script>
+(function(){
+  const V='20260818';
+  const urlV=new URLSearchParams(location.search).get('v');
+  if(urlV!==V) location.replace(location.href.split('?')[0]+'?v='+V);
+})();
+</script>
+<script>
+const PROXY='https://anthropic-proxy.qm-d82.workers.dev';
+
+// ── LASCIAPASSARE DI ACCESSO ────────────────────────────────────────────────
+// /kv/* del Worker era aperto a chiunque: leggere, scrivere e cancellare tutti i dati di
+// Compass senza credenziali (verificato il 02/09/2026). Ora ogni richiesta porta con se' un
+// lasciapassare firmato dal Worker, valido sei mesi.
+//
+// NESSUNO DIGITA PASSWORD. Il dispositivo si abilita aprendo una volta un collegamento con
+// #attiva=<lasciapassare>, che si genera da Compass (Impostazioni → Dispositivi) e si manda
+// su WhatsApp. Il lasciapassare finisce in localStorage e il collegamento viene ripulito
+// dalla barra dell'indirizzo, cosi' non resta nella cronologia condivisa.
+//
+// Si aggancia a fetch invece di modificare le decine di chiamate esistenti: un punto solo,
+// nessuna possibilita' di dimenticarne una. Vale solo per gli indirizzi /kv/ di questo
+// Worker; tutto il resto passa intatto.
+const QM_PASS_KEY='qm_pass';
+let _qmPass='';
+try{_qmPass=localStorage.getItem(QM_PASS_KEY)||'';}catch(e){}
+// Estrae il lasciapassare da un indirizzo di attivazione. Funzione a se' per poterla
+// provare: il resto (localStorage, cronologia) dipende dal browser e non si presta.
+function qmEstraiAttiva(indirizzo){
+  const m=String(indirizzo||'').match(/[#?&]attiva=([^&#]+)/);
+  if(!m)return null;
+  try{return decodeURIComponent(m[1])||null;}catch(e){return null;}
+}
+(function(){
+  try{
+    const p=qmEstraiAttiva(location.hash+location.search);
+    if(!p)return;
+    _qmPass=p;
+    try{localStorage.setItem(QM_PASS_KEY,_qmPass);}catch(e){}
+    // Via dall'indirizzo: un collegamento con dentro il lasciapassare non deve restare
+    // nella cronologia ne' finire in uno screenshot.
+    try{history.replaceState(null,'',location.pathname);}catch(e){}
+  }catch(e){}
+})();
+
+// ── ATTIVAZIONE DA DENTRO L'APP ─────────────────────────────────────────────
+// Il collegamento ricevuto su WhatsApp si apre in Safari, mentre un'app aggiunta alla
+// schermata iniziale ha una memoria tutta sua: il lasciapassare finirebbe in Safari e
+// l'app con l'icona resterebbe fuori, cosa di cui ci si accorgerebbe solo il giorno in cui
+// si chiude la porta. Per questo l'attivazione deve poter avvenire QUI dentro: si incolla
+// il codice ricevuto e basta. Nessuna password, nessun nome utente.
+function qmMostraAttivazione(bloccante){
+  if(document.getElementById('qm-attiva-box'))return;
+  const d=document.createElement('div');
+  d.id='qm-attiva-box';
+  // Velo PIENO, non trasparente: da una macchina non abilitata non si deve intravedere
+  // niente di quello che c'e' sotto — ne' nomi di ospiti ne' numeri. Stessi colori dello
+  // splash di Compass, cosi' chi arriva capisce dove si trova e che non e' un guasto.
+  d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1E3553;display:flex;align-items:center;justify-content:center;padding:18px;font-family:inherit;';
+  d.innerHTML='<div style="max-width:360px;width:100%;text-align:center;color:#fff;">'
+    +'<img src="img/compass-stella.png" alt="" style="width:96px;height:96px;object-fit:contain;margin-bottom:16px;filter:brightness(1.18) saturate(1.1) drop-shadow(0 0 18px rgba(201,149,47,.5));">'
+    +'<div style="font-size:19px;font-weight:600;letter-spacing:.02em;margin-bottom:2px;">Compass <span style="color:#C9952F;">QM</span></div>'
+    +'<div style="font-size:14px;color:#9fb0cb;margin-bottom:20px;">Dispositivo da abilitare</div>'
+    +'<input id="qm-attiva-campo" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="incolla il codice"'
+    +' style="width:100%;padding:10px;border:1px solid #4a5f80;background:#16283f;color:#fff;border-radius:8px;font-size:14px;text-align:center;font-family:inherit;margin-bottom:12px;">'
+    +'<div style="display:flex;gap:9px;justify-content:center;">'
+    +'<button id="qm-attiva-ok" style="background:#C9952F;color:#20344f;border:none;padding:9px 22px;font-weight:700;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;">Abilita</button>'
+    +'</div>'
+    +'<div id="qm-attiva-msg" style="font-size:12px;color:#ffb4ae;margin-top:10px;min-height:15px;"></div>'
+    +'</div>';
+  document.body.appendChild(d);
+  const campo=document.getElementById('qm-attiva-campo');
+  const msg=document.getElementById('qm-attiva-msg');
+  try{campo.focus();}catch(e){}
+  document.getElementById('qm-attiva-ok').onclick=function(){
+    // Si accetta sia il codice nudo sia il collegamento intero: chi incolla dalla chat
+    // spesso porta con se' tutto l'indirizzo, e pretendere la sola parte finale sarebbe
+    // un modo sicuro di far sbagliare.
+    const v=String(campo.value||'').trim();
+    const p=qmEstraiAttiva(v)||v;
+    if(!/^\d{10,}\.[A-Za-z0-9_-]{20,}$/.test(p)){msg.textContent='Codice non riconosciuto: incollalo di nuovo, tutto intero.';return;}
+    _qmPass=p;
+    try{localStorage.setItem(QM_PASS_KEY,p);}catch(e){}
+    d.remove();
+    location.reload();
+  };
+}
+// All'avvio: se il dispositivo non e' abilitato, si chiede il codice e basta. Il "Più
+// tardi" c'era finche' la porta era aperta e si poteva rimandare; dal 05/09/2026 il Worker
+// rifiuta chi non ha il lasciapassare, quindi rimandare voleva dire entrare in una pagina
+// che non legge niente — e il velo tornava comunque alla prima richiesta rifiutata.
+// L'argomento `bloccante` resta: distingue l'avvio dal rifiuto 401, e serve se un domani
+// la porta venisse riaperta.
+// Housekeeping Galleria SENZA CODICE (21/12/2026, QM: «deve essere libera senza codice»): copia
+// dell'app Boutique. Il velo non si mostra mai: l'app legge solo pub_hkb, che il Worker apre senza
+// lasciapassare (chiavePubblica in worker.js) e che contiene solo numeri di camera. Le camere della
+// Galleria sono in pub_hkb.galleria (le scrive Compass dal Piano settimanale, _hkbDati).
+const HKB_SENZA_CODICE=true;
+(function(){
+  if(_qmPass||HKB_SENZA_CODICE)return;
+  try{
+    if(document.readyState==='loading')
+      document.addEventListener('DOMContentLoaded',function(){qmMostraAttivazione(false);});
+    else qmMostraAttivazione(false);
+  }catch(e){}
+})();
+
+(function(){
+  if(typeof window==='undefined'||!window.fetch||window._qmFetchAgganciata)return;
+  const vero=window.fetch.bind(window);
+  window._qmFetchAgganciata=true;
+  window.fetch=function(risorsa,opz){
+    try{
+      const u=typeof risorsa==='string'?risorsa:'';
+      // Il lasciapassare va su OGNI richiesta al Worker, non solo su /kv/: anche il proxy
+      // verso Claude parte da qui, e senza header chiunque conosca l'indirizzo puo' far
+      // girare richieste a carico della chiave API. Aggiungerlo dove non serve non fa danni,
+      // ometterlo dove serve spegne l'analisi dei PDF.
+      if(_qmPass&&u&&u.indexOf(PROXY)===0){
+        opz=Object.assign({},opz||{});
+        opz.headers=Object.assign({},opz.headers||{},{'X-QM-Pass':_qmPass});
+      }
+    }catch(e){}
+    const r=vero(risorsa,opz);
+    // Se il Worker rifiuta (porta chiusa e lasciapassare assente o scaduto), il velo torna
+    // e diventa invalicabile: da quel momento l'app non potrebbe comunque lavorare, e
+    // lasciar navigare una pagina vuota farebbe solo pensare a un guasto. Succede da solo,
+    // senza ripubblicare niente: basta chiudere la porta su Cloudflare.
+    try{
+      const u2=typeof risorsa==='string'?risorsa:'';
+      if(u2&&u2.indexOf('/kv/')>=0&&u2.indexOf(PROXY)===0){
+        r.then(function(res){
+          if(res&&res.status===401){
+            try{localStorage.removeItem(QM_PASS_KEY);}catch(e){}
+            _qmPass='';
+            try{if(!HKB_SENZA_CODICE)qmMostraAttivazione(true);}catch(e){}
+          }
+        }).catch(function(){});
+      }
+    }catch(e){}
+    return r;
+  };
+})();
+
+// ── SCRITTURE SUL CLOUD ──────────────────────────────────────────────────────
+// Il piano gratuito di Cloudflare concede 1.000 scritture al giorno e l'01/09/2026 siamo
+// arrivati a 934. Il consumo non veniva da chi lavorava: quest'app riscriveva l'archivio
+// delle colazioni ogni dieci minuti, per ogni dispositivo con l'app aperta, quasi sempre
+// con dati identici. Qui si ricorda l'ultimo valore scritto per chiave e si salta la
+// scrittura se non e' cambiato nulla. Se fallisce si dimentica, altrimenti quel valore non
+// verrebbe piu' ritentato.
+const _qmKvUltimo={};
+// LA SCRITTURA VERA, e deve restare una funzione SEPARATA da qmKvSet. Nella prima versione
+// del filtro (01/09/2026) qui c'era `return qmKvSet(key,v)`: la chiamata ricorsiva trovava
+// il valore appena memorizzato, tornava subito `Promise.resolve(true)` e la fetch NON
+// PARTIVA MAI. Nessun errore da nessuna parte — l'app continuava a salvare in
+// localStorage, quindi sul dispositivo sembrava tutto a posto, mentre nessun altro
+// dispositivo vedeva piu' niente. Il giro Culligan del 02/09 e' sparito cosi'.
+function _qmKvScrivi(key,v){
+  return fetch(PROXY+'/kv/set',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({key:key,value:v})});
+}
+// Una scrittura che non arriva sul cloud DEVE dirlo a chi sta usando l'app: il dato resta
+// su questo dispositivo e nessun altro lo vede, ma l'app continua a funzionare e sembra che
+// abbia salvato. E' successo il 02/09/2026 (qmKvSet chiamava se stessa e la scrittura non
+// partiva mai) e il 03/09 (tetto giornaliero esaurito): in entrambi i casi il giro era stato
+// fatto davvero, e nessuno poteva sapere che non fosse arrivato.
+//
+// Il cloud non puo' essere avvisato dall'app: se le scritture non passano, non passa nemmeno
+// la scrittura che segnalerebbe il guasto. L'unico avviso possibile e' QUI, a chi ha il
+// dispositivo in mano. Dal Pannello App il sintomo si vede come dati che non arrivano.
+let _qmScrittureFallite=0;
+function qmAvvisoScrittura(){
+  let el=document.getElementById('qm-avviso-scrittura');
+  if(!_qmScrittureFallite){if(el)el.remove();return;}
+  if(!el){
+    el=document.createElement('div');
+    el.id='qm-avviso-scrittura';
+    el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99998;background:#C0352A;color:#fff;padding:9px 14px;font-size:13px;font-weight:600;text-align:center;font-family:inherit;line-height:1.4;';
+    document.body.appendChild(el);
+  }
+  el.textContent=(_qmScrittureFallite===1?'Un dato non è arrivato sul cloud':_qmScrittureFallite+' dati non sono arrivati sul cloud')
+    +': restano su questo dispositivo, in albergo non li vedono. Riprova più tardi o avvisa il Quality Manager.';
+}
+function qmKvSet(key,value){
+  const v=typeof value==='string'?value:JSON.stringify(value);
+  if(_qmKvUltimo[key]===v)return Promise.resolve(true);
+  _qmKvUltimo[key]=v;
+  return _qmKvScrivi(key,v)
+    .then(r=>{
+      if(!r.ok){delete _qmKvUltimo[key];_qmScrittureFallite++;qmAvvisoScrittura();}
+      else if(_qmScrittureFallite){_qmScrittureFallite=0;qmAvvisoScrittura();}
+      return r.ok;
+    })
+    .catch(e=>{delete _qmKvUltimo[key];_qmScrittureFallite++;qmAvvisoScrittura();throw e;});
+}
+
+async function qmCheckAppStatus(){
+  try{
+    // L'interruttore «Housekeeping Galleria» del Pannello App arriva dentro pub_hkb (spentaGal),
+    // perché qm_app_status senza codice non si legge.
+    const r=await fetch(PROXY+'/kv/get?key=pub_hkb',{cache:'no-store'});
+    const j=await r.json();
+    const st=j&&j.value?JSON.parse(j.value):{};
+    const disabled=st.spentaGal===true;
+    const scr=document.getElementById('qm-maintenance-screen');
+    if(scr)scr.style.display=disabled?'flex':'none';
+    document.body.style.overflow=disabled?'hidden':'';
+  }catch(e){}
+}
+qmCheckAppStatus();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')qmCheckAppStatus();});
+// Il controllo gira solo quando l'app è davvero a schermo: un'app lasciata aperta in
+// secondo piano sul telefono leggeva il cloud ogni 30 secondi per settimane, e sono
+// letture che nessuno vede (avviso Cloudflare sul tetto KV, 31/08/2026). Il ritorno in
+// primo piano lo ricontrolla comunque subito, con il gestore qui sopra: spegnere l'app
+// dal Pannello App resta immediato per chi la sta usando.
+setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60000);
+
+// ── AGGIORNAMENTO AUTOMATICO DELL'APP ──
+// Un'app aperta e mai chiusa continua a usare il codice con cui è stata caricata: sullo
+// smartphone può restare settimane nello scorrimento delle app aperte. Il 22/08/2026 una
+// copia rimasta aperta ha continuato a riscrivere l'archivio delle colazioni con la regola
+// vecchia, ore dopo che la correzione era stata pubblicata — e da qui non c'era modo né di
+// accorgersene né di rimediare: spegnere l'app dal Pannello App copre l'interfaccia ma non
+// ferma il codice che gira sotto.
+//
+// Qui si chiede al server se il file di QUESTA pagina è cambiato, confrontando l'ETag (o in
+// mancanza la data di ultima modifica): cambia solo quando cambia il contenuto, quindi non
+// c'è nessun numero di versione da ricordare di aggiornare. La richiesta è HEAD: scarica le
+// intestazioni, non la pagina.
+//
+// Non ricarica mentre si sta scrivendo in un campo, per non far perdere quello che si sta
+// digitando: riproverà al controllo successivo.
+// Versione di QUESTO file, aggiornata da strumenti/versione.sh a ogni pubblicazione.
+// Serve a rispondere alla domanda che il controllo sull'ETag non sapeva porsi: la pagina
+// che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
+// prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
+// parte gia' sbagliato e nessun controllo successivo se ne accorge.
+const QM_APP_BUILD='2026-12-21.1';
+let _qmVersioneFile=null,_qmVersioneTs=0;
+
+// Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
+// pronta, ripiega sulla copia salvata: e' cosi' che riaprendo l'app si rivedeva la
+// versione vecchia. Un indirizzo mai visto prima non e' in nessuna cache.
+// Il segno in sessionStorage impedisce di ricaricare all'infinito se qualcosa non torna.
+function _qmRicarica(){
+  try{ if(sessionStorage.getItem('qm_ricaricata'))return; sessionStorage.setItem('qm_ricaricata','1'); }catch(e){}
+  location.replace(location.pathname+'?v='+Date.now());
+}
+
+// All'avvio: confronta la versione scritta dentro questa pagina con quella pubblicata.
+async function qmCheckBuild(){
+  try{
+    const r=await fetch(location.pathname+'?c='+Date.now(),{cache:'no-store'});
+    const t=await r.text();
+    const m=t.match(/QM_APP_BUILD='([^']+)'/);
+    if(m&&m[1]&&m[1]!==QM_APP_BUILD)_qmRicarica();
+  }catch(e){}
+}
+async function qmCheckVersione(){
+  // Tre eventi possono chiamarla a raffica (risveglio + fuoco + timer): una verifica ogni
+  // 20 secondi basta e avanza, il resto sarebbe traffico inutile sul telefono.
+  const ora=Date.now(); if(ora-_qmVersioneTs<20000)return; _qmVersioneTs=ora;
+  try{
+    const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});
+    const v=r.headers.get('ETag')||r.headers.get('Last-Modified')||'';
+    if(!v)return;                                            // server che non le espone
+    if(_qmVersioneFile===null){_qmVersioneFile=v;return;}     // prima lettura: riferimento
+    if(v===_qmVersioneFile)return;
+    const a=document.activeElement;
+    if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return; // sta scrivendo: non ora
+    location.reload();
+  }catch(e){}                                                // rete assente: si riprova
+}
+qmCheckBuild();
+qmCheckVersione();
+// Tre risvegli diversi, perche' i telefoni ne usano tre.
+//  - visibilitychange: si torna sull'app fra le schede aperte
+//  - pageshow con persisted: la pagina era CONGELATA e viene ripristinata. E' il caso di
+//    chi chiude l'app dalla schermata iniziale e la riapre: il telefono non ricarica
+//    niente, rimette a schermo il DOM di prima, e senza questo evento l'app resterebbe
+//    col codice vecchio finche' non si preme aggiorna a mano.
+//  - focus: rete assente al risveglio, il controllo fallisce e si riprova al primo fuoco.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')qmCheckVersione();});
+window.addEventListener('pageshow',e=>{if(e&&e.persisted)qmCheckVersione();});
+window.addEventListener('focus',()=>qmCheckVersione());
+setInterval(qmCheckVersione,600000);   // ogni 10 minuti
+const GIORNI_FULL=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+const GIORNI_SHORT=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+
+let soulData=null;
+let boutData=null;
+let pianoData=null;
+let currentIdx=0;
+let allDays=[];
+
+const GG_SHORT=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+const MM_SHORT=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+// Quando e' arrivato l'ultimo dato: il PIU' RECENTE fra Piano, Prenotazioni e conteggi.
+// Prima la didascalia mostrava il segnatempo dei conteggi SA/BH (qm_hk_soul/bout), che
+// Compass di proposito NON riscrive se i numeri non cambiano (_hkSalvaDerivato, per non
+// consumare scritture): restava fermo al primo caricamento e le cameriere credevano che
+// l'app non si aggiornasse, anche se Piano e Prenotazioni erano freschi (28/09/2026).
+function hkUltimoAggiornamento(){
+  const t=[pianoData&&pianoData._ts,_arriviTs,soulData&&soulData._ts,boutData&&boutData._ts]
+    .map(x=>+x||0);
+  const m=Math.max.apply(null,t);
+  return m>0?m:null;
+}
+
+// "Aggiornato oggi alle 08:12" / "ieri alle 18:30" / "gio 12 nov alle 09:05":
+// detto a parole, non in sigla.
+function hkAggTesto(ts){
+  if(!ts)return null;
+  const d=new Date(ts),oggi=new Date();oggi.setHours(0,0,0,0);
+  const g=new Date(d);g.setHours(0,0,0,0);
+  const diff=Math.round((oggi-g)/864e5);
+  const ora=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const quando=diff<=0?'oggi':diff===1?'ieri':GG_SHORT[d.getDay()].toLowerCase()+' '+d.getDate()+' '+MM_SHORT[d.getMonth()];
+  return{testo:'Aggiornato '+quando+' alle '+ora};
+}
+
+// Clock
+function tick(){
+  const n=new Date();
+  document.getElementById('hTime').textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('hDate').textContent=GIORNI_FULL[n.getDay()]+' '+n.getDate()+' '+MESI[n.getMonth()];
+}
+tick();setInterval(tick,10000);
+
+async function fetchKVRaw(key){
+  try{
+    const res=await fetch(PROXY+'/kv/get?key='+encodeURIComponent(key));
+    const json=await res.json();
+    return json.value?JSON.parse(json.value):null;
+  }catch(e){return null;}
+}
+function sameDate(d1,d2){
+  if(!d1||!d2)return false;
+  const norm=s=>s.split('/').map((p,i)=>i<2?p.padStart(2,'0'):p).join('/');
+  return norm(d1)===norm(d2);
+}
+const MATARESE=new Set(['Art 1','Art 2','Art 3','Art 4','Art 5','Art 6','Art 7','Art 10','Art 11','Art 12','Art 22']);
+let _arriviBooking = new Set(); // camere Booking.com oggi (arrivi + fermate + partenze)
+let _arriviTs = null;            // quando sono stati caricati gli arrivi (file Prenotazioni)
+
+function splitSoulart(rooms){
+  const m={partenze:[],fermate:[],cambi:[]},a={partenze:[],fermate:[],cambi:[]};
+  if(!rooms)return{m,a};
+  (rooms.cambi||[]).forEach(r=>(MATARESE.has(r)?m:a).cambi.push(r));
+  (rooms.partenze||[]).forEach(r=>(MATARESE.has(r)?m:a).partenze.push(r));
+  (rooms.fermate||[]).forEach(r=>(MATARESE.has(r)?m:a).fermate.push(r));
+  return{m,a};
+}
+// Conteggi del giorno letti DIRETTAMENTE dal Piano (05/11/2026), come le schede delle
+// cameriere: prima le tessere in alto leggevano qm_hk_soul/qm_hk_bout, una copia che Compass
+// ricava dal Piano e che puo' restare indietro (SoulArt: 12 camere in alto, 14 nelle schede).
+// I conteggi salvati restano solo se del giorno manca il Piano. Cambio = partenza.
+function hkContaPiano(...sez){
+  let p=0,f=0;
+  sez.forEach(s=>{if(!s)return;p+=(s.partenze||[]).length+(s.cambi||[]).length;f+=(s.fermate||[]).length;});
+  return{partenze:p,fermate:f};
+}
+function roomSort(arr){return[...arr].sort((a,b)=>{const na=parseInt(a.replace(/\D/g,''))||0,nb=parseInt(b.replace(/\D/g,''))||0;return na-nb;});}
+// ── Schede per cameriera (06/10/2026) ────────────────────────────────────
+// Icone a linea come in Compass, al posto delle emoji. Il "carico" è quello di Compass:
+// partenza 2, fermata 1; le camere grandi (Art 1, 2, 3, 8, 9, 13 e San Liborio) 2,5 e 1,5.
+// San Liborio pesa come le Junior Suite (29/11/2026, QM): stesso elenco di HK_HEAVY_ROOMS in Compass.
+const HK_GRANDI=new Set(['Art 1','Art 2','Art 3','Art 8','Art 9','Art 13','Liborio']);
+const _HK_I={
+  partenza:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/>',
+  arrivo:'<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 16l4-4-4-4"/><path d="M18 12H8"/>',
+  cambio:'<path d="M7 7h11l-3-3"/><path d="M17 17H6l3 3"/>',
+  fermata:'<path d="M3 18V8"/><path d="M3 13h18v5"/><path d="M21 13v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.5" r="1.6"/>',
+  camere:'<path d="M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16"/><path d="M9 21v-6h6v6"/>',
+  carico:'<path d="M12 4v16"/><path d="M7 20h10"/><path d="M4 8h16"/><path d="M1.5 14 4 8l2.5 6a3.5 3.5 0 0 1-5 0Z"/><path d="M17.5 14 20 8l2.5 6a3.5 3.5 0 0 1-5 0Z"/>',
+  oggi:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>'
+};
+function hkIco(n,z,c){return`<svg class="hk-ico" viewBox="0 0 24 24" width="${z||14}" height="${z||14}" fill="none" stroke="${c||'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${_HK_I[n]||''}</svg>`;}
+const HK_BK=`<svg class="hk-ico" width="14" height="14" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#003580"/><text x="6" y="18" font-family="Arial,sans-serif" font-size="16" font-weight="bold" fill="white">B</text></svg>`;
+// Il nome come si legge: le camere SoulArt sono già "Art N"; San Liborio per esteso.
+function hkNomeCamera(r){return /^lib/i.test(String(r))?'San Liborio':String(r);}
+function hkCarico(rooms){
+  const w=(r,part)=>HK_GRANDI.has(r)?(part?2.5:1.5):(part?2:1);
+  let t=0;
+  [...(rooms.cambi||[]),...(rooms.partenze||[])].forEach(r=>{t+=w(r,true);});
+  (rooms.fermate||[]).forEach(r=>{t+=w(r,false);});
+  return t;
+}
+const hkNum=n=>String(n).replace('.',',');
+function hkTiles(part,ferm){
+  return`<div class="hk-tiles">
+    <div class="hk-tile"><div class="hk-tile-n" style="color:var(--hk-part);">${hkIco('partenza',22)}${part}</div><div class="hk-tile-l">partenze</div></div>
+    <div class="hk-tile"><div class="hk-tile-n">${hkIco('fermata',22)}${ferm}</div><div class="hk-tile-l">fermate</div></div>
+    <div class="hk-tile"><div class="hk-tile-n" style="color:var(--accent);">${hkIco('camere',22)}${part+ferm}</div><div class="hk-tile-l">camere</div></div>
+  </div>`;
+}
+// Totale della settimana del Piano per una scheda (come "Totale settimana" del Bilanciamento
+// in Compass): partenze (con i cambi), fermate e totale. `chi` sceglie le camere di ogni giorno.
+function hkSettimana(chi){
+  let p=0,f=0;
+  ((pianoData&&pianoData.giorni)||[]).forEach(g=>{
+    const r=chi(g);if(!r)return;
+    p+=(r.partenze||[]).length+(r.cambi||[]).length;f+=(r.fermate||[]).length;
+  });
+  return{p,f};
+}
+function hkScheda(nome,rooms,sett){
+  const cambi=rooms.cambi||[],partenze=rooms.partenze||[],fermate=rooms.fermate||[];
+  const nP=cambi.length+partenze.length,nF=fermate.length;
+  if(!nP&&!nF)return'';
+  const normCam=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+  const bk=r=>_arriviBooking.has(normCam(r))?HK_BK:'';
+  const chipP=[...roomSort(cambi).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('cambio',16)}${bk(r)}</span>`),
+               ...roomSort(partenze).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('partenza',16)}${bk(r)}</span>`)].join('');
+  const chipF=roomSort(fermate).map(r=>`<span class="hk-chip ferm">${hkNomeCamera(r)}${bk(r)}</span>`).join('');
+  return`<div class="hk-scheda">
+    <div class="hk-scheda-top">
+      <div class="hk-scheda-nome"><b>${nome}</b>
+        <div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-top:6px;">Indice di carico oggi</div>
+        <div class="hk-scheda-info" style="margin-top:3px;"><span class="hk-info-carico">${hkIco('carico',13)}${hkNum(hkCarico(rooms))}</span></div>${sett?`<div style="margin-top:7px;font-size:13px;color:var(--text-dim);"><div style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-dim);margin-bottom:2px;">Carico settimana</div><b style="color:var(--hk-part);">${sett.p}</b> partenze · <b style="color:var(--text);">${sett.f}</b> fermate · <b style="color:var(--accent);">${sett.p+sett.f}</b> totale</div>`:''}
+      </div>
+      <div class="hk-scheda-part"><div class="hk-scheda-part-n">${hkIco('partenza',18)}${nP}</div><div class="hk-scheda-part-l">${nP===1?'partenza':'partenze'}</div></div>
+    </div>
+    <div class="hk-scheda-body">
+      <div class="hk-sez part">${hkIco('partenza',12)}Partenze</div>
+      <div class="hk-chips">${chipP||'<span style="font-size:12px;color:var(--text-dim);">nessuna</span>'}</div>
+      ${chipF?`<div class="hk-sez ferm">${hkIco('fermata',12)}Fermate</div><div class="hk-chips">${chipF}</div>`:''}
+    </div>
+  </div>`;
+}
+
+// Scheda della Ditta esterna (Boutique) senza dettaglio (QM, 12/12/2026: «basta che indichi solo
+// partenze e fermate senza specificare il numero di camera»): nome e i due numeri, stile delle schede.
+// Dal 12/12/2026 sostituisce anche i tre riquadri del Boutique (stessi numeri, QM: «togli il rigo di sopra»).
+function hkSchedaSemplice(nome,nP,nF){
+  if(!nP&&!nF)return'';
+  return`<div class="hk-scheda hk-scheda-semplice"><div class="hk-scheda-top">
+    <div class="hk-scheda-nome"><b>${nome}</b></div>
+    <div class="hk-scheda-part"><div class="hk-scheda-part-n">${hkIco('partenza',18)}${nP}</div><div class="hk-scheda-part-l">${nP===1?'partenza':'partenze'}</div></div>
+    <div class="hk-scheda-ferm"><div class="hk-scheda-part-n">${hkIco('fermata',18)}${nF}</div><div class="hk-scheda-part-l">${nF===1?'fermata':'fermate'}</div></div>
+  </div></div>`;
+}
+
+// Scheda di un giorno (QM, 20/12/2026: «indica solo partenze e fermate… indica le camere come
+// avviene in app housekeeping SoulArt»): stessi chip di hkScheda (cambio = partenza col suo
+// simbolo, B di Booking.com), senza indice di carico. Senza Piano (solo conteggi) niente chip.
+// Galleria (21/12/2026): stesse liste, prese da pub_hkb.galleria di ogni giorno. Si tengono nel
+// campo `boutique` per non toccare le funzioni copiate dall'app Boutique.
+function hkbDaPub(pub){
+  return{_ts:pub._ts||null,giorni:(pub.giorni||[]).map(g=>{const x=g.galleria||{};return{data:g.data,label:g.label,boutique:{partenze:x.partenze||[],cambi:x.cambi||[],fermate:x.fermate||[],arrivi:x.arrivi||[]}};})};
+}
+// Gruppi di camere (QM, 21/12/2026): Art Resort per piano (100, 300, 400) e Santa Brigida 001-006.
+// Il piano delle camere 400 è da confermare col QM: si cambia solo qui.
+const HKG_GRUPPI=[
+  {nome:'4° piano',sotto:'Art Resort · camere 100',ok:r=>/^1\d\d$/.test(r)},
+  {nome:'3° piano',sotto:'Art Resort · camere 300',ok:r=>/^3\d\d$/.test(r)},
+  {nome:'Camere 400',sotto:'Art Resort',ok:r=>/^4\d\d$/.test(r)},
+  {nome:'Santa Brigida',sotto:'Art Suite · camere 001–006',ok:r=>/^00\d$/.test(r)}];
+function hkgFiltra(rooms,ok){const f=a=>(a||[]).filter(r=>ok(String(r)));return{partenze:f(rooms.partenze),cambi:f(rooms.cambi),fermate:f(rooms.fermate),arrivi:f(rooms.arrivi)};}
+function hkbScheda(intesta,rooms,conti){
+  const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[],arrivi=rooms?rooms.arrivi||[]:[];
+  const nP=rooms?cambi.length+partenze.length:conti.partenze,nF=rooms?fermate.length:conti.fermate;
+  const normCam=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
+  const bk=r=>_arriviBooking.has(normCam(r))?HK_BK:'';
+  // Partenze CON arrivo (cambi: la camera va rifatta per chi arriva) separate da quelle SENZA
+  // arrivo (QM, 20/12/2026: «distingui partenze con arrivo da partenze senza arrivo»).
+  const chipC=roomSort(cambi).map(r=>`<span class="hk-chip cambio">${hkNomeCamera(r)}${hkIco('cambio',16)}${bk(r)}</span>`).join('');
+  const chipP=roomSort(partenze).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('partenza',16)}${bk(r)}</span>`).join('');
+  const chipF=roomSort(fermate).map(r=>`<span class="hk-chip ferm">${hkNomeCamera(r)}${bk(r)}</span>`).join('');
+  // Arrivi senza partenza (QM, 20/12/2026): la camera era libera, va solo controllata.
+  const chipA=roomSort(arrivi).map(r=>`<span class="hk-chip ctrl">${hkNomeCamera(r)}${hkIco('arrivo',16)}${bk(r)}</span>`).join('');
+  const sezP=(chipC?`<div class="hk-sez cambio">${hkIco('cambio',12)}Partenze con arrivo · ${cambi.length}</div><div class="hk-chips">${chipC}</div>`:'')
+    +(chipP?`<div class="hk-sez part${chipC?' hkb-sez2':''}">${hkIco('partenza',12)}Partenze senza arrivo · ${partenze.length}</div><div class="hk-chips">${chipP}</div>`:'');
+  const nessuna='<span style="font-size:12px;color:var(--text-dim);">nessuna</span>';
+  return`<div class="hk-scheda${rooms?'':' hk-scheda-semplice'}"><div class="hk-scheda-top">
+    <div class="hk-scheda-nome">${intesta}</div>
+    <div class="hk-scheda-part"><div class="hk-scheda-part-n">${hkIco('partenza',18)}${nP}</div><div class="hk-scheda-part-l">${nP===1?'partenza':'partenze'}</div></div>
+    <div class="hk-scheda-ferm"><div class="hk-scheda-part-n">${hkIco('fermata',18)}${nF}</div><div class="hk-scheda-part-l">${nF===1?'fermata':'fermate'}</div></div>
+  </div>${rooms?`<div class="hk-scheda-body">
+    ${sezP||`<div class="hk-sez part">${hkIco('partenza',12)}Partenze</div><div class="hk-chips">${nessuna}</div>`}
+    ${chipA?`<div class="hk-sez ctrl">${hkIco('arrivo',12)}Da controllare (arrivo senza partenza) · ${arrivi.length}</div><div class="hk-chips">${chipA}</div>`:''}
+    <div class="hk-sez ferm">${hkIco('fermata',12)}Fermate</div><div class="hk-chips">${chipF||nessuna}</div>
+  </div>`:''}</div>`;
+}
+
+function parseDate(str){
+  // "23/03/2026" → Date
+  if(!str)return null;
+  const p=str.split('/');
+  if(p.length===3)return new Date(parseInt(p[2]),parseInt(p[1])-1,parseInt(p[0]),12,0,0);
+  return null;
+}
+
+function buildAllDays(){
+  // Unisci tutti i giorni unici da soul e bout
+  const map={};
+  [boutData,pianoData].forEach(ds=>{
+    if(!ds||!ds.giorni)return;
+    ds.giorni.forEach(g=>{
+      if(!map[g.data])map[g.data]={data:g.data,label:g.label};
+    });
+  });
+  allDays=Object.values(map).sort((a,b)=>{
+    const da=parseDate(a.data),db=parseDate(b.data);
+    return da-db;
+  });
+}
+
+// Giorno scelto con le frecce (23/11/2026): si ricorda la DATA scelta e il giorno in cui è
+// stata scelta, non la posizione nell'elenco. Prima si salvava l'indice: un telefono lasciato
+// aperto la notte ripartiva la mattina sul giorno di ieri (la posizione restava quella), e
+// un caricamento nuovo con un periodo diverso spostava la stessa posizione su un'altra data.
+// Il giorno dopo, o se la data non c'è più, si torna a oggi. Copia identica nelle due app.
+// E vale solo 15 MINUTI dall'ultima freccia (30/11/2026, QM: «quando apro l'app si apre
+// direttamente su domenica 6 dicembre»): sul telefono l'app aggiunta alla schermata
+// iniziale tiene il sessionStorage anche chiusa e riaperta, quindi un giorno guardato la
+// mattina restava il giorno di apertura per tutta la giornata. Basta per un aggiornamento
+// automatico o un ricaricamento mentre si consulta; riaprendo dopo, si parte da oggi.
+// I valori senza ora (salvati prima) non valgono piu'.
+function _qmGiornoIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function _qmGiornoSalva(chiave,data){try{sessionStorage.setItem(chiave,JSON.stringify({data:data,il:_qmGiornoIso(),t:Date.now()}));}catch(e){}}
+function _qmGiornoIdx(chiave,giorni,ripiego){
+  try{
+    const s=JSON.parse(sessionStorage.getItem(chiave)||'null');
+    const fresco=s&&typeof s==='object'&&typeof s.t==='number'&&Date.now()-s.t>=0&&Date.now()-s.t<15*60000;
+    if(fresco&&s.il===_qmGiornoIso()){
+      const i=(giorni||[]).findIndex(d=>d&&d.data===s.data);
+      if(i>=0)return i;
+    }
+  }catch(e){}
+  return ripiego();
+}
+function findTodayIdx(){
+  const today=new Date();today.setHours(0,0,0,0);
+  let idx=allDays.findIndex(d=>{
+    const dd=parseDate(d.data);
+    if(!dd)return false;
+    dd.setHours(0,0,0,0);
+    return dd.getTime()===today.getTime();
+  });
+  if(idx===-1){
+    // Trova il giorno più vicino nel futuro o l'ultimo
+    const now=new Date();now.setHours(0,0,0,0);
+    idx=allDays.findIndex(d=>{const dd=parseDate(d.data);dd&&dd.setHours(0,0,0,0);return dd>=now;});
+    if(idx===-1)idx=allDays.length-1;
+  }
+  return Math.max(0,idx);
+}
+
+function changeDay(dir){
+  currentIdx=Math.max(0,Math.min(allDays.length-1,currentIdx+dir));
+  _qmGiornoSalva('hkg_day_idx',(allDays[currentIdx]||{}).data);
+  renderDay();
+}
+
+function renderDay(){
+  if(!allDays.length){
+    document.getElementById('mainContent').innerHTML=`
+      <div class="no-data"><div class="no-data-icon">📋</div>Nessun dato disponibile.<br>Il responsabile non ha ancora caricato i report.</div>`;
+    return;
+  }
+  const day=allDays[currentIdx];
+  const today=new Date();today.setHours(0,0,0,0);
+  const dayDate=parseDate(day.data);dayDate&&dayDate.setHours(0,0,0,0);
+  const isToday=dayDate&&dayDate.getTime()===today.getTime();
+  const isPast=dayDate&&dayDate<today;
+
+  // Aggiorna navigatore
+  document.getElementById('navDayMain').textContent=day.label;
+  document.getElementById('navDaySub').textContent=isToday?'Oggi':isPast?'Passato':'Prossimo';
+
+  // Timestamp nell'header
+  const tsEl=document.getElementById('hDataTs');
+  if(tsEl){
+    const t=hkAggTesto(hkUltimoAggiornamento());
+    // Lampeggia solo quando la scritta cambia (apertura o dato nuovo), non a ogni giro di giorno
+    const nuovo=t&&tsEl.textContent!==t.testo;
+    tsEl.textContent=t?t.testo:'';
+    tsEl.classList.toggle('on',!!t);
+    if(nuovo){tsEl.classList.remove('lampo');void tsEl.offsetWidth;tsEl.classList.add('lampo');}
+  }
+  // Oggi, domani e dopodomani nella stessa schermata (QM, 20/12/2026): il giorno scelto con
+  // le frecce e i due seguenti. Per ogni giorno solo arrivi e partenze del Boutique, senza
+  // dividere fra housekeeper e senza numeri di camera. Dal Piano (cambio = partenza + arrivo,
+  // come _hkpCountDay in Compass); se del giorno manca il Piano, i conteggi qm_hk_bout.
+  // Galleria (21/12/2026): come il Boutique, ma il giorno di oggi è diviso in quattro schede, una
+  // per piano dell'Art Resort e una per Santa Brigida. Domani e dopodomani: i due numeri di tutta la Galleria.
+  let html=`<div class="struttura-title">Art Resort · Santa Brigida</div>`;
+  const NOMI=['Oggi','Domani','Dopodomani'];
+  for(let k=0;k<3;k++){
+    const g=allDays[currentIdx+k];if(!g)break;
+    const gd=parseDate(g.data);gd&&gd.setHours(0,0,0,0);
+    const dist=gd?Math.round((gd-today)/864e5):null;
+    const nome=dist>=0&&dist<=2?NOMI[dist]:null;
+    const intesta=`<div class="hkb-giorno">${dist===0?`<span class="today-badge hkb-badge">${hkIco('oggi',12,'#fff')}OGGI</span>`:nome?`<b>${nome}</b>`:''}</div><div class="hkb-data">${g.label}</div>`;
+    const pianoDay=pianoData&&pianoData.giorni?pianoData.giorni.find(x=>sameDate(x.data,g.data)):null;
+    const boutDay=boutData?.giorni?.find(x=>sameDate(x.data,g.data));
+    // Le camere solo nel primo giorno (QM, 20/12/2026: «partenze e fermate solo per oggi»):
+    // domani e dopodomani restano i due numeri, senza l'elenco delle camere.
+    if(pianoDay&&k===0){
+      html+=`<div class="hkg-giorno-t">${dist===0?`<span class="today-badge hkb-badge">${hkIco('oggi',12,'#fff')}OGGI</span>`:nome?`<b>${nome}</b>`:''}<span class="hkb-data">${g.label}</span></div>`;
+      HKG_GRUPPI.forEach(gr=>{html+=hkbScheda(`<div class="hkb-giorno"><b>${gr.nome}</b></div><div class="hkb-data">${gr.sotto}</div>`,hkgFiltra(pianoDay.boutique||{},gr.ok),null);});
+    }
+    else if(pianoDay){const c=hkContaPiano(pianoDay.boutique);html+=hkbScheda(intesta,null,{partenze:c.partenze,fermate:c.fermate});}
+    else if(boutDay)html+=hkbScheda(intesta,null,{partenze:+boutDay.partenze||0,fermate:+boutDay.fermate||0});
+    else html+=`<div class="no-data" style="padding:16px;font-size:13px;margin-bottom:12px;">${nome||g.label}: nessun dato per questo giorno</div>`;
+  }
+  // Nessuna camera della Galleria in tutto il Piano: di solito è un Piano letto prima di questa app
+  // (21/12/2026), che le scartava. Si risolve ricaricando il Piano settimanale in Compass.
+  const vuoto=!((pianoData&&pianoData.giorni)||[]).some(x=>{const b=x.boutique||{};return['partenze','cambi','fermate','arrivi'].some(c=>(b[c]||[]).length);});
+  if(vuoto)html+=`<div class="no-data" style="padding:16px;font-size:13px;margin-bottom:12px;">Nessuna camera della Galleria nel Piano settimanale. Se non è giusto, il Piano va ricaricato in Compass.</div>`;
+  html+=`<div class="refresh-row"><a href="javascript:loadAll()">↻ Aggiorna ora</a></div>`;
+
+  document.getElementById('mainContent').innerHTML=html;
+}
+
+// ── Consumi previsti nei prossimi giorni (QM, 11/12/2026) ──────────────────────────────
+// La tabella la calcola Compass (Consumo Biancheria, _biaPrevisti) e la salva GIÀ CALCOLATA in
+// qm_bia_previsti: l'app la mostra e basta, così i numeri sono gli stessi di Compass.
+// Si mostrano solo i giorni da oggi in poi.
+let hkPrev=null;
+function _hkIsoDi(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function _hkOggiIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// Consumi di biancheria previsti fino alla prossima consegna (QM, 11/12/2026; rifatta il 12/12/2026).
+// A cosa serve (QM): la governante deve sapere quanta biancheria userà da oggi alla consegna dopo.
+// «Oggi è sabato e c'è la consegna di Raimondo: deve vedere i consumi di domenica e lunedì;
+// Raimondo consegna martedì». Quindi: i giorni da DOMANI fino al giorno PRIMA della prossima
+// consegna (mar, gio, sab: come BIA_GIORNI_GIRO in app.js). Se domani c'è già la consegna non resta
+// nessun giorno: si scrive solo «Consegna di Raimondo domani» (QM: il consumo del giorno in cui
+// lavora non le serve, la confonde). Per struttura anche partenze e fermate dei giorni previsti.
+// I numeri per giorno li calcola Compass (qm_bia_previsti). Non dipende dal giorno scelto con le frecce.
+const HK_GIORNI_GIRO=[2,4,6];
+const HK_PREV_VOCI=[['lenzuola','Lenzuola'],['federe','Federe'],['teli','Teli doccia'],['viso','Asciugamani viso'],['bidet','Bidet'],['scendibagno','Scendibagno']];
+// {giorni:[iso…], consegna:iso}: i giorni da prevedere e la consegna a cui si arriva.
+function _hkPrevPeriodo(oggiIso){
+  const d=new Date(oggiIso+'T12:00:00'),giorni=[];
+  const avanti=()=>{d.setDate(d.getDate()+1);return _hkIsoDi(d);};
+  let iso=avanti();                                          // domani c'è la consegna: nessun giorno
+  for(let i=0;i<7&&!HK_GIORNI_GIRO.includes(d.getDay());i++){giorni.push(iso);iso=avanti();}
+  return{giorni,consegna:iso};
+}
+function hkPrevisti(){
+  const oggi=_hkOggiIso(),per=_hkPrevPeriodo(oggi);
+  if(!hkPrev||(!(hkPrev.sa||[]).length&&!(hkPrev.bh||[]).length))return'';
+  if(!per.giorni.length)return`<div class="preview-title">Biancheria fino alla prossima consegna</div>
+    <div class="preview-card prev-card"><div class="prev-cons" style="margin:0;">Consegna di Raimondo domani</div><div class="prev-per" style="margin:4px 0 0;">Nessuna previsione da fare oggi: la biancheria arriva domani mattina.</div></div>`;
+  const GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+  const dt=iso=>new Date(iso+'T12:00:00');
+  const nome=iso=>GGL[dt(iso).getDay()]+' '+dt(iso).getDate();
+  const Nome=iso=>{const x=nome(iso);return x.charAt(0).toUpperCase()+x.slice(1);};
+  const elenco=a=>a.length<2?a.map(nome).join(''):a.slice(0,-1).map(nome).join(', ')+' e '+nome(a[a.length-1]);
+  const card=(h,logo,nome_)=>{
+    const tutte=((hkPrev&&hkPrev[h])||[]).filter(r=>r&&r.q&&/^\d{4}-\d\d-\d\d$/.test(r.iso));
+    if(!tutte.length)return'';
+    const perIso={};tutte.forEach(r=>{perIso[r.iso]=r;});
+    const righe=per.giorni.map(g=>perIso[g]).filter(Boolean),mancano=per.giorni.filter(g=>!perIso[g]);
+    if(!righe.length)return`<div class="preview-card prev-card"><div class="preview-struttura"><img src="${logo}" class="brand-logo" alt="">${nome_}</div><div class="prev-per">Il Piano non arriva ancora a ${elenco(per.giorni)}: la previsione compare quando Compass carica il Piano nuovo.</div></div>`;
+    const nP=righe.reduce((s,r)=>s+(Number(r.nP)||0),0),nF=righe.reduce((s,r)=>s+(Number(r.nF)||0),0);
+    const pf=(p,f)=>`<span class="prev-pf"><span class="prev-pf-p">${p} partenz${p===1?'a':'e'}</span><span class="prev-pf-f">${f} ferm${f===1?'ata':'ate'}</span></span>`;
+    const tot={};HK_PREV_VOCI.forEach(v=>{tot[v[0]]=righe.reduce((s,r)=>s+(Number(r.q[v[0]])||0),0);});
+    const grid=HK_PREV_VOCI.map(v=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${tot[v[0]]}</span></div>`).join('');
+    const giorni=righe.length>1?`<div class="prev-dopo">${righe.map(r=>`<div class="prev-dopo-r"><b>${Nome(r.iso)}</b> ${pf(Number(r.nP)||0,Number(r.nF)||0)}<br>${HK_PREV_VOCI.map(v=>v[1]+' '+(Number(r.q[v[0]])||0)).join(' · ')}</div>`).join('')}</div>`:'';
+    return`<div class="preview-card prev-card"><div class="preview-struttura"><img src="${logo}" class="brand-logo" alt="">${nome_}</div>
+      <div class="prev-per">Consumi previsti di ${elenco(righe.map(r=>r.iso))}${mancano.length?` — manca ${elenco(mancano)}: il Piano non ci arriva ancora`:''}</div>
+      <div class="prev-cam-t">Totale fino alla consegna di ${nome(per.consegna)}</div><div class="prev-cam">${pf(nP,nF)}</div>
+      <div class="prev-grid">${grid}</div>${giorni}</div>`;
+  };
+  const c=card('sa','img/logo-soulart.png','SoulArt Hotel - San Liborio')+card('bh','img/logo-boutique.png','Boutique Hotel');
+  if(!c)return'';
+  return`<div class="preview-title">Biancheria fino alla prossima consegna</div>
+    <div class="prev-cons">Previsione di consumo fino a ${nome(per.consegna)}</div>${c}
+    <div class="prev-nota">Quanta biancheria si userà ${per.giorni.length>1?'nei giorni':'il giorno'} prima della consegna, secondo il Piano e i consumi medi (lo calcola Compass). Raimondo consegna martedì, giovedì e sabato.</div>`;
+}
+
+let _hkUltimoCarico=Date.now();
+async function loadAll(){
+  _hkUltimoCarico=Date.now();
+  document.getElementById('mainContent').innerHTML=`<div class="loading"><div class="spinner"></div>Caricamento...</div>`;
+  // Una sola lettura, pub_hkb (vedi HKB_SENZA_CODICE): giorni del Piano con le camere della
+  // Galleria. Niente B di Booking.com: la Galleria non carica il file Prenotazioni.
+  const pub=await fetchKVRaw('pub_hkb');
+  if(pub&&Array.isArray(pub.giorni)){
+    pianoData=hkbDaPub(pub);
+    _arriviBooking=new Set();
+  }
+  boutData=null;
+  // Salva in localStorage per persistenza
+  try{if(boutData)localStorage.setItem('hkg_bout_cache',JSON.stringify(boutData));}catch(e){}
+  try{if(pianoData)localStorage.setItem('hkg_piano_cache',JSON.stringify(pianoData));}catch(e){}
+  buildAllDays();
+  // Ripristina giorno selezionato o vai a oggi
+  currentIdx=_qmGiornoIdx('hkg_day_idx',allDays,findTodayIdx);
+  renderDay();
+}
+
+// Carica prima da cache locale poi aggiorna dal cloud
+try{
+  const bc=localStorage.getItem('hkg_bout_cache');
+  const pc=localStorage.getItem('hkg_piano_cache');
+  if(bc)boutData=JSON.parse(bc);
+  if(pc)pianoData=JSON.parse(pc);
+  if(boutData||pianoData){
+    buildAllDays();
+    currentIdx=_qmGiornoIdx('hkg_day_idx',allDays,findTodayIdx);
+    renderDay();
+  }
+}catch(e){}
+// Riaprendo l'app (che sul telefono spesso era solo in sottofondo, quindi senza ricaricare)
+// il giorno scelto scade come all'apertura: se sono passati 15 minuti si torna a oggi.
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'||!allDays||!allDays.length)return;
+  const i=_qmGiornoIdx('hkg_day_idx',allDays,findTodayIdx);
+  if(i!==currentIdx){currentIdx=i;renderDay();}
+});
+// Poi aggiorna dal cloud in background
+loadAll();
+// Auto-refresh ogni 10 minuti, solo a scheda visibile (consumo KV); tornando in primo piano
+// dopo più di 10 minuti si rilegge subito, così una copia visibile non resta mai vecchia.
+setInterval(()=>{if(document.visibilityState==='visible')loadAll();},10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-_hkUltimoCarico>10*60*1000)loadAll();});
+// Contatore accessi
+// Il registro degli accessi (qm_hk_access / qm_bkf_access / qm_dvr_access) e' stato
+// rimosso il 04/09/2026. Scriveva sul cloud a ogni apertura dell'app — una lettura e una
+// scrittura — un dato che la dashboard non legge piu' da luglio, quando la sezione
+// "accessi per dispositivo" fu tolta perche' non si era rivelata utile. Restava solo il
+// codice che scriveva, e consumava il tetto giornaliero delle scritture (1.000) senza che
+// nessuno guardasse mai il risultato. Se un domani servisse contare gli accessi, va
+// ripensato: non un contatore riscritto da ogni dispositivo a ogni apertura.
+
+</script>
+<script>
+// Wake Lock — schermo sempre attivo
+(async function(){
+  let wakeLock=null;
+  async function requestWakeLock(){
+    if(!('wakeLock' in navigator))return;
+    try{ wakeLock=await navigator.wakeLock.request('screen'); }catch(e){}
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible') requestWakeLock();
+  });
+  requestWakeLock();
+})();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(reg => {
+    // Controlla aggiornamenti ad ogni apertura
+    reg.update();
+    // Quando il nuovo SW è pronto, ricarica la pagina automaticamente
+    reg.addEventListener('updatefound', () => {
+      const newSW = reg.installing;
+      newSW.addEventListener('statechange', () => {
+        if (newSW.state === 'activated') { try{sessionStorage.setItem('qm_sw_reload','1');}catch(e){} location.reload(); }
+      });
+    });
+  }).catch(() => {});
+}
+</script>
+
+<!-- Firma in fondo (24/11/2026, il QM: «il footer ovunque»): stessa in Compass e in tutte le app. -->
+<div class="firma">
+  <span class="firma-marchio">Compass <span>QM</span></span>
+  Housekeeping Galleria fa parte della Suite Compass QM, interamente ideata e creata dal Quality Manager Pierpaolo Presta. Per esclusivo uso interno.
+</div>
+</body>
+</html>

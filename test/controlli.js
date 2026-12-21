@@ -3702,7 +3702,7 @@ sez('Inventario: rettifiche nell\'analisi');
   }
   // Operativa HKP nello stile di Compass (26/11/2026): simboli a pastiglia, gruppi come righe di titolo.
   ok('HKP: i simboli restano i disegni di sempre (QM: niente pastiglie)', ['RP', 'ND', 'LIB', 'NE'].map(c => /<img[^>]+img\/(hkp-ripasso|hkp-nd|open-sign|non-eseguito)\./.test(_hkpNSimbolo(c))).join(), 'true,true,true,true');
-  ok('Applicazioni: «Da guardare» conta le otto app, nell\'ordine della tabella', MS_APPS.map(a => a.k).join(), 'bkf,cm,dvr,hk,hkb,inv,bg,rc');
+  ok('Applicazioni: «Da guardare» conta le nove app, nell\'ordine della tabella', MS_APPS.map(a => a.k).join(), 'bkf,cm,dvr,hk,hkb,inv,bg,hkg,rc');
   ok('Applicazioni: lo stato si legge dal pallino del riquadro', /miniapp-st-p/.test(String(_miniappStatusHTML)) && /--red/.test(String(_msLeggiStato)) && /ms-ops-amber/.test(String(_msLeggiStato)), true);
   ok('HKP: una sigla non è un simbolo', _hkpNSimbolo('AM'), '');
   ok('HKP: la casella mostra il disegno del simbolo', /_hkpNSimbolo\(v\)/.test(String(_hkpNUpdateCellDisplay)), true);
@@ -6892,6 +6892,45 @@ sez('Housekeeping Boutique senza codice: cosa va in pub_hkb (20/12/2026)');
   ok('app Boutique: partenze con arrivo separate da quelle senza arrivo', /roomSort\(cambi\)[^\n]*hkIco\('cambio'/.test(hb) && /Partenze con arrivo · \$\{cambi\.length\}/.test(hb) && /Partenze senza arrivo · \$\{partenze\.length\}/.test(hb), true);
   ok('app Boutique: arrivi senza partenza come «da controllare», in verde', /roomSort\(arrivi\)[^\n]*hk-chip ctrl/.test(hb) && /Da controllare \(arrivo senza partenza\)/.test(hb) && /arrivi:g\.arrivi\|\|\[\]/.test(hb), true);
   ok('app Boutique: il velo del codice non si mostra', /const HKB_SENZA_CODICE=true;/.test(hb) && /if\(_qmPass\|\|HKB_SENZA_CODICE\)return;/.test(hb), true);
+})();
+
+sez('Housekeeping Galleria: camere della Galleria dal Piano settimanale (21/12/2026)');
+(function () {
+  // Piano finto: intestazione con due giorni, poi una riga per camera (numero / tipologia, valori).
+  var it = [], y = 700;
+  function riga(pezzi) { y -= 12; pezzi.forEach(function (q) { it.push({ p: 1, y: y, x: q[0], s: q[1] }); }); }
+  riga([[300, 'Gio'], [360, 'Ven']]);
+  riga([[300, '18/12'], [360, '19/12']]);
+  riga([[20, 'Art 5'], [50, '/'], [60, 'AS'], [80, 'DLX'], [300, '-2'], [360, '=']]);
+  riga([[20, '204'], [50, '/'], [60, 'BH'], [300, '+2']]);
+  riga([[20, '101'], [50, '/'], [60, 'AR'], [80, 'DLX'], [300, '-2'], [305, '+2'], [360, '-2']]);
+  riga([[20, '305'], [50, '/'], [60, 'AR'], [300, '=']]);
+  riga([[20, '402'], [50, '/'], [60, 'AR'], [300, '+1']]);
+  riga([[20, '003'], [50, '/'], [60, 'SB'], [300, '-1']]);
+  riga([[20, '007'], [50, '/'], [60, 'SB'], [300, '-1']]);
+  riga([[20, '210'], [50, '/'], [60, 'BH'], [80, '101'], [300, '=']]);
+  var P = parsePianoItems(it), g0 = P.giorni[0].galleria;
+  ok('Piano: camere della Galleria (cambio, fermata, arrivo, partenza)', [g0.cambi.join(), g0.fermate.join(), g0.arrivi.join(), g0.partenze.join()].join('|'), '101|305|402|003');
+  ok('Piano: le altre strutture restano dove erano', [P.giorni[0].soulart.partenze.join(), P.giorni[0].boutique.arrivi.join(), P.giorni[0].boutique.fermate.join()].join('|'), 'Art 5|204|210');
+  ok('Piano: 007 non è Santa Brigida, un numero dopo lo slash non è una camera', /007/.test(JSON.stringify(P.giorni)) || P.giorni[0].galleria.fermate.length !== 1, false);
+  ok('Piano: secondo giorno della Galleria', P.giorni[1].galleria.partenze.join(), '101');
+  var pd0 = pianoData, as0 = _appStatus, ad0 = arriviData;
+  pianoData = P; _appStatus = { hkg: false };
+  arriviData = { arrivi: [{ camera: '101', origine: 'Booking.com' }, { camera: '204', origine: 'Booking.com' }], fermate: [], partenze: [] };
+  var d = _hkbDati();
+  ok('pub_hkb: porta le camere della Galleria', d.giorni[0].galleria.cambi.join() + '|' + d.giorni[0].galleria.partenze.join(), '101|003');
+  ok('pub_hkb: interruttore della Galleria separato da quello del Boutique', [d.spentaGal, d.spenta].join(), 'true,false');
+  ok('pub_hkb: la B di Booking.com resta solo del Boutique', d.booking.join(), '204');
+  pianoData = pd0; _appStatus = as0; arriviData = ad0;
+  ok('Compass: le camere della Galleria non entrano nei conti delle pulizie', /mk\(\['soulart','boutique','liborio'\]\)/.test(leggi('app.js')), true);
+  var hg = leggi('housekeeper-galleria.html');
+  ok('app Galleria: legge pub_hkb e nient\'altro', (hg.match(/fetchKVRaw\('([^']+)'\)/g) || []).join() + ' ' + (hg.match(/key=[A-Za-z_']+/g) || []).join(), "fetchKVRaw('pub_hkb') key=pub_hkb',key='");
+  ok('app Galleria: senza codice e col suo interruttore', /const HKB_SENZA_CODICE=true;/.test(hg) && /st\.spentaGal===true/.test(hg), true);
+  ok('app Galleria: legge le camere da galleria, non quelle del Boutique', /const x=g\.galleria\|\|\{\}/.test(hg), true);
+  ok('app Galleria: giorno scelto e copie locali sue', /hkb_day_idx|hkb_piano_cache/.test(hg), false);
+  var grp = hg.slice(hg.indexOf('const HKG_GRUPPI='), hg.indexOf('function hkgFiltra'));
+  var HG = new Function(grp + ';return HKG_GRUPPI;')();
+  ok('app Galleria: gruppi 100 / 300 / 400 / Santa Brigida', ['104', '312', '401', '005'].map(function (r) { return HG.findIndex(function (g) { return g.ok(r); }); }).join(), '0,1,2,3');
 })();
 
 sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');

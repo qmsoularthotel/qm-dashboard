@@ -162,7 +162,7 @@ fi
 # Aggiornamento automatico: senza, un'app rimasta aperta continua a girare col codice
 # vecchio a tempo indeterminato — ed e' cosi' che una correzione pubblicata resta inefficace
 # senza che nessuno se ne accorga (22/08/2026, archivio colazioni).
-for _app in housekeeper.html housekeeper-boutique.html breakfast.html controllo-mattino.html inventory.html dvr.html; do
+for _app in housekeeper.html housekeeper-boutique.html housekeeper-galleria.html breakfast.html controllo-mattino.html inventory.html dvr.html; do
   # Le richieste devono avere la maschera di Compass, non quelle del browser: "compass-qm.com
   # dice" su un'azione che cancella dati non dice a nessuno chi sta chiedendo.
   case "$_app" in
@@ -443,7 +443,7 @@ _senza_funzione(){  # $1 = pagina, altri = file che ne compongono il codice
 _senza_funzione index.html index.html app.js ddt-shared.js
 _senza_funzione breakfast.html breakfast.html ddt-shared.js
 _senza_funzione inventory.html inventory.html ddt-shared.js
-for _f in housekeeper.html housekeeper-boutique.html controllo-mattino.html dvr.html compass-ops.html registration-galleria.html; do
+for _f in housekeeper.html housekeeper-boutique.html housekeeper-galleria.html controllo-mattino.html dvr.html compass-ops.html registration-galleria.html; do
   _senza_funzione "$_f" "$_f"
 done
 # Quale avviso va a schermo oggi: Compass lo dice al QM, l'app lo mostra in cucina. Se le
@@ -565,7 +565,7 @@ fi
 # Due funzioni con lo stesso nome nella stessa pagina: vince l'ultima, in silenzio. Il
 # 24/09/2026 la copia di _biaEsito nella Galleria si chiamava _gbEsito come la funzione che
 # scrive "salvato / NON salvato sul cloud", e l'avviso di salvataggio e' sparito.
-for _f in app.js housekeeper.html housekeeper-boutique.html breakfast.html inventory.html controllo-mattino.html dvr.html compass-ops.html registration-galleria.html; do
+for _f in app.js housekeeper.html housekeeper-boutique.html housekeeper-galleria.html breakfast.html inventory.html controllo-mattino.html dvr.html compass-ops.html registration-galleria.html; do
   _dup=$(grep -oE "^(async )?function [A-Za-z_\$][A-Za-z0-9_\$]*" "$_f" | awk '{print $NF}' | sort | uniq -d | tr '\n' ' ')
   if [ -n "$_dup" ]; then
     echo ""
@@ -749,7 +749,7 @@ a=s.find('<div class="view" id="view-miniapp">');c=s.find('<!-- ── INVENTARI
 if a<0 or c<a: print('vista mancante');raise SystemExit
 v=s[a:c]
 ordine=re.findall(r'miniapp-([a-z]+)-toggle"',v)
-ok=ordine==['bkf','cm','dvr','hk','hkb','inv','rich','bg','rc'] and 'id="msDaGuardare"' in v
+ok=ordine==['bkf','cm','dvr','hk','hkb','inv','rich','bg','hkg','rc'] and 'id="msDaGuardare"' in v
 print('ok' if ok else 'ordine '+','.join(ordine))
 PY
 )

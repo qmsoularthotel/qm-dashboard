@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1394-20261221';
+const QM_APPJS_V='1395-20261221';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3144,7 +3144,7 @@ function miniappVai(vista){
 // Interruttore acceso/spento per ciascuna app standalone (qm_app_status in KV,
 // letto da ogni app all'avvio: se il proprio flag è false mostra la schermata
 // "in aggiornamento" invece della UI normale).
-const MINIAPP_KEYS=['hk','hkb','bkf','cm','inv','dvr'];   // hkb: Housekeeping Boutique (20/12/2026)
+const MINIAPP_KEYS=['hk','hkb','hkg','bkf','cm','inv','dvr'];   // hkb: Housekeeping Boutique (20/12/2026); hkg: Housekeeping Galleria (21/12/2026)
 let _appStatus={};
 let _appStatusLetto=false;   // letto davvero dal cloud (serve a _hkbPubblica)
 // ── Richieste di turno (06/12/2026, QM) ──
@@ -3266,7 +3266,7 @@ function miniappToggleApp(key){
   const json=JSON.stringify(_appStatus);
   try{localStorage.setItem('qm_app_status',json);}catch(e){}
   kvSet('qm_app_status',json).catch(()=>{});
-  if(key==='hkb'){try{_hkbPubblica();}catch(e){}}   // l'app Boutique legge l'interruttore da pub_hkb
+  if(key==='hkb'||key==='hkg'){try{_hkbPubblica();}catch(e){}}   // le app Boutique e Galleria leggono l'interruttore da pub_hkb
   miniappRenderToggles();
 }
 // QUALE AVVISO VA A SCHERMO OGGI — copiata identica in breakfast.html (esegui.sh lo
@@ -3689,6 +3689,7 @@ const MS_APPS=[
   {k:'hkb',nome:'Housekeeping Boutique',on:()=>_appStatus.hkb!==false},
   {k:'inv',nome:'Inventari Detersivi',on:()=>_appStatus.inv!==false},
   {k:'bg',nome:'Compass OPS',on:()=>_bgAppAttiva!==false},
+  {k:'hkg',nome:'Housekeeping Galleria',on:()=>_appStatus.hkg!==false},
   {k:'rc',nome:'Registration Cards',on:()=>_rcAttiva!==false}];
 function _msLeggiStato(el){
   if(!el)return null;
@@ -3736,6 +3737,7 @@ function miniappRenderStatus(){
   const hk=document.getElementById('miniapp-hk-status');if(hk)hk.innerHTML=miniappHkStatus();
   // Housekeeping Boutique legge lo stesso Piano: stesso stato (20/12/2026).
   const hkb=document.getElementById('miniapp-hkb-status');if(hkb)hkb.innerHTML=miniappHkStatus();
+  const hkg=document.getElementById('miniapp-hkg-status');if(hkg)hkg.innerHTML=miniappHkStatus();   // Galleria: stesso Piano (21/12/2026)
   const bkf=document.getElementById('miniapp-bkf-status');if(bkf)bkf.innerHTML=miniappBkfStatus();
   const dvr=document.getElementById('miniapp-dvr-status');if(dvr)dvr.innerHTML=miniappDvrStatus();
   const inv=document.getElementById('miniapp-inv-status');if(inv)inv.innerHTML=miniappInvStatus();
@@ -10535,7 +10537,7 @@ function parsePianoItems(items){
   // registrate da nessuna parte. Servono per derivare il conteggio arrivi dei report
   // pulizie (vedi hkpDeriveFromPiano). Nessuna vista esistente le legge, quindi
   // aggiungerle non altera partenze/fermate/cambi né la logica Culligan/Room Division.
-  const giorni=cols.map(c=>({label:c.label,data:c.data,soulart:{partenze:[],fermate:[],cambi:[],arrivi:[]},boutique:{partenze:[],fermate:[],cambi:[],arrivi:[]},liborio:{partenze:[],fermate:[],cambi:[],arrivi:[]}}));
+  const giorni=cols.map(c=>({label:c.label,data:c.data,soulart:{partenze:[],fermate:[],cambi:[],arrivi:[]},boutique:{partenze:[],fermate:[],cambi:[],arrivi:[]},liborio:{partenze:[],fermate:[],cambi:[],arrivi:[]},galleria:{partenze:[],fermate:[],cambi:[],arrivi:[]}}));
   // Tipologia camera (es. "AS DLX DP", "AS SUI"): è nel PDF subito dopo lo slash ma
   // finora veniva scartata. Serve ai suggerimenti di bilanciamento, che propongono
   // spostamenti solo tra camere della stessa tipologia.
@@ -10554,6 +10556,12 @@ function parsePianoItems(items){
     if(artM){const n=parseInt(artM[1]);if(n>=1&&n<=22){roomCode='Art '+n;roomType='soulart';}}
     if(!roomCode){const bhM=rowStr.match(/\b(20[1-9]|210|211)\b/);if(bhM&&BH.has(bhM[1])){roomCode=bhM[1];roomType='boutique';}}
     if(!roomCode&&/\bAS_LIB\b/i.test(rowStr)){roomCode='Liborio';roomType='liborio';}
+    // Galleria (21/12/2026, QM: «il Piano che carichiamo da SoulArt le contiene»): Art Resort
+    // camere 100, 300 e 400, Santa Brigida 001-006. Il numero si legge solo PRIMA dello slash
+    // (dopo ci sono tipologia e valori), così un valore della riga non diventa una camera.
+    // Le legge solo l'app Housekeeping Galleria (pub_hkb.galleria): nessun conto di Compass le somma.
+    if(!roomCode){const sl=rowStr.indexOf('/'),pre=sl>=0?rowStr.slice(0,sl):String((its[0]&&its[0].s)||'');
+      const gm=pre.match(/(?:^|\D)(00[1-6]|[134]\d\d)\s*$/);if(gm){roomCode=gm[1];roomType='galleria';}}
     if(!roomCode)continue;
     // Tipologia: subito dopo lo slash, fino al primo valore (-,+,=,..)
     // "Art 5 / AS DLX DP -2 +2 …" → "AS DLX DP"
@@ -10665,7 +10673,11 @@ function hkpDeriveFromPiano(){
 function _hkbDati(prec){
   if(!pianoData||!Array.isArray(pianoData.giorni))return null;
   const L=a=>(Array.isArray(a)?a:[]).map(x=>String(x)).filter(x=>/^[A-Za-z0-9 ]{1,12}$/.test(x));
-  const giorni=pianoData.giorni.map(g=>{const b=g.boutique||{};return{data:String(g.data||''),label:String(g.label||''),partenze:L(b.partenze),cambi:L(b.cambi),fermate:L(b.fermate),arrivi:L(b.arrivi)};});
+  // galleria: le stesse quattro liste per Art Resort e Santa Brigida (app Housekeeping Galleria,
+  // 21/12/2026). Fuori da `camere`: la B di Booking.com è solo del Boutique (la Galleria non
+  // carica il file Prenotazioni).
+  const G=x=>({partenze:L(x.partenze),cambi:L(x.cambi),fermate:L(x.fermate),arrivi:L(x.arrivi)});
+  const giorni=pianoData.giorni.map(g=>{const b=g.boutique||{};return{data:String(g.data||''),label:String(g.label||''),partenze:L(b.partenze),cambi:L(b.cambi),fermate:L(b.fermate),arrivi:L(b.arrivi),galleria:G(g.galleria||{})};});
   const camere=new Set();giorni.forEach(g=>[...g.partenze,...g.cambi,...g.fermate,...g.arrivi].forEach(r=>camere.add(r.replace(/\s+/g,'').toLowerCase())));
   const booking=new Set();
   try{['arrivi','fermate','partenze'].forEach(k=>((arriviData&&arriviData[k])||[]).forEach(x=>{
@@ -10673,8 +10685,8 @@ function _hkbDati(prec){
     if(c&&camere.has(c)&&/booking/i.test(String(x.origine||'')))booking.add(c);}));}catch(e){}
   const mioTs=(arriviData&&+arriviData._ts)||0;
   if(prec&&Array.isArray(prec.booking)&&(+prec.bookingTs||0)>mioTs)
-    return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,giorni,booking:L(prec.booking).filter(c=>camere.has(c)).sort(),bookingTs:+prec.bookingTs};
-  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,giorni,booking:[...booking].sort(),bookingTs:mioTs||null};
+    return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,giorni,booking:L(prec.booking).filter(c=>camere.has(c)).sort(),bookingTs:+prec.bookingTs};
+  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,giorni,booking:[...booking].sort(),bookingTs:mioTs||null};
 }
 // L'interruttore si prende solo da una lettura vera del cloud: _appStatus vuoto (Pannello App
 // mai aperto in questa sessione) riaccenderebbe un'app spenta. Se la lettura non riesce, non

@@ -781,3 +781,28 @@ Seconda app Housekeeping, **solo per il Boutique** (camere 200, ditta esterna). 
   stesso telefono non si pestano il giorno scelto.
 - Nella copia restano funzioni dell'app SoulArt non usate (biancheria, schede per cameriera):
   innocue, tenute per non divergere dall'originale.
+
+## Housekeeping Galleria — `housekeeper-galleria.html` (21/12/2026, QM)
+
+Terza app Housekeeping, per **Art Resort e Santa Brigida**. È una copia di
+`housekeeper-boutique.html` (stessi colori, stesse categorie: partenze con arrivo, partenze
+senza arrivo, da controllare = arrivi senza partenza, fermate; oggi con le camere, domani e
+dopodomani solo i numeri). Differenze:
+
+- **Oggi diviso in quattro schede** (`HKG_GRUPPI`): Art Resort 4° piano (camere 100), 3° piano
+  (camere 300), camere 400 (il piano va confermato dal QM: aveva scritto «terzo» per entrambe) e
+  Art Suite Santa Brigida (001–006). Sopra, la riga del giorno `.hkg-giorno-t`.
+- **Dati dal Piano settimanale di sempre** (QM: «il Piano che carichiamo da SoulArt le
+  contiene»): `parsePianoItems` mette in `giorni[i].galleria` le righe il cui numero PRIMA dello
+  slash è `00[1-6]` o `1xx`/`3xx`/`4xx`. Nessun conto di Compass le somma (pulizie, Room Division,
+  Culligan restano SoulArt/Boutique/Liborio). Un Piano letto prima del 21/12/2026 non le ha: va
+  ricaricato (l'app lo dice con un avviso).
+- **Formato da verificare al primo Piano vero**: i numeri della Galleria nel PDF non erano mai
+  stati visti; se il PMS li scrive diversamente (per esempio `1` invece di `001`) si corregge
+  la regola in `parsePianoItems`.
+- **Senza codice, nessun Worker nuovo**: legge la stessa `pub_hkb` dell'app Boutique, che ora ha
+  anche `galleria` per ogni giorno e `spentaGal` (interruttore `qm_app_status.hkg`, riga
+  «Housekeeping Galleria» del Pannello App nel gruppo Galleria). Solo numeri di camera.
+- **Niente B di Booking.com**: la Galleria non carica il file Prenotazioni.
+- Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`.
+- Controlli in `test/controlli.js` («Housekeeping Galleria»).
