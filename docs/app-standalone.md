@@ -793,6 +793,8 @@ dopodomani solo i numeri). Differenze:
   Resort, 4° piano), «Camere 300» (3° piano), «Camere 400» e «AS Santa Brigida» (001–006). Sopra,
   la riga del giorno `.hkg-giorno-t` e **due schede di totale** (partenze e fermate di oggi): Art
   Resort (gruppi con `ar:true`) e AS Santa Brigida, separate dalle camere da `.hkg-sep`.
+- **Domani e dopodomani** (QM, 21/12/2026: «anche nel previsionale»): le stesse due schede di
+  totale, «Totale previsto», senza camere.
 - **Dati dal Piano settimanale di sempre** (QM: «il Piano che carichiamo da SoulArt le
   contiene»): `parsePianoItems` mette in `giorni[i].galleria` le righe il cui numero PRIMA dello
   slash è `00[1-6]` o `1xx`/`3xx`/`4xx`. Nessun conto di Compass le somma (pulizie, Room Division,

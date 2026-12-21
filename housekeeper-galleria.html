@@ -79,6 +79,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hkg-giorno-t:first-of-type{margin-top:0;}
 .hkg-giorno-t .hkb-data{margin-top:0;}
 .hkg-sep{border-top:1px solid var(--border);margin:4px 0 14px;}
+.hk-scheda+.hkg-giorno-t{margin-top:20px;}
 .hk-scheda-semplice .hk-scheda-nome:has(.hkb-giorno){flex-direction:column;align-items:flex-start;justify-content:center;}
 .hk-tile{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm);}
 .hk-tile-n{display:flex;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:700;line-height:1.1;}
@@ -538,7 +539,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-21.2';
+const QM_APP_BUILD='2026-12-21.3';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -901,16 +902,20 @@ function renderDay(){
     const boutDay=boutData?.giorni?.find(x=>sameDate(x.data,g.data));
     // Le camere solo nel primo giorno (QM, 20/12/2026: «partenze e fermate solo per oggi»):
     // domani e dopodomani restano i due numeri, senza l'elenco delle camere.
-    if(pianoDay&&k===0){
+    // Galleria (QM, 21/12/2026): per ogni giorno la riga del giorno e i totali di partenze e fermate
+    // per struttura, Art Resort (100+300+400) e AS Santa Brigida, anche domani e dopodomani
+    // («anche nel previsionale dei giorni successivi»). Solo oggi, sotto, le schede con le camere.
+    if(pianoDay){
       html+=`<div class="hkg-giorno-t">${dist===0?`<span class="today-badge hkb-badge">${hkIco('oggi',12,'#fff')}OGGI</span>`:nome?`<b>${nome}</b>`:''}<span class="hkb-data">${g.label}</span></div>`;
-      // In testa i totali di oggi per struttura (QM, 21/12/2026): Art Resort (100+300+400) e AS Santa Brigida.
       const tot=ar=>{const c=hkContaPiano(...HKG_GRUPPI.filter(gr=>!!gr.ar===ar).map(gr=>hkgFiltra(pianoDay.boutique||{},gr.ok)));return{partenze:c.partenze,fermate:c.fermate};};
-      html+=hkbScheda(`<div class="hkb-giorno"><b>Art Resort</b></div><div class="hkb-data">Totale di oggi</div>`,null,tot(true));
-      html+=hkbScheda(`<div class="hkb-giorno"><b>AS Santa Brigida</b></div><div class="hkb-data">Totale di oggi</div>`,null,tot(false));
-      html+=`<div class="hkg-sep"></div>`;
-      HKG_GRUPPI.forEach(gr=>{html+=hkbScheda(`<div class="hkb-giorno"><b>${gr.nome}</b></div><div class="hkb-data">${gr.sotto}</div>`,hkgFiltra(pianoDay.boutique||{},gr.ok),null);});
+      const sotto=k===0?'Totale di oggi':'Totale previsto';
+      html+=hkbScheda(`<div class="hkb-giorno"><b>Art Resort</b></div><div class="hkb-data">${sotto}</div>`,null,tot(true));
+      html+=hkbScheda(`<div class="hkb-giorno"><b>AS Santa Brigida</b></div><div class="hkb-data">${sotto}</div>`,null,tot(false));
+      if(k===0){
+        html+=`<div class="hkg-sep"></div>`;
+        HKG_GRUPPI.forEach(gr=>{html+=hkbScheda(`<div class="hkb-giorno"><b>${gr.nome}</b></div><div class="hkb-data">${gr.sotto}</div>`,hkgFiltra(pianoDay.boutique||{},gr.ok),null);});
+      }
     }
-    else if(pianoDay){const c=hkContaPiano(pianoDay.boutique);html+=hkbScheda(intesta,null,{partenze:c.partenze,fermate:c.fermate});}
     else if(boutDay)html+=hkbScheda(intesta,null,{partenze:+boutDay.partenze||0,fermate:+boutDay.fermate||0});
     else html+=`<div class="no-data" style="padding:16px;font-size:13px;margin-bottom:12px;">${nome||g.label}: nessun dato per questo giorno</div>`;
   }
