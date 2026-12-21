@@ -78,6 +78,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hkg-giorno-t{display:flex;align-items:center;gap:8px;margin:14px 0 8px;}
 .hkg-giorno-t:first-of-type{margin-top:0;}
 .hkg-giorno-t .hkb-data{margin-top:0;}
+.hkg-sep{border-top:1px solid var(--border);margin:4px 0 14px;}
 .hk-scheda-semplice .hk-scheda-nome:has(.hkb-giorno){flex-direction:column;align-items:flex-start;justify-content:center;}
 .hk-tile{background:var(--surface);border:1px solid var(--border-light);border-radius:12px;padding:12px 6px;text-align:center;box-shadow:var(--shadow-sm);}
 .hk-tile-n{display:flex;align-items:center;justify-content:center;gap:6px;font-size:30px;font-weight:700;line-height:1.1;}
@@ -537,7 +538,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-21.1';
+const QM_APP_BUILD='2026-12-21.2';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -753,12 +754,12 @@ function hkbDaPub(pub){
   return{_ts:pub._ts||null,giorni:(pub.giorni||[]).map(g=>{const x=g.galleria||{};return{data:g.data,label:g.label,boutique:{partenze:x.partenze||[],cambi:x.cambi||[],fermate:x.fermate||[],arrivi:x.arrivi||[]}};})};
 }
 // Gruppi di camere (QM, 21/12/2026): Art Resort per piano (100, 300, 400) e Santa Brigida 001-006.
-// Il piano delle camere 400 è da confermare col QM: si cambia solo qui.
+// Nomi decisi dal QM il 21/12/2026 («camere 400 resta così»). `ar`: conta nel totale Art Resort.
 const HKG_GRUPPI=[
-  {nome:'4° piano',sotto:'Art Resort · camere 100',ok:r=>/^1\d\d$/.test(r)},
-  {nome:'3° piano',sotto:'Art Resort · camere 300',ok:r=>/^3\d\d$/.test(r)},
-  {nome:'Camere 400',sotto:'Art Resort',ok:r=>/^4\d\d$/.test(r)},
-  {nome:'Santa Brigida',sotto:'Art Suite · camere 001–006',ok:r=>/^00\d$/.test(r)}];
+  {nome:'Camere 100',sotto:'Art Resort · 4° piano',ok:r=>/^1\d\d$/.test(r),ar:true},
+  {nome:'Camere 300',sotto:'Art Resort · 3° piano',ok:r=>/^3\d\d$/.test(r),ar:true},
+  {nome:'Camere 400',sotto:'Art Resort',ok:r=>/^4\d\d$/.test(r),ar:true},
+  {nome:'AS Santa Brigida',sotto:'Camere 001–006',ok:r=>/^00\d$/.test(r)}];
 function hkgFiltra(rooms,ok){const f=a=>(a||[]).filter(r=>ok(String(r)));return{partenze:f(rooms.partenze),cambi:f(rooms.cambi),fermate:f(rooms.fermate),arrivi:f(rooms.arrivi)};}
 function hkbScheda(intesta,rooms,conti){
   const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[],arrivi=rooms?rooms.arrivi||[]:[];
@@ -902,6 +903,11 @@ function renderDay(){
     // domani e dopodomani restano i due numeri, senza l'elenco delle camere.
     if(pianoDay&&k===0){
       html+=`<div class="hkg-giorno-t">${dist===0?`<span class="today-badge hkb-badge">${hkIco('oggi',12,'#fff')}OGGI</span>`:nome?`<b>${nome}</b>`:''}<span class="hkb-data">${g.label}</span></div>`;
+      // In testa i totali di oggi per struttura (QM, 21/12/2026): Art Resort (100+300+400) e AS Santa Brigida.
+      const tot=ar=>{const c=hkContaPiano(...HKG_GRUPPI.filter(gr=>!!gr.ar===ar).map(gr=>hkgFiltra(pianoDay.boutique||{},gr.ok)));return{partenze:c.partenze,fermate:c.fermate};};
+      html+=hkbScheda(`<div class="hkb-giorno"><b>Art Resort</b></div><div class="hkb-data">Totale di oggi</div>`,null,tot(true));
+      html+=hkbScheda(`<div class="hkb-giorno"><b>AS Santa Brigida</b></div><div class="hkb-data">Totale di oggi</div>`,null,tot(false));
+      html+=`<div class="hkg-sep"></div>`;
       HKG_GRUPPI.forEach(gr=>{html+=hkbScheda(`<div class="hkb-giorno"><b>${gr.nome}</b></div><div class="hkb-data">${gr.sotto}</div>`,hkgFiltra(pianoDay.boutique||{},gr.ok),null);});
     }
     else if(pianoDay){const c=hkContaPiano(pianoDay.boutique);html+=hkbScheda(intesta,null,{partenze:c.partenze,fermate:c.fermate});}
