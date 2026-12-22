@@ -732,8 +732,11 @@ La vista `miniapp` non ha più le schede a mosaico. In una `.inv5-cornice`: riga
 «Applicazioni · 7 app · N accese» (`msK`), titolo «N da guardare» / «Tutto in regola» (`msT`);
 a sinistra il riquadro **Da guardare** (`msDaGuardare`), a destra la **Galleria** con i dettagli di
 Compass OPS (`miniapp-bg-status`, consumi, PIN, Gestione Turnazione) e della Registration
-(`miniapp-rc-status`); sotto la **tabella di tutte le app** (ordine: SoulArt alfabetico, poi
-Galleria — sentinella in `esegui.sh`) con stato, interruttore, «Copia link», «Apri» e, per la
+(`miniapp-rc-status`); sotto la **tabella di tutte le app** (**divisa per albergo** dal
+22/12/2026, QM: SoulArt Hotel = Breakfast, Culligan, Housekeeping SoulArt, Musica lobby; Boutique Hotel =
+Housekeeping Boutique; Galleria = Compass OPS, Housekeeping Galleria, Registration Cards; Più alberghi =
+DVR, Inventari, Richieste di turno; un `tbody data-alb` per gruppo, sentinella in `esegui.sh`. L'app
+«Housekeeping» si chiama **Housekeeping SoulArt** anche al suo interno; indirizzo e chiavi non cambiano) con stato, interruttore, «Copia link», «Apri» e, per la
 Breakfast, «Avvisi» che apre sotto la tabella gli avvisi a schermo.
 Gli stati li disegnano le funzioni di sempre negli stessi id; **`_msRiepilogo` li legge** (colore
 del pallino in `_miniappStatusHTML`, parola, dettaglio; per Compass OPS le righe `.ms-ops-amber`)

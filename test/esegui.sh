@@ -739,17 +739,16 @@ if [ "$_GG_F" != "$_GG_H" ] || [ -z "$_GG_F" ] || [ "$_GG_RIS" != "1,2,0,1,1,1,1
   BKF_KO=1
 fi
 
-# Applicazioni (26/11/2026, QM: proposta C): la tabella di tutte le app tiene l'ordine scelto il
-# 23/11 — SoulArt in ordine alfabetico (Breakfast, Culligan, DVR, Housekeeping, Inventari), poi
-# Galleria (Compass Ops, Registration) — e c'è il riquadro «Da guardare».
+# Applicazioni (26/11/2026, QM: proposta C): la tabella di tutte le app e' divisa per albergo
+# (22/12/2026, QM) — SoulArt, Boutique, Galleria, Più alberghi, ognuno in ordine alfabetico — e c'è il riquadro «Da guardare».
 _PAN=$(python3 - <<'PY'
 import re
 s=open('index.html',encoding='utf-8').read()
 a=s.find('<div class="view" id="view-miniapp">');c=s.find('<!-- ── INVENTARIO ── -->',a)
 if a<0 or c<a: print('vista mancante');raise SystemExit
 v=s[a:c]
-ordine=re.findall(r'miniapp-([a-z]+)-toggle"',v)
-ok=ordine==['bkf','cm','dvr','hk','hkb','inv','rich','bg','hkg','rc'] and 'id="msDaGuardare"' in v
+ordine=[g+':'+'+'.join(re.findall(r'<tr data-ms="([a-z]+)"',t)) for g,t in re.findall(r'<tbody data-alb="([a-z]+)">(.*?)</tbody>',v,re.S)]
+ok=ordine==['sa:bkf+cm+hk+mus','bh:hkb','gal:bg+hkg+rc','piu:dvr+inv+rich'] and 'id="msDaGuardare"' in v
 print('ok' if ok else 'ordine '+','.join(ordine))
 PY
 )

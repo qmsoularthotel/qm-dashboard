@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1398-20261222';
+const QM_APPJS_V='1399-20261222';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3681,16 +3681,16 @@ async function miniappCmStatus(){
 // pallino, parola, dettaglio) e compone la testata («N da guardare»), il riquadro «Da guardare» e le
 // righe brevi di Compass OPS e Registration nella tabella. Si rifà da solo quando un riquadro cambia
 // (MutationObserver) o quando si tocca un interruttore.
-const MS_APPS=[
+const MS_APPS=[   // stesso ordine della tabella, per albergo
   {k:'bkf',nome:'Breakfast',on:()=>_appStatus.bkf!==false},
   {k:'cm',nome:'Distribuzione Culligan',on:()=>_appStatus.cm!==false},
-  {k:'dvr',nome:'DVR & Compliance',on:()=>_appStatus.dvr!==false},
-  {k:'hk',nome:'Housekeeping',on:()=>_appStatus.hk!==false},
+  {k:'hk',nome:'Housekeeping SoulArt',on:()=>_appStatus.hk!==false},
   {k:'hkb',nome:'Housekeeping Boutique',on:()=>_appStatus.hkb!==false},
-  {k:'inv',nome:'Inventari Detersivi',on:()=>_appStatus.inv!==false},
   {k:'bg',nome:'Compass OPS',on:()=>_bgAppAttiva!==false},
   {k:'hkg',nome:'Housekeeping Galleria',on:()=>_appStatus.hkg!==false},
-  {k:'rc',nome:'Registration Cards',on:()=>_rcAttiva!==false}];
+  {k:'rc',nome:'Registration Cards',on:()=>_rcAttiva!==false},
+  {k:'dvr',nome:'DVR & Compliance',on:()=>_appStatus.dvr!==false},
+  {k:'inv',nome:'Inventari Detersivi',on:()=>_appStatus.inv!==false}];
 function _msLeggiStato(el){
   if(!el)return null;
   const p=el.querySelector('.miniapp-st-p');
