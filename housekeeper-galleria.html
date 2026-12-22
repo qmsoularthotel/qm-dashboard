@@ -545,7 +545,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-22.1';
+const QM_APP_BUILD='2026-12-22.2';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -771,10 +771,10 @@ const HKG_GRUPPI=[
 function hkgFiltra(rooms,ok){const f=a=>(a||[]).filter(r=>ok(String(r)));return{partenze:f(rooms.partenze),cambi:f(rooms.cambi),fermate:f(rooms.fermate),arrivi:f(rooms.arrivi)};}
 // ── Biancheria minima del giorno (QM, 22/12/2026) ──
 // Sotto le camere di ogni gruppo: il minimo che serve, solo per le PARTENZE (con e senza arrivo),
-// una dotazione base a camera. Numeri minimi del SoulArt (_biaAttPezzi in app.js): 2 lenzuola,
-// 2 federe, 1 telo doccia, 1 viso, 1 bidet, 1 scendibagno. Stesso ordine di HK_PREV_VOCI.
+// una dotazione base a camera: 2 lenzuola, 2 federe, 2 teli doccia, 2 viso, 2 bidet, 1 scendibagno.
+// I teli sono DUE per bagno (QM, 22/12/2026: «7 partenze, almeno 14 teli»), non 1 come il minimo del SoulArt. Stesso ordine di HK_PREV_VOCI.
 // Le fermate non contano: possono non cambiare niente. Non è la previsione media (hkgPrevisti).
-const HKG_MIN_PARTENZA=[2,2,1,1,1,1];
+const HKG_MIN_PARTENZA=[2,2,2,2,2,1];
 function hkgMinimo(nP){return HKG_MIN_PARTENZA.map(n=>n*nP);}
 function hkgMinimoHtml(nP,nF){
   if(!nP)return'';
