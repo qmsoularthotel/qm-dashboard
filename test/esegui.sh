@@ -525,7 +525,7 @@ fi
 # sotto i 640px nascondeva anche «Accesa» della tabella delle app, cioe' gli interruttori.
 # Ogni regola che nasconde una colonna delle .inv5-tab deve lasciare fuori la .ms-tab, e
 # l'interruttore deve stare in una colonna che nessuna regola della .ms-tab nasconde.
-_MS_COL=$(grep -o '<table class="inv5-tab ms-tab"><thead><tr>.*</tr></thead>' index.html | grep -o '<th[^>]*>[^<]*</th>' | grep -n 'Accesa' | cut -d: -f1)
+_MS_COL=$(grep -o '<table class="inv5-tab ms-tab"><thead><tr>.*</tr></thead>' index.html | grep -o '<th[^>]*>[^<]*</th>' | grep -n 'Accesa' | head -1 | cut -d: -f1)
 if [ -z "$_MS_COL" ] \
    || grep -E "\.inv5-tab[^{]*td:nth-child\(${_MS_COL}\)[^{]*\{display:none" style.css | grep -vq ':not(.ms-tab)' \
    || grep -qE "\.ms-tab td:nth-child\(${_MS_COL}\)[^{]*\{display:none" style.css; then
@@ -739,7 +739,7 @@ if [ "$_GG_F" != "$_GG_H" ] || [ -z "$_GG_F" ] || [ "$_GG_RIS" != "1,2,0,1,1,1,1
   BKF_KO=1
 fi
 
-# Applicazioni (26/11/2026, QM: proposta C): la tabella di tutte le app e' divisa per albergo
+# Applicazioni (26/11/2026, QM: proposta C): una scheda staccata per ogni albergo
 # (22/12/2026, QM) — SoulArt, Boutique, Galleria, Più alberghi, ognuno in ordine alfabetico — e c'è il riquadro «Da guardare».
 _PAN=$(python3 - <<'PY'
 import re
@@ -747,7 +747,7 @@ s=open('index.html',encoding='utf-8').read()
 a=s.find('<div class="view" id="view-miniapp">');c=s.find('<!-- ── INVENTARIO ── -->',a)
 if a<0 or c<a: print('vista mancante');raise SystemExit
 v=s[a:c]
-ordine=[g+':'+'+'.join(re.findall(r'<tr data-ms="([a-z]+)"',t)) for g,t in re.findall(r'<tbody data-alb="([a-z]+)">(.*?)</tbody>',v,re.S)]
+ordine=[g+':'+'+'.join(re.findall(r'<tr data-ms="([a-z]+)"',t)) for g,t in re.findall(r'<section class="ms-alb" data-alb="([a-z]+)">(.*?)</section>',v,re.S)]
 ok=ordine==['sa:bkf+cm+hk+mus','bh:hkb','gal:bg+hkg+rc','piu:dvr+inv+rich'] and 'id="msDaGuardare"' in v
 print('ok' if ok else 'ordine '+','.join(ordine))
 PY

@@ -1403,8 +1403,24 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .ms-ico svg{width:13px!important;height:13px!important;}
 .ms-app{display:flex;align-items:center;gap:10px;white-space:nowrap;}
 .ms-tab td{vertical-align:middle;}
-/* App divise per albergo (22/12/2026): la riga di titolo di ogni gruppo. */
-.ms-tab .ms-alb th{padding:9px 16px;background:var(--surface2);border-top:1px solid var(--border-light);font-size:var(--fs-xs);font-weight:700;color:var(--text);white-space:normal;}
+/* Una scheda staccata per albergo (22/12/2026, QM: «individuabili più facilmente»): fascia blu col
+   logo e il nome. Colonne a misura fissa, così restano in riga da una scheda all'altra. */
+.ms-alb{margin-top:26px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(12,31,51,.08);}
+.ms-alb-t{display:flex;align-items:center;gap:11px;padding:10px 16px;background:var(--accent);border-bottom:3px solid var(--gold);color:#fff;}
+.ms-alb-t b{font-size:var(--fs-md,16px);font-weight:700;}
+.ms-alb-s{font-size:var(--fs-xs);opacity:.8;}
+.ms-alb-l{width:32px;height:32px;border-radius:50%;background:#fff;color:#1c3a5e;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
+.ms-alb-l img{width:26px;height:26px;object-fit:contain;}
+.ms-alb-l svg{width:18px;height:18px;}
+.ms-alb .ms-tab{table-layout:fixed;}
+.ms-alb .ms-tab th:nth-child(1){width:27%;}
+.ms-alb .ms-tab th:nth-child(2){width:23%;}
+.ms-alb .ms-tab th:nth-child(4){width:86px;}
+.ms-alb .ms-tab th:nth-child(5){width:310px;}
+.ms-alb .ms-app,.ms-alb .ms-chi{white-space:normal;}
+.content.pag-stretta .ms-alb .ms-tab th:nth-child(5){width:130px;}
+.content.pag-strettissima .ms-alb .ms-tab{table-layout:auto;}
+@media(max-width:640px){.ms-alb .ms-tab{table-layout:auto;}}
 .ms-tab .ms-chi{font-size:12.5px;color:var(--text-muted);white-space:nowrap;}
 /* Musica lobby nelle Applicazioni (06/12/2026): niente interruttore, un trattino. */
 .ms-tab .ms-nd{color:var(--text-dim);padding-left:14px;}
