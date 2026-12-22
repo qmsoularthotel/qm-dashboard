@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1396-20261221';
+const QM_APPJS_V='1397-20261222';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -16898,10 +16898,59 @@ async function _biaDistSegna(hotel,data){
   _biaDist[_biaDistId(hotel,data)]=Date.now();
   try{
     const v=await kvGet(BIA_DIST_KEY);
-    if(v){const remoto=JSON.parse(v)||{};Object.keys(remoto).forEach(k=>{if(!_biaDist[k])_biaDist[k]=remoto[k];});}
+    if(v)_biaDistUnisci(JSON.parse(v)||{});
   }catch(e){}
   try{localStorage.setItem(BIA_DIST_KEY,JSON.stringify(_biaDist));}catch(e){}
   kvSet(BIA_DIST_KEY,JSON.stringify(_biaDist)).catch(()=>{});
+}
+// Aggiunge cio' che manca. Per i NUMERI delle distinte vince il cloud: un numero gia' dato e'
+// scritto su un foglio firmato e non si cambia.
+function _biaDistUnisci(remoto){
+  Object.keys(remoto).forEach(k=>{if(!_biaDist[k]||k.startsWith('n|'))_biaDist[k]=remoto[k];});
+}
+// ── NUMERO PROGRESSIVO DELLE DISTINTE (22/12/2026, richiesta del QM) ──
+// Dalle consegne del 1° gennaio 2027 ogni distinta porta un numero: N° 1/2027, 2/2027…, una serie
+// per struttura, che riparte ogni anno. L'anno e' quello della CONSEGNA, non della stampa.
+// Il numero si assegna alla prima stampa e resta legato a struttura e data: la ristampa porta lo
+// stesso, anche se la consegna viene eliminata e riscritta. Sta in qm_bia_distinte, chiave
+// 'n|struttura|data'. Solo SoulArt e Boutique: la Galleria (Compass OPS) non lo usa.
+const BIA_NUM_DAL=2027;
+const _biaNumAnno=data=>{const d=_biaParse(data);return d?d.getFullYear():0;};
+const _biaNumServe=data=>_biaNumAnno(data)>=BIA_NUM_DAL;
+const _biaNumId=(hotel,data)=>'n|'+hotel+'|'+data;
+const _biaNumDi=(hotel,data)=>Number(_biaDist[_biaNumId(hotel,data)])||0;
+const _biaNumTxt=(n,data)=>'N° '+n+'/'+_biaNumAnno(data);
+function _biaNumProssimo(hotel,data){
+  const anno=_biaNumAnno(data);let max=0;
+  Object.keys(_biaDist).forEach(k=>{
+    const p=k.split('|');
+    if(p[0]==='n'&&p[1]===hotel&&_biaNumAnno(p[2])===anno)max=Math.max(max,Number(_biaDist[k])||0);
+  });
+  return max+1;
+}
+// Da' il numero e segna la distinta come stampata, in una scrittura sola. Torna 0 se il cloud non
+// si legge o non accetta la scrittura: un numero dato alla cieca potrebbe essere un doppione.
+// Le richieste si mettono in fila, cosi' due clic ravvicinati non prendono lo stesso numero.
+let _biaNumFila=Promise.resolve();
+function _biaNumAssegna(hotel,data){
+  const p=_biaNumFila.then(()=>_biaNumAssegnaOra(hotel,data)).catch(()=>0);
+  _biaNumFila=p;
+  return p;
+}
+async function _biaNumAssegnaOra(hotel,data){
+  // La chiave esiste dal 2026: vuota vuol dire "non letta", mai "nessuna distinta".
+  const v=await kvGet(BIA_DIST_KEY);
+  if(!v)return 0;
+  _biaDistUnisci(JSON.parse(v)||{});
+  const gia=_biaNumDi(hotel,data),n=gia||_biaNumProssimo(hotel,data);
+  const nuovo=Object.assign({},_biaDist);
+  nuovo[_biaNumId(hotel,data)]=n;
+  nuovo[_biaDistId(hotel,data)]=Date.now();
+  const scritto=await kvSet(BIA_DIST_KEY,JSON.stringify(nuovo));
+  if(!scritto&&!gia)return 0;
+  _biaDist=Object.assign({},_biaDist,nuovo);
+  try{localStorage.setItem(BIA_DIST_KEY,JSON.stringify(_biaDist));}catch(e){}
+  return n;
 }
 async function _biaDistCarica(){
   try{const s=localStorage.getItem(BIA_DIST_KEY);if(s)_biaDist=JSON.parse(s)||{};}catch(e){}
@@ -18949,7 +18998,7 @@ function biaRender(){
           ${rg.registrato?'':'<div style="color:var(--amber);">Non è stato inserito cosa ha portato.</div>'}
           ${_biaTabellaVoci(_biaDettaglioGiro(g),rg.dovuto!==null)}
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <button onclick="event.stopPropagation();biaPrintDistinta('${g.id}')" style="${bSec}">Ristampa distinta</button>
+            <button onclick="event.stopPropagation();biaPrintDistinta('${g.id}')" style="${bSec}">Ristampa distinta${_biaNumDi(hS,g.data)?' '+_biaNumTxt(_biaNumDi(hS,g.data),g.data):''}</button>
             <button onclick="event.stopPropagation();biaEliminaGiro('${g.id}')" style="background:none;border:none;color:var(--red);font-size:var(--fs-xxs);font-weight:700;cursor:pointer;font-family:inherit;margin-left:auto;">elimina questa consegna</button>
           </div></div>`;
       }
@@ -19405,7 +19454,7 @@ function _biaPannelloDistinta(oggi){
   const bl=_biaDistFerma(tutti),av=tutti.filter(b=>b.avviso);
   const q=reg&&reg.consegnato?reg.consegnato:(per&&!per.vuoto?_biaSommaConsumi(_biaHotel,per.dal,per.al):_biaVuote());
   const tot=_biaTot(q);
-  const stampata=_biaDistStampata(_biaHotel,data);
+  const stampata=_biaDistStampata(_biaHotel,data),num=_biaNumDi(_biaHotel,data);
   const puo=!bl.length&&tot>0;
   const fonteTxt=!per||per.vuoto?'':
       per.fonte==='giro'?'Il periodo parte dalla consegna precedente registrata.':
@@ -19416,7 +19465,7 @@ function _biaPannelloDistinta(oggi){
   const fuori=(per&&per.fonte==='calendario')
     ?_biaConsumi(_biaHotel).map(c=>_biaParse(c.data)).filter(x=>x&&x<per.dal).sort((a,b)=>a-b)
     :[];
-  const stato=reg?['consegna già registrata','var(--green)']:bl.length?['non si può ancora stampare','var(--red)']:stampata?['stampata','var(--green)']:['pronta da stampare','var(--accent)'];
+  const stato=reg?['consegna già registrata'+(num?' · '+_biaNumTxt(num,data):''),'var(--green)']:bl.length?['non si può ancora stampare','var(--red)']:stampata?['stampata'+(num?' · '+_biaNumTxt(num,data):''),'var(--green)']:['pronta da stampare','var(--accent)'];
   let h=`<div class="panel" id="bia-dist-panel" style="margin-bottom:16px;">
     <div class="panel-header"><span class="panel-title">Distinta dello sporco per Raimondo${D?' · '+BIA_GG_NOMI[D.getDay()]+' '+data.slice(0,5):''}</span>
       <span style="margin-left:auto;font-size:var(--fs-xxs);font-weight:700;color:${stato[1]};">${stato[0]}</span>
@@ -19468,7 +19517,7 @@ function _biaPannelloDistinta(oggi){
     h+=`<div style="font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.8;margin-bottom:10px;">${BIA_VOCI.map(v=>`<span style="white-space:nowrap;margin-right:12px;">${esc(v)} <strong style="color:var(--text);">${Number(q[v])||0}</strong></span>`).join(' ')}</div>`;
   }
   h+=`<button id="bia-stampa" onclick="biaPrintDistinta()" ${puo?'':'disabled'} style="background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:var(--fs-xxs);font-weight:600;cursor:${puo?'pointer':'not-allowed'};${puo?'':'opacity:.45;'}">${reg||stampata?'Ristampa la distinta':'Stampa la distinta'}</button>
-      <div style="margin-top:10px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.55;">Si stampa il pomeriggio prima del passaggio di Raimondo, dopo aver salvato i consumi del giorno, e si lascia in reception.</div>
+      <div style="margin-top:10px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.55;">Si stampa il pomeriggio prima del passaggio di Raimondo, dopo aver salvato i consumi del giorno, e si lascia in reception.${_biaNumServe(data)?' Il numero progressivo si assegna alla prima stampa; la ristampa porta lo stesso.':''}</div>
     </div>
   </div>`;
   return h;
@@ -19494,19 +19543,48 @@ function biaPrintDistinta(giroId){
   }
   const tot=_biaTot(q);
   if(!tot){cqAvviso('Non c\'è niente da consegnare: tutte le quantità sono a zero.');return;}
-  // Serve al promemoria in Overview, che deve sparire una volta stampata.
-  try{_biaDistSegna(hotel,data);}catch(e){}
-  try{biaRender();}catch(e){}
-  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const periodo=per&&!per.vuoto?(_biaFmt(per.dal)+' — '+_biaFmt(per.al)):'—';
-  const html=`<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Distinta di Consegna Biancheria</title>
+  const bloccata=()=>cqAvviso('Il browser ha bloccato la finestra di stampa.');
+  const scrivi=(w,num)=>{
+    w.document.write(_biaDistintaHtml({hotel,data,periodo,q,num}));w.document.close();
+    setTimeout(()=>w.print(),400);
+  };
+  // La finestra si apre SUBITO, nel clic: aperta dopo l'attesa del numero, Safari la blocca.
+  const w=window.open('','_blank');
+  if(!w){bloccata();return;}
+  if(!_biaNumServe(data)){
+    // Serve al promemoria in Overview, che deve sparire una volta stampata.
+    try{_biaDistSegna(hotel,data);}catch(e){}
+    try{biaRender();}catch(e){}
+    scrivi(w,0);
+    return;
+  }
+  _biaNumAssegna(hotel,data).then(async n=>{
+    if(n){scrivi(w,n);try{biaRender();}catch(e){}return;}
+    w.close();
+    if(!await cqConferma('Numero della distinta non assegnato',
+        'Compass non riesce a collegarsi al cloud, e senza leggere le altre distinte il numero potrebbe essere un doppione.<br><br>Puoi riprovare tra poco, oppure stampare adesso con il numero in bianco: ristampandola più tardi lo prenderà.',{ok:'Stampa senza numero'}))return;
+    const w2=window.open('','_blank');
+    if(!w2){bloccata();return;}
+    scrivi(w2,-1);
+  });
+}
+// Il foglio della distinta. num: il numero progressivo; 0 = distinta di prima del 2027 (nessun
+// riquadro del numero); -1 = numero non assegnato, spazio in bianco.
+function _biaDistintaHtml(o){
+  const {hotel,data,periodo,q,num}=o,tot=_biaTot(q);
+  const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const nTxt=num>0?_biaNumTxt(num,data):num<0?'N° ____/'+_biaNumAnno(data):'';
+  return `<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8"><title>Distinta di Consegna Biancheria${nTxt?' '+nTxt.replace('/','-')+' '+esc(BIA_HOTELS[hotel]||''):''}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111;font-size:10.5pt;}
 @page{size:A4;margin:16mm;}
-.hdr{border-bottom:1.5px solid #111;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline;}
+.hdr{border-bottom:1.5px solid #111;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:${nTxt?'center':'baseline'};}
 .title{font-size:14pt;font-weight:700;letter-spacing:.01em;}
 .sub{font-size:9pt;color:#555;margin-top:2px;}
+.num{border:1.5px solid #111;padding:7px 16px 8px;text-align:center;}
+.num-v{font-size:17pt;font-weight:700;margin-top:1px;white-space:nowrap;}
 .meta{display:flex;gap:34px;margin-bottom:14px;font-size:10pt;}
 .meta-lbl{font-size:8pt;text-transform:uppercase;letter-spacing:.04em;color:#555;}
 .meta-val{font-weight:700;margin-top:2px;}
@@ -19527,9 +19605,10 @@ tfoot td{border-top:1.5px solid #111;border-bottom:none;font-weight:700;padding-
 </style></head><body>
   <div class="hdr">
     <div><div class="title">Distinta di Consegna Biancheria Sporca</div><div class="sub">Fornitore Raimondo</div></div>
-    <div style="text-align:right;"><div class="meta-lbl">Struttura</div><div class="meta-val">${esc(BIA_HOTELS[hotel]||'')}</div></div>
+    ${nTxt?`<div class="num"><div class="meta-lbl">Distinta</div><div class="num-v">${nTxt}</div></div>`:`<div style="text-align:right;"><div class="meta-lbl">Struttura</div><div class="meta-val">${esc(BIA_HOTELS[hotel]||'')}</div></div>`}
   </div>
   <div class="meta">
+    ${nTxt?`<div><div class="meta-lbl">Struttura</div><div class="meta-val">${esc(BIA_HOTELS[hotel]||'')}</div></div>`:''}
     <div><div class="meta-lbl">Data ritiro</div><div class="meta-val">${esc(data)}</div></div>
     <div><div class="meta-lbl">Consumi del periodo</div><div class="meta-val">${esc(periodo)}</div></div>
     <div><div class="meta-lbl">Totale pezzi</div><div class="meta-val">${tot}</div></div>
@@ -19545,7 +19624,7 @@ tfoot td{border-top:1.5px solid #111;border-bottom:none;font-weight:700;padding-
     <tfoot><tr><td>Totale pezzi consegnati</td><td class="r">${tot}</td></tr></tfoot>
   </table>
   <div class="blk">
-    <div class="blk-t">Ritiro Fornitore Raimondo</div>
+    <div class="blk-t">Ritiro Fornitore Raimondo${nTxt?` — Distinta <span style="white-space:nowrap;text-transform:none;">${nTxt}</span>`:''}</div>
     <div class="row">
       <div class="f"><div class="f-lbl">Data ritiro</div><div class="f-val">${esc(data)}</div></div>
       <div class="f"><div class="f-lbl">Totale pezzi</div><div class="f-val">${tot}</div></div>
@@ -19564,10 +19643,6 @@ tfoot td{border-top:1.5px solid #111;border-bottom:none;font-weight:700;padding-
     <div class="sign-c">Firma Responsabile / Management</div>
   </div>
 </body></html>`;
-  const w=window.open('','_blank');
-  if(!w){cqAvviso('Il browser ha bloccato la finestra di stampa.');return;}
-  w.document.write(html);w.document.close();
-  setTimeout(()=>w.print(),400);
 }
 
 // §§ GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere

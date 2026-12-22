@@ -7148,3 +7148,28 @@ sez('Stato del sistema: l\'avviso «ResizeObserver loop» non è un errore del p
 ok('ResizeObserver loop: ignorato', _qmErroreInnocuo('ResizeObserver loop completed with undelivered notifications.'), true);
 ok('ResizeObserver loop limit: ignorato', _qmErroreInnocuo('ResizeObserver loop limit exceeded'), true);
 ok('un errore vero resta un errore', _qmErroreInnocuo('TypeError: x is undefined'), false);
+
+// ---------------------------------------------------------------------------
+sez('Biancheria: numero progressivo delle distinte dal 01/01/2027');
+(function () {
+  var pd = _biaDist;
+  try {
+    _biaDist = { 'sa|31/12/2026': 5, 'sa|02/01/2027': 5 };
+    ok('consegna del 31/12/2026: senza numero', _biaNumServe('31/12/2026'), false);
+    ok('consegna del 02/01/2027: con numero', _biaNumServe('02/01/2027'), true);
+    ok('la prima e\' la 1, le stampate senza numero non contano', _biaNumProssimo('sa', '02/01/2027'), 1);
+    _biaDist['n|sa|02/01/2027'] = 1; _biaDist['n|sa|05/01/2027'] = 2;
+    ok('SoulArt prosegue', _biaNumProssimo('sa', '07/01/2027'), 3);
+    ok('Boutique ha la sua serie', _biaNumProssimo('bh', '07/01/2027'), 1);
+    ok('l\'anno dopo riparte da 1', _biaNumProssimo('sa', '01/01/2028'), 1);
+    _biaDist['n|sa|07/01/2027'] = 9; _biaDistUnisci({ 'n|sa|07/01/2027': 3, 'sa|02/01/2027': 8 });
+    ok('numeri: vince il cloud', _biaNumDi('sa', '07/01/2027'), 3);
+    ok('stampate: resta quella segnata qui', _biaDist['sa|02/01/2027'], 5);
+    var q = _biaVuote(); q.Federa = 7;
+    var f = function (n, d) { return _biaDistintaHtml({ hotel: 'sa', data: d, periodo: '—', q: q, num: n }); };
+    ok('foglio 2027: porta il numero', /class="num-v">N° 3\/2027</.test(f(3, '07/01/2027')), true);
+    ok('foglio 2026: nessun riquadro del numero', /class="num"|N° \d/.test(f(0, '24/12/2026')), false);
+    ok('senza cloud: numero in bianco', /N° ____\/2027/.test(f(-1, '07/01/2027')), true);
+    ok('cloud non letto: nessun numero', /if\(!v\)return 0/.test(String(_biaNumAssegnaOra)), true);
+  } finally { _biaDist = pd; }
+})();

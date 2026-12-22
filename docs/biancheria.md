@@ -2047,3 +2047,20 @@ per struttura il totale in sei riquadri coi nomi interi, sotto il dettaglio di o
 Piano non ci arriva lo dice. Le schede «Prossimi giorni» (partenze e fermate dei due giorni dopo)
 sono state tolte il 12/12/2026 (QM: «non servono»).
 La tabella si aggiorna solo quando qualcuno apre Compass dopo un Piano nuovo.
+
+### Numero progressivo sulle distinte di consegna (22/12/2026, dal 1° gennaio 2027)
+
+Richiesta del QM, per **SoulArt e Boutique** (non per la Galleria). Dalle consegne con data dal
+01/01/2027 (`BIA_NUM_DAL`) la distinta porta **N° 1/2027, 2/2027…**: una serie per struttura, che
+riparte ogni anno; conta l'anno della **consegna**, non della stampa. Quelle del 2026 restano come prima.
+
+- Si assegna alla **prima stampa** (`_biaNumAssegna`) e resta legato a struttura e data: la ristampa
+  porta lo stesso numero. Sta in `qm_bia_distinte`, chiave `n|struttura|data`; il prossimo è il più
+  alto + 1. Nelle fusioni (`_biaDistUnisci`) per i numeri vince il cloud.
+- **Senza cloud non si dà il numero** (rischio di doppione): si può stampare col numero in bianco e
+  ristampare più tardi.
+- La finestra di stampa si apre subito nel clic e si riempie quando arriva il numero: aprendola dopo
+  l'attesa Safari la bloccherebbe.
+- Il foglio è `_biaDistintaHtml({hotel,data,periodo,q,num})`: numero nel riquadro in alto a destra e
+  ripetuto sul blocco della firma di Raimondo. A schermo si legge nel riquadro della distinta e sul
+  pulsante «Ristampa distinta» dello storico.
