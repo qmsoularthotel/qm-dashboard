@@ -102,6 +102,10 @@ L'utente è il Quality Manager: scrive in italiano, non legge il codice, lavora 
    `style.css` cambia e la guida no; per le app nessuno lo controlla, quindi va ricordato.
 8. Chiudendo un lavoro: aggiornare il file di `docs/` della parte toccata (e questa pagina solo
    se cambia una regola generale). La mappa `§§` qui sotto si **rigenera**, non si ritocca.
+9. **Far vedere le cose in chat (QM, 22/12/2026)**: quando chiede di vedere un modulo, una stampa o
+   una schermata, si manda l'**immagine intera** direttamente in chat (PNG con `SendUserFile`,
+   `display: render`), generata dal codice vero e con dati inventati; una per struttura se cambia. Mai
+   artefatti o link da aprire, né disegni fatti di testo.
 
 ## Consumo dell'utilizzo di Claude (richiesta del QM, 02/12/2026)
 
