@@ -1403,15 +1403,12 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 .ms-ico svg{width:13px!important;height:13px!important;}
 .ms-app{display:flex;align-items:center;gap:10px;white-space:nowrap;}
 .ms-tab td{vertical-align:middle;}
-/* Una scheda staccata per albergo (22/12/2026, QM: «individuabili più facilmente»): logo e nome,
-   senza bordino oro; fascia grigio chiaro (quella blu era «troppo invasiva, stanca»). Colonne a misura fissa, così restano in riga da una scheda all'altra. */
+/* Una scheda staccata per albergo (22/12/2026, QM: «individuabili più facilmente»): solo il nome,
+   senza bordino oro né loghi; fascia grigio chiaro (quella blu era «troppo invasiva, stanca»). Colonne a misura fissa, così restano in riga da una scheda all'altra. */
 .ms-alb{margin-top:26px;background:var(--surface);border:1px solid var(--border-light);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);}
-.ms-alb-t{display:flex;align-items:center;gap:11px;padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border-light);color:var(--text);}
+.ms-alb-t{display:flex;align-items:baseline;gap:11px;padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border-light);color:var(--text);}
 .ms-alb-t b{font-size:var(--fs-md,16px);font-weight:700;}
 .ms-alb-s{font-size:var(--fs-xs);color:var(--text-dim);}
-.ms-alb-l{width:32px;height:32px;border-radius:50%;background:#fff;border:1px solid var(--border-light);color:#1c3a5e;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
-.ms-alb-l img{width:26px;height:26px;object-fit:contain;}
-.ms-alb-l svg{width:18px;height:18px;}
 .ms-alb .ms-tab{table-layout:fixed;}
 .ms-alb .ms-tab th:nth-child(1){width:27%;}
 .ms-alb .ms-tab th:nth-child(2){width:23%;}
