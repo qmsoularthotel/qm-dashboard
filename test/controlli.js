@@ -6963,6 +6963,21 @@ sez('Housekeeping Galleria: biancheria prevista coi consumi del SoulArt (21/12/2
   ok('app Galleria: il riquadro della biancheria è nella pagina', /html\+=hkgPrevisti\(\)/.test(hg) && /biaCoef:pub\.biaCoef/.test(hg), true);
 })();
 
+sez('Housekeeping Galleria: biancheria minima del giorno (22/12/2026)');
+(function () {
+  var hg = leggi('housekeeper-galleria.html');
+  var pz = "var HK_PREV_VOCI=[['a','Lenzuola'],['b','Federe'],['c','Teli doccia'],['d','Asciugamani viso'],['e','Bidet'],['f','Scendibagno']];function hkIco(){return'';}function roomSort(a){return a;}function hkNomeCamera(r){return r;}var _arriviBooking=new Set(),HK_BK='';"
+    + hg.slice(hg.indexOf('const HKG_MIN_PARTENZA='), hg.indexOf('function parseDate'));
+  var F = new Function(pz + ';return {q:hkgMinimo,s:hkbScheda};')();
+  ok('7 partenze: 14 lenzuola, 14 federe, 7 del resto', F.q(7).join(), '14,14,7,7,7,7');
+  var b = _biaAttPezzi('sa', 'Art 5');
+  ok('dotazione minima uguale a quella del SoulArt', F.q(1).join(), [b.L[0], b.F[0], b.T[0], b.T[0], b.T[0], b.S[0]].join());
+  var h = F.s('x', { cambi: ['102', '108'], partenze: ['101'], fermate: ['107'], arrivi: ['105'] }, null);
+  ok('scheda: conta partenze con e senza arrivo, non fermate e arrivi', /Lenzuola<\/span><span class="prev-voce-q">6</.test(h) && /La fermata non è contata/.test(h), true);
+  ok('solo fermate: nessun riquadro', /Biancheria minima/.test(F.s('x', { fermate: ['107'] }, null)), false);
+  ok('schede dei soli totali: nessun riquadro', /Biancheria minima/.test(F.s('x', null, { partenze: 3, fermate: 1 })), false);
+})();
+
 sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
 (function () {
   var hh = leggi('housekeeper.html');
