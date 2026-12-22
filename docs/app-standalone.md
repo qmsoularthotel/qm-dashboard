@@ -735,7 +735,8 @@ Compass OPS (`miniapp-bg-status`, consumi, PIN, Gestione Turnazione) e della Reg
 (`miniapp-rc-status`); sotto la **tabella di tutte le app** (**divisa per albergo** dal
 22/12/2026, QM: SoulArt Hotel = Breakfast, Culligan, Housekeeping SoulArt, Musica lobby; Boutique Hotel =
 Housekeeping Boutique; Galleria = Compass OPS, Housekeeping Galleria, Registration Cards; Più alberghi =
-DVR, Inventari, Richieste di turno; una scheda staccata `section.ms-alb[data-alb]` per gruppo, con fascia blu, logo e nome; gli
+DVR, Inventari, Richieste di turno; una scheda staccata `section.ms-alb[data-alb]` per gruppo, con linea oro sottile, logo e nome (la fascia blu è stata scartata
+dal QM: «troppo invasiva, stanca»); gli
 Avvisi della Breakfast si aprono in fondo alla scheda SoulArt; sentinella in `esegui.sh`. L'app
 «Housekeeping» si chiama **Housekeeping SoulArt** anche al suo interno; indirizzo e chiavi non cambiano) con stato, interruttore, «Copia link», «Apri» e, per la
 Breakfast, «Avvisi» che apre sotto la tabella gli avvisi a schermo.
