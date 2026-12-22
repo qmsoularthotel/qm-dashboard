@@ -2061,6 +2061,7 @@ riparte ogni anno; conta l'anno della **consegna**, non della stampa. Quelle del
   ristampare più tardi.
 - La finestra di stampa si apre subito nel clic e si riempie quando arriva il numero: aprendola dopo
   l'attesa Safari la bloccherebbe.
-- Il foglio è `_biaDistintaHtml({hotel,data,periodo,q,num})`: numero nel riquadro in alto a destra e
-  ripetuto sul blocco della firma di Raimondo. A schermo si legge nel riquadro della distinta e sul
+- Il foglio è `_biaDistintaHtml({hotel,data,periodo,q,num})`: **intestazione uguale a prima**
+  (hotel in alto a destra, voluto dal QM), numero sulla riga dei dati e numero + hotel sul blocco
+  della firma di Raimondo. A schermo si legge nel riquadro della distinta e sul
   pulsante «Ristampa distinta» dello storico.

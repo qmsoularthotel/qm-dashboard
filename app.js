@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1397-20261222';
+const QM_APPJS_V='1398-20261222';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -19570,7 +19570,7 @@ function biaPrintDistinta(giroId){
   });
 }
 // Il foglio della distinta. num: il numero progressivo; 0 = distinta di prima del 2027 (nessun
-// riquadro del numero); -1 = numero non assegnato, spazio in bianco.
+// numero sul foglio); -1 = numero non assegnato, spazio in bianco.
 function _biaDistintaHtml(o){
   const {hotel,data,periodo,q,num}=o,tot=_biaTot(q);
   const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -19580,11 +19580,9 @@ function _biaDistintaHtml(o){
 *{box-sizing:border-box;margin:0;padding:0;}
 body{font-family:'Helvetica Neue',Arial,sans-serif;color:#111;font-size:10.5pt;}
 @page{size:A4;margin:16mm;}
-.hdr{border-bottom:1.5px solid #111;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:${nTxt?'center':'baseline'};}
+.hdr{border-bottom:1.5px solid #111;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline;}
 .title{font-size:14pt;font-weight:700;letter-spacing:.01em;}
 .sub{font-size:9pt;color:#555;margin-top:2px;}
-.num{border:1.5px solid #111;padding:7px 16px 8px;text-align:center;}
-.num-v{font-size:17pt;font-weight:700;margin-top:1px;white-space:nowrap;}
 .meta{display:flex;gap:34px;margin-bottom:14px;font-size:10pt;}
 .meta-lbl{font-size:8pt;text-transform:uppercase;letter-spacing:.04em;color:#555;}
 .meta-val{font-weight:700;margin-top:2px;}
@@ -19605,10 +19603,10 @@ tfoot td{border-top:1.5px solid #111;border-bottom:none;font-weight:700;padding-
 </style></head><body>
   <div class="hdr">
     <div><div class="title">Distinta di Consegna Biancheria Sporca</div><div class="sub">Fornitore Raimondo</div></div>
-    ${nTxt?`<div class="num"><div class="meta-lbl">Distinta</div><div class="num-v">${nTxt}</div></div>`:`<div style="text-align:right;"><div class="meta-lbl">Struttura</div><div class="meta-val">${esc(BIA_HOTELS[hotel]||'')}</div></div>`}
+    <div style="text-align:right;"><div class="meta-lbl">Struttura</div><div class="meta-val">${esc(BIA_HOTELS[hotel]||'')}</div></div>
   </div>
   <div class="meta">
-    ${nTxt?`<div><div class="meta-lbl">Struttura</div><div class="meta-val">${esc(BIA_HOTELS[hotel]||'')}</div></div>`:''}
+    ${nTxt?`<div><div class="meta-lbl">Distinta</div><div class="meta-val" style="white-space:nowrap;">${nTxt}</div></div>`:''}
     <div><div class="meta-lbl">Data ritiro</div><div class="meta-val">${esc(data)}</div></div>
     <div><div class="meta-lbl">Consumi del periodo</div><div class="meta-val">${esc(periodo)}</div></div>
     <div><div class="meta-lbl">Totale pezzi</div><div class="meta-val">${tot}</div></div>
@@ -19624,7 +19622,7 @@ tfoot td{border-top:1.5px solid #111;border-bottom:none;font-weight:700;padding-
     <tfoot><tr><td>Totale pezzi consegnati</td><td class="r">${tot}</td></tr></tfoot>
   </table>
   <div class="blk">
-    <div class="blk-t">Ritiro Fornitore Raimondo${nTxt?` — Distinta <span style="white-space:nowrap;text-transform:none;">${nTxt}</span>`:''}</div>
+    <div class="blk-t">Ritiro Fornitore Raimondo${nTxt?` — Distinta <span style="white-space:nowrap;">${nTxt}</span> — ${esc(BIA_HOTELS[hotel]||'')}`:''}</div>
     <div class="row">
       <div class="f"><div class="f-lbl">Data ritiro</div><div class="f-val">${esc(data)}</div></div>
       <div class="f"><div class="f-lbl">Totale pezzi</div><div class="f-val">${tot}</div></div>

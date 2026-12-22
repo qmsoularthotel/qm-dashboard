@@ -7167,8 +7167,11 @@ sez('Biancheria: numero progressivo delle distinte dal 01/01/2027');
     ok('stampate: resta quella segnata qui', _biaDist['sa|02/01/2027'], 5);
     var q = _biaVuote(); q.Federa = 7;
     var f = function (n, d) { return _biaDistintaHtml({ hotel: 'sa', data: d, periodo: '—', q: q, num: n }); };
-    ok('foglio 2027: porta il numero', /class="num-v">N° 3\/2027</.test(f(3, '07/01/2027')), true);
-    ok('foglio 2026: nessun riquadro del numero', /class="num"|N° \d/.test(f(0, '24/12/2026')), false);
+    ok('foglio 2027: porta il numero', /class="meta-val"[^>]*>N° 3\/2027</.test(f(3, '07/01/2027')), true);
+    var testa = function (h) { return h.slice(h.indexOf('<div class="hdr">'), h.indexOf('<div class="meta">')); };
+    ok('intestazione uguale a quella del 2026, con l\'hotel', testa(f(3, '07/01/2027')) === testa(f(0, '24/12/2026')) && /SoulArt Hotel/.test(testa(f(3, '07/01/2027'))), true);
+    ok('l\'hotel e\' anche sul blocco della firma', /Distinta <span[^>]*>N° 3\/2027<\/span> — SoulArt Hotel/.test(f(3, '07/01/2027')), true);
+    ok('foglio 2026: nessun numero', /N° \d/.test(f(0, '24/12/2026')), false);
     ok('senza cloud: numero in bianco', /N° ____\/2027/.test(f(-1, '07/01/2027')), true);
     ok('cloud non letto: nessun numero', /if\(!v\)return 0/.test(String(_biaNumAssegnaOra)), true);
   } finally { _biaDist = pd; }
