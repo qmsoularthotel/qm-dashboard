@@ -822,9 +822,9 @@ dopodomani solo i numeri). Differenze:
   Senza consumi caricati sulla postazione, `_hkbPubblica` li legge (`_qmLeggiArchivio`, sola lettura);
   se mancano lo stesso, restano quelli del cloud. Non dipende dal giorno scelto con le frecce.
 - **Biancheria minima del giorno** (QM, 22/12/2026), in fondo a ogni scheda con le camere,
-  `hkgMinimoHtml`: partenze (con e senza arrivo) × la dotazione base a camera
-  (`HKG_MIN_PARTENZA`: 2 lenzuola, 2 federe, 2 teli, 2 viso, 2 bidet, 1 scendibagno; i teli sono
-  due per bagno, QM 22/12/2026, non 1 come il minimo di `_biaAttPezzi`). Le fermate non contano (possono non cambiare niente) e la scheda lo dice; senza
+  `hkgMinimoHtml`: partenze (con e senza arrivo) × il set camera
+  (`HKG_MIN_PARTENZA`: 2 lenzuola, 4 federe, 2 teli, 2 viso, 2 bidet, 1 scendibagno: identico a
+  SoulArt e Boutique, QM 22/12/2026, non i minimi di `_biaAttPezzi`). Le fermate non contano (possono non cambiare niente) e la scheda lo dice; senza
   partenze il riquadro non c'è. Si calcola nell'app, non si inserisce e non si salva niente.
 - Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`.
 - Controlli in `test/controlli.js` («Housekeeping Galleria»).

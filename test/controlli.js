@@ -6969,7 +6969,8 @@ sez('Housekeeping Galleria: biancheria minima del giorno (22/12/2026)');
   var pz = "var HK_PREV_VOCI=[['a','Lenzuola'],['b','Federe'],['c','Teli doccia'],['d','Asciugamani viso'],['e','Bidet'],['f','Scendibagno']];function hkIco(){return'';}function roomSort(a){return a;}function hkNomeCamera(r){return r;}var _arriviBooking=new Set(),HK_BK='';"
     + hg.slice(hg.indexOf('const HKG_MIN_PARTENZA='), hg.indexOf('function parseDate'));
   var F = new Function(pz + ';return {q:hkgMinimo,s:hkbScheda};')();
-  ok('7 partenze: due teli per bagno, 14 (QM, 22/12/2026)', F.q(7).join(), '14,14,14,14,14,7');
+  ok('7 partenze: 14 lenzuola, 28 federe, 14 teli (QM, 22/12/2026)', F.q(7).join(), '14,28,14,14,14,7');
+  ok('set camera identico a quello del SoulArt', F.q(1).join(), ['Lenzuolo matrimoniale', 'Federa', 'Telo doccia', 'Asciugamano viso', 'Asciugamano bidet', 'Scendibagno'].map(function (v) { return BIA_DOT_DEFAULT.sa[v].perCamera; }).join());
   var h = F.s('x', { cambi: ['102', '108'], partenze: ['101'], fermate: ['107'], arrivi: ['105'] }, null);
   ok('scheda: conta partenze con e senza arrivo, non fermate e arrivi', /Lenzuola<\/span><span class="prev-voce-q">6</.test(h) && /La fermata non è contata/.test(h), true);
   ok('solo fermate: nessun riquadro', /Biancheria minima/.test(F.s('x', { fermate: ['107'] }, null)), false);

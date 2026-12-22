@@ -545,7 +545,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-22.2';
+const QM_APP_BUILD='2026-12-22.3';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -771,17 +771,17 @@ const HKG_GRUPPI=[
 function hkgFiltra(rooms,ok){const f=a=>(a||[]).filter(r=>ok(String(r)));return{partenze:f(rooms.partenze),cambi:f(rooms.cambi),fermate:f(rooms.fermate),arrivi:f(rooms.arrivi)};}
 // ── Biancheria minima del giorno (QM, 22/12/2026) ──
 // Sotto le camere di ogni gruppo: il minimo che serve, solo per le PARTENZE (con e senza arrivo),
-// una dotazione base a camera: 2 lenzuola, 2 federe, 2 teli doccia, 2 viso, 2 bidet, 1 scendibagno.
-// I teli sono DUE per bagno (QM, 22/12/2026: «7 partenze, almeno 14 teli»), non 1 come il minimo del SoulArt. Stesso ordine di HK_PREV_VOCI.
+// il set camera, identico a SoulArt e Boutique (QM; BIA_DOT_DEFAULT in app.js): 2 lenzuola, 4 federe, 2 teli doccia, 2 viso, 2 bidet, 1 scendibagno.
+// Non i minimi di _biaAttPezzi (1 telo, 2 federe), che servono solo a segnalare i consumi strani. Stesso ordine di HK_PREV_VOCI.
 // Le fermate non contano: possono non cambiare niente. Non è la previsione media (hkgPrevisti).
-const HKG_MIN_PARTENZA=[2,2,2,2,2,1];
+const HKG_MIN_PARTENZA=[2,4,2,2,2,1];
 function hkgMinimo(nP){return HKG_MIN_PARTENZA.map(n=>n*nP);}
 function hkgMinimoHtml(nP,nF){
   if(!nP)return'';
   const q=hkgMinimo(nP);
   return`<div class="hk-sez bia">${hkIco('biancheria',12)}Biancheria minima del giorno</div>
     <div class="hkg-min">${HK_PREV_VOCI.map((v,i)=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${q[i]}</span></div>`).join('')}</div>
-    <div class="hkg-min-nota">Per ${nP===1?'la partenza':'le '+nP+' partenze'}, una dotazione base a camera.${nF?` ${nF===1?'La fermata non è contata':'Le '+nF+' fermate non sono contate'}: aggiungi quello che si cambia.`:''}</div>`;
+    <div class="hkg-min-nota">Per ${nP===1?'la partenza':'le '+nP+' partenze'}, un set completo a camera.${nF?` ${nF===1?'La fermata non è contata':'Le '+nF+' fermate non sono contate'}: aggiungi quello che si cambia.`:''}</div>`;
 }
 function hkbScheda(intesta,rooms,conti){
   const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[],arrivi=rooms?rooms.arrivi||[]:[];
