@@ -545,7 +545,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-22.3';
+const QM_APP_BUILD='2026-12-22.4';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1014,9 +1014,10 @@ function hkPrevisti(){
 // Stesso riquadro dell'app SoulArt, una scheda per struttura con i SUOI giorni di consegna di
 // Raimondo (come in Compass OPS, GB_GIORNI_TXT_H): Art Resort lunedì/mercoledì/venerdì, AS Santa
 // Brigida martedì/giovedì/sabato. Giorni: da domani al giorno prima della prossima consegna.
-// Consumo = partenze × consumo per partenza + fermate × consumo per fermata, voce per voce: i
-// numeri sono quelli del SoulArt (pianoData.biaCoef, li mette Compass in pub_hkb, _hkgCoef).
-// Partenze = partenze + partenze con arrivo, come nei Consumi previsti di Compass.
+// Partenze, con e senza arrivo: SET COMPLETO a camera (HKG_MIN_PARTENZA), lo stesso della «Biancheria
+// minima del giorno» (QM, 22/12/2026: «set completo per partenze con e senza arrivo e medie per le
+// fermate»). Fermate: consumo medio del SoulArt per fermata, voce per voce (pianoData.biaCoef.f, lo
+// mette Compass in pub_hkb, _hkgCoef). biaCoef.p (media per partenza) qui non si usa più.
 const HKG_PREV_STRUTTURE=[{nome:'Art Resort',giro:[1,3,5],giroTxt:'lunedì, mercoledì e venerdì',ar:true},
   {nome:'AS Santa Brigida',giro:[2,4,6],giroTxt:'martedì, giovedì e sabato',ar:false}];
 function hkgPeriodo(oggiIso,giro){
@@ -1026,9 +1027,10 @@ function hkgPeriodo(oggiIso,giro){
   for(let i=0;i<7&&!giro.includes(d.getDay());i++){giorni.push(iso);iso=avanti();}
   return{giorni,consegna:iso};
 }
+function hkgPrevGiorno(nP,nF,f){return HKG_MIN_PARTENZA.map((n,i)=>Math.round(n*nP+nF*(+f[i]||0)));}
 function hkgPrevisti(){
   const coef=pianoData&&pianoData.biaCoef;
-  if(!coef||!Array.isArray(coef.p)||!Array.isArray(coef.f)||!pianoData.giorni)return'';
+  if(!coef||!Array.isArray(coef.f)||!pianoData.giorni)return'';
   const oggi=_hkOggiIso();
   const GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
   const dt=iso=>new Date(iso+'T12:00:00');
@@ -1045,7 +1047,7 @@ function hkgPrevisti(){
       const g=pianoData.giorni.find(x=>isoDi(x.data)===iso);
       if(!g){mancano.push(iso);return;}
       const c=hkContaPiano(...HKG_GRUPPI.filter(gr=>!!gr.ar===st.ar).map(gr=>hkgFiltra(g.boutique||{},gr.ok)));
-      const q={};HK_PREV_VOCI.forEach((v,i)=>{q[v[0]]=Math.round(c.partenze*(+coef.p[i]||0)+c.fermate*(+coef.f[i]||0));});
+      const n=hkgPrevGiorno(c.partenze,c.fermate,coef.f),q={};HK_PREV_VOCI.forEach((v,i)=>{q[v[0]]=n[i];});
       righe.push({iso,nP:c.partenze,nF:c.fermate,q});
     });
     if(!righe.length)return`<div class="preview-card prev-card">${testa}<div class="prev-per">Il Piano non arriva ancora a ${elenco(per.giorni)}: la previsione compare quando Compass carica il Piano nuovo.</div></div>`;
@@ -1059,7 +1061,7 @@ function hkgPrevisti(){
       <div class="prev-grid">${grid}</div>${giorni}</div>`;
   };
   return`<div class="preview-title">Biancheria fino alla prossima consegna</div>${HKG_PREV_STRUTTURE.map(card).join('')}
-    <div class="prev-nota">Quanta biancheria si userà prima della prossima consegna, secondo il Piano e i consumi medi del SoulArt per partenza e per fermata (li calcola Compass). Raimondo consegna all'Art Resort ${HKG_PREV_STRUTTURE[0].giroTxt}, a Santa Brigida ${HKG_PREV_STRUTTURE[1].giroTxt}.</div>`;
+    <div class="prev-nota">Quanta biancheria si userà prima della prossima consegna, secondo il Piano: un set completo per ogni partenza, con o senza arrivo, e il consumo medio del SoulArt per ogni fermata. Raimondo consegna all'Art Resort ${HKG_PREV_STRUTTURE[0].giroTxt}, a Santa Brigida ${HKG_PREV_STRUTTURE[1].giroTxt}.</div>`;
 }
 
 let _hkUltimoCarico=Date.now();

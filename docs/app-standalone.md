@@ -816,8 +816,9 @@ dopodomani solo i numeri). Differenze:
   pagina, `hkgPrevisti`: una scheda per Art Resort (consegne lunedì, mercoledì, venerdì) e una per AS
   Santa Brigida (martedì, giovedì, sabato), come `GB_GIORNI_TXT_H` di Compass OPS. Giorni da domani al
   giorno prima della prossima consegna; se la consegna è domani, solo «Consegna di Raimondo domani».
-  Consumo = partenze (anche con arrivo) × consumo per partenza + fermate × consumo per fermata, voce
-  per voce. I 12 numeri sono **del SoulArt** e li mette Compass in `pub_hkb.biaCoef` (`_hkgCoef`):
+  Consumo = partenze (con e senza arrivo) × **set camera completo** (`HKG_MIN_PARTENZA`, QM
+  22/12/2026; prima la media per partenza, che dava meno della «minima») + fermate × consumo medio per
+  fermata, voce per voce (`hkgPrevGiorno`). `biaCoef.p` si pubblica ancora ma l'app non lo usa. I numeri sono **del SoulArt** e li mette Compass in `pub_hkb.biaCoef` (`_hkgCoef`):
   partenza = `BIA_PREV` × la correzione imparata `a`, fermata = media in fermata (`mp`/`m`) × `quota`.
   Senza consumi caricati sulla postazione, `_hkbPubblica` li legge (`_qmLeggiArchivio`, sola lettura);
   se mancano lo stesso, restano quelli del cloud. Non dipende dal giorno scelto con le frecce.

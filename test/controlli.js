@@ -6960,6 +6960,10 @@ sez('Housekeeping Galleria: biancheria prevista coi consumi del SoulArt (21/12/2
   ok('Art Resort, lunedì: martedì, poi consegna mercoledì', per('2026-12-21', 0), '2026-12-22>2026-12-23');
   ok('Santa Brigida, lunedì: consegna domani', per('2026-12-21', 1), '>2026-12-22');
   ok('Art Resort, venerdì: sabato e domenica, poi lunedì', per('2026-12-25', 0), '2026-12-26,2026-12-27>2026-12-28');
+  var G = new Function(hg.slice(hg.indexOf('const HKG_MIN_PARTENZA='), hg.indexOf('function hkgMinimo(')) + hg.slice(hg.indexOf('function hkgPrevGiorno('), hg.indexOf('function hkgPrevisti')) + ';return hkgPrevGiorno;')();
+  ok('previsione: 7 partenze = set completo (QM, 22/12/2026)', G(7, 0, [1, 1, 1, 1, 1, 1]).join(), '14,28,14,14,14,7');
+  ok('previsione: le fermate aggiungono la media', G(2, 4, [0.5, 1, 0.8, 0.8, 0.7, 0.75]).join(), '6,12,7,7,7,5');
+  ok('previsione: conta partenze con e senza arrivo', /hkContaPiano\([\s\S]*?hkgPrevGiorno\(c\.partenze,c\.fermate,coef\.f\)/.test(hg) && /partenze\|\|\[\]\)\.length\+\(s\.cambi/.test(hg), true);
   ok('app Galleria: il riquadro della biancheria è nella pagina', /html\+=hkgPrevisti\(\)/.test(hg) && /biaCoef:pub\.biaCoef/.test(hg), true);
 })();
 
