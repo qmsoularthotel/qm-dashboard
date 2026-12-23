@@ -1,16 +1,17 @@
 // Auguri di Buon Natale del QM (richiesta del 23/12/2026) — un solo file per Compass, Compass OPS
 // e tutte le app: si apre a tutto schermo il 25 e il 26 dicembre di ogni anno, da solo, e gli altri
-// giorni non fa niente.
+// giorni non fa niente. Il 25 dice «Buon Natale», il 26 «Buone Feste».
+// Si chiude toccando in qualunque punto, con la × o con Esc (niente pulsante: QM, 23/12/2026).
 //
 // Chi lo chiude non lo rivede fino al turno dopo (AUG_TURNI): i PC e i tablet sono di tutti, e
-// così lo vede anche chi arriva il pomeriggio. Per rivederlo in un altro giorno: ?auguri=1.
+// così lo vede anche chi arriva il pomeriggio. Per vederlo in un altro giorno: ?auguri=1 (o ?auguri=26).
 //
 // Non legge e non scrive niente sul cloud. Sta in uno shadow DOM: lo stile della pagina non lo
 // tocca e il suo non tocca la pagina. Il tag <script> va nell'<head> (i controlli prendono
 // l'ULTIMO script delle pagine come codice dell'app).
 (function(){
 'use strict';
-var AUG_TITOLO='Buon Natale';
+var AUG_TITOLI={25:'Buon Natale',26:'Buone Feste'};
 var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
 var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
@@ -26,6 +27,7 @@ function augTurno(d){
   AUG_TURNI.forEach(function(h){if(d.getHours()>=h)t=h;});
   return d.getFullYear()+'-'+d.getDate()+'-'+t;
 }
+function augTitolo(g){return AUG_TITOLI[g]||AUG_TITOLI[25];}
 // Si apre? Solo a Natale, e solo se in questo turno non è già stato chiuso qui.
 function augServe(d,visto){var t=augTurno(d);return !!t&&t!==visto;}
 
@@ -37,10 +39,11 @@ function segna(){
 }
 
 // Compass cambia indirizzo appena si apre (numero di versione) e perderebbe ?auguri=1.
-var prova=false;
+var prova='';
 try{
-  if(/[?&]auguri=1/.test(location.search))sessionStorage.setItem('qm_auguri_prova','1');
-  prova=sessionStorage.getItem('qm_auguri_prova')==='1';
+  var chiesto=/[?&]auguri=(\d+)/.exec(location.search);
+  if(chiesto)sessionStorage.setItem('qm_auguri_prova',chiesto[1]);
+  prova=sessionStorage.getItem('qm_auguri_prova')||'';
 }catch(e){}
 
 // ── Il disegno: il golfo di notte, il Vesuvio innevato, la cupola della Galleria ──
@@ -130,8 +133,8 @@ var CSS=':host{all:initial;position:fixed;inset:0;z-index:2147483000;display:blo
 +'p{max-width:33em;font-size:clamp(16px,2.1vh,20px);line-height:1.5;margin-top:1.4vh;color:#eef4fb;text-wrap:balance;text-shadow:0 1px 8px rgba(8,22,39,.7);}'
 +'.firma{margin-top:1.6vh;font-size:clamp(16px,2.1vh,20px);font-weight:600;line-height:1.35;color:#f6dfa6;text-shadow:0 1px 8px rgba(8,22,39,.7);}'
 +'.firma span{display:block;font-size:14px;font-weight:400;color:#dbe6f3;}'
-+'button{margin-top:2.2vh;flex-shrink:0;min-height:46px;padding:11px 26px;border:0;border-radius:10px;background:#f6dfa6;color:#0c1f33;font-family:inherit;font-size:16px;font-weight:600;line-height:1.4;cursor:pointer;box-shadow:0 4px 18px rgba(8,22,39,.45);}'
-+'button:hover{background:#fff;}button:focus-visible{outline:3px solid #fff;outline-offset:3px;}'
++'button{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-family:inherit;font-size:26px;line-height:1;cursor:pointer;}'
++'button:hover{background:rgba(255,255,255,.28);}button:focus-visible{outline:3px solid #fff;outline-offset:2px;}'
 +'.luce{animation:luce 2.8s ease-in-out infinite;}'
 +'@keyframes luce{50%{opacity:.35;}}@keyframes pulsa{50%{transform:scale(1.07);}}'
 +'@media (max-width:600px){.scena{height:38%;}.astro{width:min(13vh,110px);height:min(13vh,110px);}}'
@@ -169,7 +172,7 @@ function neve(cv,vivo){
   misura();window.addEventListener('resize',ridisegna);requestAnimationFrame(passo);
 }
 
-var aperto=null;
+var aperto=null,apertoIl=0;   // la finestra e il giorno in cui si è aperta
 function apri(){
   if(aperto||!document.body)return;
   var el=document.createElement('div'),prima=document.activeElement;
@@ -181,26 +184,26 @@ function apri(){
     +'<linearGradient id="augCoda" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></linearGradient></defs>'
     +'<path d="M-6 -14Q190 -84 430 -92Q200 -40 14 6Z" fill="url(#augCoda)"/><path d="M0 -4Q170 -46 330 -44Q170 -14 6 10Z" fill="url(#augCoda)"/>'
     +'<circle r="175" fill="url(#augAlone)"/><g class="viva">'+stella()+'</g></svg>'
-    +'<h1 id="t">'+AUG_TITOLO+'</h1>'
+    +'<h1 id="t">'+augTitolo(prova||new Date().getDate())+'</h1>'
     +AUG_TESTO.map(function(p){return '<p>'+p+'</p>';}).join('')
     +'<div class="firma">'+AUG_FIRMA+'<span>'+AUG_RUOLO+'</span></div>'
-    +'<button type="button">Grazie, auguri anche a te</button></div></div>';
+    +'</div><button type="button" aria-label="Chiudi">×</button></div>';
   document.body.appendChild(el);
-  aperto=el;
+  aperto=el;apertoIl=new Date().getDate();
   var box=ombra.querySelector('.aug'),btn=ombra.querySelector('button');
   function chiudi(){
     if(aperto!==el)return;
-    segna();prova=false;
+    segna();prova='';
     try{sessionStorage.removeItem('qm_auguri_prova');}catch(e){}
     aperto=null;box.classList.remove('si');
     setTimeout(function(){el.remove();},600);
     try{if(prima&&prima.focus)prima.focus();}catch(e){}
   }
-  btn.addEventListener('click',chiudi);
+  box.addEventListener('click',chiudi);   // ovunque, × compresa
   // I tasti restano qui: sotto c'è la pagina, che ha le sue scorciatoie.
   el.addEventListener('keydown',function(e){
     e.stopPropagation();
-    if(e.key==='Escape')chiudi();
+    if(e.key==='Escape'||e.key==='Enter')chiudi();
     if(e.key==='Tab'){e.preventDefault();btn.focus();}   // un solo pulsante: il fuoco non esce
   });
   neve(ombra.querySelector('canvas'),function(){return el.isConnected;});
@@ -217,6 +220,8 @@ function avvia(){
   if(prova||augServe(new Date(),visto()))apri();
   // Le pagine restano aperte per giorni: a mezzanotte, e a ogni cambio turno, si apre da solo.
   setInterval(function(){
+    // Rimasto aperto da ieri: via, e se è ancora festa si riapre col titolo di oggi.
+    if(aperto&&apertoIl!==new Date().getDate()){aperto.remove();aperto=null;prova='';}
     if(!document.hidden&&!scrive()&&augServe(new Date(),visto()))apri();
   },60000);
 }

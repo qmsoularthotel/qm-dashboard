@@ -480,7 +480,9 @@ innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come c
   turno dopo (`AUG_TURNI`: 0, 7, 15), perché PC e tablet sono di più persone. `localStorage`
   `qm_auguri_<pagina>`; niente cloud.
 - Su un dispositivo non abilitato resta **sotto** la richiesta del codice e si vede dopo.
-- **Vederlo prima**: aggiungere `?auguri=1` all'indirizzo.
-- Testo e firma: `AUG_TITOLO`, `AUG_TESTO`, `AUG_FIRMA` in cima al file.
+- Il 25 il titolo è «Buon Natale», il 26 «Buone Feste» (`AUG_TITOLI`). Il pulsante «Grazie, auguri anche a te»
+  è stato **tolto** (QM, 23/12/2026): si chiude toccando ovunque, con la × in alto a destra o con Esc.
+- **Vederlo prima**: aggiungere `?auguri=1` all'indirizzo (`?auguri=26` per quello del 26).
+- Testo e firma: `AUG_TITOLI`, `AUG_TESTO`, `AUG_FIRMA` in cima al file.
 - Il tag `<script>` sta nell'`<head>`: i controlli prendono l'ultimo script della pagina come codice
   dell'app. In `index.html` è senza `defer` e prima del controllo di versione, che toglierebbe `?auguri=1`.
