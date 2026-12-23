@@ -214,68 +214,101 @@ function apri(){
   try{box.focus({preventScroll:true});}catch(e){}
 }
 
-// Festone di pino con luci e palline sotto il logo, berretto sulla stella, neve in fondo al menu.
+// «Abete senza base» (scelto dal QM fra una ventina di prove, vedi docs/interfaccia.md): rami con
+// palline rosse e oro sotto il logo, lucine che luccicano, agrifoglio accanto ai titoli.
 // Solo Compass e Compass OPS hanno questo menu. Niente si clicca e nessuna voce viene coperta.
-function festone(){
-  var r=dado(5),aghi=['','',''],o='',verdi=['#0f4a31','#1c6b47','#2f8a5e'],
-      luci=['#ffd27a','#ff6f61','#7cc4ff','#ffd27a','#9be28f'],n=3,w=300/n,i,k;
-  function y(x){var t=(x%w)/w;return 7+15*4*t*(1-t);}
-  for(i=0;i<620;i++){
-    var x=r()*300,a=r()*6.28,l=4+r()*4.5,py=y(x)+(r()-.5)*4;
-    aghi[i%3]+='M'+x.toFixed(1)+' '+py.toFixed(1)+'l'+(Math.cos(a)*l).toFixed(1)+' '+(Math.sin(a)*l*.8).toFixed(1);
-  }
-  verdi.forEach(function(c,j){o+='<path d="'+aghi[j]+'" stroke="'+c+'" stroke-width="1.3" stroke-linecap="round" fill="none"/>';});
-  for(i=0;i<n;i++){
-    [.28,.72].forEach(function(t,j){k=(i+t)*w;
-      o+='<path d="M'+k+' '+y(k)+'v5" stroke="#b98a2b" stroke-width="1"/><circle cx="'+k+'" cy="'+(y(k)+9)+'" r="4.6" fill="'+((i+j)%2?'#c9952f':'#c62828')+'"/><circle cx="'+(k-1.5)+'" cy="'+(y(k)+7.4)+'" r="1.3" fill="#fff" opacity=".75"/>';});
-    [.12,.4,.5,.6,.88].forEach(function(t,j){k=(i+t)*w;
-      o+='<circle class="aug-luce" style="animation-delay:-'+((i*5+j)*.63).toFixed(2)+'s;color:'+luci[(i*2+j)%5]+'" cx="'+k+'" cy="'+(y(k)+(j%2?-2:2))+'" r="2.3" fill="currentColor"/>';});
-  }
-  for(i=1;i<n;i++)o+='<g transform="translate('+(i*w)+' 7)"><path d="M0 1L-6 13L-1.5 11.5L0 3L1.5 11.5L6 13Z" fill="#9f1f1f"/><path d="M0 0C-4 -7 -11 -6 -10 0C-11 6 -4 6 0 0C4 -7 11 -6 10 0C11 6 4 6 0 0Z" fill="#d23434"/><circle r="2.4" fill="#9f1f1f"/></g>';
-  return '<svg viewBox="0 0 300 38" aria-hidden="true">'+o+'</svg>';
+var AUG_ALTO=66, AUG_SOPRA=16;        // altezza della fascia, e quanto i rami salgono sul logo
+function tela(w,h){
+  var c=document.createElement('canvas');c.width=w*3;c.height=h*3;
+  var x=c.getContext('2d');if(x)x.scale(3,3);
+  return {c:c,x:x};
 }
-function boschetto(){
-  var o='',alberi=[[22,30,'#2f6b50'],[48,42,'#17513a'],[74,26,'#3c7c60'],[214,28,'#3c7c60'],[240,44,'#17513a'],[270,32,'#2f6b50']];
-  alberi.forEach(function(a){var h=a[1],w=h*.34;
-    o+='<g transform="translate('+a[0]+' 50)"><rect x="-1.5" y="-4" width="3" height="6" fill="#5b3a22"/><path d="M0 '+(-h)+'L'+w*.6+' '+(-h*.55)+'H'+w*.35+'L'+w+' -3H'+(-w)+'L'+(-w*.35)+' '+(-h*.55)+'H'+(-w*.6)+'Z" fill="'+a[2]+'"/><path d="M0 '+(-h)+'L'+w*.36+' '+(-h*.73)+'Q0 '+(-h*.64)+' '+(-w*.36)+' '+(-h*.73)+'Z" fill="#fff"/></g>';});
-  // il Vesuvio innevato, come nel messaggio degli auguri
-  return '<svg viewBox="0 0 300 56" aria-hidden="true"><path d="M76 52C104 48 118 34 130 25Q137 20 143 24C150 18 154 10 159 8Q162 10 166 8C178 22 192 46 226 52Z" fill="#b9cbe0"/><path d="M130 25Q137 20 143 24C150 18 154 10 159 8Q162 10 166 8C171 14 176 21 181 28C175 25 172 31 167 27C162 23 159 31 154 28C149 25 146 32 141 28Q136 25 130 25Z" fill="#fff" stroke="#b9cbe0" stroke-width=".6"/>'
-    +o+'<path d="M0 49Q60 42 130 48T300 46V56H0Z" fill="#dfe9f5"/><path d="M0 53Q90 48 170 52T300 51V56H0Z" fill="#cbdaea"/></svg>';
+function sfera(x,cx,cy,r,tinte){
+  var g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.05,cx,cy,r*1.05);
+  g.addColorStop(0,tinte[0]);g.addColorStop(.4,tinte[1]);g.addColorStop(1,tinte[2]);
+  x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
 }
-var CSS_MENU='.aug-festone{flex-shrink:0;height:0;padding-bottom:12.7%;margin-top:-5px;position:relative;z-index:2;pointer-events:none;}'
-+'.aug-festone svg,.aug-bosco svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;}'
-+'.aug-bosco{flex-shrink:0;height:0;padding-bottom:18.6%;position:relative;pointer-events:none;background:linear-gradient(rgba(159,190,222,0),rgba(159,190,222,.55));}'
-+'.sidebar .logo.aug-logo{position:relative;}'
-+'.aug-berretto{position:absolute;width:21px;height:19px;pointer-events:none;}'
-+'.aug-luce{animation:augLuce 3.2s ease-in-out infinite;filter:drop-shadow(0 0 2px currentColor);}'
-+'@keyframes augLuce{50%{opacity:.35;}}'
-+'body.dark .aug-bosco{opacity:.7;}'
-+'@media (max-height:700px){.aug-bosco{display:none;}}'   // schermi bassi: il posto serve alle voci
-+'@media (prefers-reduced-motion:reduce){.aug-luce{animation:none;}}';
-function pezzo(classe,html){var e=document.createElement('div');e.className='aug-menu '+classe;e.setAttribute('aria-hidden','true');e.innerHTML=html;return e;}
+function pallina(x,cx,cy,r,tinte){
+  x.strokeStyle='#d9b45f';x.lineWidth=.7;x.beginPath();x.moveTo(cx,cy-r-9);x.lineTo(cx,cy-r);x.stroke();
+  x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=5;x.shadowOffsetY=6;sfera(x,cx,cy,r,tinte);x.restore();
+  x.fillStyle='#e9cf8f';x.fillRect(cx-r*.22,cy-r-2,r*.44,2.6);
+  x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(cx-r*.38,cy-r*.45,r*.2,r*.12,-.7,0,7);x.fill();
+}
+function ramo(x,r,x0,y0,ang,lungo,curva){
+  var px=x0,py=y0,a=ang,punti=[],i,L;
+  for(i=0;i<lungo;i++){punti.push([px,py,a,1-i/lungo]);px+=Math.cos(a);py+=Math.sin(a);a+=curva;}
+  for(L=0;L<3;L++)punti.forEach(function(p){
+    [-1,1].forEach(function(lato){
+      var l=(5+9*Math.min(1,p[3]*1.6))*.92*(.75+r()*.5),d=p[2]+lato*(.55+r()*.5),m=p[2]+lato*.9;
+      x.strokeStyle=['#0d3326','#1b5a41','#4b8a6a'][L];x.globalAlpha=L===2?.55:.95;x.lineWidth=L===2?.55:.85;
+      x.beginPath();x.moveTo(p[0],p[1]);
+      x.quadraticCurveTo(p[0]+Math.cos(m)*l*.5,p[1]+Math.sin(m)*l*.5,p[0]+Math.cos(d)*l,p[1]+Math.sin(d)*l);x.stroke();
+    });
+  });
+  x.globalAlpha=1;x.strokeStyle='#5a4028';x.lineWidth=1.1;x.beginPath();
+  punti.forEach(function(p,n){if(n)x.lineTo(p[0],p[1]);else x.moveTo(p[0],p[1]);});x.stroke();
+}
+function rami(w){
+  var t=tela(w,AUG_ALTO+AUG_SOPRA),x=t.x,r=dado(7932),y=AUG_SOPRA+9;
+  if(!x)return t.c;
+  [[-6,y-4,.34,82,-.0035],[-6,y+12,.1,66,-.004],[-6,y-2,.07,w*.56,.0006]].forEach(function(p){
+    ramo(x,r,p[0],p[1],p[2],p[3],p[4]);
+    x.save();x.translate(w,0);x.scale(-1,1);ramo(x,r,p[0],p[1],p[2],p[3],p[4]);x.restore();
+  });
+  var R=['#ffd9d2','#c31f29','#5c0a11'],O=['#fff6da','#d9a945','#7c5312'];
+  pallina(x,36,y+42,10,R);pallina(x,w-36,y+42,10,R);pallina(x,w*.3,y+34,7.5,O);pallina(x,w*.7,y+34,7.5,O);
+  pallina(x,w/2-15,y+36,7,R);pallina(x,w/2+15,y+36,7,R);pallina(x,w/2,y+44,10.5,O);
+  return t.c;
+}
+// Le lucine sono pezzi a parte, sopra il disegno: ognuna si accende e si spegne coi suoi tempi.
+function lucine(){
+  var o='',i,r=dado(41);
+  for(i=0;i<17;i++)o+='<i style="left:'+(2.2+i*95.6/16).toFixed(2)+'%;top:'+(15+Math.sin(i*2.4)*7).toFixed(1)+'px;animation-duration:'+(1.5+r()*1.7).toFixed(2)+'s;animation-delay:-'+(r()*3).toFixed(2)+'s"></i>';
+  return o;
+}
+function agrifoglio(){
+  var t=tela(36,16),x=t.x;
+  if(!x)return '';
+  [-.32,Math.PI+.32].forEach(function(ang){
+    var l=15,w=l*.29,n=4,i,a,b,g=x.createLinearGradient(0,-l*.3,0,l*.3);
+    g.addColorStop(0,'#2f8a5e');g.addColorStop(1,'#0f4a31');
+    x.save();x.translate(18,9);x.rotate(ang);x.fillStyle=g;x.beginPath();x.moveTo(0,0);
+    for(i=0;i<n;i++){a=l*(i+.5)/n;b=l*(i+1)/n;x.quadraticCurveTo(a-l*.04,-w*.45,a,-w*(1-.12*i));x.quadraticCurveTo(a+l*.05,-w*.5,b,i===n-1?0:-w*.34);}
+    for(i=n-1;i>=0;i--){a=l*(i+.5)/n;b=l*i/n;x.quadraticCurveTo(a+l*.05,w*.5,a,w*(1-.12*i));x.quadraticCurveTo(a-l*.04,w*.45,b,i===0?0:w*.34);}
+    x.fill();x.strokeStyle='rgba(220,240,215,.5)';x.lineWidth=.6;x.beginPath();x.moveTo(1,0);x.lineTo(l*.93,0);x.stroke();x.restore();
+  });
+  [[-2.2,1.6],[2.4,1.4],[0,-1.9]].forEach(function(p){sfera(x,18+p[0],9+p[1],2.5,['#ffb3a8','#d3222b','#7d0d14']);});
+  return t.c.toDataURL();
+}
+function cssMenu(){
+  return '.sidebar .logo.aug-logo{background:linear-gradient(#1c3a5e,#152e4c);border-bottom:0;}'
+  +'.aug-abete{flex-shrink:0;height:'+AUG_ALTO+'px;position:relative;z-index:1;pointer-events:none;background:linear-gradient(#152e4c,#0c1f36);border-bottom:1px solid #c9952f;}'
+  +'.aug-abete canvas{position:absolute;left:0;top:-'+AUG_SOPRA+'px;width:100%;height:'+(AUG_ALTO+AUG_SOPRA)+'px;}'
+  +'.aug-abete i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:radial-gradient(circle,#fffbef 0,#fff0c4 9%,rgba(255,208,112,.85) 16%,rgba(255,186,84,.32) 36%,rgba(255,180,80,0) 68%);animation:augLuccica 2s ease-in-out infinite;}'
+  +'@keyframes augLuccica{0%,100%{opacity:1;transform:scale(1.12);}50%{opacity:.18;transform:scale(.6);}}'
+  // l'agrifoglio è uno sfondo del titolo: nessun pezzo aggiunto tra le voci
+  +'aside.sidebar .nav-section{position:relative;overflow:visible;}'
+  +'aside.sidebar .nav-section::before{content:"";position:absolute;right:16px;bottom:-5px;width:36px;height:16px;background:url('+agrifoglio()+') center/100% 100% no-repeat;z-index:1;pointer-events:none;}'
+  +'aside.sidebar .nav-section::after{background:linear-gradient(90deg,#c9952f,rgba(201,149,47,.15));}'
+  +'@media (prefers-reduced-motion:reduce){.aug-abete i{animation:none;}}';
+}
 function addobba(){
   var sb=document.querySelector('aside.sidebar'),logo=sb&&sb.querySelector('.logo'),nav=sb&&sb.querySelector('.nav');
   if(!logo||!nav)return;
-  var si=augMenuFesta(new Date())||!!prova,gia=sb.querySelector('.aug-menu');
-  if(!si){
-    if(gia){sb.querySelectorAll('.aug-menu').forEach(function(e){e.remove();});logo.classList.remove('aug-logo');}
+  var st=document.getElementById('augMenuStile'),gia=sb.querySelector('.aug-menu');
+  if(!augMenuFesta(new Date())&&!prova){
+    if(gia)gia.remove();
+    if(st)st.remove();
+    logo.classList.remove('aug-logo');
     return;
   }
   if(gia)return;
-  if(!document.getElementById('augMenuStile')){
-    var st=document.createElement('style');st.id='augMenuStile';st.textContent=CSS_MENU;document.head.appendChild(st);
-  }
+  st=document.createElement('style');st.id='augMenuStile';st.textContent=cssMenu();document.head.appendChild(st);
   logo.classList.add('aug-logo');
-  var img=logo.querySelector('img');
-  if(img){
-    var b=pezzo('aug-berretto','<svg viewBox="0 0 42 38" width="21" height="19"><path d="M5 28C8 12 18 3 27 4C34 5 38 12 38 20C34 15 31 14 29 15C32 19 33 24 33 28Z" fill="#d23434"/><path d="M29 15C32 19 33 24 33 28H24C26 22 26 17 29 15Z" fill="#a82323"/><rect x="2" y="26" width="34" height="9" rx="4.5" fill="#fff"/><circle cx="38" cy="22" r="4" fill="#fff"/></svg>');
-    // la punta della stella (ruotata di 22°) dentro l'immagine 52×52
-    b.style.transform='rotate(16deg)';
-    img.parentNode.insertBefore(b,img.nextSibling);
-    b.style.left=(img.offsetLeft+22)+'px';b.style.top=(img.offsetTop-3)+'px';
-  }
-  sb.insertBefore(pezzo('aug-festone',festone()),nav);
-  sb.insertBefore(pezzo('aug-bosco',boschetto()),nav.nextSibling);
+  var d=document.createElement('div');
+  d.className='aug-menu aug-abete';d.setAttribute('aria-hidden','true');d.innerHTML=lucine();
+  d.insertBefore(rami(sb.clientWidth||270),d.firstChild);
+  sb.insertBefore(d,nav);
 }
 
 // Mentre qualcuno scrive in una casella non si copre niente: si riprova al minuto dopo.

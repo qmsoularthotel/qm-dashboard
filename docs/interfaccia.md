@@ -490,8 +490,13 @@ innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come c
 ## Menu laterale addobbato (23/12/2026, QM)
 
 Sempre in `auguri.js` (`addobba`), **dal 23 dicembre al 6 gennaio** di ogni anno (`augMenuFesta`), solo
-dove c'è il menu di Compass (Compass e Compass OPS): festone di pino con luci e palline sotto il logo,
-berretto sulla stella, Vesuvio innevato e abeti sopra il fondo del menu. Si mette e si toglie da solo,
-anche a pagina aperta. Sono pezzi aggiunti (`.aug-menu`) tra logo, voci e fondo: niente si clicca,
-nessuna voce è coperta. Sotto i 700px di altezza il boschetto non c'è, per lasciare posto alle voci.
-Provati e tolti: i puntini di neve dietro il titolo (disturbavano la scritta).
+dove c'è il menu di Compass (Compass e Compass OPS). Versione **«Abete senza base»**, scelta dal QM: rami
+d'abete con palline rosse e oro in una fascia di 66px sotto il logo, 17 **lucine che luccicano** (le
+palline no: «le lucine»), agrifoglio e riga d'oro sui titoli delle sezioni. Il fondo del menu resta quello
+di sempre. Si mette e si toglie da solo, anche a pagina aperta. Un solo pezzo aggiunto (`.aug-menu`);
+l'agrifoglio è lo sfondo di `.nav-section::before`. Niente si clicca, nessuna voce è coperta.
+
+Provati e **scartati** dal QM lo stesso giorno, da non riproporre: festone a fumetto con fiocchi e
+berretto sulla stella; pendenti e golfo in linea d'oro; luci sfocate; neve e cristalli; lampadine
+colorate; golfo di notte; pacco regalo; luminarie; cometa con polvere d'oro lungo la colonna («non sembra
+una cosa per le festività natalizie»); presepe e albero con i regali in fondo al menu.
