@@ -7212,18 +7212,20 @@ sez('Biancheria: numero progressivo delle distinte dal 01/01/2027');
 })();
 
 // ---------------------------------------------------------------------------
-sez('Auguri di Natale (auguri.js): solo il 25 dicembre, una volta per turno');
+sez('Auguri di Natale (auguri.js): solo il 25 e 26 dicembre, una volta per turno');
 (function () {
   var s = leggi('auguri.js');
-  var i = s.indexOf('var AUG_TURNI'), j = s.indexOf('var AUG_PAGINA'), k = s.indexOf('function augTurno'), z = s.indexOf('var chiusoOra');
+  var i = s.indexOf('var AUG_GIORNI'), j = s.indexOf('var AUG_PAGINA'), k = s.indexOf('function augTurno'), z = s.indexOf('var chiusoOra');
   var f = new Function(s.slice(i, j) + s.slice(k, z) + 'return {turno:augTurno,serve:augServe};')();
   ok('24 dicembre alle 23:59: niente', f.serve(new Date(2026, 11, 24, 23, 59), ''), false);
   ok('25 dicembre a mezzanotte: si apre', f.serve(new Date(2026, 11, 25, 0, 0), ''), true);
-  ok('26 dicembre a mezzanotte: niente', f.serve(new Date(2026, 11, 26, 0, 0), ''), false);
+  ok('26 dicembre: si apre', f.serve(new Date(2026, 11, 26, 9, 0), ''), true);
+  ok('chiuso la mattina del 25: la mattina del 26 torna', f.serve(new Date(2026, 11, 26, 9, 0), f.turno(new Date(2026, 11, 25, 9, 0))), true);
+  ok('27 dicembre a mezzanotte: niente', f.serve(new Date(2026, 11, 27, 0, 0), ''), false);
   ok('25 novembre: niente', f.serve(new Date(2026, 10, 25, 9, 0), ''), false);
   ok('chiuso alle 9: alle 14 non torna', f.serve(new Date(2026, 11, 25, 14, 0), f.turno(new Date(2026, 11, 25, 9, 0))), false);
   ok('chiuso alle 9: alle 15 torna per il pomeriggio', f.serve(new Date(2026, 11, 25, 15, 0), f.turno(new Date(2026, 11, 25, 9, 0))), true);
-  ok('chiuso nel 2026: nel 2027 torna', f.serve(new Date(2027, 11, 25, 9, 0), '2026-7'), true);
+  ok('chiuso nel 2026: nel 2027 torna', f.serve(new Date(2027, 11, 25, 9, 0), '2026-25-7'), true);
   var senza = ['index', 'housekeeper', 'housekeeper-boutique', 'housekeeper-galleria', 'breakfast', 'inventory', 'controllo-mattino',
     'dvr', 'compass-ops', 'registration-galleria', 'richieste'].filter(function (p) { return !/<script src="auguri\.js\?v=\d+"/.test(leggi(p + '.html')); });
   ok('e\' in Compass, in Compass OPS e in tutte le app', senza.join(), '');

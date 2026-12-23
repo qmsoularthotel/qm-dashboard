@@ -472,7 +472,7 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
 
 ## Auguri di Buon Natale — `auguri.js` (23/12/2026, QM)
 
-Messaggio del QM a tutto schermo **il 25 dicembre di ogni anno**, in Compass, Compass OPS e tutte le app
+Messaggio del QM a tutto schermo **il 25 e il 26 dicembre di ogni anno** (`AUG_GIORNI`), in Compass, Compass OPS e tutte le app
 (11 pagine, un solo file). Grafica disegnata nel codice (nessuna immagine): golfo di notte, Vesuvio
 innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come cometa.
 - Si apre all'apertura della pagina o da solo a mezzanotte se era già aperta (controllo ogni minuto,

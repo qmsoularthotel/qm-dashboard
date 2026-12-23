@@ -1,5 +1,5 @@
 // Auguri di Buon Natale del QM (richiesta del 23/12/2026) — un solo file per Compass, Compass OPS
-// e tutte le app: si apre a tutto schermo il 25 dicembre di ogni anno, da solo, e gli altri
+// e tutte le app: si apre a tutto schermo il 25 e il 26 dicembre di ogni anno, da solo, e gli altri
 // giorni non fa niente.
 //
 // Chi lo chiude non lo rivede fino al turno dopo (AUG_TURNI): i PC e i tablet sono di tutti, e
@@ -14,16 +14,17 @@ var AUG_TITOLO='Buon Natale';
 var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
 var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
+var AUG_GIORNI=[25,26];               // di dicembre
 var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
 var AUG_PAGINA=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 var AUG_CHIAVE='qm_auguri_'+AUG_PAGINA;
 
-// Il turno di Natale in cui siamo ('2026-7'), oppure '' se non è il 25 dicembre.
+// Il turno di Natale in cui siamo ('2026-25-7'), oppure '' se non è il 25 o il 26 dicembre.
 function augTurno(d){
-  if(d.getMonth()!==11||d.getDate()!==25)return '';
+  if(d.getMonth()!==11||AUG_GIORNI.indexOf(d.getDate())<0)return '';
   var t=0;
   AUG_TURNI.forEach(function(h){if(d.getHours()>=h)t=h;});
-  return d.getFullYear()+'-'+t;
+  return d.getFullYear()+'-'+d.getDate()+'-'+t;
 }
 // Si apre? Solo a Natale, e solo se in questo turno non è già stato chiuso qui.
 function augServe(d,visto){var t=augTurno(d);return !!t&&t!==visto;}
