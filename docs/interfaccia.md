@@ -486,3 +486,12 @@ innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come c
 - Testo e firma: `AUG_TITOLI`, `AUG_TESTO`, `AUG_FIRMA` in cima al file.
 - Il tag `<script>` sta nell'`<head>`: i controlli prendono l'ultimo script della pagina come codice
   dell'app. In `index.html` è senza `defer` e prima del controllo di versione, che toglierebbe `?auguri=1`.
+
+## Menu laterale addobbato (23/12/2026, QM)
+
+Sempre in `auguri.js` (`addobba`), **dal 23 dicembre al 6 gennaio** di ogni anno (`augMenuFesta`), solo
+dove c'è il menu di Compass (Compass e Compass OPS): festone di pino con luci e palline sotto il logo,
+berretto sulla stella, Vesuvio innevato e abeti sopra il fondo del menu. Si mette e si toglie da solo,
+anche a pagina aperta. Sono pezzi aggiunti (`.aug-menu`) tra logo, voci e fondo: niente si clicca,
+nessuna voce è coperta. Sotto i 700px di altezza il boschetto non c'è, per lasciare posto alle voci.
+Provati e tolti: i puntini di neve dietro il titolo (disturbavano la scritta).

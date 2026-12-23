@@ -63,7 +63,7 @@ lasciapassare `X-QM-Pass`.
 | `registration-galleria.html` | registration card della Galleria: **fuori da Compass, senza codice**; dal 23/11/2026 legge solo il suo interruttore del Pannello App (`bg_rc_status`) col codice della Galleria del PC; i dati degli ospiti non escono mai |
 | `compass-qm-design-system.html` | guida di stile **viva**: carica il vero `style.css`, mostra token e componenti; nessun dato |
 | `worker.js` | il Worker Cloudflare: **lo pubblica Claude** dal pannello Cloudflare (non c'è wrangler) |
-| `auguri.js` | auguri di Natale del QM: a tutto schermo il 25 e 26 dicembre in tutte le pagine (prova: `?auguri=1`) |
+| `auguri.js` | auguri di Natale del QM: a tutto schermo il 25 e 26 dicembre in tutte le pagine (prova: `?auguri=1`), e il menu di Compass e OPS addobbato dal 23 dicembre al 6 gennaio |
 | `ddt-shared.js`, `sw.js` | funzioni DDT condivise; service worker **unico** per tutto il sito |
 | `test/`, `strumenti/` | rete di sicurezza e script (versioni, inizio sessione, backup Drive) |
 | `docs/*.md` | il **dettaglio** di ogni parte — vedi l'indice in fondo |

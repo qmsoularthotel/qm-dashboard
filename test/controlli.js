@@ -7232,3 +7232,17 @@ sez('Auguri di Natale (auguri.js): solo il 25 e 26 dicembre, una volta per turno
     'dvr', 'compass-ops', 'registration-galleria', 'richieste'].filter(function (p) { return !/<script src="auguri\.js\?v=\d+"/.test(leggi(p + '.html')); });
   ok('e\' in Compass, in Compass OPS e in tutte le app', senza.join(), '');
 })();
+
+// ---------------------------------------------------------------------------
+sez('Menu addobbato (auguri.js): dal 23 dicembre al 6 gennaio');
+(function () {
+  var s = leggi('auguri.js'), i = s.indexOf('function augMenuFesta'), f = new Function(s.slice(i, s.indexOf('\n', i)) + 'return augMenuFesta;')();
+  ok('22 dicembre: normale', f(new Date(2026, 11, 22, 23, 59)), false);
+  ok('23 dicembre: addobbato', f(new Date(2026, 11, 23, 0, 0)), true);
+  ok('31 dicembre: addobbato', f(new Date(2026, 11, 31, 12, 0)), true);
+  ok('6 gennaio, fino a sera: addobbato', f(new Date(2027, 0, 6, 23, 59)), true);
+  ok('7 gennaio: normale', f(new Date(2027, 0, 7, 0, 0)), false);
+  ['index.html', 'compass-ops.html'].forEach(function (p) {
+    ok(p + ': il menu ha logo e voci dove si appende il festone', /<aside class="sidebar">\s*<div class="logo"[\s\S]*?<nav class="nav">/.test(leggi(p)), true);
+  });
+})();

@@ -1,4 +1,4 @@
-// Auguri di Buon Natale del QM (richiesta del 23/12/2026) — un solo file per Compass, Compass OPS
+// Auguri di Buon Natale del QM e menu addobbato (23/12/2026) — un solo file per Compass, Compass OPS
 // e tutte le app: si apre a tutto schermo il 25 e il 26 dicembre di ogni anno, da solo, e gli altri
 // giorni non fa niente. Il 25 dice «Buon Natale», il 26 «Buone Feste».
 // Si chiude toccando in qualunque punto, con la × o con Esc (niente pulsante: QM, 23/12/2026).
@@ -30,6 +30,9 @@ function augTurno(d){
 function augTitolo(g){return AUG_TITOLI[g]||AUG_TITOLI[25];}
 // Si apre? Solo a Natale, e solo se in questo turno non è già stato chiuso qui.
 function augServe(d,visto){var t=augTurno(d);return !!t&&t!==visto;}
+
+// ── Il menu laterale addobbato (23/12/2026, QM): dal 23 dicembre al 6 gennaio ──
+function augMenuFesta(d){var m=d.getMonth(),g=d.getDate();return (m===11&&g>=23)||(m===0&&g<=6);}
 
 var chiusoOra='';   // se il browser non ricorda (navigazione privata), almeno non insiste
 function visto(){try{return localStorage.getItem(AUG_CHIAVE)||chiusoOra;}catch(e){return chiusoOra;}}
@@ -211,15 +214,81 @@ function apri(){
   try{box.focus({preventScroll:true});}catch(e){}
 }
 
+// Festone di pino con luci e palline sotto il logo, berretto sulla stella, neve in fondo al menu.
+// Solo Compass e Compass OPS hanno questo menu. Niente si clicca e nessuna voce viene coperta.
+function festone(){
+  var r=dado(5),aghi=['','',''],o='',verdi=['#0f4a31','#1c6b47','#2f8a5e'],
+      luci=['#ffd27a','#ff6f61','#7cc4ff','#ffd27a','#9be28f'],n=3,w=300/n,i,k;
+  function y(x){var t=(x%w)/w;return 7+15*4*t*(1-t);}
+  for(i=0;i<620;i++){
+    var x=r()*300,a=r()*6.28,l=4+r()*4.5,py=y(x)+(r()-.5)*4;
+    aghi[i%3]+='M'+x.toFixed(1)+' '+py.toFixed(1)+'l'+(Math.cos(a)*l).toFixed(1)+' '+(Math.sin(a)*l*.8).toFixed(1);
+  }
+  verdi.forEach(function(c,j){o+='<path d="'+aghi[j]+'" stroke="'+c+'" stroke-width="1.3" stroke-linecap="round" fill="none"/>';});
+  for(i=0;i<n;i++){
+    [.28,.72].forEach(function(t,j){k=(i+t)*w;
+      o+='<path d="M'+k+' '+y(k)+'v5" stroke="#b98a2b" stroke-width="1"/><circle cx="'+k+'" cy="'+(y(k)+9)+'" r="4.6" fill="'+((i+j)%2?'#c9952f':'#c62828')+'"/><circle cx="'+(k-1.5)+'" cy="'+(y(k)+7.4)+'" r="1.3" fill="#fff" opacity=".75"/>';});
+    [.12,.4,.5,.6,.88].forEach(function(t,j){k=(i+t)*w;
+      o+='<circle class="aug-luce" style="animation-delay:-'+((i*5+j)*.63).toFixed(2)+'s;color:'+luci[(i*2+j)%5]+'" cx="'+k+'" cy="'+(y(k)+(j%2?-2:2))+'" r="2.3" fill="currentColor"/>';});
+  }
+  for(i=1;i<n;i++)o+='<g transform="translate('+(i*w)+' 7)"><path d="M0 1L-6 13L-1.5 11.5L0 3L1.5 11.5L6 13Z" fill="#9f1f1f"/><path d="M0 0C-4 -7 -11 -6 -10 0C-11 6 -4 6 0 0C4 -7 11 -6 10 0C11 6 4 6 0 0Z" fill="#d23434"/><circle r="2.4" fill="#9f1f1f"/></g>';
+  return '<svg viewBox="0 0 300 38" aria-hidden="true">'+o+'</svg>';
+}
+function boschetto(){
+  var o='',alberi=[[22,30,'#2f6b50'],[48,42,'#17513a'],[74,26,'#3c7c60'],[214,28,'#3c7c60'],[240,44,'#17513a'],[270,32,'#2f6b50']];
+  alberi.forEach(function(a){var h=a[1],w=h*.34;
+    o+='<g transform="translate('+a[0]+' 50)"><rect x="-1.5" y="-4" width="3" height="6" fill="#5b3a22"/><path d="M0 '+(-h)+'L'+w*.6+' '+(-h*.55)+'H'+w*.35+'L'+w+' -3H'+(-w)+'L'+(-w*.35)+' '+(-h*.55)+'H'+(-w*.6)+'Z" fill="'+a[2]+'"/><path d="M0 '+(-h)+'L'+w*.36+' '+(-h*.73)+'Q0 '+(-h*.64)+' '+(-w*.36)+' '+(-h*.73)+'Z" fill="#fff"/></g>';});
+  // il Vesuvio innevato, come nel messaggio degli auguri
+  return '<svg viewBox="0 0 300 56" aria-hidden="true"><path d="M76 52C104 48 118 34 130 25Q137 20 143 24C150 18 154 10 159 8Q162 10 166 8C178 22 192 46 226 52Z" fill="#b9cbe0"/><path d="M130 25Q137 20 143 24C150 18 154 10 159 8Q162 10 166 8C171 14 176 21 181 28C175 25 172 31 167 27C162 23 159 31 154 28C149 25 146 32 141 28Q136 25 130 25Z" fill="#fff" stroke="#b9cbe0" stroke-width=".6"/>'
+    +o+'<path d="M0 49Q60 42 130 48T300 46V56H0Z" fill="#dfe9f5"/><path d="M0 53Q90 48 170 52T300 51V56H0Z" fill="#cbdaea"/></svg>';
+}
+var CSS_MENU='.aug-festone{flex-shrink:0;height:0;padding-bottom:12.7%;margin-top:-5px;position:relative;z-index:2;pointer-events:none;}'
++'.aug-festone svg,.aug-bosco svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;}'
++'.aug-bosco{flex-shrink:0;height:0;padding-bottom:18.6%;position:relative;pointer-events:none;background:linear-gradient(rgba(159,190,222,0),rgba(159,190,222,.55));}'
++'.sidebar .logo.aug-logo{position:relative;}'
++'.aug-berretto{position:absolute;width:21px;height:19px;pointer-events:none;}'
++'.aug-luce{animation:augLuce 3.2s ease-in-out infinite;filter:drop-shadow(0 0 2px currentColor);}'
++'@keyframes augLuce{50%{opacity:.35;}}'
++'body.dark .aug-bosco{opacity:.7;}'
++'@media (max-height:700px){.aug-bosco{display:none;}}'   // schermi bassi: il posto serve alle voci
++'@media (prefers-reduced-motion:reduce){.aug-luce{animation:none;}}';
+function pezzo(classe,html){var e=document.createElement('div');e.className='aug-menu '+classe;e.setAttribute('aria-hidden','true');e.innerHTML=html;return e;}
+function addobba(){
+  var sb=document.querySelector('aside.sidebar'),logo=sb&&sb.querySelector('.logo'),nav=sb&&sb.querySelector('.nav');
+  if(!logo||!nav)return;
+  var si=augMenuFesta(new Date())||!!prova,gia=sb.querySelector('.aug-menu');
+  if(!si){
+    if(gia){sb.querySelectorAll('.aug-menu').forEach(function(e){e.remove();});logo.classList.remove('aug-logo');}
+    return;
+  }
+  if(gia)return;
+  if(!document.getElementById('augMenuStile')){
+    var st=document.createElement('style');st.id='augMenuStile';st.textContent=CSS_MENU;document.head.appendChild(st);
+  }
+  logo.classList.add('aug-logo');
+  var img=logo.querySelector('img');
+  if(img){
+    var b=pezzo('aug-berretto','<svg viewBox="0 0 42 38" width="21" height="19"><path d="M5 28C8 12 18 3 27 4C34 5 38 12 38 20C34 15 31 14 29 15C32 19 33 24 33 28Z" fill="#d23434"/><path d="M29 15C32 19 33 24 33 28H24C26 22 26 17 29 15Z" fill="#a82323"/><rect x="2" y="26" width="34" height="9" rx="4.5" fill="#fff"/><circle cx="38" cy="22" r="4" fill="#fff"/></svg>');
+    // la punta della stella (ruotata di 22°) dentro l'immagine 52×52
+    b.style.transform='rotate(16deg)';
+    img.parentNode.insertBefore(b,img.nextSibling);
+    b.style.left=(img.offsetLeft+22)+'px';b.style.top=(img.offsetTop-3)+'px';
+  }
+  sb.insertBefore(pezzo('aug-festone',festone()),nav);
+  sb.insertBefore(pezzo('aug-bosco',boschetto()),nav.nextSibling);
+}
+
 // Mentre qualcuno scrive in una casella non si copre niente: si riprova al minuto dopo.
 function scrive(){
   var a=document.activeElement;
   return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable);
 }
 function avvia(){
+  addobba();
   if(prova||augServe(new Date(),visto()))apri();
   // Le pagine restano aperte per giorni: a mezzanotte, e a ogni cambio turno, si apre da solo.
   setInterval(function(){
+    addobba();
     // Rimasto aperto da ieri: via, e se è ancora festa si riapre col titolo di oggi.
     if(aperto&&apertoIl!==new Date().getDate()){aperto.remove();aperto=null;prova='';}
     if(!document.hidden&&!scrive()&&augServe(new Date(),visto()))apri();
