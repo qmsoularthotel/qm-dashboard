@@ -1,0 +1,224 @@
+// Auguri di Buon Natale del QM (richiesta del 23/12/2026) — un solo file per Compass, Compass OPS
+// e tutte le app: si apre a tutto schermo il 25 dicembre di ogni anno, da solo, e gli altri
+// giorni non fa niente.
+//
+// Chi lo chiude non lo rivede fino al turno dopo (AUG_TURNI): i PC e i tablet sono di tutti, e
+// così lo vede anche chi arriva il pomeriggio. Per rivederlo in un altro giorno: ?auguri=1.
+//
+// Non legge e non scrive niente sul cloud. Sta in uno shadow DOM: lo stile della pagina non lo
+// tocca e il suo non tocca la pagina. Il tag <script> va nell'<head> (i controlli prendono
+// l'ULTIMO script delle pagine come codice dell'app).
+(function(){
+'use strict';
+var AUG_TITOLO='Buon Natale';
+var AUG_TESTO=['A chi oggi è in turno e a chi è a casa con i propri cari: grazie.',
+  'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
+var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
+var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
+var AUG_PAGINA=(location.pathname.split('/').pop()||'index.html').replace('.html','');
+var AUG_CHIAVE='qm_auguri_'+AUG_PAGINA;
+
+// Il turno di Natale in cui siamo ('2026-7'), oppure '' se non è il 25 dicembre.
+function augTurno(d){
+  if(d.getMonth()!==11||d.getDate()!==25)return '';
+  var t=0;
+  AUG_TURNI.forEach(function(h){if(d.getHours()>=h)t=h;});
+  return d.getFullYear()+'-'+t;
+}
+// Si apre? Solo a Natale, e solo se in questo turno non è già stato chiuso qui.
+function augServe(d,visto){var t=augTurno(d);return !!t&&t!==visto;}
+
+var chiusoOra='';   // se il browser non ricorda (navigazione privata), almeno non insiste
+function visto(){try{return localStorage.getItem(AUG_CHIAVE)||chiusoOra;}catch(e){return chiusoOra;}}
+function segna(){
+  chiusoOra=augTurno(new Date());
+  if(chiusoOra)try{localStorage.setItem(AUG_CHIAVE,chiusoOra);}catch(e){}
+}
+
+// Compass cambia indirizzo appena si apre (numero di versione) e perderebbe ?auguri=1.
+var prova=false;
+try{
+  if(/[?&]auguri=1/.test(location.search))sessionStorage.setItem('qm_auguri_prova','1');
+  prova=sessionStorage.getItem('qm_auguri_prova')==='1';
+}catch(e){}
+
+// ── Il disegno: il golfo di notte, il Vesuvio innevato, la cupola della Galleria ──
+// Caso con il seme fisso: le finestre accese sono sempre le stesse.
+function dado(seme){return function(){seme=(seme*16807)%2147483647;return seme/2147483647;};}
+
+function palazzi(seme,yBase,hMin,hMax,colore,luci,salta){
+  var r=dado(seme),x=0,o='';
+  while(x<2400){
+    var w=54+Math.round(r()*62),h=hMin+Math.round(r()*(hMax-hMin)),y=yBase-h;
+    if(!salta||x+w<salta[0]||x>salta[1]){
+      o+='<rect x="'+x+'" y="'+y+'" width="'+(w+1)+'" height="'+(h+60)+'" fill="'+colore+'"/>'
+        +'<path d="M'+(x-2)+' '+(y+1)+'q'+(w/4)+' -9 '+(w/2)+' -5t'+(w/2+4)+' 5v4h-'+(w+4)+'z" fill="#dfe9f5" opacity=".9"/>';
+      if(luci)for(var fx=x+10;fx<x+w-12;fx+=17)for(var fy=y+17;fy<yBase+40;fy+=24)
+        if(r()<.42)o+='<rect x="'+fx+'" y="'+fy+'" width="7" height="11" rx="1" fill="'+(r()<.7?'#ffd27a':'#ffb95e')+'" opacity="'+(.55+r()*.45).toFixed(2)+'"/>';
+    }
+    x+=w;
+  }
+  return o;
+}
+
+function cupola(){   // Galleria Umberto I
+  var o='<g transform="translate(1335 0)">',i;
+  o+='<rect x="-92" y="408" width="184" height="130" fill="#132c4a"/><rect x="-98" y="402" width="196" height="9" fill="#dfe9f5"/>';
+  for(i=0;i<5;i++)o+='<path d="M'+(-78+i*33)+' 470v-26a12 12 0 0 1 24 0v26z" fill="#ffd27a" opacity=".85"/>';
+  o+='<rect x="-62" y="376" width="124" height="28" fill="#1a3a5f"/>';
+  for(i=0;i<8;i++)o+='<rect x="'+(-54+i*14.4)+'" y="382" width="8" height="17" rx="4" fill="#ffd27a" opacity=".9"/>';
+  o+='<path d="M-60 376C-58 318 -30 292 0 288C30 292 58 318 60 376Z" fill="url(#augCup)"/>'
+    +'<g fill="none" stroke="#c9952f" stroke-width="1.6" opacity=".85"><path d="M0 288V376M-20 376C-20 330 -12 300 0 288C12 300 20 330 20 376M-41 376C-40 326 -22 298 0 288C22 298 40 326 41 376M-56 352H56M-46 326H46"/></g>'
+    +'<path d="M-42 312C-30 296 -14 289 0 287C14 289 30 296 42 312C24 302 10 306 0 302C-12 307 -26 302 -42 312Z" fill="#eef4fb"/>'
+    +'<rect x="-9" y="268" width="18" height="21" fill="#1a3a5f"/><rect x="-4" y="272" width="8" height="13" fill="#ffd27a"/><path d="M-12 268L0 254L12 268Z" fill="#eef4fb"/></g>';
+  return o;
+}
+
+function albero(){
+  var o='<g transform="translate(1062 0)">',
+      colori=['#ffd27a','#ff7b6b','#ffd27a','#8fd0ff'],
+      palle=[[-8,372],[12,382],[-20,404],[4,410],[25,414],[-32,440],[-10,446],[15,442],[36,450],[-42,480],[-19,486],[6,480],[29,487],[47,482]];
+  o+='<rect x="-7" y="494" width="14" height="30" fill="#4a2f1c"/>'
+    +'<path d="M0 338L30 392H18L44 436H29L62 496H-62L-29 436H-44L-18 392H-30Z" fill="#17513a"/>'
+    +'<path d="M0 338L30 392H18L44 436H29L62 496H0Z" fill="#0f3d2c"/>'
+    +'<g fill="none" stroke="#e8c677" stroke-width="2" opacity=".75"><path d="M-22 386Q4 400 22 380M-34 430Q4 448 34 420M-50 476Q4 496 48 462"/></g>'
+    +'<g fill="#eef4fb"><path d="M-30 392q10 -8 14 0t14 0t14 0t18 0l-7 -9h-46z" opacity=".55"/><path d="M-44 436q12 -9 20 0t22 0t22 0t24 0l-7 -10h-74z" opacity=".5"/></g>';
+  palle.forEach(function(p,i){o+='<circle class="luce" style="animation-delay:-'+(i*.47).toFixed(2)+'s" cx="'+p[0]+'" cy="'+p[1]+'" r="4.2" fill="'+colori[i%4]+'"/>';});
+  return o+'<g transform="translate(0 334) scale(.19)">'+stella()+'</g></g>';
+}
+
+// La stella di Compass (la rosa dei venti del logo), centrata su 0,0 e alta 200.
+function stella(){
+  var o='',i;
+  for(i=0;i<4;i++)o+='<g transform="rotate('+(i*90)+')"><path d="M-2.5 -100L-2.5 -19L-19 -26Z" fill="#f3d48c"/><path d="M2.5 -100L2.5 -19L19 -26Z" fill="#c9952f"/></g>';
+  return o;
+}
+
+function scena(){
+  var r=dado(77),i,rif='';
+  for(i=0;i<70;i++)rif+='<rect x="'+Math.round(r()*2400)+'" y="'+Math.round(384+r()*36)+'" width="'+Math.round(14+r()*46)+'" height="1.6" rx=".8" fill="'+(r()<.5?'#ffd27a':'#9fc0e4')+'" opacity="'+(.15+r()*.4).toFixed(2)+'"/>';
+  var costa='';
+  for(i=0;i<120;i++)costa+='<circle cx="'+Math.round(r()*2400)+'" cy="'+Math.round(366+r()*13)+'" r="'+(1+r()*1.3).toFixed(1)+'" fill="#ffd27a" opacity="'+(.4+r()*.6).toFixed(2)+'"/>';
+  return '<svg class="scena" viewBox="0 0 2400 540" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'
+    +'<defs><linearGradient id="augVes" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a7099"/><stop offset="1" stop-color="#1f4066"/></linearGradient>'
+    +'<linearGradient id="augMare" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b5380"/><stop offset="1" stop-color="#12294a"/></linearGradient>'
+    +'<linearGradient id="augCup" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5f8db8"/><stop offset="1" stop-color="#27507c"/></linearGradient></defs>'
+    // Vesuvio: Monte Somma a sinistra, il Gran Cono a destra
+    +'<path d="M380 380C640 366 800 316 930 232C968 206 1000 176 1028 166C1050 160 1066 178 1090 190C1106 197 1118 186 1134 168C1160 138 1182 108 1204 96C1218 104 1232 104 1250 95C1300 134 1350 196 1430 250C1560 330 1740 368 2020 380Z" fill="url(#augVes)"/>'
+    +'<path d="M930 232C968 206 1000 176 1028 166C1050 160 1066 178 1090 190C1106 197 1118 186 1134 168C1160 138 1182 108 1204 96C1218 104 1232 104 1250 95C1290 126 1330 174 1390 222C1364 216 1350 206 1336 208C1322 214 1318 236 1304 226C1290 208 1280 190 1266 200C1254 214 1252 244 1240 236C1226 212 1216 196 1202 210C1190 226 1186 246 1172 236C1160 222 1148 216 1134 226C1116 240 1108 226 1092 226C1076 230 1072 246 1058 234C1044 214 1034 206 1020 216C1004 230 998 240 984 230C970 222 952 226 930 232Z" fill="#eef4fb"/>'
+    +'<path d="M1250 95C1290 126 1330 174 1390 222C1364 216 1350 206 1336 208C1322 214 1318 236 1304 226C1290 208 1280 190 1266 200C1262 160 1256 130 1250 95Z" fill="#c4d6ea"/>'
+    +'<rect x="0" y="378" width="2400" height="80" fill="url(#augMare)"/>'+costa+rif
+    +palazzi(4211,470,18,62,'#1b3b60',false)
+    +palazzi(9173,500,20,84,'#132c4a',true,[1235,1432])
+    +cupola()+albero()
+    +'<path d="M0 512Q300 496 620 510T1200 506T1800 511T2400 504V540H0Z" fill="#eef4fb"/><path d="M0 526Q400 514 800 525T1600 522T2400 525V540H0Z" fill="#cfdeee"/></svg>';
+}
+
+var CSS=':host{all:initial;position:fixed;inset:0;z-index:2147483000;display:block;}'
++'@media print{:host{display:none!important;}}'
++'*{box-sizing:border-box;margin:0;padding:0;}'
++'.aug{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#081627 0%,#12294a 45%,#2a527f 100%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;opacity:0;transition:opacity .6s ease;}'
++'.aug.si{opacity:1;}.aug:focus{outline:none;}'
++'.scena{position:absolute;left:0;right:0;bottom:0;width:100%;height:44%;}'
++'canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}'
+// Il testo occupa solo il cielo; se lo schermo è basso scorre, e il pulsante si raggiunge sempre.
++'.corpo{position:absolute;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:max(3.5vh,env(safe-area-inset-top)) 26px 24px;}'
++'.astro{width:min(17vh,150px);height:min(17vh,150px);flex-shrink:0;overflow:visible;}'
++'.astro .viva{animation:pulsa 4s ease-in-out infinite;}'
++'h1{font-family:Didot,"Bodoni 72","Playfair Display","Noto Serif Display",Georgia,serif;font-weight:400;font-size:clamp(44px,min(8.5vw,10vh),92px);line-height:1.05;margin-top:1.4vh;color:#f6dfa6;}'
++'p{max-width:33em;font-size:clamp(16px,2.1vh,20px);line-height:1.5;margin-top:1.4vh;color:#eef4fb;text-wrap:balance;text-shadow:0 1px 8px rgba(8,22,39,.7);}'
++'.firma{margin-top:1.6vh;font-size:clamp(16px,2.1vh,20px);font-weight:600;line-height:1.35;color:#f6dfa6;text-shadow:0 1px 8px rgba(8,22,39,.7);}'
++'.firma span{display:block;font-size:14px;font-weight:400;color:#dbe6f3;}'
++'button{margin-top:2.2vh;flex-shrink:0;min-height:46px;padding:11px 26px;border:0;border-radius:10px;background:#f6dfa6;color:#0c1f33;font-family:inherit;font-size:16px;font-weight:600;line-height:1.4;cursor:pointer;box-shadow:0 4px 18px rgba(8,22,39,.45);}'
++'button:hover{background:#fff;}button:focus-visible{outline:3px solid #fff;outline-offset:3px;}'
++'.luce{animation:luce 2.8s ease-in-out infinite;}'
++'@keyframes luce{50%{opacity:.35;}}@keyframes pulsa{50%{transform:scale(1.07);}}'
++'@media (max-width:600px){.scena{height:38%;}.astro{width:min(13vh,110px);height:min(13vh,110px);}}'
++'@media (max-height:520px){.scena{opacity:.45;}.astro{display:none;}}'
++'@media (prefers-reduced-motion:reduce){.aug{transition:none;}.astro .viva,.luce{animation:none;}}';
+
+function neve(cv,vivo){
+  var fermo=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var c=cv.getContext('2d'),w=0,h=0,r=dado(31),f=[],s=[],i,prima=0;
+  if(!c)return;
+  for(i=0;i<130;i++)s.push([r(),r()*.6,.5+r()*1.1,.25+r()*.65]);
+  for(i=0;i<110;i++)f.push({x:r(),y:r(),r:1+r()*2.6,v:.03+r()*.05,o:r()*6.28,a:.45+r()*.5});
+  function misura(){
+    var k=Math.min(window.devicePixelRatio||1,2);
+    w=cv.clientWidth;h=cv.clientHeight;cv.width=w*k;cv.height=h*k;c.setTransform(k,0,0,k,0,0);
+  }
+  function passo(t){
+    if(!vivo())return window.removeEventListener('resize',ridisegna);
+    var dt=Math.min((t-prima)/1000,.1);prima=t;
+    disegna(t,dt);
+    if(!fermo)requestAnimationFrame(passo);
+  }
+  function disegna(t,dt){
+    c.clearRect(0,0,w,h);c.fillStyle='#fff';
+    s.forEach(function(p){c.globalAlpha=p[3];c.beginPath();c.arc(p[0]*w,p[1]*h,p[2],0,6.29);c.fill();});
+    var n=w<600?60:f.length;
+    for(var j=0;j<n;j++){
+      var q=f[j];
+      q.y+=q.v*dt;if(q.y>1.02)q.y=-.02;
+      c.globalAlpha=q.a;c.beginPath();c.arc(q.x*w+Math.sin(t/1700+q.o)*16,q.y*h,q.r,0,6.29);c.fill();
+    }
+    c.globalAlpha=1;
+  }
+  function ridisegna(){misura();if(fermo)disegna(0,0);}
+  misura();window.addEventListener('resize',ridisegna);requestAnimationFrame(passo);
+}
+
+var aperto=null;
+function apri(){
+  if(aperto||!document.body)return;
+  var el=document.createElement('div'),prima=document.activeElement;
+  el.id='qmAuguri';
+  var ombra=el.attachShadow({mode:'open'});
+  ombra.innerHTML='<style>'+CSS+'</style><div class="aug" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="t">'
+    +scena()+'<canvas></canvas><div class="corpo">'
+    +'<svg class="astro" viewBox="-110 -110 220 220" aria-hidden="true"><defs><radialGradient id="augAlone"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".75"/><stop offset=".35" stop-color="#f6dfa6" stop-opacity=".22"/><stop offset="1" stop-color="#f6dfa6" stop-opacity="0"/></radialGradient>'
+    +'<linearGradient id="augCoda" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></linearGradient></defs>'
+    +'<path d="M-6 -14Q190 -84 430 -92Q200 -40 14 6Z" fill="url(#augCoda)"/><path d="M0 -4Q170 -46 330 -44Q170 -14 6 10Z" fill="url(#augCoda)"/>'
+    +'<circle r="175" fill="url(#augAlone)"/><g class="viva">'+stella()+'</g></svg>'
+    +'<h1 id="t">'+AUG_TITOLO+'</h1>'
+    +AUG_TESTO.map(function(p){return '<p>'+p+'</p>';}).join('')
+    +'<div class="firma">'+AUG_FIRMA+'<span>'+AUG_RUOLO+'</span></div>'
+    +'<button type="button">Grazie, auguri anche a te</button></div></div>';
+  document.body.appendChild(el);
+  aperto=el;
+  var box=ombra.querySelector('.aug'),btn=ombra.querySelector('button');
+  function chiudi(){
+    if(aperto!==el)return;
+    segna();prova=false;
+    try{sessionStorage.removeItem('qm_auguri_prova');}catch(e){}
+    aperto=null;box.classList.remove('si');
+    setTimeout(function(){el.remove();},600);
+    try{if(prima&&prima.focus)prima.focus();}catch(e){}
+  }
+  btn.addEventListener('click',chiudi);
+  // I tasti restano qui: sotto c'è la pagina, che ha le sue scorciatoie.
+  el.addEventListener('keydown',function(e){
+    e.stopPropagation();
+    if(e.key==='Escape')chiudi();
+    if(e.key==='Tab'){e.preventDefault();btn.focus();}   // un solo pulsante: il fuoco non esce
+  });
+  neve(ombra.querySelector('canvas'),function(){return el.isConnected;});
+  void box.offsetWidth;box.classList.add('si');
+  try{box.focus({preventScroll:true});}catch(e){}
+}
+
+// Mentre qualcuno scrive in una casella non si copre niente: si riprova al minuto dopo.
+function scrive(){
+  var a=document.activeElement;
+  return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable);
+}
+function avvia(){
+  if(prova||augServe(new Date(),visto()))apri();
+  // Le pagine restano aperte per giorni: a mezzanotte, e a ogni cambio turno, si apre da solo.
+  setInterval(function(){
+    if(!document.hidden&&!scrive()&&augServe(new Date(),visto()))apri();
+  },60000);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',avvia);
+else avvia();
+})();

@@ -469,3 +469,18 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   file dalla memoria `cq-musica` se c'è, altrimenti da `/musica/brano`, **senza** metterlo in memoria
   (non deve scalzare i brani pronti per la lobby). Nome del file = titolo del brano ripulito +
   estensione originale (`_musNomeScarica`). Se il cloud non risponde lo dice con `cqAvviso`.
+
+## Auguri di Buon Natale — `auguri.js` (23/12/2026, QM)
+
+Messaggio del QM a tutto schermo **il 25 dicembre di ogni anno**, in Compass, Compass OPS e tutte le app
+(11 pagine, un solo file). Grafica disegnata nel codice (nessuna immagine): golfo di notte, Vesuvio
+innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come cometa.
+- Si apre all'apertura della pagina o da solo a mezzanotte se era già aperta (controllo ogni minuto,
+  mai mentre si scrive in una casella). Chiuso, su quel dispositivo e in quella pagina torna solo al
+  turno dopo (`AUG_TURNI`: 0, 7, 15), perché PC e tablet sono di più persone. `localStorage`
+  `qm_auguri_<pagina>`; niente cloud.
+- Su un dispositivo non abilitato resta **sotto** la richiesta del codice e si vede dopo.
+- **Vederlo prima**: aggiungere `?auguri=1` all'indirizzo.
+- Testo e firma: `AUG_TITOLO`, `AUG_TESTO`, `AUG_FIRMA` in cima al file.
+- Il tag `<script>` sta nell'`<head>`: i controlli prendono l'ultimo script della pagina come codice
+  dell'app. In `index.html` è senza `defer` e prima del controllo di versione, che toglierebbe `?auguri=1`.

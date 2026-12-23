@@ -25,9 +25,22 @@ def cambiato(f):
                        capture_output=True, text=True)
     return bool(r.stdout.strip())
 
+fatto = []
+
+# Gli auguri di Natale (auguri.js) stanno in tutte le pagine: il numero cresce ovunque, e prima
+# del resto, cosi' anche le app segnano la loro versione nuova (23/12/2026).
+if subprocess.run(['git', 'diff', 'HEAD', '--name-only', '--', 'auguri.js'],
+                  capture_output=True, text=True).stdout.strip():
+    import glob
+    for f in sorted(glob.glob('*.html')):
+        t = open(f, encoding='utf-8').read()
+        t2 = re.sub(r"auguri\.js\?v=(\d+)", lambda m: f"auguri.js?v={int(m.group(1)) + 1}", t)
+        if t2 != t:
+            open(f, 'w', encoding='utf-8').write(t2)
+            fatto.append(f"{f}: auguri.js -> versione nuova")
+
 s = open('index.html', encoding='utf-8').read()
 orig = s
-fatto = []
 
 # app.js e la costante V vanno insieme: V è il controllo che forza la ricarica della pagina
 if cambiato('app.js'):
