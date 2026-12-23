@@ -4,6 +4,22 @@
 
 ## Inventario Detersivi — Ordini
 
+### Registra scarico dalla scheda Stock (23/12/2026, QM: «mi viene scomodo aprire lo scanner»)
+
+Pulsante **«Registra scarico»** in alto nella Stock (`invScaricoApri`): la scheda diventa una tabella con
+tutti i prodotti e una casella «Da togliere»; si salva una volta sola (`invScaricoSalva`, **una** scrittura
+KV). Nessuna finestra nuova.
+- Movimenti `type:'out'`, nota «Distribuzione»; data scelta (oggi = adesso, passato = mezzogiorno, mai
+  futuro: `_invScarTs`). Vuote e zero non registrano niente; virgola o punto (`_invScarMovimenti`).
+- «Settimana prima» = l'ultima settimana precedente **con scarichi** (`_invScarSettimane`); «Copia da…»
+  riempie solo le caselle vuote, tolto il già uscito in settimana, e **non salva**. Scarico automatico
+  scartato: la statistica si nutrirebbe di numeri mai controllati.
+- In ambra «contato il …» se c'è un conteggio dello stesso giorno o dopo: può comprendere già l'uscita.
+- Sotto zero si chiede conferma. La bozza sta in `_invScar` (una per struttura, solo in memoria): un
+  aggiornamento dal cloud cambia i numeri ma non le caselle, e `qmCheckVersione` non ricarica la pagina
+  finché c'è uno scarico scritto e non salvato (`_invScarInCorso`).
+- Lo scanner (`inventory.html`) resta per i prodotti nuovi. Controlli: «scarico: …».
+
 ### Nella lista: già nell'ordine e ultimo ordine (11/12/2026, QM)
 
 Sotto il nome, nella lista dei prodotti (`_invPickRighe`): «✓ Già nell'ordine · 3 Tanica» (riga

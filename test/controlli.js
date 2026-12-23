@@ -5360,6 +5360,22 @@ ok('ricezione in ritardo: la spunta «aggiungi allo stock» non si toglie da sol
   ok('ciclo: «Crea l\'ordine» apre la finestra a scheda Ordini ridisegnata', /invSetTab\('orders'\)/.test(String(invStockCreaOrdine)) && /if\(_invOrdineDaStock\)\{const x=_invOrdineDaStock;_invOrdineDaStock=null;_invApriOrdineDaStock\(x\);\}/.test(String(invRenderOrders)), true);
 })();
 
+// Registra scarico dalla scheda Stock (23/12/2026, QM).
+(function () {
+  var ora = new Date(2026, 11, 23, 9, 30).getTime(), g = function (d) { return new Date(2026, 11, d, 10).getTime(); };
+  ok('scarico: oggi = adesso, passato = mezzogiorno, futuro e vuoto no', [_invScarTs('2026-12-23', ora) === ora, new Date(_invScarTs('2026-12-16', ora)).getHours(), _invScarTs('2026-12-24', ora), _invScarTs('', ora)].join(','), 'true,12,,');
+  var r = _invScarMovimenti({ a: '2', b: '', c: '0', d: '1,5', e: 'due', f: '-3' }, ora);
+  ok('scarico: solo le caselle scritte, virgola compresa', r.moves.map(function (m) { return m.barcode + m.type + m.qty; }).join(' '), 'aout2 dout1.5');
+  ok('scarico: testo e negativi segnalati, mai registrati', r.errori.join(','), 'e,f');
+  var mv = [{ barcode: 'a', type: 'out', qty: 1, ts: g(8) }, { barcode: 'a', type: 'out', qty: 2, ts: g(15) }, { barcode: 'a', type: 'out', qty: 1, ts: g(16) }, { barcode: 'a', type: 'in', qty: 9, ts: g(16) }, { barcode: 'a', type: 'out', qty: 4, ts: g(22) }];
+  var w = _invScarSettimane(mv, ora);
+  ok('scarico: settimana prima e già usciti in settimana', [w.prima.a, w.gia.a, w.scorsa].join(','), '3,4,true');
+  w = _invScarSettimane(mv.slice(0, 1), ora);
+  ok('scarico: settimana saltata, vale l\'ultima con scarichi', w.prima.a + ',' + w.scorsa, '1,false');
+  ok('scarico: il magazzino scende', invCalcStock({ a: {} }, [{ barcode: 'a', type: 'init', qty: 6, ts: g(1) }].concat(_invScarMovimenti({ a: '2' }, ora).moves)).a, 4);
+  ok('scarico: una bozza scritta blocca il ricaricamento', /_qmOccupato\(\)\|\|_invScarInCorso\(\)/.test(String(qmCheckVersione)), true);
+})();
+
 // Consumo a distribuzioni (25/11/2026, QM): una distribuzione a settimana, due per ogni ordine.
 (function () {
   var ora = new Date(2026, 10, 25, 10).getTime(), G = 86400000;
@@ -6608,7 +6624,7 @@ ok('ricaricando: stesso brano, stesso secondo',      JSON.stringify(_musDaRipren
 ok('ricaricando: non dopo 10 minuti di silenzio',    _musDaRiprendere({ k: 'brani/lobby-12.mp3', pos: 5, t: 1000000 }, 1000000 + 10 * 60000), null);
 ok('ricaricando: niente stato, chiave strana, data futura', [_musDaRiprendere(null, 5), _musDaRiprendere({ k: '../x', t: 5 }, 5), _musDaRiprendere({ k: 'brani/lobby-12.mp3', t: 9 }, 5)].join('|'), '||');
 ok('Cmd+R e F5 non ricaricano con la musica accesa', [_musTastoRicarica({ key: 'r', metaKey: true }), _musTastoRicarica({ key: 'R', ctrlKey: true }), _musTastoRicarica({ key: 'F5' }), _musTastoRicarica({ key: 'r', metaKey: true, shiftKey: true }), _musTastoRicarica({ key: 'r' })].join(), 'true,true,true,false,false');
-ok('versione nuova: con la musica si aspetta la pausa', /if\(_musSuona\)\{[^\n]*_musRicarica=true;return;\}[^\n]*\n\s*location\.reload\(\)/.test(String(qmCheckVersione)) && /if\(_musRicarica\)\{try\{location\.reload\(\)/.test(String(musPausa)), true);
+ok('versione nuova: con la musica si aspetta la pausa', /if\(_musSuona\)\{[^\n]*_musRicarica=true;return;\}[^\n]*\n\s*location\.reload\(\)/.test(String(qmCheckVersione)) && /if\(_musRicarica&&!_invScarInCorso\(\)\)\{try\{location\.reload\(\)/.test(String(musPausa)), true);
 ok('pausa: non riparte al prossimo ricaricamento',   /_musSuona=false[\s\S]*_musSalvaOra\(\)/.test(String(musPausa)) && /removeItem\(MUS_ORA_LOC\)/.test(String(_musSalvaOra)), true);
 ok('fine brano: parte quello già pronto, senza pause', /'ended',\(\)=>\{if\(n===_musCur&&_musSuona\)_musPassa\(\);\}/.test(String(_musLettore)) && /l2\.k===b\.k&&l2\.url/.test(String(_musPassa)) && /_musPreparaProssimo\(\)/.test(String(musSuona)), true);
 // 06/12/2026, QM: «possibilità di spostare l'avanzamento con il mouse».

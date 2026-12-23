@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1399-20261222';
+const QM_APPJS_V='1401-20261223';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12533,6 +12533,7 @@ function invRenderStock(catalog,moves){
   // che in magazzino non basta per la prossima distribuzione.
   const el=document.getElementById('inv-stock-view');
   if(!el)return;
+  if(_invScar[_invWh]){_invScarRender(el,catalog,moves);return;}   // si sta scrivendo lo scarico
   const stock=invCalcStock(catalog,moves);
   const ultimi=_invUltimiOrdini(_invWh),arrivo=_invInArrivo(_invWh),ora=Date.now();
   const perBc={};moves.forEach(m=>{(perBc[m.barcode]=perBc[m.barcode]||[]).push(m);});
@@ -12554,7 +12555,7 @@ function invRenderStock(catalog,moves){
   const da=pronta?items.filter(i=>i.dor>0).sort((a,b)=>a.name.localeCompare(b.name,'it')):[];
   _invStockLista=da;
   const scarsi=items.filter(i=>i.scarso).sort((a,b)=>a.name.localeCompare(b.name,'it'));
-  const testa=`<div class="inv5-hero"><div><div class="inv5-k">${nomeWh} · prossimo ordine ${quando}</div><div class="inv5-t">${pronta?(da.length?'Cosa ordinare':'Niente da ordinare'):'La lista si prepara '+gtxt(giovedi)}</div></div></div>`;
+  const testa=`<div class="inv5-hero"><div><div class="inv5-k">${nomeWh} · prossimo ordine ${quando}</div><div class="inv5-t">${pronta?(da.length?'Cosa ordinare':'Niente da ordinare'):'La lista si prepara '+gtxt(giovedi)}</div></div>${items.length?`<div class="inv8-bott"><button class="btn-primary inv8-btn" onclick="invScaricoApri()">${_invIco('giu',13)} Registra scarico</button></div>`:''}</div>`;
   if(!items.length){
     _invStockLista=[];
     el.innerHTML=`<div class="inv5-cornice">${testa}<div class="inv5-grande inv5-centro"><span class="inv5-cerchio">${_invIco('scatola',24).replace('stroke="currentColor"','stroke="#fff"')}</span><div class="inv5-gt">Nessun prodotto in ${nomeWh}</div><div class="inv5-gs">Apri lo scanner sullo smartphone per aggiungere i prodotti.</div></div></div>`;
@@ -12587,7 +12588,134 @@ function invRenderStock(catalog,moves){
       <td class="r inv5-gr">${it.uo?it.uo.qty+u(it.uo.unit||it.unit)+' · '+_esc(String(it.uo.data).slice(0,5)):'—'}</td></tr>`).join('');
   const tabella=`<div class="inv5-tutti"><div class="inv5-ll">Tutti i prodotti · ${items.length}</div><div class="inv5-tw"><table class="inv5-tab"><thead><tr><th>Prodotto</th><th class="r">In magazzino</th><th class="r">Di solito ogni 15 giorni</th><th class="r">Ultimo ordine</th></tr></thead><tbody>${righe}</tbody></table></div></div>`;
   const fascia=`<div class="inv5-fascia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>«Di solito» è quanto è uscito dal magazzino nelle ultime settimane, a coppie di settimane (un ordine copre due distribuzioni): scarichi e quello che i tuoi conteggi hanno trovato in meno.</span></div>`;
-  el.innerHTML=`<div class="inv5-cornice">${testa}<div class="inv5-griglia">${grande}${lato}</div>${passi}${tabella}${fascia}</div>`;
+  const esito=_invScarEsito&&_invScarEsito.wh===_invWh?`<div class="inv5-fascia inv9-esito">${_invIco('ok',18)}<span>${_esc(_invScarEsito.testo)}</span></div>`:'';
+  el.innerHTML=`<div class="inv5-cornice">${testa}${esito}<div class="inv5-griglia">${grande}${lato}</div>${passi}${tabella}${fascia}</div>`;
+}
+// ── Registra scarico (23/12/2026, QM: «devo sottrarre i prodotti distribuiti ai carrelli, mi viene
+// scomodo aprire lo scanner»). Tutti i prodotti in una tabella dentro la scheda Stock: si scrivono
+// solo quelli usciti e si salva una volta. Le quantità scritte stanno in _invScar, una bozza per
+// struttura: cambiare struttura o scheda, o un aggiornamento dal cloud, non le perde.
+let _invScar={},_invScarEsito=null;
+const _invIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+// Ora del movimento: oggi = adesso; un giorno passato = mezzogiorno. null = data mancante o futura.
+function _invScarTs(giorno,ora){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(giorno||'');if(!m||+m[1]<2020)return null;
+  const oggi=_invIso(new Date(ora));
+  if(giorno===oggi)return ora;
+  return giorno>oggi?null:new Date(+m[1],m[2]-1,+m[3],12).getTime();
+}
+// Usciti nella settimana del giorno scelto e nell'ultima settimana precedente che ha scarichi.
+function _invScarSettimane(moves,ts){
+  const lun=_invLunedi(ts).getTime(),somma={};
+  (moves||[]).forEach(m=>{if(m.type!=='out')return;const k=_invLunedi(m.ts).getTime();if(k>lun)return;
+    const x=somma[k]=somma[k]||{};x[m.barcode]=Math.round(((x[m.barcode]||0)+(+m.qty||0))*1000)/1000;});
+  const prec=Object.keys(somma).map(Number).filter(k=>k<lun).sort((a,b)=>b-a)[0];
+  return{gia:somma[lun]||{},prima:prec?somma[prec]:{},lunPrima:prec||null,scorsa:prec===_invLunedi(lun-7*86400000).getTime()};
+}
+// Le caselle scritte → movimenti di scarico. Vuote e zero non registrano niente.
+function _invScarMovimenti(q,ts){
+  const moves=[],errori=[];
+  Object.keys(q||{}).forEach(bc=>{
+    const t=String(q[bc]==null?'':q[bc]).trim().replace(',','.');if(!t)return;
+    if(!/^\d+(\.\d+)?$/.test(t)){errori.push(bc);return;}
+    if(+t>0)moves.push({id:Date.now()+'_'+Math.random().toString(36).slice(2),barcode:bc,type:'out',qty:+t,ts,note:'Distribuzione'});
+  });
+  return{moves,errori};
+}
+function _invScarInCorso(){return Object.keys(_invScar).some(w=>Object.values(_invScar[w].q).some(v=>String(v).trim()));}
+function invScaricoApri(){
+  _invScarEsito=null;
+  if(!_invScar[_invWh])_invScar[_invWh]={giorno:_invIso(new Date()),q:{}};
+  const d=invGetData();invRenderStock(d.catalog,d.moves);
+  try{document.querySelector('.inv9-q')?.focus();}catch(e){}
+}
+async function invScaricoAnnulla(){
+  const wh=_invWh,S=_invScar[wh];if(!S)return;
+  if(Object.values(S.q).some(v=>String(v).trim())&&!await cqConferma('Chiudere senza salvare?','Le quantità scritte vanno perse.',{ok:'Chiudi'}))return;
+  delete _invScar[wh];invRender();
+}
+function _invScarRender(el,catalog,moves){
+  const S=_invScar[_invWh],form=el.querySelector('.inv9-form');
+  if(form&&form.dataset.wh===_invWh){_invScarAggiorna();return;}   // mai ridisegnare sotto le dita
+  const nomeWh=_invWh==='ar'?'Art Resort':'SoulArt Hotel';
+  const righe=Object.entries(catalog).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'it')).map(([bc,p])=>`<tr data-bc="${_esc(bc)}">
+      <td>${_esc(p.name)}</td><td class="r inv9-mag"></td><td class="r inv5-gr inv9-prima"></td><td class="r inv5-gr inv9-gia"></td>
+      <td class="r"><input class="form-input inv9-q" inputmode="decimal" autocomplete="off" aria-label="Quantità uscita: ${_esc(p.name)}" value="${_esc(S.q[bc]||'')}" oninput="invScaricoScrivi(this)" onkeydown="invScaricoTasto(event)"><span class="inv9-u">${_esc(p.unit||'')}</span></td></tr>`).join('');
+  const bott=`<button class="inv8-sec" onclick="invScaricoAnnulla()">Annulla</button><button class="btn-primary inv8-btn" onclick="invScaricoSalva()">Salva scarico</button>`;
+  el.innerHTML=`<div class="inv5-cornice inv9-form" data-wh="${_invWh}"><div class="inv5-hero"><div><div class="inv5-k">${nomeWh} · scarico</div><div class="inv5-t">Cosa è uscito dal magazzino</div></div><div class="inv8-bott">${bott}</div></div>
+    <div class="inv9-barra"><label class="form-label" for="invScarGiorno">Uscito il</label><input type="date" class="form-input inv9-data" id="invScarGiorno" value="${S.giorno}" max="${_invIso(new Date())}" onchange="invScaricoGiorno(this.value)"><button class="inv8-sec" id="invScarCopia" onclick="invScaricoCopia()"></button></div>
+    <div class="inv5-tutti"><div class="inv5-tw"><table class="inv5-tab inv9-tab"><thead><tr><th>Prodotto</th><th class="r">In magazzino</th><th class="r" id="invScarThPrima"></th><th class="r">Già usciti in settimana</th><th class="r">Da togliere</th></tr></thead><tbody>${righe}</tbody></table></div></div>
+    <div class="inv9-piede"><span id="invScarConta"></span><div class="inv8-bott">${bott}</div></div></div>`;
+  _invScarAggiorna();
+}
+// Aggiorna numeri, intestazioni e conteggio senza toccare le caselle.
+function _invScarAggiorna(){
+  const S=_invScar[_invWh],form=document.querySelector('.inv9-form');if(!S||!form)return;
+  const{catalog,moves}=invGetData(),stock=invCalcStock(catalog,moves),ora=Date.now(),ts=_invScarTs(S.giorno,ora)||ora;
+  const W=_invScarSettimane(moves,ts),giorno=_invIso(new Date(ts));
+  const pr=W.lunPrima?(W.scorsa?'Settimana prima':'Settimana del '+new Date(W.lunPrima).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})):'Settimana prima';
+  document.getElementById('invScarThPrima').textContent=pr;
+  const copia=document.getElementById('invScarCopia');copia.textContent='Copia da «'+pr+'»';copia.style.display=W.lunPrima?'':'none';
+  form.querySelectorAll('tr[data-bc]').forEach(tr=>{
+    const bc=tr.dataset.bc,p=catalog[bc]||{},u=p.unit?' '+_esc(p.unit):'';
+    // Un conteggio dello stesso giorno o successivo comprende forse già questa uscita: si dice.
+    const c=moves.filter(m=>m.barcode===bc&&m.type==='init'&&_invIso(new Date(m.ts))>=giorno).sort((a,b)=>b.ts-a.ts)[0];
+    const nota=c?`<small class="inv9-cont">contato il ${new Date(c.ts).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})}</small>`:'';
+    tr.querySelector('.inv9-mag').innerHTML='<b>'+(stock[bc]??0)+u+'</b>'+nota;
+    tr.querySelector('.inv9-prima').textContent=W.prima[bc]||'—';
+    tr.querySelector('.inv9-gia').textContent=W.gia[bc]||'—';
+  });
+  _invScarConta();
+}
+function _invScarConta(){
+  const S=_invScar[_invWh],el=document.getElementById('invScarConta');if(!S||!el)return;
+  const n=_invScarMovimenti(S.q,0).moves.length;
+  el.textContent=n?n+(n===1?' prodotto da togliere':' prodotti da togliere'):'Scrivi solo i prodotti usciti: le righe vuote non cambiano';
+}
+function invScaricoScrivi(inp){
+  const S=_invScar[_invWh];if(!S)return;
+  S.q[inp.closest('tr').dataset.bc]=inp.value;inp.classList.remove('inv9-err');_invScarConta();
+}
+// Invio o freccia giù = prodotto dopo; freccia su = quello prima.
+function invScaricoTasto(e){
+  const giu=e.key==='Enter'||e.key==='ArrowDown';if(!giu&&e.key!=='ArrowUp')return;
+  e.preventDefault();
+  const t=[...document.querySelectorAll('.inv9-q')],x=t[t.indexOf(e.target)+(giu?1:-1)];
+  if(x){x.focus();x.select();}
+}
+function invScaricoGiorno(v){const S=_invScar[_invWh];if(!S)return;S.giorno=v;_invScarAggiorna();}
+// Riempie solo le caselle vuote, tolto quello già scaricato in settimana. Non salva: si controlla.
+function invScaricoCopia(){
+  const S=_invScar[_invWh];if(!S)return;
+  const W=_invScarSettimane(invGetData().moves,_invScarTs(S.giorno,Date.now())||Date.now());
+  document.querySelectorAll('.inv9-q').forEach(inp=>{
+    const bc=inp.closest('tr').dataset.bc,q=Math.round(((W.prima[bc]||0)-(W.gia[bc]||0))*1000)/1000;
+    if(!inp.value.trim()&&q>0){inp.value=String(q).replace('.',',');S.q[bc]=inp.value;}
+  });
+  _invScarConta();
+}
+async function invScaricoSalva(){
+  const wh=_invWh,S=_invScar[wh];if(!S)return;
+  const ts=_invScarTs(S.giorno,Date.now());
+  if(!ts){cqAvviso('Data non valida','Scegli il giorno in cui i prodotti sono usciti: oggi o un giorno passato.');return;}
+  const r=_invScarMovimenti(S.q,ts),{catalog,moves}=invGetData();
+  if(r.errori.length){
+    document.querySelectorAll('.inv9-q').forEach(i=>i.classList.toggle('inv9-err',r.errori.includes(i.closest('tr').dataset.bc)));
+    cqAvviso('Quantità non valida','Controlla: '+r.errori.map(bc=>'<strong>'+_esc((catalog[bc]||{}).name||bc)+'</strong>').join(', '));return;
+  }
+  if(!r.moves.length){cqAvviso('Nessuna quantità scritta','Scrivi quanto è uscito accanto ad almeno un prodotto.');return;}
+  const dopo=invCalcStock(catalog,moves.concat(r.moves)),sotto=r.moves.filter(m=>dopo[m.barcode]<0);
+  if(sotto.length&&!await cqConferma('Togli più di quanto risulta in magazzino',sotto.map(m=>'<strong>'+_esc((catalog[m.barcode]||{}).name||m.barcode)+'</strong>: andrebbe a '+dopo[m.barcode]).join('<br>'),{ok:'Salva lo stesso'}))return;
+  if(_invScar[wh]!==S)return;   // già salvato (doppio clic) o chiuso nel frattempo
+  const key='qm_inv_moves_'+wh;
+  let ora=[];try{ora=JSON.parse(localStorage.getItem(key)||'[]');}catch(e){}   // riletti: la conferma può aver aspettato
+  try{localStorage.setItem(key,JSON.stringify(ora.concat(r.moves)));}
+  catch(e){cqAvviso('Scarico non salvato','La memoria del browser è piena: le quantità sono ancora qui, riprova.');return;}
+  delete _invScar[wh];
+  const n=r.moves.length;
+  _invScarEsito={wh,testo:'Scarico del '+new Date(ts).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+' registrato: '+n+(n===1?' prodotto':' prodotti')+'. Se c\'è un errore, si toglie dalla scheda Movimenti.'};
+  _qmElencoSalva(key,[],_invRidisegna);
+  invRender();
 }
 // Movimenti a SETTIMANE (25/11/2026, QM): una distribuzione a settimana, quindi una scheda per
 // settimana (dalla più recente) con Usciti (distribuzioni ai carrelli e alla cucina), Entrati
@@ -12611,7 +12739,7 @@ function invRenderMoves(catalog,moves){
   const lista=_invInOrdine(moves||[]).reverse();
   const testa=`<div class="inv5-hero"><div><div class="inv5-k">${nomeWh} · movimenti</div><div class="inv5-t">Entrate e uscite dal magazzino</div></div></div>`;
   if(!lista.length){
-    el.innerHTML=`<div class="inv5-cornice">${testa}<div class="inv5-grande inv5-centro"><span class="inv5-cerchio">${_invIco('note',24).replace('stroke="currentColor"','stroke="#fff"')}</span><div class="inv5-gt">Nessun movimento registrato</div><div class="inv5-gs">Carichi, scarichi e conteggi fatti con lo scanner compaiono qui, settimana per settimana.</div></div></div>`;
+    el.innerHTML=`<div class="inv5-cornice">${testa}<div class="inv5-grande inv5-centro"><span class="inv5-cerchio">${_invIco('note',24).replace('stroke="currentColor"','stroke="#fff"')}</span><div class="inv5-gt">Nessun movimento registrato</div><div class="inv5-gs">Carichi, scarichi e conteggi compaiono qui, settimana per settimana.</div></div></div>`;
     return;
   }
   // Di quanto ogni conteggio ha corretto il previsto (per prodotto, in ordine di data).
@@ -21380,7 +21508,7 @@ async function qmCheckVersione(){
     if(!v)return;                          // server che non le espone: si lascia perdere
     if(_qmEtag===null){_qmEtag=v;return;}  // prima lettura: è il riferimento
     if(v===_qmEtag)return;
-    if(_qmOccupato())return;               // lavoro a metà: si riprova al giro dopo
+    if(_qmOccupato()||_invScarInCorso())return;   // lavoro a metà (o scarico non salvato): si riprova al giro dopo
     try{if(_musSuona){if(!_musRicarica)_musNota('versione nuova di Compass: la carico alla pausa della musica');_musRicarica=true;return;}}catch(e){}  // musica: si ricarica a fine brano
     location.reload();
   }catch(e){}                              // rete assente: si riprova
@@ -23479,7 +23607,7 @@ function musPausa(){
   _musL.forEach(l=>{if(l)l.a.pause();});_musVolumiPieni();
   _musSalvaOra();_musAggiorna();
   // Una versione nuova di Compass aspettava la pausa.
-  if(_musRicarica){try{location.reload();}catch(e){}}
+  if(_musRicarica&&!_invScarInCorso()){try{location.reload();}catch(e){}}
 }
 async function musPlayPausa(){
   if(_musSuona&&!_musBloccata){musPausa();return;}
