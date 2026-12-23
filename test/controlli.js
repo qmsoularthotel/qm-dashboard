@@ -5360,6 +5360,11 @@ ok('ricezione in ritardo: la spunta «aggiungi allo stock» non si toglie da sol
   ok('ciclo: «Crea l\'ordine» apre la finestra a scheda Ordini ridisegnata', /invSetTab\('orders'\)/.test(String(invStockCreaOrdine)) && /if\(_invOrdineDaStock\)\{const x=_invOrdineDaStock;_invOrdineDaStock=null;_invApriOrdineDaStock\(x\);\}/.test(String(invRenderOrders)), true);
 })();
 
+// Aggiorna giacenza visibile nella Stock (23/12/2026, QM).
+ok('giacenza detersivi: virgola e zero valgono, testo vuoto e negativi no', [_invQtaLetta('1,5'), _invQtaLetta('0'), _invQtaLetta(' 12 '), _invQtaLetta('12abc'), _invQtaLetta(''), _invQtaLetta('-3')].join('|'), '1.5|0|12|||');
+ok('giacenza detersivi: la finestra usa la lettura con la virgola', /_invQtaLetta\(val\)/.test(String(invEditQty)), true);
+ok('giacenza detersivi: pulsante, spiegazione e matita nella Stock', [/invGiacenzaVai\(\)/, /id="invGiacenze"/, /inv5-aiuto/, /_invIco\('matita',11\)\}<\/button>/].every(function (r) { return r.test(String(invRenderStock)); }) && /'invGiacenze'/.test(String(invGiacenzaVai)), true);
+
 // Registra scarico dalla scheda Stock (23/12/2026, QM).
 (function () {
   var ora = new Date(2026, 11, 23, 9, 30).getTime(), g = function (d) { return new Date(2026, 11, d, 10).getTime(); };

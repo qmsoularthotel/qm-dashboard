@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1401-20261223';
+const QM_APPJS_V='1402-20261223';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12555,7 +12555,7 @@ function invRenderStock(catalog,moves){
   const da=pronta?items.filter(i=>i.dor>0).sort((a,b)=>a.name.localeCompare(b.name,'it')):[];
   _invStockLista=da;
   const scarsi=items.filter(i=>i.scarso).sort((a,b)=>a.name.localeCompare(b.name,'it'));
-  const testa=`<div class="inv5-hero"><div><div class="inv5-k">${nomeWh} · prossimo ordine ${quando}</div><div class="inv5-t">${pronta?(da.length?'Cosa ordinare':'Niente da ordinare'):'La lista si prepara '+gtxt(giovedi)}</div></div>${items.length?`<div class="inv8-bott"><button class="btn-primary inv8-btn" onclick="invScaricoApri()">${_invIco('giu',13)} Registra scarico</button></div>`:''}</div>`;
+  const testa=`<div class="inv5-hero"><div><div class="inv5-k">${nomeWh} · prossimo ordine ${quando}</div><div class="inv5-t">${pronta?(da.length?'Cosa ordinare':'Niente da ordinare'):'La lista si prepara '+gtxt(giovedi)}</div></div>${items.length?`<div class="inv8-bott"><button class="inv8-sec" onclick="invGiacenzaVai()">${_invIco('matita',13)} Aggiorna giacenza</button><button class="btn-primary inv8-btn" onclick="invScaricoApri()">${_invIco('giu',13)} Registra scarico</button></div>`:''}</div>`;
   if(!items.length){
     _invStockLista=[];
     el.innerHTML=`<div class="inv5-cornice">${testa}<div class="inv5-grande inv5-centro"><span class="inv5-cerchio">${_invIco('scatola',24).replace('stroke="currentColor"','stroke="#fff"')}</span><div class="inv5-gt">Nessun prodotto in ${nomeWh}</div><div class="inv5-gs">Apri lo scanner sullo smartphone per aggiungere i prodotti.</div></div></div>`;
@@ -12583,10 +12583,10 @@ function invRenderStock(catalog,moves){
   const passi=`<div class="inv5-passi">${passo(scarsi.length,'Da tenere d\'occhio','non bastano per la prossima distribuzione')}${passo(nArr,'In arrivo','prodotti con un ordine non ancora ricevuto')}${passo(nNo,'Senza storico','meno di due settimane di scarichi: non si sa quanto ne esce')}</div>`;
   const righe=items.slice().sort((a,b)=>a.name.localeCompare(b.name,'it')).map(it=>`<tr>
       <td>${_esc(it.name)}</td>
-      <td class="r"><button class="inv5-stock${it.scarso?' inv5-rosso':''}" onclick="invEditQty('${it.bc}',${it.qty})" title="Correggi la quantità">${it.qty}${u(it.unit)}</button>${it.ia&&it.ia.qty?`<small>+${it.ia.qty} in arrivo</small>`:''}</td>
+      <td class="r"><button class="inv5-stock${it.scarso?' inv5-rosso':''}" onclick="invEditQty('${it.bc}',${it.qty})" title="Aggiorna la giacenza" aria-label="Aggiorna la giacenza di ${_esc(it.name)}: ora ${it.qty}${u(it.unit)}">${it.qty}${u(it.unit)}${_invIco('matita',11)}</button>${it.ia&&it.ia.qty?`<small>+${it.ia.qty} in arrivo</small>`:''}</td>
       <td class="r">${it.tip==null?'<span class="inv5-no">non si sa</span>':num(it.tip)+u(it.unit)}</td>
       <td class="r inv5-gr">${it.uo?it.uo.qty+u(it.uo.unit||it.unit)+' · '+_esc(String(it.uo.data).slice(0,5)):'—'}</td></tr>`).join('');
-  const tabella=`<div class="inv5-tutti"><div class="inv5-ll">Tutti i prodotti · ${items.length}</div><div class="inv5-tw"><table class="inv5-tab"><thead><tr><th>Prodotto</th><th class="r">In magazzino</th><th class="r">Di solito ogni 15 giorni</th><th class="r">Ultimo ordine</th></tr></thead><tbody>${righe}</tbody></table></div></div>`;
+  const tabella=`<div class="inv5-tutti" id="invGiacenze"><div class="inv5-ll">Tutti i prodotti · ${items.length}</div><div class="inv5-aiuto">${_invIco('matita',13)}<span><b>Per aggiornare la giacenza</b> clicca sul numero «In magazzino» e scrivi quanti ne hai contati. Per togliere quello che è uscito usa «Registra scarico».</span></div><div class="inv5-tw"><table class="inv5-tab"><thead><tr><th>Prodotto</th><th class="r">In magazzino</th><th class="r">Di solito ogni 15 giorni</th><th class="r">Ultimo ordine</th></tr></thead><tbody>${righe}</tbody></table></div></div>`;
   const fascia=`<div class="inv5-fascia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>«Di solito» è quanto è uscito dal magazzino nelle ultime settimane, a coppie di settimane (un ordine copre due distribuzioni): scarichi e quello che i tuoi conteggi hanno trovato in meno.</span></div>`;
   const esito=_invScarEsito&&_invScarEsito.wh===_invWh?`<div class="inv5-fascia inv9-esito">${_invIco('ok',18)}<span>${_esc(_invScarEsito.testo)}</span></div>`:'';
   el.innerHTML=`<div class="inv5-cornice">${testa}${esito}<div class="inv5-griglia">${grande}${lato}</div>${passi}${tabella}${fascia}</div>`;
@@ -12778,15 +12778,20 @@ async function invDeleteMove(id){
   _qmElencoSalva('qm_inv_moves_'+_invWh,[],_invRidisegna);
   invRender();
 }
+// «Aggiorna giacenza» in alto nella Stock (23/12/2026, QM: «in modo che non mi dimentico come si
+// fa»): porta alla tabella, dove ogni numero «In magazzino» è un pulsante con la matita.
+function invGiacenzaVai(){_qmPortaInVista('invGiacenze',12);}
+// «1,5» e «1.5» valgono uguale; testo, vuoto e negativi = null (parseFloat leggeva «1,5» come 1).
+function _invQtaLetta(v){const t=String(v==null?'':v).trim().replace(',','.');return /^\d+(\.\d+)?$/.test(t)?+t:null;}
 async function invEditQty(bc,currentQty){
   let catalog={};
   try{catalog=JSON.parse(localStorage.getItem('qm_inv_catalog_'+_invWh)||'{}');}catch(e){}
   const p=catalog[bc];if(!p)return;
-  const val=await cqChiedi('Correggere la quantità in stock?','<strong>'+_esc(p.name)+'</strong>',
-    {etichetta:'Nuova quantità',valore:currentQty});
+  const val=await cqChiedi('Aggiorna giacenza','<strong>'+_esc(p.name)+'</strong><br>Scrivi quanti ce ne sono adesso in magazzino: il numero prende il posto di quello attuale ('+currentQty+(p.unit?' '+_esc(p.unit):'')+').',
+    {etichetta:'Contati in magazzino',valore:currentQty},{ok:'Aggiorna'});
   if(val===null)return;
-  const n=parseFloat(val);
-  if(isNaN(n)||n<0){cqAvviso('Quantità non valida');return;}
+  const n=_invQtaLetta(val);
+  if(n===null){cqAvviso('Quantità non valida','Scrivi un numero, zero compreso.');return;}
   let moves=[];
   try{moves=JSON.parse(localStorage.getItem('qm_inv_moves_'+_invWh)||'[]');}catch(e){}
   moves.push({id:Date.now()+'_'+Math.random().toString(36).slice(2),barcode:bc,type:'init',qty:n,ts:Date.now(),note:'Rettifica da dashboard'});

@@ -218,7 +218,7 @@ quelle già provate e scartate.
 ## §§ Section Map (app.js)
 
 Si rigenera con `grep -n "// §§" app.js | sed 's|// §§||'`. Un controllo in `test/esegui.sh`
-verifica che ogni sezione compaia qui. Rigenerata il 23/12/2026 — 24646 righe.
+verifica che ogni sezione compaia qui. Rigenerata il 23/12/2026 — 24651 righe.
 
 | Riga | Sezione |
 |------|---------|
@@ -257,19 +257,19 @@ verifica che ogni sezione compaia qui. Rigenerata il 23/12/2026 — 24646 righe.
 | 11579 | ARRIVI GIORNALIERI — UPLOAD & RENDER (handleArriviFile, resetArrivi, arriviUpdateKpi, detectStruttura, renderArriviModal) |
 | 11581 | COLAZIONE BOOKING.COM — snapshot ospiti per camera (nome/origine/trattamento/checkout) |
 | 12292 | INVENTARIO DETERSIVI |
-| 13037 | INVENTARIO — ORDINI |
-| 13628 | PREFERENZE TURNI |
-| 14168 | CONTROLLO MATTINO (cmLoad, cmRender) |
-| 14503 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
-| 14835 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
-| 16264 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
-| 16793 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
-| 19774 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
-| 20455 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
-| 20942 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
-| 21039 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
-| 21533 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
-| 21726 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
-| 22281 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
-| 23225 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
-| 24461 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |
+| 13042 | INVENTARIO — ORDINI |
+| 13633 | PREFERENZE TURNI |
+| 14173 | CONTROLLO MATTINO (cmLoad, cmRender) |
+| 14508 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
+| 14840 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
+| 16269 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
+| 16798 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
+| 19779 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
+| 20460 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
+| 20947 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
+| 21044 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
+| 21538 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
+| 21731 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
+| 22286 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
+| 23230 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
+| 24466 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |
