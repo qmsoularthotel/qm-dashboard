@@ -11,7 +11,7 @@
 (function(){
 'use strict';
 var AUG_TITOLO='Buon Natale';
-var AUG_TESTO=['A chi oggi è in turno e a chi è a casa con i propri cari: grazie.',
+var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
 var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
 var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
