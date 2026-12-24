@@ -244,7 +244,7 @@ function apri(daSolo){
 }
 
 // «Abete senza base» (scelto dal QM fra una ventina di prove, vedi docs/interfaccia.md): rami con
-// palline rosse e oro sotto il logo, lucine che luccicano, agrifoglio accanto ai titoli.
+// palline rosse e oro sotto il logo, lucine che luccicano, tre palline appese alla riga dei titoli.
 // Solo Compass e Compass OPS hanno questo menu. Niente si clicca e nessuna voce viene coperta.
 var AUG_ALTO=66, AUG_SOPRA=16;        // altezza della fascia, e quanto i rami salgono sul logo
 function tela(w,h){
@@ -295,18 +295,17 @@ function lucine(){
   for(i=0;i<17;i++)o+='<i style="left:'+(2.2+i*95.6/16).toFixed(2)+'%;top:'+(15+Math.sin(i*2.4)*7).toFixed(1)+'px;animation-duration:'+(1.5+r()*1.7).toFixed(2)+'s;animation-delay:-'+(r()*3).toFixed(2)+'s"></i>';
   return o;
 }
-function agrifoglio(){
-  var t=tela(36,16),x=t.x;
+// Tre palline appese alla riga d'oro dei titoli (QM, 24/12/2026: l'agrifoglio non piaceva).
+function palline(){
+  var t=tela(46,24),x=t.x,R=['#ffd9d2','#c31f29','#5c0a11'],O=['#fff6da','#d9a945','#7c5312'];
   if(!x)return '';
-  [-.32,Math.PI+.32].forEach(function(ang){
-    var l=15,w=l*.29,n=4,i,a,b,g=x.createLinearGradient(0,-l*.3,0,l*.3);
-    g.addColorStop(0,'#2f8a5e');g.addColorStop(1,'#0f4a31');
-    x.save();x.translate(18,9);x.rotate(ang);x.fillStyle=g;x.beginPath();x.moveTo(0,0);
-    for(i=0;i<n;i++){a=l*(i+.5)/n;b=l*(i+1)/n;x.quadraticCurveTo(a-l*.04,-w*.45,a,-w*(1-.12*i));x.quadraticCurveTo(a+l*.05,-w*.5,b,i===n-1?0:-w*.34);}
-    for(i=n-1;i>=0;i--){a=l*(i+.5)/n;b=l*i/n;x.quadraticCurveTo(a+l*.05,w*.5,a,w*(1-.12*i));x.quadraticCurveTo(a-l*.04,w*.45,b,i===0?0:w*.34);}
-    x.fill();x.strokeStyle='rgba(220,240,215,.5)';x.lineWidth=.6;x.beginPath();x.moveTo(1,0);x.lineTo(l*.93,0);x.stroke();x.restore();
+  [[8,11,5,R],[23,16,6.5,O],[38,11,5,R]].forEach(function(p){
+    var cx=p[0],cy=p[1],r=p[2];
+    x.strokeStyle='#c9952f';x.lineWidth=.8;x.beginPath();x.moveTo(cx,0);x.lineTo(cx,cy-r);x.stroke();
+    sfera(x,cx,cy,r,p[3]);
+    x.fillStyle='#d9b45f';x.fillRect(cx-r*.28,cy-r-1.6,r*.56,2.2);
+    x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.ellipse(cx-r*.38,cy-r*.42,r*.2,r*.12,-.7,0,7);x.fill();
   });
-  [[-2.2,1.6],[2.4,1.4],[0,-1.9]].forEach(function(p){sfera(x,18+p[0],9+p[1],2.5,['#ffb3a8','#d3222b','#7d0d14']);});
   return t.c.toDataURL();
 }
 function cssMenu(){
@@ -315,9 +314,12 @@ function cssMenu(){
   +'.aug-abete canvas{position:absolute;left:0;top:-'+AUG_SOPRA+'px;width:100%;height:'+(AUG_ALTO+AUG_SOPRA)+'px;}'
   +'.aug-abete i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:radial-gradient(circle,#fffbef 0,#fff0c4 9%,rgba(255,208,112,.85) 16%,rgba(255,186,84,.32) 36%,rgba(255,180,80,0) 68%);animation:augLuccica 2s ease-in-out infinite;}'
   +'@keyframes augLuccica{0%,100%{opacity:1;transform:scale(1.12);}50%{opacity:.18;transform:scale(.6);}}'
-  // l'agrifoglio è uno sfondo del titolo: nessun pezzo aggiunto tra le voci
+  // le palline sono uno sfondo del titolo: nessun pezzo aggiunto tra le voci
   +'aside.sidebar .nav-section{position:relative;overflow:visible;}'
-  +'aside.sidebar .nav-section::before{content:"";position:absolute;right:16px;bottom:-5px;width:36px;height:16px;background:url('+agrifoglio()+') center/100% 100% no-repeat;z-index:1;pointer-events:none;}'
+  +'aside.sidebar .nav-section::before{content:"";position:absolute;right:16px;bottom:-24px;width:46px;height:24px;background:url('+palline()+') center/100% 100% no-repeat;z-index:1;pointer-events:none;}'
+  // Upload Center ha sotto la riga «Mancano: …»: lì niente palline. Se la prima voce ha un bollino, si spostano.
+  +'aside.sidebar .nav-section[style*="space-between"]::before{display:none;}'
+  +'aside.sidebar .nav-section:has(+ .nav-item > .nav-badge:not([style*="display:none"]):not([style*="display: none"]))::before{right:60px;}'
   +'aside.sidebar .nav-section::after{background:linear-gradient(90deg,#c9952f,rgba(201,149,47,.15));}'
   +'@media (prefers-reduced-motion:reduce){.aug-abete i{animation:none;}}';
 }

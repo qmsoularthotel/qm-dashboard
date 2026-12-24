@@ -497,11 +497,14 @@ innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come c
 Sempre in `auguri.js` (`addobba`), **dal 23 dicembre al 6 gennaio** di ogni anno (`augMenuFesta`), solo
 dove c'è il menu di Compass (Compass e Compass OPS). Versione **«Abete senza base»**, scelta dal QM: rami
 d'abete con palline rosse e oro in una fascia di 66px sotto il logo, 17 **lucine che luccicano** (le
-palline no: «le lucine»), agrifoglio e riga d'oro sui titoli delle sezioni. Il fondo del menu resta quello
+palline no: «le lucine»), tre palline (rossa, oro, rossa) appese alla riga d'oro dei titoli delle sezioni. Il fondo del menu resta quello
 di sempre. Si mette e si toglie da solo, anche a pagina aperta. Un solo pezzo aggiunto (`.aug-menu`);
-l'agrifoglio è lo sfondo di `.nav-section::before`. Niente si clicca, nessuna voce è coperta.
+le palline dei titoli sono lo sfondo di `.nav-section::before`. Niente si clicca, nessuna voce è coperta. Le palline mancano
+sull'Upload Center (coprivano «Mancano: …») e si spostano a sinistra se la prima voce ha un bollino.
 
 Provati e **scartati** dal QM lo stesso giorno, da non riproporre: festone a fumetto con fiocchi e
 berretto sulla stella; pendenti e golfo in linea d'oro; luci sfocate; neve e cristalli; lampadine
 colorate; golfo di notte; pacco regalo; luminarie; cometa con polvere d'oro lungo la colonna («non sembra
 una cosa per le festività natalizie»); presepe e albero con i regali in fondo al menu.
+Il 24/12/2026 anche l'agrifoglio sui titoli («non mi piace la ghirlanda»): scelte le palline appese al posto
+di palline appoggiate, stella di Compass, fiocco rosso e rametto con palline.

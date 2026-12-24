@@ -7249,6 +7249,9 @@ sez('Menu addobbato (auguri.js): dal 23 dicembre al 6 gennaio');
   ok('31 dicembre: addobbato', f(new Date(2026, 11, 31, 12, 0)), true);
   ok('6 gennaio, fino a sera: addobbato', f(new Date(2027, 0, 6, 23, 59)), true);
   ok('7 gennaio: normale', f(new Date(2027, 0, 7, 0, 0)), false);
+  // 24/12/2026: le palline appese ai titoli coprivano «Mancano: …» dell'Upload Center.
+  var up = (leggi('index.html').match(/<div class="nav-section"[^>]*>(?=\s*(?:<[^>]*>\s*)*Upload Center)/i) || [''])[0];
+  ok('Upload Center: niente palline sopra «Mancano»', /space-between/.test(up) && s.indexOf('.nav-section[style*="space-between"]::before{display:none;}') > 0, true);
   ['index.html', 'compass-ops.html'].forEach(function (p) {
     ok(p + ': il menu ha logo e voci dove si appende il festone', /<aside class="sidebar">\s*<div class="logo"[\s\S]*?<nav class="nav">/.test(leggi(p)), true);
   });
