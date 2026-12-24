@@ -7212,14 +7212,15 @@ sez('Biancheria: numero progressivo delle distinte dal 01/01/2027');
 })();
 
 // ---------------------------------------------------------------------------
-sez('Auguri di Natale (auguri.js): solo il 25 e 26 dicembre, una volta per turno');
+sez('Auguri di Natale (auguri.js): solo il 24, 25 e 26 dicembre, una volta per turno');
 (function () {
   var s = leggi('auguri.js');
   var i = s.indexOf('var AUG_TITOLI'), j = s.indexOf('var AUG_PAGINA'), k = s.indexOf('function augTurno'), z = s.indexOf('var chiusoOra');
   var f = new Function(s.slice(i, j) + s.slice(k, z) + 'return {turno:augTurno,serve:augServe,titolo:augTitolo};')();
-  ok('il 25 dice Buon Natale', f.titolo(25), 'Buon Natale');
+  ok('il 24 e il 25 dicono Buon Natale', f.titolo(24) + f.titolo(25), 'Buon NataleBuon Natale');
   ok('il 26 dice Buone Feste', f.titolo(26), 'Buone Feste');
-  ok('24 dicembre alle 23:59: niente', f.serve(new Date(2026, 11, 24, 23, 59), ''), false);
+  ok('23 dicembre alle 23:59: niente', f.serve(new Date(2026, 11, 23, 23, 59), ''), false);
+  ok('24 dicembre: si apre', f.serve(new Date(2026, 11, 24, 9, 0), ''), true);
   ok('25 dicembre a mezzanotte: si apre', f.serve(new Date(2026, 11, 25, 0, 0), ''), true);
   ok('26 dicembre: si apre', f.serve(new Date(2026, 11, 26, 9, 0), ''), true);
   ok('chiuso la mattina del 25: la mattina del 26 torna', f.serve(new Date(2026, 11, 26, 9, 0), f.turno(new Date(2026, 11, 25, 9, 0))), true);

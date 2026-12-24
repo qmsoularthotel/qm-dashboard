@@ -1,7 +1,8 @@
 // Auguri di Buon Natale del QM e menu addobbato (23/12/2026) — un solo file per Compass, Compass OPS
-// e tutte le app: si apre a tutto schermo il 25 e il 26 dicembre di ogni anno, da solo, e gli altri
-// giorni non fa niente. Il 25 dice «Buon Natale», il 26 «Buone Feste».
-// Si chiude toccando in qualunque punto, con la × o con Esc (niente pulsante: QM, 23/12/2026).
+// e tutte le app: si apre a tutto schermo il 24, il 25 e il 26 dicembre di ogni anno, da solo, e gli altri
+// giorni non fa niente. Il 24 e il 25 dice «Buon Natale», il 26 «Buone Feste».
+// Si chiude toccando in qualunque punto, con la × o con Esc (niente pulsante: QM, 23/12/2026),
+// oppure da solo dopo AUG_SECONDI, il tempo di leggerlo (QM, 24/12/2026).
 //
 // Chi lo chiude non lo rivede fino al turno dopo (AUG_TURNI): i PC e i tablet sono di tutti, e
 // così lo vede anche chi arriva il pomeriggio. Per vederlo in un altro giorno: ?auguri=1 (o ?auguri=26).
@@ -11,16 +12,17 @@
 // l'ULTIMO script delle pagine come codice dell'app).
 (function(){
 'use strict';
-var AUG_TITOLI={25:'Buon Natale',26:'Buone Feste'};
+var AUG_TITOLI={24:'Buon Natale',25:'Buon Natale',26:'Buone Feste'};
 var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
 var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
-var AUG_GIORNI=[25,26];               // di dicembre
+var AUG_GIORNI=[24,25,26];            // di dicembre
+var AUG_SECONDI=15;                   // circa 40 parole lette con calma
 var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
 var AUG_PAGINA=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 var AUG_CHIAVE='qm_auguri_'+AUG_PAGINA;
 
-// Il turno di Natale in cui siamo ('2026-25-7'), oppure '' se non è il 25 o il 26 dicembre.
+// Il turno di Natale in cui siamo ('2026-25-7'), oppure '' se non è il 24, il 25 o il 26 dicembre.
 function augTurno(d){
   if(d.getMonth()!==11||AUG_GIORNI.indexOf(d.getDate())<0)return '';
   var t=0;
@@ -126,6 +128,8 @@ var CSS=':host{all:initial;position:fixed;inset:0;z-index:2147483000;display:blo
 +'*{box-sizing:border-box;margin:0;padding:0;}'
 +'.aug{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#081627 0%,#12294a 45%,#2a527f 100%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;opacity:0;transition:opacity .6s ease;}'
 +'.aug.si{opacity:1;}.aug:focus{outline:none;}'
++'.aug{cursor:pointer;touch-action:manipulation;}'
++'.tempo{position:absolute;left:0;right:0;bottom:0;height:4px;background:#c9952f;transform-origin:left;transition:transform .25s linear;}'
 +'.scena{position:absolute;left:0;right:0;bottom:0;width:100%;height:44%;}'
 +'canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}'
 // Il testo occupa solo il cielo; se lo schermo è basso scorre, e il pulsante si raggiunge sempre.
@@ -176,7 +180,7 @@ function neve(cv,vivo){
 }
 
 var aperto=null,apertoIl=0;   // la finestra e il giorno in cui si è aperta
-function apri(){
+function apri(daSolo){
   if(aperto||!document.body)return;
   var el=document.createElement('div'),prima=document.activeElement;
   el.id='qmAuguri';
@@ -190,18 +194,31 @@ function apri(){
     +'<h1 id="t">'+augTitolo(prova||new Date().getDate())+'</h1>'
     +AUG_TESTO.map(function(p){return '<p>'+p+'</p>';}).join('')
     +'<div class="firma">'+AUG_FIRMA+'<span>'+AUG_RUOLO+'</span></div>'
-    +'</div><button type="button" aria-label="Chiudi">×</button></div>';
+    +'</div><button type="button" aria-label="Chiudi">×</button><div class="tempo"></div></div>';
   document.body.appendChild(el);
   aperto=el;apertoIl=new Date().getDate();
   var box=ombra.querySelector('.aug'),btn=ombra.querySelector('button');
+  var orologio;
   function chiudi(){
     if(aperto!==el)return;
     segna();prova='';
     try{sessionStorage.removeItem('qm_auguri_prova');}catch(e){}
+    clearInterval(orologio);
     aperto=null;box.classList.remove('si');
     setTimeout(function(){el.remove();},600);
     try{if(prima&&prima.focus)prima.focus();}catch(e){}
   }
+  // Il tempo scorre solo mentre il messaggio si vede davvero: scheda in primo piano e niente
+  // davanti (la richiesta del codice sta sopra). Se si è aperto da solo su una pagina lasciata
+  // accesa aspetta che arrivi qualcuno, altrimenti si chiuderebbe senza che nessuno l'abbia letto.
+  var letto=0,presente=!daSolo,barra=ombra.querySelector('.tempo');
+  if(daSolo)box.addEventListener('pointermove',function(){presente=true;},{once:true});
+  orologio=setInterval(function(){
+    if(!el.isConnected)return clearInterval(orologio);
+    if(!presente||document.hidden||document.elementFromPoint(innerWidth/2,innerHeight/2)!==el)return;
+    letto+=.25;barra.style.transform='scaleX('+Math.max(0,1-letto/AUG_SECONDI)+')';
+    if(letto>=AUG_SECONDI)chiudi();
+  },250);
   box.addEventListener('click',chiudi);   // ovunque, × compresa
   // I tasti restano qui: sotto c'è la pagina, che ha le sue scorciatoie.
   el.addEventListener('keydown',function(e){
@@ -324,7 +341,7 @@ function avvia(){
     addobba();
     // Rimasto aperto da ieri: via, e se è ancora festa si riapre col titolo di oggi.
     if(aperto&&apertoIl!==new Date().getDate()){aperto.remove();aperto=null;prova='';}
-    if(!document.hidden&&!scrive()&&augServe(new Date(),visto()))apri();
+    if(!document.hidden&&!scrive()&&augServe(new Date(),visto()))apri(true);
   },60000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',avvia);

@@ -472,7 +472,7 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
 
 ## Auguri di Buon Natale — `auguri.js` (23/12/2026, QM)
 
-Messaggio del QM a tutto schermo **il 25 e il 26 dicembre di ogni anno** (`AUG_GIORNI`), in Compass, Compass OPS e tutte le app
+Messaggio del QM a tutto schermo **il 24, il 25 e il 26 dicembre di ogni anno** (`AUG_GIORNI`), in Compass, Compass OPS e tutte le app
 (11 pagine, un solo file). Grafica disegnata nel codice (nessuna immagine): golfo di notte, Vesuvio
 innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come cometa.
 - Si apre all'apertura della pagina o da solo a mezzanotte se era già aperta (controllo ogni minuto,
@@ -480,7 +480,10 @@ innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come c
   turno dopo (`AUG_TURNI`: 0, 7, 15), perché PC e tablet sono di più persone. `localStorage`
   `qm_auguri_<pagina>`; niente cloud.
 - Su un dispositivo non abilitato resta **sotto** la richiesta del codice e si vede dopo.
-- Il 25 il titolo è «Buon Natale», il 26 «Buone Feste» (`AUG_TITOLI`). Il pulsante «Grazie, auguri anche a te»
+- Se nessuno tocca, **si chiude da solo dopo 15 secondi** (`AUG_SECONDI`, QM 24/12/2026); una riga d'oro in
+  basso si accorcia. Il tempo conta solo mentre il messaggio si vede (scheda in primo piano, niente richiesta
+  del codice davanti); se si è aperto da solo su una pagina lasciata accesa, parte quando arriva qualcuno.
+- Il 24 e il 25 il titolo è «Buon Natale», il 26 «Buone Feste» (`AUG_TITOLI`). Il pulsante «Grazie, auguri anche a te»
   è stato **tolto** (QM, 23/12/2026): si chiude toccando ovunque, con la × in alto a destra o con Esc.
 - **Vederlo prima**: aggiungere `?auguri=1` all'indirizzo (`?auguri=26` per quello del 26).
 - Testo e firma: `AUG_TITOLI`, `AUG_TESTO`, `AUG_FIRMA` in cima al file.
