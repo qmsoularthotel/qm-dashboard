@@ -7216,7 +7216,13 @@ sez('Auguri di Natale (auguri.js): solo il 24, 25 e 26 dicembre, una volta per t
 (function () {
   var s = leggi('auguri.js');
   var i = s.indexOf('var AUG_TITOLI'), j = s.indexOf('var AUG_PAGINA'), k = s.indexOf('function augTurno'), z = s.indexOf('var chiusoOra');
-  var f = new Function(s.slice(i, j) + s.slice(k, z) + 'return {turno:augTurno,serve:augServe,titolo:augTitolo};')();
+  var f = new Function(s.slice(i, j) + s.slice(k, z) + 'return {turno:augTurno,serve:augServe,titolo:augTitolo,aprendo:augServeAprendo};')();
+  var h9 = new Date(2026, 11, 24, 9, 0), h26 = new Date(2026, 11, 26, 9, 0);
+  ok('24: riaprendo dopo due minuti ricompare', f.aprendo(h9, f.turno(h9), h9.getTime() - 120000), true);
+  ok('24: ricaricata subito dopo averlo chiuso, no', f.aprendo(h9, f.turno(h9), h9.getTime() - 5000), false);
+  ok('25: a ogni apertura', f.aprendo(new Date(2026, 11, 25, 9, 5), '2026-25-7', new Date(2026, 11, 25, 9, 0).getTime()), true);
+  ok('26: una volta per turno', f.aprendo(h26, f.turno(h26), h26.getTime() - 3600000), false);
+  ok('27: aprendo, niente', f.aprendo(new Date(2026, 11, 27, 9, 0), '', 0), false);
   ok('il 24 e il 25 dicono Buon Natale', f.titolo(24) + f.titolo(25), 'Buon NataleBuon Natale');
   ok('il 26 dice Buone Feste', f.titolo(26), 'Buone Feste');
   ok('23 dicembre alle 23:59: niente', f.serve(new Date(2026, 11, 23, 23, 59), ''), false);

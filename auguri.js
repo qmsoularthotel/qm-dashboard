@@ -4,7 +4,8 @@
 // Si chiude toccando in qualunque punto, con la × o con Esc (niente pulsante: QM, 23/12/2026),
 // oppure da solo dopo AUG_SECONDI, il tempo di leggerlo (QM, 24/12/2026).
 //
-// Chi lo chiude non lo rivede fino al turno dopo (AUG_TURNI): i PC e i tablet sono di tutti, e
+// Il 24 e il 25 compare a ogni apertura (AUG_SEMPRE). Per il resto, e il 26, chi lo chiude non lo
+// rivede fino al turno dopo (AUG_TURNI): i PC e i tablet sono di tutti, e
 // così lo vede anche chi arriva il pomeriggio. Per vederlo in un altro giorno: ?auguri=1 (o ?auguri=26).
 //
 // Non legge e non scrive niente sul cloud. Sta in uno shadow DOM: lo stile della pagina non lo
@@ -17,7 +18,8 @@ var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
 var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
 var AUG_GIORNI=[24,25,26];            // di dicembre
-var AUG_SECONDI=10;                   // circa 40 parole , 10 secondi scelti dal QM (15 erano troppi)
+var AUG_SECONDI=10;                   // scelti dal QM (15 erano troppi)
+var AUG_SEMPRE=[24,25];               // giorni in cui compare a OGNI apertura (QM, 24/12/2026)
 var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
 var AUG_PAGINA=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 var AUG_CHIAVE='qm_auguri_'+AUG_PAGINA;
@@ -32,13 +34,23 @@ function augTurno(d){
 function augTitolo(g){return AUG_TITOLI[g]||AUG_TITOLI[25];}
 // Si apre? Solo a Natale, e solo se in questo turno non è già stato chiuso qui.
 function augServe(d,visto){var t=augTurno(d);return !!t&&t!==visto;}
+// Aprendo la pagina: il 24 e il 25 sempre, tranne nel minuto dopo averlo chiuso (le app si
+// ricaricano da sole quando esce una versione nuova: comparirebbe due volte di fila).
+function augServeAprendo(d,visto,chiusoMs){
+  if(!augTurno(d))return false;
+  if(AUG_SEMPRE.indexOf(d.getDate())<0)return augServe(d,visto);
+  var passati=d.getTime()-(chiusoMs||0);
+  return passati<0||passati>60000;
+}
 
 // ── Il menu laterale addobbato (23/12/2026, QM): dal 23 dicembre al 6 gennaio ──
 function augMenuFesta(d){var m=d.getMonth(),g=d.getDate();return (m===11&&g>=23)||(m===0&&g<=6);}
 
 var chiusoOra='';   // se il browser non ricorda (navigazione privata), almeno non insiste
 function visto(){try{return localStorage.getItem(AUG_CHIAVE)||chiusoOra;}catch(e){return chiusoOra;}}
+function chiusoAlle(){try{return +localStorage.getItem(AUG_CHIAVE+'_ora')||0;}catch(e){return 0;}}
 function segna(){
+  try{localStorage.setItem(AUG_CHIAVE+'_ora',Date.now());}catch(e){}
   chiusoOra=augTurno(new Date());
   if(chiusoOra)try{localStorage.setItem(AUG_CHIAVE,chiusoOra);}catch(e){}
 }
@@ -335,7 +347,15 @@ function scrive(){
 }
 function avvia(){
   addobba();
-  if(prova||augServe(new Date(),visto()))apri();
+  if(prova||augServeAprendo(new Date(),visto(),chiusoAlle()))apri();
+  // Sul telefono riaprire l'app spesso non ricarica la pagina, la riporta solo in primo piano:
+  // dopo un minuto fuori vale come un'apertura. Sui PC no, basterebbe cambiare scheda.
+  var uscito=0;
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){uscito=Date.now();return;}
+    if(uscito&&Date.now()-uscito>60000&&matchMedia('(pointer:coarse)').matches&&!scrive()
+      &&augServeAprendo(new Date(),visto(),chiusoAlle()))apri();
+  });
   // Le pagine restano aperte per giorni: a mezzanotte, e a ogni cambio turno, si apre da solo.
   setInterval(function(){
     addobba();

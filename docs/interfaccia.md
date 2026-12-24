@@ -476,7 +476,9 @@ Messaggio del QM a tutto schermo **il 24, il 25 e il 26 dicembre di ogni anno** 
 (11 pagine, un solo file). Grafica disegnata nel codice (nessuna immagine): golfo di notte, Vesuvio
 innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come cometa.
 - Si apre all'apertura della pagina o da solo a mezzanotte se era già aperta (controllo ogni minuto,
-  mai mentre si scrive in una casella). Chiuso, su quel dispositivo e in quella pagina torna solo al
+  mai mentre si scrive in una casella). **Il 24 e il 25 compare a ogni apertura** (`AUG_SEMPRE`, QM
+  24/12/2026), tranne nel minuto dopo averlo chiuso; sul telefono vale anche tornare all'app dopo un minuto
+  fuori. Il 26, e sulle pagine lasciate aperte, chiuso su quel dispositivo e in quella pagina torna solo al
   turno dopo (`AUG_TURNI`: 0, 7, 15), perché PC e tablet sono di più persone. `localStorage`
   `qm_auguri_<pagina>`; niente cloud.
 - Su un dispositivo non abilitato resta **sotto** la richiesta del codice e si vede dopo.
