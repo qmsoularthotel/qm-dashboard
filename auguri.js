@@ -17,7 +17,7 @@ var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
 var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
 var AUG_GIORNI=[24,25,26];            // di dicembre
-var AUG_SECONDI=15;                   // circa 40 parole lette con calma
+var AUG_SECONDI=10;                   // circa 40 parole , 10 secondi scelti dal QM (15 erano troppi)
 var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
 var AUG_PAGINA=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 var AUG_CHIAVE='qm_auguri_'+AUG_PAGINA;
