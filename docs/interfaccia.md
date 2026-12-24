@@ -486,7 +486,7 @@ innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come c
   basso si accorcia. Il tempo conta solo mentre il messaggio si vede (scheda in primo piano, niente richiesta
   del codice davanti); se si è aperto da solo su una pagina lasciata accesa, parte quando arriva qualcuno.
 - Il 24 e il 25 il titolo è «Buon Natale», il 26 «Buone Feste» (`AUG_TITOLI`). Il pulsante «Grazie, auguri anche a te»
-  è stato **tolto** (QM, 23/12/2026): si chiude toccando ovunque, con la × in alto a destra o con Esc.
+  è stato **tolto** (QM, 23/12/2026): si chiude toccando ovunque, con «Chiudi ×» in alto a destra (la sola × non si capiva, QM 24/12/2026) o con Esc.
 - **Vederlo prima**: aggiungere `?auguri=1` all'indirizzo (`?auguri=26` per quello del 26).
 - Testo e firma: `AUG_TITOLI`, `AUG_TESTO`, `AUG_FIRMA` in cima al file.
 - Il tag `<script>` sta nell'`<head>`: i controlli prendono l'ultimo script della pagina come codice

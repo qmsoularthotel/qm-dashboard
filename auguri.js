@@ -1,7 +1,7 @@
 // Auguri di Buon Natale del QM e menu addobbato (23/12/2026) — un solo file per Compass, Compass OPS
 // e tutte le app: si apre a tutto schermo il 24, il 25 e il 26 dicembre di ogni anno, da solo, e gli altri
 // giorni non fa niente. Il 24 e il 25 dice «Buon Natale», il 26 «Buone Feste».
-// Si chiude toccando in qualunque punto, con la × o con Esc (niente pulsante: QM, 23/12/2026),
+// Si chiude toccando in qualunque punto, con «Chiudi ×» in alto o con Esc (niente pulsante: QM, 23/12/2026),
 // oppure da solo dopo AUG_SECONDI, il tempo di leggerlo (QM, 24/12/2026).
 //
 // Il 24 e il 25 compare a ogni apertura (AUG_SEMPRE). Per il resto, e il 26, chi lo chiude non lo
@@ -152,7 +152,7 @@ var CSS=':host{all:initial;position:fixed;inset:0;z-index:2147483000;display:blo
 +'p{max-width:33em;font-size:clamp(16px,2.1vh,20px);line-height:1.5;margin-top:1.4vh;color:#eef4fb;text-wrap:balance;text-shadow:0 1px 8px rgba(8,22,39,.7);}'
 +'.firma{margin-top:1.6vh;font-size:clamp(16px,2.1vh,20px);font-weight:600;line-height:1.35;color:#f6dfa6;text-shadow:0 1px 8px rgba(8,22,39,.7);}'
 +'.firma span{display:block;font-size:14px;font-weight:400;color:#dbe6f3;}'
-+'button{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-family:inherit;font-size:26px;line-height:1;cursor:pointer;}'
++'button{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.45);border-radius:22px;background:rgba(12,31,54,.72);color:#fff;font-family:inherit;font-size:15px;font-weight:600;line-height:1;cursor:pointer;}'
 +'button:hover{background:rgba(255,255,255,.28);}button:focus-visible{outline:3px solid #fff;outline-offset:2px;}'
 +'.luce{animation:luce 2.8s ease-in-out infinite;}'
 +'@keyframes luce{50%{opacity:.35;}}@keyframes pulsa{50%{transform:scale(1.07);}}'
@@ -206,7 +206,7 @@ function apri(daSolo){
     +'<h1 id="t">'+augTitolo(prova||new Date().getDate())+'</h1>'
     +AUG_TESTO.map(function(p){return '<p>'+p+'</p>';}).join('')
     +'<div class="firma">'+AUG_FIRMA+'<span>'+AUG_RUOLO+'</span></div>'
-    +'</div><button type="button" aria-label="Chiudi">×</button><div class="tempo"></div></div>';
+    +'</div><button type="button">Chiudi ×</button><div class="tempo"></div></div>';
   document.body.appendChild(el);
   aperto=el;apertoIl=new Date().getDate();
   var box=ombra.querySelector('.aug'),btn=ombra.querySelector('button');
