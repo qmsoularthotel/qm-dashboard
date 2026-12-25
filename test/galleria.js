@@ -1180,6 +1180,12 @@ sez('Camere pronte della Galleria (25/12/2026)');
   var h0 = _gbCamHtml({ gal: gal, camere: {} });
   ok('già libera e non controllata: «Da controllare»', (h0.match(/class="gb-cam ctrl"/g) || []).length + '|' + (h0.match(/class="gb-cam ok"/g) || []).length, '2|0');
   ok('partenza con arrivo non pronta: rossa; partenza e fermata restano grigie', (h0.match(/class="gb-cam cambio"><div class="gb-cam-n">\d+/g) || []).join() + '|' + (h0.match(/class="gb-cam"/g) || []).length, 'class="gb-cam cambio"><div class="gb-cam-n">101|3');
+  var pg = { cambi: ['102'], partenze: ['101'], arrivi: ['104'], fermate: ['103', '301'] }, vu = _gbCamVuote([{ galleria: { fermate: ['199', '102'] } }], pg);
+  ok('camere vuote: quelle note o di altri giorni del Piano, mai quelle di oggi', [vu.includes('005'), vu.includes('199'), vu.includes('102')].join(), 'true,true,false');
+  var hc = _gbCamHtml({ gal: pg, camere: {}, vuote: ['106'] });
+  ok('per piano, e dentro il piano per categoria', (hc.match(/panel-title">[^<]+|gb-cam-cat">[^<]+|gb-cam-n">\d+/g) || []).map(function (x) { return x.split('>')[1]; }).join('|'),
+    'Camere 100|Partenze con arrivo · 1|102|Arrivi senza partenza · 1|104|Partenze senza arrivo · 1|101|Fermate · 1|103|Camere vuote · 1|106|Camere 300|Fermate · 1|301');
+  ok('le vuote non entrano nel conto delle pronte', /0 \/ 5</.test(hc) && /0 pronte su 4</.test(hc), true);
   ok('partenza con arrivo pronta: verde, non più rossa', /gb-cam cambio/.test(_gbCamHtml({ gal: gal, camere: { '101': { p: 1, t: 'p', ts: 1 } } })), false);
   var ora = 1000000, r = hkgApplica({}, { '105': { p: 1, ts: 5000 }, '107': { p: 1, ts: 6000 } }, gal, ora);
   ok('tocco: camera pronta, col tipo preso dal Piano', JSON.stringify(r.camere['105']) + r.cambiate, '{"p":1,"t":"a","ts":5000}2');

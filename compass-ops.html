@@ -65,6 +65,9 @@
 .gb-cam.ok{border-color:var(--green);background:var(--green-bg);color:var(--green);}
 .gb-cam.cambio{border-color:var(--red);background:var(--red-bg);color:var(--red);}   /* partenza con arrivo, non ancora pronta (QM, 25/12/2026) */
 .gb-cam.ctrl{border-color:var(--amber);background:var(--amber-bg);color:var(--amber);}
+.gb-cam.vuota{border-style:dashed;background:transparent;}
+.gb-cam-cat{font-size:var(--fs-xs);font-weight:700;color:var(--text-mid);margin:14px 0 7px;}
+.gb-cam-cat:first-child{margin-top:0;}
 .gb-cam-n{font-size:23px;font-weight:800;line-height:1.1;}
 .gb-cam-s{font-size:var(--fs-xs);font-weight:700;margin-top:3px;}
 .gb-cam-t{font-size:var(--fs-xxs);color:var(--text-dim);margin-top:2px;}
@@ -373,12 +376,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-25.2';
+const QM_APP_BUILD='2026-12-25.3';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='192-20261225';
+const OPS_V='193-20261225';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -5393,6 +5396,18 @@ function _gtuSenzaEsclusi(data){
 const GB_CAMERE_ATTIVA=false;
 const GB_CAM_GRUPPI=[{nome:'Camere 100',ok:r=>/^1\d\d$/.test(r)},{nome:'Camere 300',ok:r=>/^3\d\d$/.test(r)},
   {nome:'Camere 400',ok:r=>/^4\d\d$/.test(r)},{nome:'AS Santa Brigida',ok:r=>/^00\d$/.test(r)}];
+// Dentro ogni piano le camere si raggruppano così (QM, 25/12/2026: «concentra partenze con arrivo, arrivi
+// senza partenze, fermate e camere vuote», «sempre per piano»).
+const GB_CAM_CAT=[['cambi','Partenze con arrivo'],['arrivi','Arrivi senza partenza'],['partenze','Partenze senza arrivo'],['fermate','Fermate'],['vuote','Camere vuote']];
+// Il Piano di oggi non nomina le camere vuote: si ricavano da questo elenco (le camere viste nei Piani)
+// più quelle degli altri giorni del Piano.
+const GB_CAM_TUTTE='001 002 003 004 005 006 101 102 103 104 106 107 108 109 301 302 303 304 305 306 307 402 403 404 405 406 407'.split(' ');
+function _gbCamVuote(giorni,gal){
+  const nomi=g=>[].concat(...['cambi','partenze','arrivi','fermate'].map(k=>((g&&g[k])||[]).map(String)));
+  const oggi=new Set(nomi(gal)),tutte=new Set(GB_CAM_TUTTE);
+  (giorni||[]).forEach(d=>nomi(d&&d.galleria).forEach(c=>tutte.add(c)));
+  return[...tutte].filter(c=>!oggi.has(c)).sort();
+}
 let _gbCam=null,_gbCamErr='',_gbCamTimer=null;
 // Di che tipo è oggi una camera della Galleria: 'p' partenza (con o senza arrivo), 'a' arrivo in una
 // camera già libera, 'f' fermata, '' se nel Piano di oggi non c'è.
@@ -5416,11 +5431,13 @@ function _gbCamHtml(d){
   const l=_gbCamElenco(d.gal,d.camere),arr=l.filter(x=>x.arrivo),n=(a,f)=>a.filter(f).length;
   const kpi=(cl,et,v,s)=>`<div class="kpi-card ${cl}"><div class="kpi-label">${et}</div><div class="kpi-value">${v}</div><div class="gb-cam-nota">${s}</div></div>`;
   const ora=ts=>new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  const vuota=c=>`<div class="gb-cam vuota"><div class="gb-cam-n">${_gcEsc(c)}</div><div class="gb-cam-s">Vuota</div><div class="gb-cam-t">Nessun ospite oggi</div></div>`;
   const card=x=>{const ctrl=!x.pronta&&x.t==='a';
     return`<div class="gb-cam${x.pronta?' ok':ctrl?' ctrl':x.k==='cambi'?' cambio':''}"><div class="gb-cam-n">${_gcEsc(x.c)}</div><div class="gb-cam-s">${x.pronta?'Pronta · '+ora(x.ts):ctrl?'Da controllare':'Non pronta'}</div><div class="gb-cam-t">${TXT[x.k]}</div></div>`;};
   return`<div class="kpi-grid">${kpi('green','Camere pronte',n(l,x=>x.pronta)+' / '+l.length,'controllate dalle housekeeper')}${kpi('blue','Arrivi pronti',n(arr,x=>x.pronta)+' / '+arr.length,'si può consegnare la chiave')}${kpi('amber','Già libere, da controllare',n(l,x=>x.t==='a'&&!x.pronta),'non ancora verificate')}${kpi('red','Arrivi non pronti',n(arr,x=>!x.pronta),'camere di chi arriva oggi')}</div>`
-    +GB_CAM_GRUPPI.map(g=>{const q=l.filter(x=>g.ok(x.c));if(!q.length)return'';const p=n(q,x=>x.pronta);
-      return`<div class="panel" style="margin-bottom:12px;"><div class="panel-header"><span class="panel-title">${g.nome}</span><span class="gb-cam-conta">${p===1?'1 pronta':p+' pronte'} su ${q.length}</span></div><div class="panel-body"><div class="gb-cam-griglia">${q.map(card).join('')}</div></div></div>`;}).join('');
+    +GB_CAM_GRUPPI.map(g=>{const q=l.filter(x=>g.ok(x.c)),v=(d.vuote||[]).filter(g.ok);if(!q.length&&!v.length)return'';const p=n(q,x=>x.pronta);
+      return`<div class="panel" style="margin-bottom:12px;"><div class="panel-header"><span class="panel-title">${g.nome}</span><span class="gb-cam-conta">${p===1?'1 pronta':p+' pronte'} su ${q.length}</span></div><div class="panel-body">${GB_CAM_CAT.map(([k,et])=>{const r=k==='vuote'?v.map(vuota):q.filter(x=>x.k===k).map(card);
+        return r.length?`<div class="gb-cam-cat">${et} · ${r.length}</div><div class="gb-cam-griglia">${r.join('')}</div>`:'';}).join('')}</div></div>`;}).join('');
 }
 function _gbCamRender(){
   const el=document.getElementById('gb-camere');if(!el||_bgSezione!=='camere')return;
@@ -5438,7 +5455,7 @@ async function _gbCamLeggi(){
       const p=pub&&pub.value?_gbJson(pub.value):null;
       const g=((p&&p.giorni)||[]).find(x=>String(x.data).split('/').reverse().join('-')===st.giorno);
       if(!g){_gbCam=null;_gbCamErr='Il Piano di oggi non è ancora caricato in Compass.';}
-      else{_gbCam={gal:g.galleria||{},camere:st.camere||{}};_gbCamErr='';}
+      else{_gbCam={gal:g.galleria||{},camere:st.camere||{},vuote:_gbCamVuote(p.giorni,g.galleria)};_gbCamErr='';}
     }
   }catch(e){_gbCamErr=_gbCam?'Aggiornamento non riuscito: le camere potrebbero non essere aggiornate. Riprovo da solo.':'Lettura non riuscita. Riprovo da solo.';}
   _gbCamRender();
