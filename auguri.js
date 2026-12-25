@@ -317,12 +317,13 @@ function cssMenu(){
   // le palline sono uno sfondo del titolo: nessun pezzo aggiunto tra le voci
   +'aside.sidebar .nav-section{position:relative;overflow:visible;}'
   +'aside.sidebar .nav-section::before{content:"";position:absolute;right:16px;bottom:-24px;width:46px;height:24px;background:url('+palline()+') center/100% 100% no-repeat;z-index:1;pointer-events:none;}'
-  // un luccichio solo, sulla pallina d'oro appesa a Gestione Turnazione (Compass OPS, 25/12/2026, QM)
-  +'aside.sidebar .aug-spark{position:absolute;right:28px;bottom:-27px;width:22px;height:22px;z-index:2;pointer-events:none;background:radial-gradient(circle,rgba(255,205,90,.9) 25%,rgba(255,196,70,.5) 48%,rgba(255,190,60,0) 70%);animation:augSpark 2.4s ease-in-out infinite;}'
+  // una stellina per titolo, che si accende a turno sulle tre palline: rossa, oro, rossa (25/12/2026, QM)
+  +'aside.sidebar .aug-spark{position:absolute;right:28px;bottom:-27px;width:22px;height:22px;z-index:2;pointer-events:none;background:radial-gradient(circle,rgba(255,205,90,.5) 25%,rgba(255,196,70,.5) 48%,rgba(255,190,60,0) 70%);animation:augSpark 7.2s ease-in-out infinite;}'
   +'.aug-spark::before{content:"";position:absolute;inset:4px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);}'
-  +'@keyframes augSpark{0%,55%,100%{opacity:0;transform:scale(.3) rotate(0);}78%{opacity:1;transform:scale(1.15) rotate(30deg);}}'
+  +'@keyframes augSpark{0%,12%{opacity:0;transform:translate(-15px,-5px) scale(.3) rotate(0);}22%{opacity:1;transform:translate(-15px,-5px) scale(.95) rotate(30deg);}32%{opacity:0;transform:translate(-15px,-5px) scale(.3) rotate(60deg);}32.1%,45%{opacity:0;transform:scale(.3) rotate(0);}55%{opacity:1;transform:scale(1.15) rotate(30deg);}65%{opacity:0;transform:scale(.3) rotate(60deg);}65.1%,78%{opacity:0;transform:translate(15px,-5px) scale(.3) rotate(0);}88%{opacity:1;transform:translate(15px,-5px) scale(.95) rotate(30deg);}98%,100%{opacity:0;transform:translate(15px,-5px) scale(.3) rotate(60deg);}}'
   // Upload Center ha sotto la riga «Mancano: …»: lì niente palline. Se la prima voce ha un bollino, si spostano.
   +'aside.sidebar .nav-section[style*="space-between"]::before{display:none;}'
+  +'aside.sidebar .nav-section[style*="space-between"] .aug-spark{display:none;}'
   +'aside.sidebar .nav-section:has(+ .nav-item > .nav-badge:not([style*="display:none"]):not([style*="display: none"]))::before{right:60px;}'
   +'aside.sidebar .nav-section:has(+ .nav-item > .nav-badge:not([style*="display:none"]):not([style*="display: none"])) .aug-spark{right:72px;}'
   +'aside.sidebar .nav-section::after{background:linear-gradient(90deg,#c9952f,rgba(201,149,47,.15));}'
@@ -334,7 +335,7 @@ function addobba(){
   var st=document.getElementById('augMenuStile'),gia=sb.querySelector('.aug-menu');
   if(!augMenuFesta(new Date())&&!prova){
     if(gia)gia.remove();
-    var sp=sb.querySelector('.aug-spark');if(sp)sp.remove();
+    sb.querySelectorAll('.aug-spark').forEach(function(e){e.remove();});
     if(st)st.remove();
     logo.classList.remove('aug-logo');
     return;
@@ -346,8 +347,11 @@ function addobba(){
   d.className='aug-menu aug-abete';d.setAttribute('aria-hidden','true');d.innerHTML=lucine();
   d.insertBefore(rami(sb.clientWidth||270),d.firstChild);
   sb.insertBefore(d,nav);
-  var tit=nav.querySelector('.gb-nav-riservata>.nav-section');
-  if(tit){var k=document.createElement('span');k.className='aug-spark';k.setAttribute('aria-hidden','true');tit.appendChild(k);}
+  // Sfasate da un titolo all'altro, così non si accendono tutte insieme.
+  nav.querySelectorAll('.nav-section').forEach(function(tit,n){
+    var k=document.createElement('span');k.className='aug-spark';k.setAttribute('aria-hidden','true');
+    k.style.animationDelay='-'+(n*3.1%7.2).toFixed(1)+'s';tit.appendChild(k);
+  });
 }
 
 // Mentre qualcuno scrive in una casella non si copre niente: si riprova al minuto dopo.

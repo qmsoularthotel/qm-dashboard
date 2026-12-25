@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compass OPS</title>
-<script src="auguri.js?v=12" defer></script>
+<script src="auguri.js?v=13" defer></script>
 <!-- Favicon di Compass OPS (25/11/2026, scelta del QM fra tre): il badge del menu, cerchio navy,
      anello oro, rosa dei venti bianca. Compass QM tiene la sua (rosa navy). -->
 <link rel="icon" href="img/compass-ops-favicon.svg" type="image/svg+xml">
@@ -376,12 +376,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-25.8';
+const QM_APP_BUILD='2026-12-25.9';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='198-20261225';
+const OPS_V='199-20261225';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){

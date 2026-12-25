@@ -7297,8 +7297,10 @@ sez('Menu addobbato (auguri.js): dal 23 dicembre al 6 gennaio');
   // 24/12/2026: le palline appese ai titoli coprivano «Mancano: …» dell'Upload Center.
   var up = (leggi('index.html').match(/<div class="nav-section"[^>]*>(?=\s*(?:<[^>]*>\s*)*Upload Center)/i) || [''])[0];
   ok('Upload Center: niente palline sopra «Mancano»', /space-between/.test(up) && s.indexOf('.nav-section[style*="space-between"]::before{display:none;}') > 0, true);
-  ok('Compass OPS: il luccichio sulla pallina di Gestione Turnazione', /class="gb-nav-riservata">[\s\S]*?<div class="nav-section"/.test(leggi('compass-ops.html')) &&
-     s.indexOf("querySelector('.gb-nav-riservata>.nav-section')") > 0 && /aug-spark\{[^}]*pointer-events:none[^}]*animation:augSpark [^}]*infinite/.test(s) && s.indexOf('@keyframes augSpark{') > 0, true);
+  var sp = (s.match(/@keyframes augSpark\{.*/) || [''])[0];
+  ok('luccichio: una stellina per ogni titolo, senza prendere i clic', s.indexOf("nav.querySelectorAll('.nav-section').forEach") > 0 && /aug-spark\{[^}]*pointer-events:none[^}]*animation:augSpark [^}]*infinite/.test(s), true);
+  ok('luccichio: si accende a turno sulle tre palline', (sp.match(/opacity:1;transform:(translate\([^)]*\) )?/g) || []).join('|'), 'opacity:1;transform:translate(-15px,-5px) |opacity:1;transform:|opacity:1;transform:translate(15px,-5px) ');
+  ok('luccichio: niente dove le palline non ci sono', s.indexOf('[style*="space-between"] .aug-spark{display:none;}') > 0, true);
   ['index.html', 'compass-ops.html'].forEach(function (p) {
     ok(p + ': il menu ha logo e voci dove si appende il festone', /<aside class="sidebar">\s*<div class="logo"[\s\S]*?<nav class="nav">/.test(leggi(p)), true);
   });
