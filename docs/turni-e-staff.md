@@ -447,8 +447,8 @@ gruppo è riservato. Ora le voci di Gestione Turnazione stanno in `.gb-nav-riser
 lucchetto grande oro, sbiadito e inclinato (`.gb-nav-filigrana`, `pointer-events:none`, voci sopra
 con `z-index`). Scelto su anteprime: le prime forme (corpo largo, arco sottile) «sembrano borse»,
 quindi arco spesso e alto e corpo stretto. Sentinella in `esegui.sh`.
-Dal 25/12/2026 (QM) il **lucchettino sul titolo lampeggia sempre** (`.gb-nav-lucchetto`, animazione
-`tcLampeggia` di `style.css`), col PIN aperto o chiuso; quello grande sullo sfondo resta fermo.
+Dal 25/12/2026 (QM) il **lucchetto grande lampeggia sempre** (animazione `gbLucchetto`, opacità da
+.32 a .03), col PIN aperto o chiuso; il lucchettino sul titolo resta fermo.
 
 **Presenze Cascione** (19/11/2026 voce vuota; **modulo vero dal 23/11/2026**, QM): quarta voce del
 gruppo Gestione Turnazione nella Galleria (sezione `presenze`, `_gbRenderPresenze`), dietro lo
