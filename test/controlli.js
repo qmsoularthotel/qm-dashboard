@@ -6976,7 +6976,7 @@ sez('Housekeeping Galleria: biancheria prevista coi consumi del SoulArt (21/12/2
   ok('Art Resort, lunedì: martedì, poi consegna mercoledì', per('2026-12-21', 0), '2026-12-22>2026-12-23');
   ok('Santa Brigida, lunedì: consegna domani', per('2026-12-21', 1), '>2026-12-22');
   ok('Art Resort, venerdì: sabato e domenica, poi lunedì', per('2026-12-25', 0), '2026-12-26,2026-12-27>2026-12-28');
-  var G = new Function(hg.slice(hg.indexOf('const HKG_MIN_PARTENZA='), hg.indexOf('function hkgMinimo(')) + hg.slice(hg.indexOf('function hkgPrevGiorno('), hg.indexOf('function hkgPrevisti')) + ';return hkgPrevGiorno;')();
+  var G = new Function(hg.slice(hg.indexOf('const HKG_MIN_PARTENZA='), hg.indexOf('\n', hg.indexOf('const HKG_MIN_PARTENZA='))) + hg.slice(hg.indexOf('function hkgPrevGiorno('), hg.indexOf('function hkgPrevisti')) + ';return hkgPrevGiorno;')();
   ok('previsione: 7 partenze = set completo (QM, 22/12/2026)', G(7, 0, [1, 1, 1, 1, 1, 1]).join(), '14,28,14,14,14,7');
   ok('previsione: le fermate aggiungono la media', G(2, 4, [0.5, 1, 0.8, 0.8, 0.7, 0.75]).join(), '6,12,7,7,7,5');
   ok('previsione: conta partenze con e senza arrivo', /hkContaPiano\([\s\S]*?hkgPrevGiorno\(c\.partenze,c\.fermate,coef\.f\)/.test(hg) && /partenze\|\|\[\]\)\.length\+\(s\.cambi/.test(hg), true);
@@ -6987,13 +6987,18 @@ sez('Housekeeping Galleria: biancheria minima del giorno (22/12/2026)');
 (function () {
   var hg = leggi('housekeeper-galleria.html');
   var pz = "var HK_PREV_VOCI=[['a','Lenzuola'],['b','Federe'],['c','Teli doccia'],['d','Asciugamani viso'],['e','Bidet'],['f','Scendibagno']];function hkIco(){return'';}function roomSort(a){return a;}function hkNomeCamera(r){return r;}var _arriviBooking=new Set(),HK_BK='';"
-    + hg.slice(hg.indexOf('const HKG_MIN_PARTENZA='), hg.indexOf('function parseDate'));
-  var F = new Function(pz + ';return {q:hkgMinimo,s:hkbScheda};')();
+    + 'var pianoData=null;' + hg.slice(hg.indexOf('const HKG_MIN_PARTENZA='), hg.indexOf('function parseDate')) + hg.slice(hg.indexOf('function hkgPrevGiorno('), hg.indexOf('function hkgPrevisti'));
+  var F = new Function(pz + ';return {q:hkgMinimo,s:hkbScheda,m:function(f){pianoData=f?{biaCoef:{f:f}}:null;}};')();
   ok('7 partenze: 14 lenzuola, 28 federe, 14 teli (QM, 22/12/2026)', F.q(7).join(), '14,28,14,14,14,7');
   ok('set camera identico a quello del SoulArt', F.q(1).join(), ['Lenzuolo matrimoniale', 'Federa', 'Telo doccia', 'Asciugamano viso', 'Asciugamano bidet', 'Scendibagno'].map(function (v) { return BIA_DOT_DEFAULT.sa[v].perCamera; }).join());
   var h = F.s('x', { cambi: ['102', '108'], partenze: ['101'], fermate: ['107'], arrivi: ['105'] }, null);
-  ok('scheda: conta partenze con e senza arrivo, non fermate e arrivi', /Lenzuola<\/span><span class="prev-voce-q">6</.test(h) && /La fermata non è contata/.test(h), true);
-  ok('solo fermate: nessun riquadro', /Biancheria minima/.test(F.s('x', { fermate: ['107'] }, null)), false);
+  ok('scheda senza medie: solo partenze con e senza arrivo, e lo dice', /Lenzuola<\/span><span class="prev-voce-q">6</.test(h) && /La fermata non è contata/.test(h), true);
+  ok('solo fermate e nessuna media: nessun riquadro', /Biancheria minima/.test(F.s('x', { fermate: ['107'] }, null)), false);
+  F.m([0.5, 1, 1, 1, 1, 0.25]);
+  var h2 = F.s('x', { cambi: ['102'], fermate: ['107', '108', '109', '110'], arrivi: ['105'] }, null);
+  ok('minima: set completo + media delle fermate (QM, 25/12/2026)', (h2.match(/prev-voce-q">(\d+)/g) || []).join().replace(/[^\d,]/g, ''), '4,8,6,6,6,2');
+  ok('minima: la nota dice la media usata', /Per la partenza, un set completo a camera\. Per le 4 fermate, il consumo medio del SoulArt\./.test(h2), true);
+  ok('minima: solo fermate, il riquadro c\'è', /Lenzuola<\/span><span class="prev-voce-q">2</.test(F.s('x', { fermate: ['107', '108', '109', '110'] }, null)), true);
   ok('schede dei soli totali: nessun riquadro', /Biancheria minima/.test(F.s('x', null, { partenze: 3, fermate: 1 })), false);
 })();
 
@@ -7010,12 +7015,14 @@ sez('Housekeeping Boutique: biancheria identica all\'app Galleria (25/12/2026)')
     + hb.slice(hb.indexOf('function hkbDaPub('), hb.indexOf('function buildAllDays')) + hb.slice(hb.indexOf('let hkPrev=null;'), hb.indexOf('let _hkUltimoCarico'));
   var F = new Function(pz + ";return {s:hkbScheda,v:function(pub,oggi){pianoData=hkbDaPub(pub);_hkOggiIso=function(){return oggi;};return hkgPrevisti();}};")();
   var h = F.s('x', { cambi: ['202', '208'], partenze: ['201'], fermate: ['207'], arrivi: ['205'] }, null);
-  ok('minima del giorno: 3 partenze = 6 lenzuola, 12 federe', /Lenzuola<\/span><span class="prev-voce-q">6<[\s\S]*Federe<\/span><span class="prev-voce-q">12</.test(h) && /La fermata non è contata/.test(h), true);
+  ok('minima senza medie: 3 partenze = 6 lenzuola, 12 federe', /Lenzuola<\/span><span class="prev-voce-q">6<[\s\S]*Federe<\/span><span class="prev-voce-q">12</.test(h) && /La fermata non è contata/.test(h), true);
   ok('domani e dopodomani: nessuna minima', /Biancheria minima/.test(F.s('x', null, { partenze: 3, fermate: 1 })), false);
   // sabato 06/12/2031: domenica (2 partenze) e lunedì (4 fermate), poi consegna martedì
   var pub = { giorni: [{ data: '07/12/2031', partenze: ['201'], cambi: ['202'] }, { data: '08/12/2031', fermate: ['201', '202', '203', '204'] }], biaCoef: { p: [], f: [9, 9, 9, 9, 9, 9] }, biaCoefBh: { p: [], f: [0.5, 1, 1, 1, 1, 0.25] } };
   var v = F.v(pub, '2031-12-06');
   ok('previsione: set completo + medie per fermata del Boutique', /consegna di martedì 9/.test(v) && (v.match(/prev-voce-q">(\d+)/g) || []).join().replace(/[^\d,]/g, ''), '6,12,8,8,8,3');
+  var hm = F.s('x', { partenze: ['201'], fermate: ['203', '204', '206', '207'] }, null);
+  ok('minima: set completo + media delle fermate del Boutique', (hm.match(/prev-voce-q">(\d+)/g) || []).join().replace(/[^\d,]/g, '') + /Per le 4 fermate, il consumo medio del Boutique/.test(hm), '4,8,6,6,6,2true');
   ok('previsione: la nota dice di chi sono le medie', /consumo medio del Boutique/.test(v), true);
   delete pub.biaCoefBh;
   ok('senza medie del Boutique: quelle del SoulArt, e lo dice', /consumo medio del SoulArt/.test(F.v(pub, '2031-12-06')), true);

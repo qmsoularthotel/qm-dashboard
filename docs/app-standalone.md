@@ -832,7 +832,9 @@ dopodomani solo i numeri). Differenze:
 - **Biancheria minima del giorno** (QM, 22/12/2026), in fondo a ogni scheda con le camere,
   `hkgMinimoHtml`: partenze (con e senza arrivo) × il set camera
   (`HKG_MIN_PARTENZA`: 2 lenzuola, 4 federe, 2 teli, 2 viso, 2 bidet, 1 scendibagno: identico a
-  SoulArt e Boutique, QM 22/12/2026, non i minimi di `_biaAttPezzi`). Le fermate non contano (possono non cambiare niente) e la scheda lo dice; senza
-  partenze il riquadro non c'è. Si calcola nell'app, non si inserisce e non si salva niente.
+  SoulArt e Boutique, QM 22/12/2026, non i minimi di `_biaAttPezzi`). Dal
+  25/12/2026 (QM) si aggiungono le **fermate × consumo medio per fermata**, lo stesso della previsione
+  (`biaCoef.f`), anche nell'app Boutique; se le medie non ci sono conta solo le partenze e la nota lo
+  dice. Senza niente da contare il riquadro non c'è. Si calcola nell'app, non si inserisce e non si salva niente.
 - Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`.
 - Controlli in `test/controlli.js` («Housekeeping Galleria»).

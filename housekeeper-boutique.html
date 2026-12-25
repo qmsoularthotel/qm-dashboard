@@ -540,7 +540,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-25.1';
+const QM_APP_BUILD='2026-12-25.2';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -756,18 +756,23 @@ function hkbDaPub(pub){
   return{_ts:pub._ts||null,biaCoef:pub.biaCoefBh||pub.biaCoef||null,biaDi:pub.biaCoefBh?'Boutique':'SoulArt',giorni:(pub.giorni||[]).map(g=>({data:g.data,label:g.label,boutique:{partenze:g.partenze||[],cambi:g.cambi||[],fermate:g.fermate||[],arrivi:g.arrivi||[]}}))};
 }
 // ── Biancheria minima del giorno (QM, 22/12/2026; nel Boutique dal 25/12/2026, copia dell'app Galleria) ──
-// Sotto le camere di oggi: il minimo che serve, solo per le PARTENZE (con e senza arrivo),
+// Sotto le camere di oggi: il minimo che serve. PARTENZE (con e senza arrivo):
 // il set camera, identico a SoulArt e Boutique (QM; BIA_DOT_DEFAULT in app.js): 2 lenzuola, 4 federe, 2 teli doccia, 2 viso, 2 bidet, 1 scendibagno.
 // Non i minimi di _biaAttPezzi (1 telo, 2 federe), che servono solo a segnalare i consumi strani. Stesso ordine di HK_PREV_VOCI.
-// Le fermate non contano: possono non cambiare niente. Non è la previsione media (hkgPrevisti).
+// Fermate (QM, 25/12/2026): il consumo medio per fermata, lo stesso di hkgPrevisti (pianoData.biaCoef.f).
+// Se le medie non ci sono ancora si contano solo le partenze, e la nota lo dice.
 const HKG_MIN_PARTENZA=[2,4,2,2,2,1];
-function hkgMinimo(nP){return HKG_MIN_PARTENZA.map(n=>n*nP);}
+function hkgMinimo(nP,nF,f){return hkgPrevGiorno(nP,f?nF:0,f||[]);}
 function hkgMinimoHtml(nP,nF){
-  if(!nP)return'';
-  const q=hkgMinimo(nP);
+  const c=pianoData&&pianoData.biaCoef,f=c&&Array.isArray(c.f)?c.f:null;
+  if(!nP&&!(nF&&f))return'';
+  const q=hkgMinimo(nP,nF,f);
+  const nota=[];
+  if(nP)nota.push(`Per ${nP===1?'la partenza':'le '+nP+' partenze'}, un set completo a camera.`);
+  if(nF)nota.push(f?`Per ${nF===1?'la fermata':'le '+nF+' fermate'}, il consumo medio del ${pianoData.biaDi||'SoulArt'}.`:`${nF===1?'La fermata non è contata':'Le '+nF+' fermate non sono contate'}: aggiungi quello che si cambia.`);
   return`<div class="hk-sez bia">${hkIco('biancheria',12)}Biancheria minima del giorno</div>
     <div class="hkg-min">${HK_PREV_VOCI.map((v,i)=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${q[i]}</span></div>`).join('')}</div>
-    <div class="hkg-min-nota">Per ${nP===1?'la partenza':'le '+nP+' partenze'}, un set completo a camera.${nF?` ${nF===1?'La fermata non è contata':'Le '+nF+' fermate non sono contate'}: aggiungi quello che si cambia.`:''}</div>`;
+    <div class="hkg-min-nota">${nota.join(' ')}</div>`;
 }
 function hkbScheda(intesta,rooms,conti){
   const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[],arrivi=rooms?rooms.arrivi||[]:[];
