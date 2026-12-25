@@ -481,6 +481,10 @@ innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come c
   fuori. Il 26, e sulle pagine lasciate aperte, chiuso su quel dispositivo e in quella pagina torna solo al
   turno dopo (`AUG_TURNI`: 0, 7, 15), perché PC e tablet sono di più persone. `localStorage`
   `qm_auguri_<pagina>`; niente cloud.
+- **Solo quando si accede, mai girando tra i menu** (QM, 25/12/2026): Registration Cards in Compass OPS è un
+  riquadro con dentro `registration-galleria.html`, e apriva i suoi auguri. In un riquadro `auguri.js` ora non
+  parte; una pagina **ricaricata** (versione nuova) vale una volta per turno; su una pagina già aperta il cambio
+  turno aspetta `AUG_FERMA` (5) minuti senza che nessuno la tocchi (il riquadro lo segnala con `qm-tocco`).
 - Su un dispositivo non abilitato resta **sotto** la richiesta del codice e si vede dopo.
 - Se nessuno tocca, **si chiude da solo dopo 10 secondi** (`AUG_SECONDI`, QM 24/12/2026; 15 erano troppi); una riga d'oro in
   basso si accorcia. Il tempo conta solo mentre il messaggio si vede (scheda in primo piano, niente richiesta

@@ -11,8 +11,18 @@
 // Non legge e non scrive niente sul cloud. Sta in uno shadow DOM: lo stile della pagina non lo
 // tocca e il suo non tocca la pagina. Il tag <script> va nell'<head> (i controlli prendono
 // l'ULTIMO script delle pagine come codice dell'app).
+// Solo quando si accede, mai girando tra i menu (QM, 25/12/2026): dentro un riquadro (le Registration
+// Cards di Compass OPS) non fa niente, una pagina che si ricarica da sola non è un accesso, e su una
+// pagina lasciata aperta aspetta che nessuno la tocchi da AUG_FERMA minuti.
 (function(){
 'use strict';
+// In un riquadro si limita a dire alla pagina che lo contiene che qualcuno sta lavorando.
+if(window.top!==window.self){
+  ['pointerdown','keydown','wheel'].forEach(function(n){
+    document.addEventListener(n,function(){try{parent.document.dispatchEvent(new Event('qm-tocco'));}catch(e){}},{capture:true,passive:true});
+  });
+  return;
+}
 var AUG_TITOLI={24:'Buon Natale',25:'Buon Natale',26:'Buone Feste'};
 var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
@@ -21,6 +31,7 @@ var AUG_GIORNI=[24,25,26];            // di dicembre
 var AUG_SECONDI=10;                   // scelti dal QM (15 erano troppi)
 var AUG_SEMPRE=[24,25];               // giorni in cui compare a OGNI apertura (QM, 24/12/2026)
 var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
+var AUG_FERMA=5;                      // minuti senza toccare niente, prima di aprirsi da solo
 var AUG_PAGINA=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 var AUG_CHIAVE='qm_auguri_'+AUG_PAGINA;
 
@@ -36,12 +47,15 @@ function augTitolo(g){return AUG_TITOLI[g]||AUG_TITOLI[25];}
 function augServe(d,visto){var t=augTurno(d);return !!t&&t!==visto;}
 // Aprendo la pagina: il 24 e il 25 sempre, tranne nel minuto dopo averlo chiuso (le app si
 // ricaricano da sole quando esce una versione nuova: comparirebbe due volte di fila).
-function augServeAprendo(d,visto,chiusoMs){
+// Ricaricata (versione nuova, o tasto Aggiorna) non è un accesso: vale una volta per turno.
+function augServeAprendo(d,visto,chiusoMs,ricaricata){
   if(!augTurno(d))return false;
-  if(AUG_SEMPRE.indexOf(d.getDate())<0)return augServe(d,visto);
+  if(ricaricata||AUG_SEMPRE.indexOf(d.getDate())<0)return augServe(d,visto);
   var passati=d.getTime()-(chiusoMs||0);
   return passati<0||passati>60000;
 }
+// Da sola, su una pagina già aperta: solo se nessuno la sta usando.
+function augServeDaSolo(d,visto,toccoMs){return augServe(d,visto)&&d.getTime()-toccoMs>=AUG_FERMA*60000;}
 
 // ── Il menu laterale addobbato (23/12/2026, QM): dal 23 dicembre al 6 gennaio ──
 function augMenuFesta(d){var m=d.getMonth(),g=d.getDate();return (m===11&&g>=23)||(m===0&&g<=6);}
@@ -359,9 +373,16 @@ function scrive(){
   var a=document.activeElement;
   return !!a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable);
 }
+function ricaricata(){
+  try{return performance.getEntriesByType('navigation')[0].type==='reload';}catch(e){return false;}
+}
+var tocco=Date.now();   // l'ultima volta che qualcuno ha usato la pagina
 function avvia(){
   addobba();
-  if(prova||augServeAprendo(new Date(),visto(),chiusoAlle()))apri();
+  ['pointerdown','keydown','wheel','qm-tocco'].forEach(function(n){
+    document.addEventListener(n,function(){tocco=Date.now();},{capture:true,passive:true});
+  });
+  if(prova||augServeAprendo(new Date(),visto(),chiusoAlle(),ricaricata()))apri();
   // Sul telefono riaprire l'app spesso non ricarica la pagina, la riporta solo in primo piano:
   // dopo un minuto fuori vale come un'apertura. Sui PC no, basterebbe cambiare scheda.
   var uscito=0;
@@ -370,12 +391,12 @@ function avvia(){
     if(uscito&&Date.now()-uscito>60000&&matchMedia('(pointer:coarse)').matches&&!scrive()
       &&augServeAprendo(new Date(),visto(),chiusoAlle()))apri();
   });
-  // Le pagine restano aperte per giorni: a mezzanotte, e a ogni cambio turno, si apre da solo.
+  // Le pagine restano aperte per giorni: a mezzanotte, e a ogni cambio turno, si apre da solo (se nessuno la usa).
   setInterval(function(){
     addobba();
     // Rimasto aperto da ieri: via, e se è ancora festa si riapre col titolo di oggi.
     if(aperto&&apertoIl!==new Date().getDate()){aperto.remove();aperto=null;prova='';}
-    if(!document.hidden&&!scrive()&&augServe(new Date(),visto()))apri(true);
+    if(!document.hidden&&!scrive()&&augServeDaSolo(new Date(),visto(),tocco))apri(true);
   },60000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',avvia);
