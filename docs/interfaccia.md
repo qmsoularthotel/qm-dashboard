@@ -502,6 +502,9 @@ di sempre. Si mette e si toglie da solo, anche a pagina aperta. Un solo pezzo ag
 le palline dei titoli sono lo sfondo di `.nav-section::before`. Niente si clicca, nessuna voce è coperta. Le palline mancano
 sull'Upload Center (coprivano «Mancano: …») e si spostano a sinistra se la prima voce ha un bollino.
 
+In Compass OPS **un luccichio solo** (`.aug-spark`, 25/12/2026, QM) sulla pallina d'oro appesa a Gestione
+Turnazione: una stellina bianca ogni 2,4 secondi, che va via col resto degli addobbi.
+
 Provati e **scartati** dal QM lo stesso giorno, da non riproporre: festone a fumetto con fiocchi e
 berretto sulla stella; pendenti e golfo in linea d'oro; luci sfocate; neve e cristalli; lampadine
 colorate; golfo di notte; pacco regalo; luminarie; cometa con polvere d'oro lungo la colonna («non sembra
