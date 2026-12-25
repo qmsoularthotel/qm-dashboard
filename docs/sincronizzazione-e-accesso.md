@@ -319,6 +319,9 @@ Come si è fatto il 05/12 (funziona, verificato):
 pannello (senza `x-atok`). Il codice in linea da `content/v2` arriva dentro un involucro multipart:
 si confronta la parte interna.
 
+**Se lo incolla il QM** (sessione cloud, Claude non arriva a Cloudflare; 25/12/2026):
+`https://www.compass-qm.com/copia-worker.html`, un pulsante copia `worker.js` pubblicato, accenti giusti.
+
 Il copia-incolla nell'editor dal browser di Claude **non funziona** (gli appunti non arrivano), e
 il vecchio copia-incolla a mano aveva rovinato gli accenti («è» → «√®») nel codice in linea.
 

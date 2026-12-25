@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Copia Worker — Compass QM</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{display:block;overflow:auto;height:auto;background:var(--bg);color:var(--text);padding:20px;}
+.cw{max-width:900px;margin:0 auto;}
+#cw-btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:14px 24px;font:inherit;font-size:17px;font-weight:700;cursor:pointer;}
+#cw-btn:disabled{opacity:.5;}
+#cw-esito{margin:12px 0;font-weight:600;}
+#cw-testo{width:100%;height:55vh;font:12px/1.45 ui-monospace,Menlo,monospace;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface);color:var(--text);white-space:pre;}
+</style>
+</head>
+<body>
+<!-- Il codice del Worker da incollare su Cloudflare, con un pulsante che lo copia (25/12/2026, QM).
+     Legge worker.js pubblicato col sito: è sempre l'ultima versione. Nessun dato, nessun segreto. -->
+<div class="cw"><div class="panel"><div class="panel-header"><span class="panel-title">Codice del Worker</span></div><div class="panel-body">
+<button id="cw-btn" disabled>Copia tutto il codice</button>
+<div id="cw-esito">Carico il codice…</div>
+<textarea id="cw-testo" readonly spellcheck="false" aria-label="Codice del Worker"></textarea>
+</div></div>
+<div class="firma">Compass QM fa parte della Suite Compass QM, interamente ideata e creata dal Quality Manager Pierpaolo Presta. Per esclusivo uso interno.</div></div>
+<script>
+const B=document.getElementById('cw-btn'),E=document.getElementById('cw-esito'),T=document.getElementById('cw-testo');
+let codice='';
+fetch('worker.js?x='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{
+  const v=(t.match(/WORKER_VERSIONE = '([^']+)'/)||[])[1];if(!v)throw 0;
+  codice=t;T.value=t;B.disabled=false;E.textContent='Versione '+v+' · '+t.trimEnd().split('\n').length+' righe';
+}).catch(()=>{E.textContent='Codice non caricato: ricarica la pagina.';});
+B.onclick=async()=>{
+  let ok=false;
+  try{await navigator.clipboard.writeText(codice);ok=true;}catch(e){T.focus();T.select();try{ok=document.execCommand('copy');}catch(x){}}
+  E.textContent=ok?'✓ Copiato tutto. Ora incollalo su Cloudflare.':'Copia non riuscita: clicca nel riquadro, poi Cmd+A e Cmd+C.';
+  E.style.color=ok?'var(--green)':'var(--red)';
+};
+</script>
+</body>
+</html>
