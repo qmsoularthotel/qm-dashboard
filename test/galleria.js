@@ -756,8 +756,8 @@ ok('l\'archivio non si legge dal browser',          /localStorage/.test(String(g
   ok('menu: Nuovo turno, Richieste, Statistiche di turnazione, Archivio turni, Presenze Cascione (05/12/2026)',
      (gHtml.match(/id="gb-nav-(turni|preferenze|statistiche|archivio|presenze)"[^\n]*?<\/span><\/span>[^<]+/g) || []).map(function (r) { return r.replace(/^[\s\S]*<\/span><\/span>/, ''); }).join(' | '),
      'Nuovo turno | Richieste | Statistiche di turnazione | Archivio turni | Presenze Cascione');
-  ok('menu: il lucchetto grande di Gestione Turnazione lampeggia sempre',
-     /\.gb-nav-filigrana\{[^}]*animation:gbLucchetto [^};]*infinite/.test(gHtml) && /@keyframes gbLucchetto\{/.test(gHtml), true);
+  ok('menu: i lucchetti di Gestione Turnazione stanno fermi',
+     /\.gb-nav-filigrana\{[^}]*opacity:\.11/.test(gHtml) && !/\.gb-nav-(filigrana|lucchetto)\{[^}]*animation/.test(gHtml), true);
   ok('archivio: la sua pagina, coi turni',            /Turni archiviati/.test(arc) && !/Statistiche di turnazione<\/span>/.test(arc), true);
   ok('archivio: Ditta A si legge Anushka',            />Anushka</.test(arc), true);
   ok('chiudere butta via l\'archivio',                 (gtPrefChiudi(''), _gtuArch), null);
