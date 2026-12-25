@@ -836,7 +836,10 @@ dopodomani solo i numeri). Differenze:
   25/12/2026 (QM) si aggiungono le **fermate × consumo medio per fermata**, lo stesso della previsione
   (`biaCoef.f`), anche nell'app Boutique; se le medie non ci sono conta solo le partenze e la nota lo
   dice. Senza niente da contare il riquadro non c'è. Si calcola nell'app, non si inserisce e non si salva niente.
-- **Camere pronte** (QM, 25/12/2026: «mosaico senza codice»): oggi i numeri di camera si **toccano**
+- **Camere pronte** (QM, 25/12/2026: «mosaico senza codice»). **Tocchi ancora spenti** (QM: «ti dico io
+  quando»): si accendono dal Pannello App, riga «Camere pronte · tocchi» (`miniappToggleTocchi`). Il valore
+  sta solo in `pub_hkb.tocchiGal` (manca = spenti): `_hkbDati` lo riporta dal cloud, lo cambia solo
+  l'interruttore. Prova su un telefono solo: `?tocchi=prova`. Accesi: oggi i numeri di camera si **toccano**
   dopo il controllo → verdi con spunta e ora; secondo tocco, si annulla. Nessuna camera parte pronta,
   neanche quelle già libere. Lettura e scrittura da `/hkg/camere` del Worker, **senza codice** ma
   stretto: solo camere del Piano di oggi (`pub_hkb`), solo oggi (Roma), al massimo `HKG_MAX_SCRITTURE`

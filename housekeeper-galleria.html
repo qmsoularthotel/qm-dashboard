@@ -315,6 +315,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 
 <script>
 (function(){
+  // ?tocchi=prova si ricorda qui: la riga sotto ricarica l'indirizzo senza i parametri.
+  try{if(/[?&]tocchi=prova\b/.test(location.search))sessionStorage.setItem('hkg_prova','1');}catch(e){}
   const V='20260818';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V) location.replace(location.href.split('?')[0]+'?v='+V);
@@ -521,6 +523,7 @@ async function qmCheckAppStatus(){
     const scr=document.getElementById('qm-maintenance-screen');
     if(scr)scr.style.display=disabled?'flex':'none';
     document.body.style.overflow=disabled?'hidden':'';
+    _camAccendi(st.tocchiGal===true);
   }catch(e){}
 }
 qmCheckAppStatus();
@@ -552,7 +555,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-25.2';
+const QM_APP_BUILD='2026-12-25.5';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -812,6 +815,15 @@ function hkgTipo(g,c){
 // pronte finché non sono controllate). Toccata da fermata o da libera e poi diventata partenza
 // (Piano ricaricato): va rifatta, il segno non vale più.
 function hkgPronta(v,t){return!!(v&&v.p&&!(t==='p'&&v.t!=='p'));}
+// Tocchi: li accende il QM dal Pannello App di Compass («Camere pronte · tocchi»), pub_hkb.tocchiGal.
+// Spenti se il valore manca. ?tocchi=prova li mostra solo su questo telefono, finché non si chiude
+// l'app (sessionStorage, scritto in testa alla pagina).
+let _camAccesi=false;
+function hkgTocchiAttivi(){
+  let prova=false;try{prova=sessionStorage.getItem('hkg_prova')==='1';}catch(e){}
+  return _camAccesi||prova;
+}
+function _camAccendi(si){if(si===_camAccesi)return;_camAccesi=si;_camLeggi();}
 let _camOk=false,_camSrv={},_camMie={},_camErr='',_camTimer=null,_camInvio=false;
 try{const m=JSON.parse(localStorage.getItem('hkg_mie')||'null');if(m&&m.giorno===_hkOggiIso())_camMie=m.camere||{};}catch(e){}
 function _camSalva(){try{localStorage.setItem('hkg_mie',JSON.stringify({giorno:_hkOggiIso(),camere:_camMie}));}catch(e){}}
@@ -828,7 +840,7 @@ function hkgTocca(c){
 }
 async function _camManda(){
   const inv={};Object.keys(_camMie).forEach(c=>{const m=_camMie[c];if(!m.inv)inv[c]={p:m.p,ts:m.ts};});
-  if(_camInvio||!Object.keys(inv).length)return;
+  if(_camInvio||!hkgTocchiAttivi()||!Object.keys(inv).length)return;
   _camInvio=true;let err='';
   try{
     const r=await fetch(PROXY+'/hkg/camere',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({giorno:_hkOggiIso(),camere:inv})});
@@ -844,6 +856,7 @@ async function _camManda(){
   if(Object.keys(_camMie).some(c=>!_camMie[c].inv)){clearTimeout(_camTimer);_camTimer=setTimeout(_camManda,err?15000:1200);}
 }
 async function _camLeggi(){
+  if(!hkgTocchiAttivi()){if(_camOk){_camOk=false;if(allDays&&allDays.length)renderDay();}return;}
   let j=null;
   try{const r=await fetch(PROXY+'/hkg/camere',{cache:'no-store'});j=await r.json();}catch(e){return;}   // senza rete resta quello che c'è
   const prima=JSON.stringify([_camOk,_camSrv,_camMie]),o=_hkOggiIso();

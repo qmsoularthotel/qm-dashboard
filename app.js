@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1403-20261225';
+const QM_APPJS_V='1405-20261225';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3013,6 +3013,7 @@ function miniappOpen(inputId){
 function miniappRender(){
   try{_msOsserva();_msRiepilogo();}catch(e){}
   try{miniappLoadRich();}catch(e){}
+  try{miniappLoadTocchi();}catch(e){}
   miniappRenderStatus();
   miniappLoadAppStatus();
   miniappLoadGalleria();
@@ -3170,6 +3171,40 @@ async function miniappToggleRich(){
   const ok=await kvSet('qm_rich_status',JSON.stringify({attiva:nuova})).catch(()=>false);
   if(ok===false){_richAttiva=prima;miniappRenderRich();cqAvviso('Non salvato','L\'interruttore non è arrivato al cloud: riprova.');}
 }
+// ── Tocchi «Camere pronte» nell'app Housekeeping Galleria (25/12/2026, QM: «metti interruttore sul mio
+// pannello di controllo») ── Il valore vive SOLO in pub_hkb.tocchiGal, che l'app legge senza codice:
+// _hkbDati lo riporta com'è sul cloud, lo cambia solo questo interruttore. Così una postazione rimasta
+// indietro non lo riaccende. Manca = spenti.
+let _tocchiGal=null;   // null = non letto dal cloud
+async function _tocchiLeggi(){
+  const r=await fetch(PROXY+'/kv/get?key=pub_hkb',{cache:'no-store'});if(!r.ok)throw new Error('cloud');
+  const j=await r.json(),p=j&&j.value?JSON.parse(j.value):null;
+  if(!p||!Array.isArray(p.giorni))throw new Error('Piano mancante');
+  return p;
+}
+async function miniappLoadTocchi(){
+  try{_tocchiGal=(await _tocchiLeggi()).tocchiGal===true;}catch(e){_tocchiGal=null;}
+  miniappRenderTocchi();
+}
+function miniappRenderTocchi(){
+  const on=_tocchiGal===true,btn=document.getElementById('miniapp-tocchi-toggle');
+  if(btn){btn.style.background=on?'var(--green)':'var(--border)';const k=btn.querySelector('.miniapp-toggle-knob');if(k)k.style.left=on?'17px':'2px';}
+  const st=document.getElementById('miniapp-tocchi-status');
+  if(st)st.innerHTML=_tocchiGal===null?_miniappStatusHTML('amber','non letto','il cloud non risponde'):on?_miniappStatusHTML('green','accesi','le housekeeper segnano le camere'):_miniappStatusHTML('amber','spenti','l\'app mostra solo le camere');
+}
+async function miniappToggleTocchi(){
+  const nuova=_tocchiGal!==true;
+  if(nuova&&!(await cqConferma('Accendere i tocchi nell\'app Galleria?','Le housekeeper potranno toccare le camere controllate e segnarle pronte. Sui telefoni già aperti compare entro circa due minuti.',{ok:'Accendi'})))return;
+  const prima=_tocchiGal;_tocchiGal=nuova;miniappRenderTocchi();
+  let ok=false;
+  try{
+    const p=await _tocchiLeggi();p.tocchiGal=nuova;   // si rilegge: il resto di pub_hkb resta com'è
+    try{delete _kvUltimo['pub_hkb'];}catch(e){}
+    ok=(await kvSet('pub_hkb',JSON.stringify(p)))!==false;
+  }catch(e){ok=false;}
+  if(!ok){_tocchiGal=prima;miniappRenderTocchi();cqAvviso('Non salvato','L\'interruttore non è arrivato al cloud: riprova fra poco.');}
+}
+function miniappProvaTocchi(){window.open('housekeeper-galleria.html?tocchi=prova','_blank');}
 function miniappProvaRich(){window.open('richieste.html?prova=1','_blank');}
 async function miniappLoadAppStatus(){
   try{
@@ -10702,11 +10737,12 @@ function _hkbDati(prec){
     const c=String(x&&x.camera||'').replace(/\s+/g,'').toLowerCase();
     if(c&&camere.has(c)&&/booking/i.test(String(x.origine||'')))booking.add(c);}));}catch(e){}
   const mioTs=(arriviData&&+arriviData._ts)||0;
+  const tocchiGal=!!(prec&&prec.tocchiGal===true);   // lo cambia solo miniappToggleTocchi
   const tieni=c=>c&&Array.isArray(c.p)&&Array.isArray(c.f)?{p:c.p.map(Number),f:c.f.map(Number)}:null;
   const biaCoef=_hkgCoef()||tieni(prec&&prec.biaCoef),biaCoefBh=_hkgCoef('bh')||tieni(prec&&prec.biaCoefBh);
   if(prec&&Array.isArray(prec.booking)&&(+prec.bookingTs||0)>mioTs)
-    return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,giorni,booking:L(prec.booking).filter(c=>camere.has(c)).sort(),bookingTs:+prec.bookingTs,biaCoef,biaCoefBh};
-  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,giorni,booking:[...booking].sort(),bookingTs:mioTs||null,biaCoef,biaCoefBh};
+    return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,tocchiGal,giorni,booking:L(prec.booking).filter(c=>camere.has(c)).sort(),bookingTs:+prec.bookingTs,biaCoef,biaCoefBh};
+  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,tocchiGal,giorni,booking:[...booking].sort(),bookingTs:mioTs||null,biaCoef,biaCoefBh};
 }
 // L'interruttore si prende solo da una lettura vera del cloud: _appStatus vuoto (Pannello App
 // mai aperto in questa sessione) riaccenderebbe un'app spenta. Se la lettura non riesce, non

@@ -748,7 +748,7 @@ a=s.find('<div class="view" id="view-miniapp">');c=s.find('<!-- ── INVENTARI
 if a<0 or c<a: print('vista mancante');raise SystemExit
 v=s[a:c]
 ordine=[g+':'+'+'.join(re.findall(r'<tr data-ms="([a-z]+)"',t)) for g,t in re.findall(r'<section class="ms-alb" data-alb="([a-z]+)">(.*?)</section>',v,re.S)]
-ok=ordine==['sa:bkf+cm+hk+mus','bh:hkb','gal:bg+hkg+rc','piu:dvr+inv+rich'] and 'id="msDaGuardare"' in v
+ok=ordine==['sa:bkf+cm+hk+mus','bh:hkb','gal:bg+hkg+tocchi+rc','piu:dvr+inv+rich'] and 'id="msDaGuardare"' in v
 print('ok' if ok else 'ordine '+','.join(ordine))
 PY
 )

@@ -1199,6 +1199,15 @@ sez('Camere pronte della Galleria (25/12/2026)');
   var V = new Function(hg.slice(hg.indexOf('function hkgVale('), hg.indexOf('\n', hg.indexOf('function hkgVale('))) + ';return hkgVale;')();
   ok('app: vale il più recente', [V({ ts: 5 }, { ts: 9, m: 1 }).m, V({ ts: 9 }, { ts: 5, m: 1 }).m, V(undefined, undefined)].join(), '1,,');
   ok('app: si tocca solo oggi e solo col Worker aggiornato', /const tocca=dist===0&&_camOk;/.test(hg) && /_camOk=!!\(j&&j\.ok&&j\.giorno===o/.test(hg), true);
+  var att = hg.slice(hg.indexOf('let _camAccesi=false;'), hg.indexOf('function _camAccendi('));
+  var A = function (prova, on) { return new Function('sessionStorage', att + ';_camAccesi=' + !!on + ';return hkgTocchiAttivi();')({ getItem: function () { return prova; } }); };
+  ok('app: tocchi spenti, accesi solo dal pannello o in prova', [A(null), A(null, true), A('1')].join(), 'false,true,true');
+  ok('app: la prova si ricorda PRIMA che l\'indirizzo perda i parametri', hg.indexOf("sessionStorage.setItem('hkg_prova'") > 0 && hg.indexOf("sessionStorage.setItem('hkg_prova'") < hg.indexOf("const V='20260818'"), true);
+  ok('app: l\'interruttore arriva da pub_hkb, e solo «true» accende', /_camAccendi\(st\.tocchiGal===true\)/.test(hg) && /async function _camLeggi\(\)\{\s*if\(!hkgTocchiAttivi\(\)\)/.test(hg), true);
+  var pd = pianoData; pianoData = { giorni: [] };
+  ok('Compass: ripubblicando il Piano l\'interruttore resta com\'è sul cloud', [_hkbDati({ tocchiGal: true }).tocchiGal, _hkbDati({}).tocchiGal, _hkbDati(null).tocchiGal].join(), 'true,false,false');
+  pianoData = pd;
+  ok('Compass: accendere chiede conferma, e si rilegge il cloud prima di scrivere', /cqConferma\('Accendere i tocchi/.test(String(miniappToggleTocchi)) && /await _tocchiLeggi\(\);p\.tocchiGal=nuova/.test(String(miniappToggleTocchi)), true);
   ok('app: un tocco non arrivato si dice e si riprova', /Non ancora salvato/.test(hg) && /setTimeout\(_camManda,err\?15000:1200\)/.test(hg), true);
   // Compass OPS: per ora in costruzione.
   ok('Compass OPS: pagina ancora in costruzione', GB_CAMERE_ATTIVA + '|' + /Modulo in costruzione<\/div><div class="gb-cantiere-t">Camere pronte/.test(String(gbCamereEntra)), 'false|true');
