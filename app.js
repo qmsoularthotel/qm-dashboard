@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1401-20261223';
+const QM_APPJS_V='1402-20261225';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -10675,10 +10675,12 @@ function hkpDeriveFromPiano(){
 // scendibagno), presi dai Consumi previsti del SoulArt: partenza = medie BIA_PREV × la correzione
 // imparata (a), fermata = media in fermata (mp o m) × quota di fermate lavorate. Solo 12 numeri,
 // nessun dato di ospiti. Senza consumi caricati null: _hkbDati tiene quelli già sul cloud.
-function _hkgCoef(){
+// Dal 25/12/2026 anche del Boutique (h='bh', pub_hkb.biaCoefBh), per la stessa previsione nella sua app.
+function _hkgCoef(h){
+  h=h||'sa';
   try{
-    if(!_bia||!Array.isArray(_bia.consumi)||!_bia.consumi.length)return null;
-    const md=_biaAttMedie('sa'),qu=md.quota==null?0.88:md.quota,r2=x=>Math.round(x*100)/100;
+    if(!_bia||!Array.isArray(_bia.consumi)||!_bia.consumi.some(c=>_biaH(c)===h))return null;
+    const md=_biaAttMedie(h),qu=md.quota==null?0.88:md.quota,r2=x=>Math.round(x*100)/100;
     const base=[BIA_PREV.lenzP,BIA_PREV.lenzP*BIA_PREV.federePerLenz,BIA_PREV.teli,BIA_PREV.viso,BIA_PREV.bidet,1];
     const p=base.map((b,i)=>{const a=(md[i]||{}).a;return r2(b*(a==null?1:+a));});
     const f=base.map((_,i)=>{const m=md[i]||{},v=m.mp==null?m.m:m.mp;return r2((+v||0)*qu);});
@@ -10700,10 +10702,11 @@ function _hkbDati(prec){
     const c=String(x&&x.camera||'').replace(/\s+/g,'').toLowerCase();
     if(c&&camere.has(c)&&/booking/i.test(String(x.origine||'')))booking.add(c);}));}catch(e){}
   const mioTs=(arriviData&&+arriviData._ts)||0;
-  const biaCoef=_hkgCoef()||(prec&&prec.biaCoef&&Array.isArray(prec.biaCoef.p)&&Array.isArray(prec.biaCoef.f)?{p:prec.biaCoef.p.map(Number),f:prec.biaCoef.f.map(Number)}:null);
+  const tieni=c=>c&&Array.isArray(c.p)&&Array.isArray(c.f)?{p:c.p.map(Number),f:c.f.map(Number)}:null;
+  const biaCoef=_hkgCoef()||tieni(prec&&prec.biaCoef),biaCoefBh=_hkgCoef('bh')||tieni(prec&&prec.biaCoefBh);
   if(prec&&Array.isArray(prec.booking)&&(+prec.bookingTs||0)>mioTs)
-    return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,giorni,booking:L(prec.booking).filter(c=>camere.has(c)).sort(),bookingTs:+prec.bookingTs,biaCoef};
-  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,giorni,booking:[...booking].sort(),bookingTs:mioTs||null,biaCoef};
+    return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,giorni,booking:L(prec.booking).filter(c=>camere.has(c)).sort(),bookingTs:+prec.bookingTs,biaCoef,biaCoefBh};
+  return{_ts:pianoData._ts||null,spenta:_appStatus.hkb===false,spentaGal:_appStatus.hkg===false,giorni,booking:[...booking].sort(),bookingTs:mioTs||null,biaCoef,biaCoefBh};
 }
 // L'interruttore si prende solo da una lettura vera del cloud: _appStatus vuoto (Pannello App
 // mai aperto in questa sessione) riaccenderebbe un'app spenta. Se la lettura non riesce, non

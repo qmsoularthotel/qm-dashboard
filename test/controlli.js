@@ -6997,6 +6997,44 @@ sez('Housekeeping Galleria: biancheria minima del giorno (22/12/2026)');
   ok('schede dei soli totali: nessun riquadro', /Biancheria minima/.test(F.s('x', null, { partenze: 3, fermate: 1 })), false);
 })();
 
+sez('Housekeeping Boutique: biancheria identica all\'app Galleria (25/12/2026)');
+(function () {
+  var hb = leggi('housekeeper-boutique.html'), hg = leggi('housekeeper-galleria.html');
+  // Conti e riquadro della minima: stesso codice nelle due app.
+  ['const HKG_MIN_PARTENZA=', 'function hkgMinimo(', 'function hkgMinimoHtml(', 'function hkgPeriodo(', 'function hkgPrevGiorno('].forEach(function (f) {
+    var t = function (s) { var i = s.indexOf(f); if (i < 0) return 'manca'; return s.slice(i, f.indexOf('const') === 0 || f.indexOf('PrevGiorno') > 0 ? s.indexOf('\n', i) : s.indexOf('\n}', i)); };
+    ok('uguale nelle due app: ' + f, t(hb) !== 'manca' && t(hb) === t(hg), true);
+  });
+  var pz = "var pianoData=null;function hkIco(){return'';}function roomSort(a){return a;}function hkNomeCamera(r){return r;}var _arriviBooking=new Set(),HK_BK='';"
+    + hb.slice(hb.indexOf('function hkContaPiano('), hb.indexOf('\n}', hb.indexOf('function hkContaPiano(')) + 2)
+    + hb.slice(hb.indexOf('function hkbDaPub('), hb.indexOf('function buildAllDays')) + hb.slice(hb.indexOf('let hkPrev=null;'), hb.indexOf('let _hkUltimoCarico'));
+  var F = new Function(pz + ";return {s:hkbScheda,v:function(pub,oggi){pianoData=hkbDaPub(pub);_hkOggiIso=function(){return oggi;};return hkgPrevisti();}};")();
+  var h = F.s('x', { cambi: ['202', '208'], partenze: ['201'], fermate: ['207'], arrivi: ['205'] }, null);
+  ok('minima del giorno: 3 partenze = 6 lenzuola, 12 federe', /Lenzuola<\/span><span class="prev-voce-q">6<[\s\S]*Federe<\/span><span class="prev-voce-q">12</.test(h) && /La fermata non è contata/.test(h), true);
+  ok('domani e dopodomani: nessuna minima', /Biancheria minima/.test(F.s('x', null, { partenze: 3, fermate: 1 })), false);
+  // sabato 06/12/2031: domenica (2 partenze) e lunedì (4 fermate), poi consegna martedì
+  var pub = { giorni: [{ data: '07/12/2031', partenze: ['201'], cambi: ['202'] }, { data: '08/12/2031', fermate: ['201', '202', '203', '204'] }], biaCoef: { p: [], f: [9, 9, 9, 9, 9, 9] }, biaCoefBh: { p: [], f: [0.5, 1, 1, 1, 1, 0.25] } };
+  var v = F.v(pub, '2031-12-06');
+  ok('previsione: set completo + medie per fermata del Boutique', /consegna di martedì 9/.test(v) && (v.match(/prev-voce-q">(\d+)/g) || []).join().replace(/[^\d,]/g, ''), '6,12,8,8,8,3');
+  ok('previsione: la nota dice di chi sono le medie', /consumo medio del Boutique/.test(v), true);
+  delete pub.biaCoefBh;
+  ok('senza medie del Boutique: quelle del SoulArt, e lo dice', /consumo medio del SoulArt/.test(F.v(pub, '2031-12-06')), true);
+  ok('lunedì: consegna domani', /Consegna di Raimondo domani/.test(F.v(pub, '2031-12-08')), true);
+  ok('i riquadri sono nella pagina', /html\+=hkgPrevisti\(\)/.test(hb), true);
+  var b0 = _bia, am0 = _biaAttMedie, pd0 = pianoData;
+  var md = [1, 1, 1, 1, 1, 1].map(function (m) { return { a: 1, m: m }; }); md.quota = 0.5;
+  _biaAttMedie = function (x) { if (x !== 'bh') return Object.assign(md.map(function () { return { a: 1, m: 2 }; }), { quota: 0.5 }); return md; };
+  _bia = { consumi: [{ data: '01/12/2026' }], giri: [] };
+  ok('nessun consumo del Boutique: nessun numero inventato', _hkgCoef('bh'), null);
+  _bia = { consumi: [{ data: '01/12/2026' }, { data: '01/12/2026', hotel: 'bh', h: 'bh' }], giri: [] };
+  pianoData = { giorni: [] };
+  var d = _hkbDati();
+  ok('pub_hkb porta le medie del Boutique separate', d.biaCoef.f[0] + '|' + d.biaCoefBh.f[0], '1|0.5');
+  _bia = { consumi: [], giri: [] };
+  ok('senza consumi locali restano quelle del cloud', JSON.stringify(_hkbDati({ biaCoefBh: { p: [1], f: [2] } }).biaCoefBh), '{"p":[1],"f":[2]}');
+  _bia = b0; _biaAttMedie = am0; pianoData = pd0;
+})();
+
 sez('App Housekeeper: biancheria fino alla prossima consegna (12/12/2026)');
 (function () {
   var hh = leggi('housekeeper.html');

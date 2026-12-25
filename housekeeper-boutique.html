@@ -158,6 +158,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .prev-per{font-size:12px;color:var(--text-dim);margin-bottom:10px;}
 .prev-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .prev-voce{background:var(--surface2);border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.hk-sez.bia{color:var(--accent);margin-top:13px;padding-top:12px;border-top:1px solid var(--border-light);}
+.hkg-min{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.hkg-min .prev-voce{padding:7px 10px;border-radius:9px;}
+.hkg-min .prev-voce-n{font-size:12.5px;}
+.hkg-min .prev-voce-q{font-size:18px;}
+.hkg-min-nota{font-size:11.5px;color:var(--text-dim);line-height:1.45;margin-top:7px;}
 .prev-voce-n{font-size:14px;font-weight:600;color:var(--text);}
 .prev-voce-q{font-size:24px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1;}
 .prev-dopo{margin-top:12px;border-top:1px solid var(--border-light);padding-top:8px;}
@@ -534,7 +540,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-24.5';
+const QM_APP_BUILD='2026-12-25.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -673,6 +679,7 @@ const _HK_I={
   fermata:'<path d="M3 18V8"/><path d="M3 13h18v5"/><path d="M21 13v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.5" r="1.6"/>',
   camere:'<path d="M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16"/><path d="M9 21v-6h6v6"/>',
   carico:'<path d="M12 4v16"/><path d="M7 20h10"/><path d="M4 8h16"/><path d="M1.5 14 4 8l2.5 6a3.5 3.5 0 0 1-5 0Z"/><path d="M17.5 14 20 8l2.5 6a3.5 3.5 0 0 1-5 0Z"/>',
+  biancheria:'<rect x="3" y="4" width="18" height="5" rx="2"/><rect x="3" y="9.5" width="18" height="5" rx="2"/><rect x="3" y="15" width="18" height="5" rx="2"/>',
   oggi:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>'
 };
 function hkIco(n,z,c){return`<svg class="hk-ico" viewBox="0 0 24 24" width="${z||14}" height="${z||14}" fill="none" stroke="${c||'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${_HK_I[n]||''}</svg>`;}
@@ -745,7 +752,22 @@ function hkSchedaSemplice(nome,nP,nF){
 // avviene in app housekeeping SoulArt»): stessi chip di hkScheda (cambio = partenza col suo
 // simbolo, B di Booking.com), senza indice di carico. Senza Piano (solo conteggi) niente chip.
 function hkbDaPub(pub){
-  return{_ts:pub._ts||null,giorni:(pub.giorni||[]).map(g=>({data:g.data,label:g.label,boutique:{partenze:g.partenze||[],cambi:g.cambi||[],fermate:g.fermate||[],arrivi:g.arrivi||[]}}))};
+  // Consumo medio per fermata del Boutique (biaCoefBh); finché Compass non l'ha pubblicato, quello del SoulArt.
+  return{_ts:pub._ts||null,biaCoef:pub.biaCoefBh||pub.biaCoef||null,biaDi:pub.biaCoefBh?'Boutique':'SoulArt',giorni:(pub.giorni||[]).map(g=>({data:g.data,label:g.label,boutique:{partenze:g.partenze||[],cambi:g.cambi||[],fermate:g.fermate||[],arrivi:g.arrivi||[]}}))};
+}
+// ── Biancheria minima del giorno (QM, 22/12/2026; nel Boutique dal 25/12/2026, copia dell'app Galleria) ──
+// Sotto le camere di oggi: il minimo che serve, solo per le PARTENZE (con e senza arrivo),
+// il set camera, identico a SoulArt e Boutique (QM; BIA_DOT_DEFAULT in app.js): 2 lenzuola, 4 federe, 2 teli doccia, 2 viso, 2 bidet, 1 scendibagno.
+// Non i minimi di _biaAttPezzi (1 telo, 2 federe), che servono solo a segnalare i consumi strani. Stesso ordine di HK_PREV_VOCI.
+// Le fermate non contano: possono non cambiare niente. Non è la previsione media (hkgPrevisti).
+const HKG_MIN_PARTENZA=[2,4,2,2,2,1];
+function hkgMinimo(nP){return HKG_MIN_PARTENZA.map(n=>n*nP);}
+function hkgMinimoHtml(nP,nF){
+  if(!nP)return'';
+  const q=hkgMinimo(nP);
+  return`<div class="hk-sez bia">${hkIco('biancheria',12)}Biancheria minima del giorno</div>
+    <div class="hkg-min">${HK_PREV_VOCI.map((v,i)=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${q[i]}</span></div>`).join('')}</div>
+    <div class="hkg-min-nota">Per ${nP===1?'la partenza':'le '+nP+' partenze'}, un set completo a camera.${nF?` ${nF===1?'La fermata non è contata':'Le '+nF+' fermate non sono contate'}: aggiungi quello che si cambia.`:''}</div>`;
 }
 function hkbScheda(intesta,rooms,conti){
   const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[],arrivi=rooms?rooms.arrivi||[]:[];
@@ -770,6 +792,7 @@ function hkbScheda(intesta,rooms,conti){
     ${sezP||`<div class="hk-sez part">${hkIco('partenza',12)}Partenze</div><div class="hk-chips">${nessuna}</div>`}
     ${chipA?`<div class="hk-sez ctrl">${hkIco('arrivo',12)}Da controllare (arrivo senza partenza) · ${arrivi.length}</div><div class="hk-chips">${chipA}</div>`:''}
     <div class="hk-sez ferm">${hkIco('fermata',12)}Fermate</div><div class="hk-chips">${chipF||nessuna}</div>
+    ${hkgMinimoHtml(nP,nF)}
   </div>`:''}</div>`;
 }
 
@@ -890,6 +913,7 @@ function renderDay(){
     else if(boutDay)html+=hkbScheda(intesta,null,{partenze:+boutDay.partenze||0,fermate:+boutDay.fermate||0});
     else html+=`<div class="no-data" style="padding:16px;font-size:13px;margin-bottom:12px;">${nome||g.label}: nessun dato per questo giorno</div>`;
   }
+  try{html+=hkgPrevisti();}catch(e){console.error('Biancheria prevista:',e);}
   html+=`<div class="refresh-row"><a href="javascript:loadAll()">↻ Aggiorna ora</a></div>`;
 
   document.getElementById('mainContent').innerHTML=html;
@@ -951,6 +975,56 @@ function hkPrevisti(){
   return`<div class="preview-title">Biancheria fino alla prossima consegna</div>
     <div class="prev-cons">Previsione di consumo fino a ${nome(per.consegna)}</div>${c}
     <div class="prev-nota">Quanta biancheria si userà ${per.giorni.length>1?'nei giorni':'il giorno'} prima della consegna, secondo il Piano e i consumi medi (lo calcola Compass). Raimondo consegna martedì, giovedì e sabato.</div>`;
+}
+
+// ── Biancheria fino alla prossima consegna, Boutique (QM, 25/12/2026: «identica all'app Galleria») ──
+// Copia di hkgPrevisti dell'app Galleria: una correzione là va riportata qui. Partenze, con e senza
+// arrivo: SET COMPLETO a camera (HKG_MIN_PARTENZA). Fermate: consumo medio per fermata del Boutique
+// (pub_hkb.biaCoefBh, _hkgCoef('bh') in Compass). Consegne: martedì, giovedì e sabato (HK_GIORNI_GIRO).
+// Giorni: da domani al giorno prima della prossima consegna.
+const HKG_PREV_STRUTTURE=[{nome:'Boutique Hotel',logo:'img/logo-boutique.png',giro:HK_GIORNI_GIRO,giroTxt:'martedì, giovedì e sabato'}];
+function hkgPeriodo(oggiIso,giro){
+  const d=new Date(oggiIso+'T12:00:00'),giorni=[];
+  const avanti=()=>{d.setDate(d.getDate()+1);return _hkIsoDi(d);};
+  let iso=avanti();
+  for(let i=0;i<7&&!giro.includes(d.getDay());i++){giorni.push(iso);iso=avanti();}
+  return{giorni,consegna:iso};
+}
+function hkgPrevGiorno(nP,nF,f){return HKG_MIN_PARTENZA.map((n,i)=>Math.round(n*nP+nF*(+f[i]||0)));}
+function hkgPrevisti(){
+  const coef=pianoData&&pianoData.biaCoef;
+  if(!coef||!Array.isArray(coef.f)||!pianoData.giorni)return'';
+  const oggi=_hkOggiIso();
+  const GGL=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+  const dt=iso=>new Date(iso+'T12:00:00');
+  const nome=iso=>GGL[dt(iso).getDay()]+' '+dt(iso).getDate();
+  const Nome=iso=>{const x=nome(iso);return x.charAt(0).toUpperCase()+x.slice(1);};
+  const elenco=a=>a.length<2?a.map(nome).join(''):a.slice(0,-1).map(nome).join(', ')+' e '+nome(a[a.length-1]);
+  const isoDi=data=>{const x=parseDate(data);return x?_hkIsoDi(x):'';};
+  const pf=(p,f)=>`<span class="prev-pf"><span class="prev-pf-p">${p} partenz${p===1?'a':'e'}</span><span class="prev-pf-f">${f} ferm${f===1?'ata':'ate'}</span></span>`;
+  const card=st=>{
+    const per=hkgPeriodo(oggi,st.giro),testa=`<div class="preview-struttura"><img src="${st.logo}" class="brand-logo" alt="">${st.nome}</div>`;
+    if(!per.giorni.length)return`<div class="preview-card prev-card">${testa}<div class="prev-cons" style="margin:0;">Consegna di Raimondo domani</div><div class="prev-per" style="margin:4px 0 0;">Nessuna previsione da fare oggi: la biancheria arriva domani mattina.</div></div>`;
+    const righe=[],mancano=[];
+    per.giorni.forEach(iso=>{
+      const g=pianoData.giorni.find(x=>isoDi(x.data)===iso);
+      if(!g){mancano.push(iso);return;}
+      const c=hkContaPiano(g.boutique||{});
+      const n=hkgPrevGiorno(c.partenze,c.fermate,coef.f),q={};HK_PREV_VOCI.forEach((v,i)=>{q[v[0]]=n[i];});
+      righe.push({iso,nP:c.partenze,nF:c.fermate,q});
+    });
+    if(!righe.length)return`<div class="preview-card prev-card">${testa}<div class="prev-per">Il Piano non arriva ancora a ${elenco(per.giorni)}: la previsione compare quando Compass carica il Piano nuovo.</div></div>`;
+    const nP=righe.reduce((s,r)=>s+r.nP,0),nF=righe.reduce((s,r)=>s+r.nF,0);
+    const tot={};HK_PREV_VOCI.forEach(v=>{tot[v[0]]=righe.reduce((s,r)=>s+r.q[v[0]],0);});
+    const grid=HK_PREV_VOCI.map(v=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${tot[v[0]]}</span></div>`).join('');
+    const giorni=righe.length>1?`<div class="prev-dopo">${righe.map(r=>`<div class="prev-dopo-r"><b>${Nome(r.iso)}</b> ${pf(r.nP,r.nF)}<br>${HK_PREV_VOCI.map(v=>v[1]+' '+r.q[v[0]]).join(' · ')}</div>`).join('')}</div>`:'';
+    return`<div class="preview-card prev-card">${testa}
+      <div class="prev-per">Consumi previsti di ${elenco(righe.map(r=>r.iso))}${mancano.length?` — manca ${elenco(mancano)}: il Piano non ci arriva ancora`:''}</div>
+      <div class="prev-cam-t">Totale fino alla consegna di ${nome(per.consegna)}</div><div class="prev-cam">${pf(nP,nF)}</div>
+      <div class="prev-grid">${grid}</div>${giorni}</div>`;
+  };
+  return`<div class="preview-title">Biancheria fino alla prossima consegna</div>${HKG_PREV_STRUTTURE.map(card).join('')}
+    <div class="prev-nota">Quanta biancheria si userà prima della prossima consegna, secondo il Piano: un set completo per ogni partenza, con o senza arrivo, e il consumo medio del ${pianoData.biaDi||'SoulArt'} per ogni fermata. Raimondo consegna ${HKG_PREV_STRUTTURE[0].giroTxt}.</div>`;
 }
 
 let _hkUltimoCarico=Date.now();

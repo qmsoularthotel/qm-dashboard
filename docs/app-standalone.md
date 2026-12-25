@@ -759,7 +759,14 @@ Seconda app Housekeeping, **solo per il Boutique** (camere 200, ditta esterna). 
   in alto solo partenze e fermate («da controllare» no, QM). Tutto con i **chip delle camere** come nell'app SoulArt (⇄ = cambio, B =
   Booking.com da `qm_arriviData`). **Domani e dopodomani**: solo i due numeri (QM: «partenze e
   fermate solo per oggi»). Niente divisione fra housekeeper, niente indice di
-  carico, niente biancheria.
+  carico.
+- **Biancheria identica all'app Galleria** (QM, 25/12/2026; prima non c'era): «Biancheria minima del
+  giorno» in fondo alla scheda di oggi e «Biancheria fino alla prossima consegna» in fondo alla pagina
+  (consegne martedì, giovedì, sabato). Stesse funzioni `hkg…`, **copiate**: una correzione va fatta in
+  tutte e due (un controllo le confronta). Partenze = set completo, fermate = consumo medio per fermata
+  **del Boutique** (`pub_hkb.biaCoefBh`, `_hkgCoef('bh')`); finché Compass non l'ha pubblicato usa quello
+  del SoulArt e la nota lo dice. L'app SoulArt resta sulle medie (`qm_bia_previsti`): per il Boutique può
+  mostrare numeri un po' più bassi.
 - **Senza codice** (QM, 20/12/2026: «non bloccarla con il codice»): l'app non chiede il
   lasciapassare (`HKB_SENZA_CODICE`) e legge **una sola chiave**, `pub_hkb`, l'unica che il Worker
   apre senza codice (`chiavePubblica` in `worker.js`, solo `/kv/get`, solo quel nome esatto).
