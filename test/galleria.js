@@ -160,7 +160,7 @@ ok('Reso Galleria: anche nell\'altro verso',       _grUnisciRecord([{ id: 'x', r
 ok('Reso Galleria: la distinta va al Resident Manager', /Front Office Manager/.test(String(_grStampa)) && !/Presta/.test(String(_grStampa)), true);
 
 // ── Menu laterale come Compass, con la voce Controllo fatturazione (25/09/2026) ──
-ok('Galleria: dieci voci di menu',                   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration');
+ok('Galleria: le voci di menu',                   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration,camere');
 // ── Conteggio Biancheria: Conteggio a scorrere per Art Resort (25/11/2026) ──
 // Prima (16/11/2026) era un modulo in costruzione per tutte e due le strutture. Arrivato il
 // contratto di Art Resort, la pagina è la copia del Conteggio a scorrere di Compass; Santa
@@ -525,7 +525,7 @@ ok('Galleria: chiuso mostra solo l\'intestazione', /_gb\.giri\.length&&!_gbStoAp
 // conteggio, il carico no"), col rinomino giac -> gc e le strutture della Galleria. In piu':
 // due magazzini, chiave bg_, niente organico/turno di Compass, voce di menu.
 sez('Giacenza Biancheria (Galleria): copia di Compass, due magazzini');
-ok('Galleria: la voce Giacenza nel menu',   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration');
+ok('Galleria: la voce Giacenza nel menu',   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration,camere');
 ok('Galleria: la voce apre la giacenza',    /_bgSezione==='giacenza'\)gcLoad\(\)/.test(String(bgSezione)), true);
 (function () {
   var _g = _gc, _h = _gcHotel;
@@ -1167,3 +1167,41 @@ sez('Galleria: Crea Turnazione identica a Compass, dietro il PIN (04/12/2026)');
   ok('Crea Turnazione: Worker, solo i record cambiati rileggendo la chiave', /QM_STORAGE\.get\('qm_turni_bozze'\)[\s\S]{0,900}for \(const c of cambi\)[\s\S]{0,500}r\.id !== id/.test(w), true);
 })();
 
+sez('Camere pronte della Galleria (25/12/2026)');
+(function () {
+  var hg = leggi('housekeeper-galleria.html'), w = leggi('worker.js');
+  // Le due regole di base sono identiche nelle tre copie.
+  ['function hkgTipo(', 'function hkgPronta('].forEach(function (f) {
+    var t = function (s) { var i = s.indexOf(f); return i < 0 ? 'manca' : s.slice(i, s.indexOf(f.indexOf('Pronta') > 0 ? '\n' : '\n}', i)); };
+    ok('uguale in app, Compass OPS e Worker: ' + f, t(hg) !== 'manca' && t(hg) === t(w) && t(hg) === t(gHtml), true);
+  });
+  var gal = { cambi: ['101'], partenze: ['104'], arrivi: ['105', '003'], fermate: ['107', '108'] };
+  ok('nessun tocco: nessuna camera pronta, neanche le già libere', _gbCamElenco(gal, {}).filter(function (x) { return x.pronta; }).length, 0);
+  var h0 = _gbCamHtml({ gal: gal, camere: {} });
+  ok('già libera e non controllata: «Da controllare»', (h0.match(/class="gb-cam ctrl"/g) || []).length + '|' + (h0.match(/class="gb-cam ok"/g) || []).length, '2|0');
+  var ora = 1000000, r = hkgApplica({}, { '105': { p: 1, ts: 5000 }, '107': { p: 1, ts: 6000 } }, gal, ora);
+  ok('tocco: camera pronta, col tipo preso dal Piano', JSON.stringify(r.camere['105']) + r.cambiate, '{"p":1,"t":"a","ts":5000}2');
+  ok('Compass OPS la mostra pronta', _gbCamElenco(gal, r.camere).filter(function (x) { return x.pronta; }).map(function (x) { return x.c; }).join(), '105,107');
+  ok('stesso tocco ripetuto: nessuna scrittura', hkgApplica(r.camere, { '105': { p: 1, ts: 9000 } }, gal, ora).cambiate, 0);
+  ok('secondo tocco: annullata', hkgApplica(r.camere, { '105': { p: 0, ts: 9000 } }, gal, ora).camere['105'].p, 0);
+  ok('un tocco più vecchio non cancella quello più recente', hkgApplica(r.camere, { '105': { p: 0, ts: 4000 } }, gal, ora).cambiate, 0);
+  ok('i tocchi degli altri telefoni restano', Object.keys(hkgApplica(r.camere, { '101': { p: 1, ts: 7000 } }, gal, ora).camere).sort().join(), '101,105,107');
+  var no = hkgApplica({}, { '999': { p: 1, ts: 1 }, '102': { p: 1, ts: 1 }, '<b>': { p: 1, ts: 1 }, '__proto__x': { p: 1, ts: 1 } }, gal, ora);
+  ok('camere che non sono nel Piano di oggi: rifiutate', no.cambiate + '|' + no.rifiutate.length, '0|4');
+  ok('l\'ora non può essere nel futuro', hkgApplica({}, { '101': { p: 1, ts: 9e15 } }, gal, ora).camere['101'].ts, ora);
+  ok('segnata da fermata, poi diventata partenza: non è più pronta', hkgPronta({ p: 1, t: 'f', ts: 1 }, 'p'), false);
+  ok('…e si può segnare di nuovo', hkgApplica({ '104': { p: 1, t: 'f', ts: 1 } }, { '104': { p: 1, ts: 2 } }, gal, ora).camere['104'].t, 'p');
+  ok('il giorno è quello di Roma', hkgOggi(new Date('2026-12-25T23:30:00Z')), '2026-12-26');
+  var f = String(_workerFetch.fetch), pz = f.slice(f.indexOf("'/hkg/camere'"), f.indexOf("startsWith('/kv/')"));
+  ok('Worker: giorno diverso, Piano mancante, tetto di scritture', /corpo\.giorno !== oggi\)[^\n]*409/.test(pz) && /if \(!gal\)[^\n]*409/.test(pz) && />= HKG_MAX_SCRITTURE\)[^\n]*429/.test(pz), true);
+  ok('Worker: scrive solo la chiave hkg_camere, e pub_hkb resta di sola lettura', (pz.match(/\.put\('([^']+)'/g) || []).join() + '|' + chiavePubblica('hkg_camere') + permessoGalleria('/kv/set', 'hkg_camere'), ".put('hkg_camere'|falsefalse");
+  // App: il più recente fra cloud e telefono; si tocca solo oggi e solo col Worker aggiornato.
+  var V = new Function(hg.slice(hg.indexOf('function hkgVale('), hg.indexOf('\n', hg.indexOf('function hkgVale('))) + ';return hkgVale;')();
+  ok('app: vale il più recente', [V({ ts: 5 }, { ts: 9, m: 1 }).m, V({ ts: 9 }, { ts: 5, m: 1 }).m, V(undefined, undefined)].join(), '1,,');
+  ok('app: si tocca solo oggi e solo col Worker aggiornato', /const tocca=dist===0&&_camOk;/.test(hg) && /_camOk=!!\(j&&j\.ok&&j\.giorno===o/.test(hg), true);
+  ok('app: un tocco non arrivato si dice e si riprova', /Non ancora salvato/.test(hg) && /setTimeout\(_camManda,err\?15000:1200\)/.test(hg), true);
+  // Compass OPS: per ora in costruzione.
+  ok('Compass OPS: pagina ancora in costruzione', GB_CAMERE_ATTIVA + '|' + /Modulo in costruzione<\/div><div class="gb-cantiere-t">Camere pronte/.test(String(gbCamereEntra)), 'false|true');
+  ok('Compass OPS: lo stato non passa da _gbFetch (un 401 bloccherebbe il PC)', /_gbFetch\(/.test(String(_gbCamLeggi)), false);
+  ok('Compass OPS: voce di menu e sezione', /id="gb-nav-camere" onclick="bgSezione\('camere'\)"/.test(gHtml) && /id="bg-sez-camere"/.test(gHtml), true);
+})();

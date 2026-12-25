@@ -168,6 +168,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hkg-min .prev-voce{padding:7px 10px;border-radius:9px;}
 .hkg-min .prev-voce-n{font-size:12.5px;}
 .hkg-min .prev-voce-q{font-size:18px;}
+.hkg-tocca{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+.hk-chip.hkg-pronta{background:var(--green);border:1px solid var(--green);color:#fff;}
+.hkg-ora{font-size:11.5px;font-weight:600;opacity:.9;}
+.hkg-attesa{opacity:.65;}
+.hkg-istr{font-size:13px;color:var(--text-dim);line-height:1.45;margin:0 0 12px;}
+.hkg-errore{font-size:13px;font-weight:600;color:var(--red);line-height:1.45;margin:0 0 12px;}
 .hkg-min-nota{font-size:11.5px;color:var(--text-dim);line-height:1.45;margin-top:7px;}
 .prev-voce-n{font-size:14px;font-weight:600;color:var(--text);}
 .prev-voce-q{font-size:24px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1;}
@@ -546,7 +552,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-25.1';
+const QM_APP_BUILD='2026-12-25.2';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -686,6 +692,7 @@ const _HK_I={
   camere:'<path d="M3 21V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v16"/><path d="M9 21v-6h6v6"/>',
   carico:'<path d="M12 4v16"/><path d="M7 20h10"/><path d="M4 8h16"/><path d="M1.5 14 4 8l2.5 6a3.5 3.5 0 0 1-5 0Z"/><path d="M17.5 14 20 8l2.5 6a3.5 3.5 0 0 1-5 0Z"/>',
   biancheria:'<rect x="3" y="4" width="18" height="5" rx="2"/><rect x="3" y="9.5" width="18" height="5" rx="2"/><rect x="3" y="15" width="18" height="5" rx="2"/>',
+  spunta:'<path d="M5 13l4 4L19 7"/>',
   oggi:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>'
 };
 function hkIco(n,z,c){return`<svg class="hk-ico" viewBox="0 0 24 24" width="${z||14}" height="${z||14}" fill="none" stroke="${c||'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${_HK_I[n]||''}</svg>`;}
@@ -789,18 +796,93 @@ function hkgMinimoHtml(nP,nF){
     <div class="hkg-min">${HK_PREV_VOCI.map((v,i)=>`<div class="prev-voce"><span class="prev-voce-n">${v[1]}</span><span class="prev-voce-q">${q[i]}</span></div>`).join('')}</div>
     <div class="hkg-min-nota">${nota.join(' ')}</div>`;
 }
-function hkbScheda(intesta,rooms,conti){
+// ── Camere pronte (QM, 25/12/2026) ──
+// La housekeeper tocca il numero della camera DOPO averla controllata: diventa verde e Compass OPS
+// (pagina «Camere pronte») la mostra pronta. Senza codice: il Worker accetta solo camere del Piano di
+// oggi (/hkg/camere). Finché il Worker in linea non conosce quel percorso le camere non si toccano e
+// l'app è quella di prima. I tocchi restano sul telefono (hkg_mie) finché non sono arrivati davvero:
+// senza rete si dice e si riprova da soli.
+// Di che tipo è oggi una camera della Galleria: 'p' partenza (con o senza arrivo), 'a' arrivo in una
+// camera già libera, 'f' fermata, '' se nel Piano di oggi non c'è.
+function hkgTipo(g,c){
+  const ha=k=>((g&&g[k])||[]).map(String).includes(c);
+  return ha('partenze')||ha('cambi')?'p':ha('arrivi')?'a':ha('fermate')?'f':'';
+}
+// Pronta SOLO se una housekeeper l'ha toccata (QM, 25/12/2026: le camere già pulite non risultano
+// pronte finché non sono controllate). Toccata da fermata o da libera e poi diventata partenza
+// (Piano ricaricato): va rifatta, il segno non vale più.
+function hkgPronta(v,t){return!!(v&&v.p&&!(t==='p'&&v.t!=='p'));}
+let _camOk=false,_camSrv={},_camMie={},_camErr='',_camTimer=null,_camInvio=false;
+try{const m=JSON.parse(localStorage.getItem('hkg_mie')||'null');if(m&&m.giorno===_hkOggiIso())_camMie=m.camere||{};}catch(e){}
+function _camSalva(){try{localStorage.setItem('hkg_mie',JSON.stringify({giorno:_hkOggiIso(),camere:_camMie}));}catch(e){}}
+// Quello che vale adesso per una camera: il più recente fra il cloud e i tocchi di questo telefono.
+function hkgVale(srv,mia){return mia&&(!srv||mia.ts>=srv.ts)?mia:srv||null;}
+function _camGal(){const o=_hkOggiIso(),g=((pianoData&&pianoData.giorni)||[]).find(x=>String(x.data).split('/').reverse().join('-')===o);return g&&g.boutique;}
+function hkgTocca(c){
+  const t=hkgTipo(_camGal(),c);if(!_camOk||!t)return;
+  const v=hkgVale(_camSrv[c],_camMie[c]);
+  _camMie[c]={p:hkgPronta(v,t)?0:1,t,ts:Math.max(Date.now(),v?v.ts+1:0),inv:false};
+  _camSalva();renderDay();
+  // Più tocchi di fila partono insieme: una scrittura sola.
+  clearTimeout(_camTimer);_camTimer=setTimeout(_camManda,1200);
+}
+async function _camManda(){
+  const inv={};Object.keys(_camMie).forEach(c=>{const m=_camMie[c];if(!m.inv)inv[c]={p:m.p,ts:m.ts};});
+  if(_camInvio||!Object.keys(inv).length)return;
+  _camInvio=true;let err='';
+  try{
+    const r=await fetch(PROXY+'/hkg/camere',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({giorno:_hkOggiIso(),camere:inv})});
+    const j=await r.json();
+    if(j&&j.ok){
+      _camSrv=j.camere||{};
+      (j.rifiutate||[]).forEach(c=>{delete _camMie[c];});
+      // L'ora buona è quella del Worker; un tocco fatto intanto resta da mandare.
+      Object.keys(inv).forEach(c=>{const m=_camMie[c];if(m&&m.ts===inv[c].ts){m.inv=true;if(_camSrv[c])m.ts=_camSrv[c].ts;}});
+    }else err=(j&&j.error)||'errore del server';
+  }catch(e){err='manca la rete';}
+  _camInvio=false;_camErr=err;_camSalva();renderDay();
+  if(Object.keys(_camMie).some(c=>!_camMie[c].inv)){clearTimeout(_camTimer);_camTimer=setTimeout(_camManda,err?15000:1200);}
+}
+async function _camLeggi(){
+  let j=null;
+  try{const r=await fetch(PROXY+'/hkg/camere',{cache:'no-store'});j=await r.json();}catch(e){return;}   // senza rete resta quello che c'è
+  const prima=JSON.stringify([_camOk,_camSrv,_camMie]),o=_hkOggiIso();
+  _camOk=!!(j&&j.ok&&j.giorno===o&&j.camere);
+  if(_camOk){
+    _camSrv=j.camere;
+    // I tocchi sono di un altro giorno (telefono lasciato acceso di notte): si riparte.
+    let g='';try{g=(JSON.parse(localStorage.getItem('hkg_mie')||'null')||{}).giorno||'';}catch(e){}
+    if(g&&g!==o){_camMie={};_camSalva();}
+    // Due telefoni nello stesso istante: una scrittura può coprire l'altra. Un tocco già mandato che
+    // dopo un minuto e mezzo il cloud non ha si rimanda.
+    Object.keys(_camMie).forEach(c=>{const m=_camMie[c],s=_camSrv[c];if(m.inv&&m.p&&(!s||s.ts<m.ts)&&Date.now()-m.ts>90000)m.inv=false;});
+  }
+  if(JSON.stringify([_camOk,_camSrv,_camMie])!==prima&&allDays&&allDays.length)renderDay();
+  if(_camOk)_camManda();
+}
+function hkgIstruzioni(){
+  return(_camErr?`<div class="hkg-errore">Non ancora salvato (${String(_camErr).replace(/[<>&]/g,'')}). Riprovo da solo: non chiudere l'app.</div>`:'')
+    +`<div class="hkg-istr"><b>Tocca la camera quando l'hai controllata</b>: diventa verde. Tocca di nuovo per annullare.</div>`;
+}
+// Una camera. `tocca` solo per oggi: altrimenti è la scritta di sempre.
+function hkgChip(cls,r,dentro,tocca,t){
+  if(!tocca)return`<span class="hk-chip ${cls}">${hkNomeCamera(r)}${dentro}</span>`;
+  const c=String(r),v=hkgVale(_camSrv[c],_camMie[c]),ok=hkgPronta(v,t),att=_camMie[c]&&!_camMie[c].inv?' hkg-attesa':'';
+  const ora=ok?new Date(v.ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
+  return`<button type="button" class="hk-chip ${ok?'hkg-pronta':cls} hkg-tocca${att}" aria-pressed="${ok}" onclick="hkgTocca('${c}')">${hkNomeCamera(r)}${ok?hkIco('spunta',16)+`<span class="hkg-ora">${ora}</span>`:dentro}</button>`;
+}
+function hkbScheda(intesta,rooms,conti,tocca){
   const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[],arrivi=rooms?rooms.arrivi||[]:[];
   const nP=rooms?cambi.length+partenze.length:conti.partenze,nF=rooms?fermate.length:conti.fermate;
   const normCam=x=>String(x||'').replace(/\s+/g,'').toLowerCase();
   const bk=r=>_arriviBooking.has(normCam(r))?HK_BK:'';
   // Partenze CON arrivo (cambi: la camera va rifatta per chi arriva) separate da quelle SENZA
   // arrivo (QM, 20/12/2026: «distingui partenze con arrivo da partenze senza arrivo»).
-  const chipC=roomSort(cambi).map(r=>`<span class="hk-chip cambio">${hkNomeCamera(r)}${hkIco('cambio',16)}${bk(r)}</span>`).join('');
-  const chipP=roomSort(partenze).map(r=>`<span class="hk-chip part">${hkNomeCamera(r)}${hkIco('partenza',16)}${bk(r)}</span>`).join('');
-  const chipF=roomSort(fermate).map(r=>`<span class="hk-chip ferm">${hkNomeCamera(r)}${bk(r)}</span>`).join('');
+  const chipC=roomSort(cambi).map(r=>hkgChip('cambio',r,hkIco('cambio',16)+bk(r),tocca,'p')).join('');
+  const chipP=roomSort(partenze).map(r=>hkgChip('part',r,hkIco('partenza',16)+bk(r),tocca,'p')).join('');
+  const chipF=roomSort(fermate).map(r=>hkgChip('ferm',r,bk(r),tocca,'f')).join('');
   // Arrivi senza partenza (QM, 20/12/2026): la camera era libera, va solo controllata.
-  const chipA=roomSort(arrivi).map(r=>`<span class="hk-chip ctrl">${hkNomeCamera(r)}${hkIco('arrivo',16)}${bk(r)}</span>`).join('');
+  const chipA=roomSort(arrivi).map(r=>hkgChip('ctrl',r,hkIco('arrivo',16)+bk(r),tocca,'a')).join('');
   const sezP=(chipC?`<div class="hk-sez cambio">${hkIco('cambio',12)}Partenze con arrivo · ${cambi.length}</div><div class="hk-chips">${chipC}</div>`:'')
     +(chipP?`<div class="hk-sez part${chipC?' hkb-sez2':''}">${hkIco('partenza',12)}Partenze senza arrivo · ${partenze.length}</div><div class="hk-chips">${chipP}</div>`:'');
   const nessuna='<span style="font-size:12px;color:var(--text-dim);">nessuna</span>';
@@ -941,8 +1023,9 @@ function renderDay(){
       html+=hkbScheda(`<div class="hkb-giorno"><b>Art Resort</b></div><div class="hkb-data">${sotto}</div>`,null,tot(true));
       html+=hkbScheda(`<div class="hkb-giorno"><b>AS Santa Brigida</b></div><div class="hkb-data">${sotto}</div>`,null,tot(false));
       if(k===0){
-        html+=`<div class="hkg-sep"></div>`;
-        HKG_GRUPPI.forEach(gr=>{html+=hkbScheda(`<div class="hkb-giorno"><b>${gr.nome}</b></div><div class="hkb-data">${gr.sotto}</div>`,hkgFiltra(pianoDay.boutique||{},gr.ok),null);});
+        const tocca=dist===0&&_camOk;
+        html+=`<div class="hkg-sep"></div>`+(tocca?hkgIstruzioni():'');
+        HKG_GRUPPI.forEach(gr=>{html+=hkbScheda(`<div class="hkb-giorno"><b>${gr.nome}</b></div><div class="hkb-data">${gr.sotto}</div>`,hkgFiltra(pianoDay.boutique||{},gr.ok),null,tocca);});
       }
     }
     else if(boutDay)html+=hkbScheda(intesta,null,{partenze:+boutDay.partenze||0,fermate:+boutDay.fermate||0});
@@ -1111,7 +1194,10 @@ document.addEventListener('visibilitychange',()=>{
   if(i!==currentIdx){currentIdx=i;renderDay();}
 });
 // Poi aggiorna dal cloud in background
-loadAll();
+loadAll().then(_camLeggi);
+// Camere pronte: ogni minuto, solo a schermo acceso, e appena si torna nell'app.
+setInterval(()=>{if(document.visibilityState==='visible')_camLeggi();},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')_camLeggi();});
 // Auto-refresh ogni 10 minuti, solo a scheda visibile (consumo KV); tornando in primo piano
 // dopo più di 10 minuti si rilegge subito, così una copia visibile non resta mai vecchia.
 setInterval(()=>{if(document.visibilityState==='visible')loadAll();},10*60*1000);

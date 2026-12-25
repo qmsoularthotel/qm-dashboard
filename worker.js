@@ -6,6 +6,7 @@
 //
 // Cosa fa, in ordine di percorso:
 //   /kv/get|set|delete   archivio condiviso fra i dispositivi (binding QM_STORAGE)
+//   /hkg/camere          camere pronte della Galleria, senza codice (25/12/2026)
 //   /turni-pref          Preferenze Turnazione nella Galleria, dietro PIN (16/11/2026)
 //   qualsiasi altro      proxy verso l'API Anthropic
 //
@@ -17,7 +18,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-20a';
+const WORKER_VERSIONE = '2026-12-25a';
 
 export default {
   // Copia notturna dell'archivio su R2 (09/12/2026, QM): scatta dal Cron Trigger di Cloudflare,
@@ -293,6 +294,37 @@ export default {
     // ospiti. La scrive Compass (_hkbPubblica); scriverla resta riservato al lasciapassare.
     if (url.pathname === '/kv/get' && request.method === 'GET' && chiavePubblica(url.searchParams.get('key') || ''))
       return json({ value: await env.QM_STORAGE.get(url.searchParams.get('key')) });
+
+    // Camere pronte della Galleria (25/12/2026, QM: «mosaico senza codice»). L'app Housekeeping
+    // Galleria non ha lasciapassare e qui SCRIVE: per questo il percorso fa una cosa sola. Si
+    // possono solo segnare/annullare camere che sono DAVVERO nel Piano di oggi (pub_hkb), solo per
+    // oggi, e con un tetto di scritture al giorno (HKG_MAX_SCRITTURE): chi ha il link non può
+    // consumare le 1.000 di tutto Compass. Nessun nome, nessun dato di ospiti.
+    if (url.pathname === '/hkg/camere') {
+      const oggi = hkgOggi();
+      let st = null;
+      try { st = JSON.parse(await env.QM_STORAGE.get('hkg_camere') || 'null'); } catch (e) { st = null; }
+      if (!st || st.giorno !== oggi) st = { giorno: oggi, n: 0, camere: {} };   // ogni giorno da zero
+      if (request.method === 'GET') return json({ ok: true, giorno: oggi, camere: st.camere });
+      if (request.method !== 'POST') return json({ ok: false, error: 'Metodo non ammesso' }, 405);
+      let corpo; try { corpo = await request.json(); } catch (e) { corpo = null; }
+      if (!corpo || typeof corpo.camere !== 'object' || !corpo.camere) return json({ ok: false, error: 'Richiesta non valida' }, 400);
+      if (corpo.giorno !== oggi) return json({ ok: false, error: 'Il giorno è cambiato: riapri l\'app' }, 409);
+      let gal = null;
+      try {
+        const pub = JSON.parse(await env.QM_STORAGE.get('pub_hkb') || 'null');
+        gal = ((pub && pub.giorni) || []).find(g => String(g.data).split('/').reverse().join('-') === oggi);
+        gal = gal && gal.galleria;
+      } catch (e) { gal = null; }
+      if (!gal) return json({ ok: false, error: 'Il Piano di oggi non è ancora caricato' }, 409);
+      const r = hkgApplica(st.camere, corpo.camere, gal, Date.now());
+      if (r.cambiate) {
+        if ((st.n || 0) >= HKG_MAX_SCRITTURE) return json({ ok: false, error: 'Troppe modifiche per oggi' }, 429);
+        try { await env.QM_STORAGE.put('hkg_camere', JSON.stringify({ giorno: oggi, n: (st.n || 0) + 1, camere: r.camere }), { expirationTtl: 172800 }); }
+        catch (e) { return json({ ok: false, error: 'Non salvato: riprova' }, 503); }
+      }
+      return json({ ok: true, giorno: oggi, camere: r.camere, rifiutate: r.rifiutate });
+    }
 
     // Vale per tutti i percorsi /kv/*. Finche' QM_AUTH_OBBLIGATORIA non e' 'si' non blocca
     // niente: si limita a contare chi passa senza lasciapassare, cosi' la decisione di
@@ -749,6 +781,34 @@ async function verificaPassBg(env, pass) {
 // Le chiavi che si leggono senza lasciapassare: una sola, scritta per intero, mai un prefisso.
 function chiavePubblica(chiave) {
   return chiave === 'pub_hkb';
+}
+// ── Camere pronte della Galleria (25/12/2026) ──
+const HKG_MAX_SCRITTURE = 300;
+function hkgOggi(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d || new Date()); }
+// Di che tipo è oggi una camera della Galleria: 'p' partenza (con o senza arrivo), 'a' arrivo in una
+// camera già libera, 'f' fermata, '' se nel Piano di oggi non c'è.
+function hkgTipo(g,c){
+  const ha=k=>((g&&g[k])||[]).map(String).includes(c);
+  return ha('partenze')||ha('cambi')?'p':ha('arrivi')?'a':ha('fermate')?'f':'';
+}
+// Pronta SOLO se una housekeeper l'ha toccata (QM, 25/12/2026: le camere già pulite non risultano
+// pronte finché non sono controllate). Toccata da fermata o da libera e poi diventata partenza
+// (Piano ricaricato): va rifatta, il segno non vale più.
+function hkgPronta(v,t){return!!(v&&v.p&&!(t==='p'&&v.t!=='p'));}
+// Applica i tocchi di un telefono allo stato di oggi: vince il più recente, camera per camera. L'ora
+// non può essere nel futuro; il tipo lo decide il Piano, non il telefono. Camere fuori dal Piano di
+// oggi: rifiutate. Se niente cambia davvero, niente scrittura.
+function hkgApplica(prima, tocchi, gal, ora) {
+  const camere = Object.assign({}, prima || {}), rifiutate = [];
+  let cambiate = 0;
+  Object.keys(tocchi || {}).slice(0, 80).forEach(c => {
+    const t = /^(00\d|[134]\d\d)$/.test(c) ? hkgTipo(gal, c) : '', x = tocchi[c] || {};
+    if (!t || !(Number(x.ts) > 0)) { rifiutate.push(String(c).slice(0, 12)); return; }
+    const v = camere[c], ts = Math.min(Number(x.ts), ora), p = x.p ? 1 : 0;
+    if (p === (hkgPronta(v, t) ? 1 : 0) || (v && v.ts >= ts)) return;
+    camere[c] = { p, t, ts }; cambiate++;
+  });
+  return { camere, cambiate, rifiutate };
 }
 function permessoGalleria(percorso, chiave) {
   if (percorso !== '/kv/get' && percorso !== '/kv/set') return false;

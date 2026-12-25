@@ -836,5 +836,18 @@ dopodomani solo i numeri). Differenze:
   25/12/2026 (QM) si aggiungono le **fermate × consumo medio per fermata**, lo stesso della previsione
   (`biaCoef.f`), anche nell'app Boutique; se le medie non ci sono conta solo le partenze e la nota lo
   dice. Senza niente da contare il riquadro non c'è. Si calcola nell'app, non si inserisce e non si salva niente.
-- Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`.
+- **Camere pronte** (QM, 25/12/2026: «mosaico senza codice»): oggi i numeri di camera si **toccano**
+  dopo il controllo → verdi con spunta e ora; secondo tocco, si annulla. Nessuna camera parte pronta,
+  neanche quelle già libere. Lettura e scrittura da `/hkg/camere` del Worker, **senza codice** ma
+  stretto: solo camere del Piano di oggi (`pub_hkb`), solo oggi (Roma), al massimo `HKG_MAX_SCRITTURE`
+  (300) scritture al giorno. Rischio accettato dal QM: chi ha il link può segnare una camera.
+  Stato in `hkg_camere` (`{giorno,n,camere:{'101':{p,t,ts}}}`, si azzera ogni giorno): non è una `bg_*`,
+  così il codice della Galleria non la scrive. Fermata o libera segnata e poi diventata partenza →
+  non più pronta (`hkgPronta`). `hkgTipo`/`hkgPronta` sono in **tre copie identiche** (app, OPS, Worker).
+  I tocchi restano sul telefono (`hkg_mie`) finché non arrivano; un tocco che dopo 90 s il cloud non ha
+  si rimanda (due telefoni insieme). Con un Worker senza `/hkg/camere` l'app non fa toccare niente.
+- **Compass OPS › Camere pronte** (`bgSezione('camere')`, `_gbCam*`): mosaico per piano, sola lettura, ogni
+  30 s. **Per ora mostra «Modulo in costruzione»** (QM): si accende con `GB_CAMERE_ATTIVA=true` in
+  `compass-ops.html`; prova coi dati veri con `?camere=prova`.
+- Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`, `hkg_mie`.
 - Controlli in `test/controlli.js` («Housekeeping Galleria»).

@@ -59,6 +59,17 @@
 .gb-cantiere-h span{color:var(--gold);margin:0 6px;}
 .gb-cantiere-a{font-size:12.5px;font-style:italic;color:var(--text-dim);line-height:1.7;letter-spacing:.01em;}
 
+/* CAMERE PRONTE (25/12/2026): mosaico per piano, verde = controllata dalla housekeeper */
+.gb-cam-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
+.gb-cam{border:1.5px solid var(--border);background:var(--surface2);color:var(--text-dim);border-radius:10px;padding:9px 12px;}
+.gb-cam.ok{border-color:var(--green);background:var(--green-bg);color:var(--green);}
+.gb-cam.ctrl{border-color:var(--amber);background:var(--amber-bg);color:var(--amber);}
+.gb-cam-n{font-size:23px;font-weight:800;line-height:1.1;}
+.gb-cam-s{font-size:var(--fs-xs);font-weight:700;margin-top:3px;}
+.gb-cam-t{font-size:var(--fs-xxs);color:var(--text-dim);margin-top:2px;}
+.gb-cam-nota{font-size:var(--fs-xs);color:var(--text-dim);}
+.gb-cam-conta{margin-left:auto;font-size:var(--fs-xs);color:var(--text-dim);}
+
 /* LINGUETTE STRUTTURA */
 .tabs{display:flex;gap:8px;margin-bottom:16px;}
 .tab{flex:1;background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--border);border-radius:10px;padding:11px 16px;cursor:pointer;text-align:left;font-family:inherit;}
@@ -361,12 +372,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-24.5';
+const QM_APP_BUILD='2026-12-25.1';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='190-20261224';
+const OPS_V='191-20261225';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -477,6 +488,7 @@ setInterval(qmCheckVersione,600000);
     <nav class="nav">
       <div class="nav-section">Gestione Check-in</div>
       <div class="nav-item" id="gb-nav-registration" onclick="bgSezione('registration')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17c0-2 2-3 4-3s4 1 4 3"/></svg></span></span>Registration Cards<span class="nav-badge" data-nuovo-fino="2026-11-29" style="display:none;">NEW</span></div>
+      <div class="nav-item" id="gb-nav-camere" onclick="bgSezione('camere')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V9"/><path d="M3 14h18v5"/><path d="M21 14v-1a3 3 0 0 0-3-3h-7v4"/><path d="M14 5l2 2 4-4"/></svg></span></span>Camere pronte<span class="nav-badge" data-nuovo-fino="2026-12-30" style="display:none;">NEW</span></div>
       <!-- Menu «B» scelto dal QM (19/11/2026): un lucchetto solo, sul titolo del gruppo; il PIN vale per tutte e tre le voci. -->
       <!-- Lucchetto grande e sbiadito sullo sfondo del gruppo (30/11/2026, QM, variante «2» su
            anteprima): col solo lucchettino sul titolo non si capiva che l'area e' riservata. Oro,
@@ -547,6 +559,9 @@ setInterval(qmCheckVersione,600000);
       <div class="panel-body" id="gr-content"></div>
     </div>
   </div>
+      <div id="bg-sez-camere" style="display:none;">
+        <div id="gb-camere"></div>
+      </div>
       <div id="bg-sez-fattura" style="display:none;">
         <div id="gb-fattura"></div>
       </div>
@@ -3366,7 +3381,7 @@ tfoot td{border-top:1.5px solid #111;border-bottom:none;font-weight:700;padding-
 // ── Menu laterale come Compass: Consumo, Reso, Controllo fatturazione (25/09/2026) ──
 // Stesso markup e stesso style.css del menu di Compass (voci copiate da index.html). La voce
 // scelta resta su questo computer, cosi' ricaricando si torna dove si era.
-const BG_SEZIONI={consumo:'Consumo Biancheria',conteggio:'Conteggio Biancheria',giacenza:'Giacenza Biancheria',reso:'Reso Biancheria',fattura:'Controllo fatturazione',preferenze:'Richieste',statistiche:'Statistiche di turnazione',archivio:'Archivio turni',presenze:'Presenze Cascione',turni:'Nuovo turno',registration:'Registration Cards'};
+const BG_SEZIONI={consumo:'Consumo Biancheria',conteggio:'Conteggio Biancheria',giacenza:'Giacenza Biancheria',reso:'Reso Biancheria',fattura:'Controllo fatturazione',preferenze:'Richieste',statistiche:'Statistiche di turnazione',archivio:'Archivio turni',presenze:'Presenze Cascione',turni:'Nuovo turno',registration:'Registration Cards',camere:'Camere pronte'};
 let _bgSezione='consumo';
 try{const s=localStorage.getItem('bg_sezione');if(BG_SEZIONI[s])_bgSezione=s;}catch(e){}
 function bgSezione(s){
@@ -3397,8 +3412,9 @@ function bgSezione(s){
   else if(_bgSezione==='turni')gtcEntra();
   else if(_bgSezione==='statistiche'||_bgSezione==='archivio'){if(_bgSezione==='archivio')_gtuSettSel=undefined;gtuEntra();}
   else if(_bgSezione==='registration')gbRcEntra();
+  else if(_bgSezione==='camere')gbCamereEntra();
   const bc=document.getElementById('breadcrumb');
-  if(bc){if(_gbBreadcrumb===null)_gbBreadcrumb=bc.textContent;bc.textContent=_bgSezione==='registration'?'Art Resort Galleria Umberto · Art Suite Santa Brigida':_gbBreadcrumb;}
+  if(bc){if(_gbBreadcrumb===null)_gbBreadcrumb=bc.textContent;bc.textContent=_bgSezione==='registration'||_bgSezione==='camere'?'Art Resort Galleria Umberto · Art Suite Santa Brigida':_gbBreadcrumb;}
 }
 let _gbBreadcrumb=null;
 // Registration Cards dentro Compass Ops (24/11/2026, il QM): una SECONDA porta sulla stessa
@@ -5365,6 +5381,76 @@ function _gtuSenzaEsclusi(data){
     });
   });
   return data;
+}
+
+// ── CAMERE PRONTE (QM, 25/12/2026) ──
+// Le camere di oggi della Galleria, dal Piano (pub_hkb.galleria), e quali la housekeeper ha già
+// CONTROLLATO toccandole nell'app Housekeeping Galleria (/hkg/camere sul Worker). La reception guarda
+// soltanto. Una camera già libera e pulita NON è pronta finché non è controllata: «Da controllare».
+// Per ora la pagina è «in costruzione» (QM): si accende con GB_CAMERE_ATTIVA=true. Il QM la vede
+// finita, coi dati veri, aggiungendo ?camere=prova all'indirizzo.
+const GB_CAMERE_ATTIVA=false;
+const GB_CAM_GRUPPI=[{nome:'Camere 100',ok:r=>/^1\d\d$/.test(r)},{nome:'Camere 300',ok:r=>/^3\d\d$/.test(r)},
+  {nome:'Camere 400',ok:r=>/^4\d\d$/.test(r)},{nome:'AS Santa Brigida',ok:r=>/^00\d$/.test(r)}];
+let _gbCam=null,_gbCamErr='',_gbCamTimer=null;
+// Di che tipo è oggi una camera della Galleria: 'p' partenza (con o senza arrivo), 'a' arrivo in una
+// camera già libera, 'f' fermata, '' se nel Piano di oggi non c'è.
+function hkgTipo(g,c){
+  const ha=k=>((g&&g[k])||[]).map(String).includes(c);
+  return ha('partenze')||ha('cambi')?'p':ha('arrivi')?'a':ha('fermate')?'f':'';
+}
+// Pronta SOLO se una housekeeper l'ha toccata (QM, 25/12/2026: le camere già pulite non risultano
+// pronte finché non sono controllate). Toccata da fermata o da libera e poi diventata partenza
+// (Piano ricaricato): va rifatta, il segno non vale più.
+function hkgPronta(v,t){return!!(v&&v.p&&!(t==='p'&&v.t!=='p'));}
+function _gbCamVisibile(){try{return GB_CAMERE_ATTIVA||/[?&]camere=prova\b/.test(location.search);}catch(e){return GB_CAMERE_ATTIVA;}}
+// Le camere di oggi con lo stato: [{c,t,arrivo,pronta,ts}], in ordine di numero.
+function _gbCamElenco(gal,camere){
+  const g=gal||{},uno={};
+  [['cambi',1],['partenze',0],['arrivi',1],['fermate',0]].forEach(([k,arr])=>(g[k]||[]).forEach(r=>{const c=String(r);if(!uno[c])uno[c]={c,k,arrivo:!!arr};}));
+  return Object.keys(uno).sort().map(c=>{const t=hkgTipo(g,c),v=(camere||{})[c],p=hkgPronta(v,t);return Object.assign(uno[c],{t,pronta:p,ts:p?+v.ts:0});});
+}
+function _gbCamHtml(d){
+  const TXT={cambi:'Partenza con arrivo',partenze:'Partenza',arrivi:'Arrivo, camera già libera',fermate:'Fermata'};
+  const l=_gbCamElenco(d.gal,d.camere),arr=l.filter(x=>x.arrivo),n=(a,f)=>a.filter(f).length;
+  const kpi=(cl,et,v,s)=>`<div class="kpi-card ${cl}"><div class="kpi-label">${et}</div><div class="kpi-value">${v}</div><div class="gb-cam-nota">${s}</div></div>`;
+  const ora=ts=>new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  const card=x=>{const ctrl=!x.pronta&&x.t==='a';
+    return`<div class="gb-cam${x.pronta?' ok':ctrl?' ctrl':''}"><div class="gb-cam-n">${_gcEsc(x.c)}</div><div class="gb-cam-s">${x.pronta?'Pronta · '+ora(x.ts):ctrl?'Da controllare':'Non pronta'}</div><div class="gb-cam-t">${TXT[x.k]}</div></div>`;};
+  return`<div class="kpi-grid">${kpi('green','Camere pronte',n(l,x=>x.pronta)+' / '+l.length,'controllate dalle housekeeper')}${kpi('blue','Arrivi pronti',n(arr,x=>x.pronta)+' / '+arr.length,'si può consegnare la chiave')}${kpi('amber','Già libere, da controllare',n(l,x=>x.t==='a'&&!x.pronta),'non ancora verificate')}${kpi('red','Arrivi non pronti',n(arr,x=>!x.pronta),'camere di chi arriva oggi')}</div>`
+    +GB_CAM_GRUPPI.map(g=>{const q=l.filter(x=>g.ok(x.c));if(!q.length)return'';const p=n(q,x=>x.pronta);
+      return`<div class="panel" style="margin-bottom:12px;"><div class="panel-header"><span class="panel-title">${g.nome}</span><span class="gb-cam-conta">${p===1?'1 pronta':p+' pronte'} su ${q.length}</span></div><div class="panel-body"><div class="gb-cam-griglia">${q.map(card).join('')}</div></div></div>`;}).join('');
+}
+function _gbCamRender(){
+  const el=document.getElementById('gb-camere');if(!el||_bgSezione!=='camere')return;
+  const avviso=_gbCamErr?`<div class="panel" style="margin-bottom:12px;"><div class="panel-body" style="color:var(--red);font-weight:600;">${_gcEsc(_gbCamErr)}</div></div>`:'';
+  el.innerHTML=avviso+(_gbCam?_gbCamHtml(_gbCam):_gbCamErr?'':'<div class="gb-cam-nota">Lettura delle camere…</div>');
+}
+// fetch semplice e non _gbFetch: sono due letture senza codice, e un Worker non ancora aggiornato
+// risponde 401 a /hkg/camere. _gbFetch lo prenderebbe per un codice scaduto e bloccherebbe il PC.
+async function _gbCamLeggi(){
+  const leggi=async p=>{const r=await fetch(GB_PROXY+p,{cache:'no-store'});return r.json();};
+  try{
+    const [pub,st]=await Promise.all([leggi('/kv/get?key=pub_hkb'),leggi('/hkg/camere')]);
+    if(!st||!st.ok)_gbCamErr='Lo stato delle camere non è disponibile: il servizio va ancora aggiornato.';
+    else{
+      const p=pub&&pub.value?_gbJson(pub.value):null;
+      const g=((p&&p.giorni)||[]).find(x=>String(x.data).split('/').reverse().join('-')===st.giorno);
+      if(!g){_gbCam=null;_gbCamErr='Il Piano di oggi non è ancora caricato in Compass.';}
+      else{_gbCam={gal:g.galleria||{},camere:st.camere||{}};_gbCamErr='';}
+    }
+  }catch(e){_gbCamErr=_gbCam?'Aggiornamento non riuscito: le camere potrebbero non essere aggiornate. Riprovo da solo.':'Lettura non riuscita. Riprovo da solo.';}
+  _gbCamRender();
+}
+function gbCamereEntra(){
+  const el=document.getElementById('gb-camere');if(!el)return;
+  if(!_gbCamVisibile()){
+    el.innerHTML=`<div class="gb-cantiere"><div class="gb-cantiere-k">Modulo in costruzione</div><div class="gb-cantiere-t">Camere pronte</div><div class="gb-cantiere-r"></div><div class="gb-cantiere-s">Prossima attivazione per</div><div class="gb-cantiere-h">Art Resort<span>·</span>Art Suite Santa Brigida</div><div class="gb-cantiere-r"></div><div class="gb-cantiere-a">Nuovo modulo della Suite Compass QM,<br>ideata e sviluppata da Pierpaolo Presta<br>Per esclusivo uso interno</div></div>`;
+    return;
+  }
+  _gbCamRender();_gbCamLeggi();
+  // Ogni 30 secondi, solo con la pagina aperta e la scheda in vista.
+  if(!_gbCamTimer)_gbCamTimer=setInterval(()=>{if(_bgSezione==='camere'&&document.visibilityState==='visible')_gbCamLeggi();},30000);
 }
 
 // ── Conteggio Biancheria: voce di menu come in Compass, per ora modulo in costruzione ──
