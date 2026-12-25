@@ -1179,6 +1179,8 @@ sez('Camere pronte della Galleria (25/12/2026)');
   ok('nessun tocco: nessuna camera pronta, neanche le già libere', _gbCamElenco(gal, {}).filter(function (x) { return x.pronta; }).length, 0);
   var h0 = _gbCamHtml({ gal: gal, camere: {} });
   ok('già libera e non controllata: «Da controllare»', (h0.match(/class="gb-cam ctrl"/g) || []).length + '|' + (h0.match(/class="gb-cam ok"/g) || []).length, '2|0');
+  ok('partenza con arrivo non pronta: rossa; partenza e fermata restano grigie', (h0.match(/class="gb-cam cambio"><div class="gb-cam-n">\d+/g) || []).join() + '|' + (h0.match(/class="gb-cam"/g) || []).length, 'class="gb-cam cambio"><div class="gb-cam-n">101|3');
+  ok('partenza con arrivo pronta: verde, non più rossa', /gb-cam cambio/.test(_gbCamHtml({ gal: gal, camere: { '101': { p: 1, t: 'p', ts: 1 } } })), false);
   var ora = 1000000, r = hkgApplica({}, { '105': { p: 1, ts: 5000 }, '107': { p: 1, ts: 6000 } }, gal, ora);
   ok('tocco: camera pronta, col tipo preso dal Piano', JSON.stringify(r.camere['105']) + r.cambiate, '{"p":1,"t":"a","ts":5000}2');
   ok('Compass OPS la mostra pronta', _gbCamElenco(gal, r.camere).filter(function (x) { return x.pronta; }).map(function (x) { return x.c; }).join(), '105,107');

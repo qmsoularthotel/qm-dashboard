@@ -63,6 +63,7 @@
 .gb-cam-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
 .gb-cam{border:1.5px solid var(--border);background:var(--surface2);color:var(--text-dim);border-radius:10px;padding:9px 12px;}
 .gb-cam.ok{border-color:var(--green);background:var(--green-bg);color:var(--green);}
+.gb-cam.cambio{border-color:var(--red);background:var(--red-bg);color:var(--red);}   /* partenza con arrivo, non ancora pronta (QM, 25/12/2026) */
 .gb-cam.ctrl{border-color:var(--amber);background:var(--amber-bg);color:var(--amber);}
 .gb-cam-n{font-size:23px;font-weight:800;line-height:1.1;}
 .gb-cam-s{font-size:var(--fs-xs);font-weight:700;margin-top:3px;}
@@ -372,12 +373,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-25.1';
+const QM_APP_BUILD='2026-12-25.2';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='191-20261225';
+const OPS_V='192-20261225';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -5416,7 +5417,7 @@ function _gbCamHtml(d){
   const kpi=(cl,et,v,s)=>`<div class="kpi-card ${cl}"><div class="kpi-label">${et}</div><div class="kpi-value">${v}</div><div class="gb-cam-nota">${s}</div></div>`;
   const ora=ts=>new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   const card=x=>{const ctrl=!x.pronta&&x.t==='a';
-    return`<div class="gb-cam${x.pronta?' ok':ctrl?' ctrl':''}"><div class="gb-cam-n">${_gcEsc(x.c)}</div><div class="gb-cam-s">${x.pronta?'Pronta · '+ora(x.ts):ctrl?'Da controllare':'Non pronta'}</div><div class="gb-cam-t">${TXT[x.k]}</div></div>`;};
+    return`<div class="gb-cam${x.pronta?' ok':ctrl?' ctrl':x.k==='cambi'?' cambio':''}"><div class="gb-cam-n">${_gcEsc(x.c)}</div><div class="gb-cam-s">${x.pronta?'Pronta · '+ora(x.ts):ctrl?'Da controllare':'Non pronta'}</div><div class="gb-cam-t">${TXT[x.k]}</div></div>`;};
   return`<div class="kpi-grid">${kpi('green','Camere pronte',n(l,x=>x.pronta)+' / '+l.length,'controllate dalle housekeeper')}${kpi('blue','Arrivi pronti',n(arr,x=>x.pronta)+' / '+arr.length,'si può consegnare la chiave')}${kpi('amber','Già libere, da controllare',n(l,x=>x.t==='a'&&!x.pronta),'non ancora verificate')}${kpi('red','Arrivi non pronti',n(arr,x=>!x.pronta),'camere di chi arriva oggi')}</div>`
     +GB_CAM_GRUPPI.map(g=>{const q=l.filter(x=>g.ok(x.c));if(!q.length)return'';const p=n(q,x=>x.pronta);
       return`<div class="panel" style="margin-bottom:12px;"><div class="panel-header"><span class="panel-title">${g.nome}</span><span class="gb-cam-conta">${p===1?'1 pronta':p+' pronte'} su ${q.length}</span></div><div class="panel-body"><div class="gb-cam-griglia">${q.map(card).join('')}</div></div></div>`;}).join('');

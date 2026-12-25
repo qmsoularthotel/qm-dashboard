@@ -850,7 +850,7 @@ dopodomani solo i numeri). Differenze:
   I tocchi restano sul telefono (`hkg_mie`) finché non arrivano; un tocco che dopo 90 s il cloud non ha
   si rimanda (due telefoni insieme). Con un Worker senza `/hkg/camere` l'app non fa toccare niente.
 - **Compass OPS › Camere pronte** (`bgSezione('camere')`, `_gbCam*`): mosaico per piano, sola lettura, ogni
-  30 s. **Per ora mostra «Modulo in costruzione»** (QM): si accende con `GB_CAMERE_ATTIVA=true` in
+  30 s. Verde pronta, **rossa partenza con arrivo** non pronta (QM), ambra già libera da controllare, grigie le altre. **Per ora mostra «Modulo in costruzione»** (QM): si accende con `GB_CAMERE_ATTIVA=true` in
   `compass-ops.html`; prova coi dati veri con `?camere=prova`.
 - Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`, `hkg_mie`.
 - Controlli in `test/controlli.js` («Housekeeping Galleria»).
