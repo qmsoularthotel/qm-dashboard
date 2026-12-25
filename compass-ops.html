@@ -376,12 +376,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-25.3';
+const QM_APP_BUILD='2026-12-25.4';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='193-20261225';
+const OPS_V='194-20261225';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -5419,7 +5419,15 @@ function hkgTipo(g,c){
 // pronte finché non sono controllate). Toccata da fermata o da libera e poi diventata partenza
 // (Piano ricaricato): va rifatta, il segno non vale più.
 function hkgPronta(v,t){return!!(v&&v.p&&!(t==='p'&&v.t!=='p'));}
-function _gbCamVisibile(){try{return GB_CAMERE_ATTIVA||/[?&]camere=prova\b/.test(location.search);}catch(e){return GB_CAMERE_ATTIVA;}}
+// ?camere=esempio (QM, 25/12/2026): la pagina con metà camere già pronte e orari inventati. Solo a
+// schermo: niente viene scritto, e una fascia lo dice.
+function _gbCamEsempio(){try{return/[?&]camere=esempio\b/.test(location.search);}catch(e){return false;}}
+function _gbCamFinte(gal){
+  const f={},t0=new Date();t0.setHours(9,15,0,0);
+  _gbCamElenco(gal,{}).forEach((x,i)=>{if(i%2===0)f[x.c]={p:1,t:x.t,ts:+t0+i*7*60000};});
+  return f;
+}
+function _gbCamVisibile(){try{return GB_CAMERE_ATTIVA||/[?&]camere=(prova|esempio)\b/.test(location.search);}catch(e){return GB_CAMERE_ATTIVA;}}
 // Le camere di oggi con lo stato: [{c,t,arrivo,pronta,ts}], in ordine di numero.
 function _gbCamElenco(gal,camere){
   const g=gal||{},uno={};
@@ -5442,7 +5450,8 @@ function _gbCamHtml(d){
 function _gbCamRender(){
   const el=document.getElementById('gb-camere');if(!el||_bgSezione!=='camere')return;
   const avviso=_gbCamErr?`<div class="panel" style="margin-bottom:12px;"><div class="panel-body" style="color:var(--red);font-weight:600;">${_gcEsc(_gbCamErr)}</div></div>`:'';
-  el.innerHTML=avviso+(_gbCam?_gbCamHtml(_gbCam):_gbCamErr?'':'<div class="gb-cam-nota">Lettura delle camere…</div>');
+  const es=_gbCamEsempio()?'<div class="panel" style="margin-bottom:12px;"><div class="panel-body" style="color:var(--amber);font-weight:600;">Esempio: le camere verdi e gli orari sono inventati. Non usare per consegnare le chiavi.</div></div>':'';
+  el.innerHTML=es+avviso+(_gbCam?_gbCamHtml(_gbCam):_gbCamErr?'':'<div class="gb-cam-nota">Lettura delle camere…</div>');
 }
 // fetch semplice e non _gbFetch: sono due letture senza codice, e un Worker non ancora aggiornato
 // risponde 401 a /hkg/camere. _gbFetch lo prenderebbe per un codice scaduto e bloccherebbe il PC.
@@ -5455,7 +5464,7 @@ async function _gbCamLeggi(){
       const p=pub&&pub.value?_gbJson(pub.value):null;
       const g=((p&&p.giorni)||[]).find(x=>String(x.data).split('/').reverse().join('-')===st.giorno);
       if(!g){_gbCam=null;_gbCamErr='Il Piano di oggi non è ancora caricato in Compass.';}
-      else{_gbCam={gal:g.galleria||{},camere:st.camere||{},vuote:_gbCamVuote(p.giorni,g.galleria)};_gbCamErr='';}
+      else{_gbCam={gal:g.galleria||{},camere:_gbCamEsempio()?_gbCamFinte(g.galleria):st.camere||{},vuote:_gbCamVuote(p.giorni,g.galleria)};_gbCamErr='';}
     }
   }catch(e){_gbCamErr=_gbCam?'Aggiornamento non riuscito: le camere potrebbero non essere aggiornate. Riprovo da solo.':'Lettura non riuscita. Riprovo da solo.';}
   _gbCamRender();
