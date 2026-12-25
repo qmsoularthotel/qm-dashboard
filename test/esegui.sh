@@ -463,6 +463,12 @@ if [ "$(echo "$_GNR" | grep -c 'class="nav-item"')" != "5" ] || ! grep -q '\.gb-
   echo "              (le quattro voci dentro .gb-nav-riservata, il lucchetto senza clic)."
   BKF_KO=1
 fi
+# Il lucchettino sul titolo lampeggia sempre (25/12/2026, QM): l'animazione sta in style.css.
+if ! grep -q '^\.gb-nav-lucchetto{[^}]*animation:tcLampeggia [^};]*infinite' compass-ops.html || ! grep -q '@keyframes tcLampeggia{' style.css; then
+  echo ""
+  echo "  ERRORE      Compass OPS: il lucchetto di Gestione Turnazione non lampeggia piu'."
+  BKF_KO=1
+fi
 # Campanella degli avvisi nell'intestazione di Breakfast (30/11/2026, QM): conta ogni avviso
 # valido oggi, di tutte e tre le schermate, una volta sola per testo.
 _CAMP_F="$(_avv breakfast.html)
