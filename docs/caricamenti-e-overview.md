@@ -163,7 +163,7 @@ arrivano a 9 giorni; il «Pasti del periodo» non ha i RO (R sempre 0, le camere
 vuote come i blocchi). Solo il Report pasti ha BB e RO precisi. La lettura AI nel Breakfast Sheet
 resta come riserva.
 
-### Foglio colazioni di domani, SoulArt (27/12/2026, in prova)
+### Foglio colazioni di domani, SoulArt (27/12/2026)
 
 Ogni pomeriggio il QM compila il foglio Google «BREAKFAST SHEET SOULART» con gli ospiti della
 colazione del **giorno dopo** e lo stampa per la responsabile. Nel Breakfast Sheet il pannello
@@ -179,9 +179,13 @@ previsione è `bkfChartData` (Report pasti), RO/importi/extra vuoti da compilare
 GRUPPI viene da `qm_bkfGroups` (`_bfoGruppi`: arrivo < giorno <= partenza; date uguali = solo
 colazione). L'elenco dei gruppi è unico per SoulArt e Art Resort: non dice la struttura. Prima di
 stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decidere.
-**L'invio non c'è ancora**: prima il confronto con un foglio fatto a mano, poi lo script Google
-nuovo (con codice segreto) provato su una copia. La previsione resta di 8 giorni (`_bsheetRighe`).
-Dopo: Art Resort.
+**Archivio** (`_bfoArchivia`, `bfoArchMostra`): ogni stampa salva il foglio com'era, una chiave al mese
+`qm_bkf_fogli_AAAA-MM` = `{giorno:{ts,ita,prev,righe}}`; ristampando vince l'ultima versione. Rilegge il
+mese prima di scrivere; se il cloud non risponde il foglio resta in `bfo_fogli_attesa` (solo su quel
+computer) e si riprova riaprendo la vista. «Consulta» e «Ristampa» ridisegnano la foto con
+`_bfoStampaHtml`. Nessuna cancellazione automatica (i fogli hanno i cognomi: decide il QM).
+**Niente script Google per gli ospiti** (QM, 27/12/2026: basta la stampa); la previsione continua ad
+andare al foglio Google come prima (`_bsheetRighe`, 8 giorni). I gruppi restano senza struttura.
 
 ### Ospiti BB Booking.com: solo colazione inclusa (22/11/2026)
 

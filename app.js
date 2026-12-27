@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1411-20261227';
+const QM_APPJS_V='1412-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2471,7 +2471,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   // Tornando in Overview dopo un caricamento fatto da un'altra vista: tutto, non solo il turno.
   if(id==='overview'){try{ovAggiornaTutto();}catch(e){}}
   if(id==='hkpsheet'){_hkpNCentra.sa=true;setTimeout(()=>hkpNRender('sa'),50);}
-  if(id==='bkfsheet'){setTimeout(bkfRenderChart,50);bfoApri();}
+  if(id==='bkfsheet'){setTimeout(bkfRenderChart,50);bfoApri();bfoArchMostra();}
   if(id==='bkfsheetar')setTimeout(bkfRenderChartAR,50);
   if(id==='miniapp')setTimeout(miniappRender,50);
   // Dispositivi abilitati e copia di sicurezza vivono nella vista Sicurezza (06/09/2026):
@@ -6476,6 +6476,8 @@ function qmBackupChiavi(giorni){
     const d=new Date();d.setDate(d.getDate()-i);
     out.push('qm_cm_'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
   }
+  // Fogli colazioni stampati: una chiave al mese (27/12/2026), dal mese prossimo a un anno fa.
+  for(let i=-1;i<13;i++){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);out.push('qm_bkf_fogli_'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));}
   return out;
 }
 // L'elenco vero lo sa il Worker (`/kv/chiavi`, dal 06/09/2026): cosi' il backup e' completo
@@ -8568,7 +8570,8 @@ async function bsheetHandle(quale,file){
 // DOMANI e lo stampa per la responsabile. Tutto (meno la nazionalità) è già nel PDF Prenotazioni:
 // si rilegge dall'ultimo caricamento (qm_pren_ultimo), stessa regola delle colazioni
 // (arrivo < giorno <= partenza). Le correzioni e il numero ITA restano su questa postazione.
-// Prima fase: SOLO anteprima da confrontare col foglio fatto a mano, l'invio è spento.
+// Si stampa da qui e ogni stampa finisce in archivio; nel foglio Google gli ospiti non si scrivono
+// (QM: «non c'è bisogno dello script»).
 const BFO_CAMERE=[['201','STANDARD'],['203','STANDARD'],['204','STANDARD'],['205','SUPERIOR'],['206','SUPERIOR'],['207','SUPERIOR'],['208','SUPERIOR'],['209','DELUXE'],['210','SUPERIOR'],['211','SUPERIOR']]
   .concat(['JS','JS','JS','DELUXE','DELUXE','DELUXE','DELUXE','SUITE','SUITE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','SUPERIOR','SUPERIOR','SUPERIOR','SUPERIOR','SUPERIOR'].map((t,i)=>['ART '+(i+1),t]));
 const BFO_KEY='qm_bkf_foglio', BFO_ORA_FRESCO=14;
@@ -8656,7 +8659,7 @@ function _bfoRender(){
     +`<div class="kpi-grid bfo-kpi">${k('Ospiti','bfoOsp','blue','in casa quella mattina')}${k('BB','bfoBb','green','colazioni')}${k('RO','bfoRo','amber','senza colazione')}`
     +`<div class="kpi-card"><div class="kpi-label">ITA</div><input class="bfo-ita" inputmode="numeric" aria-label="Ospiti italiani" value="${_esc(_bfo.ita)}" oninput="bfoIta(this)"><div class="kpi-sub">lo scrivi tu</div></div>${k('NO ITA','bfoNoIta','','calcolato')}</div>`
     +`<div class="bfo-due">${tab(0,16)}${tab(16,32)}</div>`
-    +`<div class="bfo-piede"><span>Fase di prova: confronta con il foglio compilato a mano. L'invio al foglio Google non è ancora attivo.</span><button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button><button class="btn-primary" onclick="bfoStampa()">Stampa</button></div>`;
+    +`<div class="bfo-piede"><span>Stampando, il foglio va in archivio. Se lo ristampi, resta l'ultima versione.</span><button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button><button class="btn-primary" onclick="bfoStampa()">Stampa</button></div>`;
   _bfoNumeri();
 }
 function _bfoNumeri(){
@@ -8757,10 +8760,85 @@ async function bfoStampa(){
   if(_bfoDomani(oggi)!==_bfo.giorno){await bfoApri();cqAvviso('Il giorno è cambiato','Il foglio è stato riletto per la colazione di domani: controllalo e ristampa.');return;}
   const prev=_bfoPrevisione(bkfChartData,oggi,bkfGroups),m=_bfoPrimaDiStampare(_bfo,prev,_bsheetOggi(_bsheetStato().sa));
   if(m.length&&!await cqConferma('Prima di stampare',m.join('. ')+'.',{ok:'Stampa lo stesso'}))return;
+  if(!_bfoFinestra(_bfoStampaHtml(_bfo,prev),true))return;
+  await _bfoArchivia(_bfo.giorno,_bfoFoto(_bfo,prev,Date.now()));
+  _bfoArchMese=_bfo.giorno.slice(0,7);bfoArchMostra();
+}
+function _bfoFinestra(html,stampa){
   const w=window.open('','_blank');
-  if(!w){cqAvviso('Stampa bloccata','Il browser ha impedito l\'apertura della finestra di stampa: consenti le finestre pop-up per questo sito e riprova.');return;}
-  w.document.write(_bfoStampaHtml(_bfo,prev));w.document.close();
-  setTimeout(()=>{try{w.print();}catch(e){}},400);
+  if(!w){cqAvviso('Finestra bloccata','Il browser ha impedito l\'apertura della finestra: consenti le finestre pop-up per questo sito e riprova.');return false;}
+  w.document.write(html);w.document.close();
+  if(stampa)setTimeout(()=>{try{w.print();}catch(e){}},400);
+  return true;
+}
+// ── Archivio dei fogli stampati (27/12/2026, QM: «consultato o ristampato se necessario») ──
+// Il foglio definitivo è quello stampato: si conserva com'era (correzioni, ITA, previsione), una
+// chiave al mese {giorno:foto}, sul cloud così c'è da tutti i computer e nei backup. Ristampando
+// vince l'ultima versione. Si rilegge SEMPRE il mese prima di scrivere; se non riesce il foglio
+// resta in attesa su questo computer e si riprova riaprendo il Breakfast Sheet.
+const BFO_ARCH='qm_bkf_fogli_', BFO_ATTESA='bfo_fogli_attesa';
+let _bfoArchMese=null,_bfoArchFogli={};
+function _bfoFoto(f,prev,ts){
+  return{ts,ita:f.ita||'',prev,righe:f.righe.map(r=>{const v=_bfoValori(r,f.corr);return[r.camera,r.tipo,v.ospiti,v.out,v.nome,v.booking,v.bb];})};
+}
+function _bfoDaFoto(giorno,x){
+  return{giorno,ita:x.ita,corr:{},righe:x.righe.map(([camera,tipo,ospiti,out,nome,booking,bb])=>({camera,tipo,pms:{ospiti,out,nome,booking,bb}}))};
+}
+function _bfoArchFondi(cloud,nuovi){
+  const out=Object.assign({},cloud);
+  Object.keys(nuovi).forEach(g=>{if(!out[g]||(+out[g].ts||0)<(+nuovi[g].ts||0))out[g]=nuovi[g];});
+  return out;
+}
+function _bfoAttesa(){try{return JSON.parse(localStorage.getItem(BFO_ATTESA)||'{}')||{};}catch(e){return{};}}
+function _bfoAttesaSalva(a){try{if(Object.keys(a).length)localStorage.setItem(BFO_ATTESA,JSON.stringify(a));else localStorage.removeItem(BFO_ATTESA);}catch(e){}}
+// null = il cloud non ha risposto (diverso da «mese vuoto»): in quel caso non si scrive.
+async function _bfoArchLeggi(mese){
+  try{
+    const r=await fetch(PROXY+'/kv/get?key='+encodeURIComponent(BFO_ARCH+mese),{cache:'no-store'});
+    if(!r.ok)return null;
+    const j=await r.json();
+    return j&&j.value?JSON.parse(j.value):{};
+  }catch(e){return null;}
+}
+async function _bfoArchivia(giorno,foto){
+  const a=_bfoAttesa();a[giorno]=foto;_bfoAttesaSalva(a);
+  return _bfoArchInvia();
+}
+async function _bfoArchInvia(){
+  const a=_bfoAttesa();let tutto=true;
+  for(const mese of [...new Set(Object.keys(a).map(g=>g.slice(0,7)))]){
+    const miei={};Object.keys(a).forEach(g=>{if(g.slice(0,7)===mese)miei[g]=a[g];});
+    const cloud=await _bfoArchLeggi(mese);
+    if(!cloud||!await kvSet(BFO_ARCH+mese,JSON.stringify(_bfoArchFondi(cloud,miei)))){tutto=false;continue;}
+    const ora=_bfoAttesa();Object.keys(miei).forEach(g=>{if(ora[g]&&ora[g].ts===miei[g].ts)delete ora[g];});_bfoAttesaSalva(ora);
+  }
+  return tutto;
+}
+async function bfoArchMostra(){
+  const box=document.getElementById('bfoArch');if(!box)return;
+  if(!_bfoArchMese)_bfoArchMese=_bfoDomani(_bsheetIso(new Date())).slice(0,7);
+  const mese=_bfoArchMese,[a,m]=mese.split('-');
+  const t=document.getElementById('bfoArchMese');if(t)t.textContent=new Date(+a,+m-1,1,12).toLocaleDateString('it-IT',{month:'long',year:'numeric'});
+  if(Object.keys(_bfoAttesa()).length)await _bfoArchInvia();
+  const cloud=await _bfoArchLeggi(mese);
+  if(mese!==_bfoArchMese)return;   // nel frattempo si è cambiato mese
+  const att=_bfoAttesa(),qui={};Object.keys(att).forEach(g=>{if(g.slice(0,7)===mese)qui[g]=att[g];});
+  _bfoArchFogli=_bfoArchFondi(cloud||{},qui);
+  box.innerHTML=(cloud?'':'<div class="bfo-avvisi">Archivio non raggiungibile: riprova fra poco.</div>')
+    +(Object.keys(att).length?`<div class="bfo-avvisi">Da archiviare: ${Object.keys(att).length}. Il foglio è salvo su questo computer e si riprova riaprendo questa pagina.</div>`:'')
+    +_bfoArchTabella(_bfoArchFogli);
+}
+function _bfoArchTabella(fogli){
+  const gg=Object.keys(fogli).sort().reverse();
+  if(!gg.length)return'<div class="bfo-vuoto">Nessun foglio stampato in questo mese.</div>';
+  return`<table class="inv5-tab"><thead><tr><th>Colazione del</th><th>Ospiti</th><th>BB</th><th>RO</th><th>ITA</th><th>Stampato</th><th></th></tr></thead><tbody>${gg.map(g=>{
+    const f=_bfoDaFoto(g,fogli[g]),t=_bfoTotali(f.righe,{},f.ita),p=g.split('-'),d=new Date(g+'T12:00:00');
+    return`<tr><td><b>${PREN_GG[d.getDay()]} ${p[2]}/${p[1]}/${p[0]}</b></td><td>${t.ospiti}</td><td>${t.bb}</td><td>${t.ro}</td><td>${t.noIta==null?'—':t.ita}</td><td>${fmtUploadTs(fogli[g].ts)}</td><td class="r"><button class="miniapp-btn" onclick="bfoArchApri('${g}',false)">Consulta</button> <button class="miniapp-btn" onclick="bfoArchApri('${g}',true)">Ristampa</button></td></tr>`;}).join('')}</tbody></table>`;
+}
+function bfoArchApri(g,stampa){const x=_bfoArchFogli[g];if(x)_bfoFinestra(_bfoStampaHtml(_bfoDaFoto(g,x),x.prev),stampa);}
+function bfoArchSposta(n){
+  const[a,m]=_bfoArchMese.split('-'),d=new Date(+a,+m-1+n,1,12);
+  _bfoArchMese=_bsheetIso(d).slice(0,7);bfoArchMostra();
 }
 async function bfoAzzera(){
   if(!Object.keys(_bfo.corr).length)return;

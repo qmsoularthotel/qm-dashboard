@@ -3741,6 +3741,12 @@ sez('Inventario: rettifiche nell\'analisi');
     ok('stampa del foglio: 32 righe, con le correzioni e senza HTML estraneo', (H.match(/<tr><td>(ART )?\d+<\/td><td>[A-Z]+<\/td>/g) || []).length + ' ' + /&lt;b&gt;X<\/td><td>SI<\/td><td>1</.test(H) + ' ' + /<b>X/.test(H), '32 true false');
     ok('stampa del foglio: tutto a posto, nessuna domanda', _bfoPrimaDiStampare(F, pv, true).length, 0);
     ok('stampa del foglio: ITA mancante e Report pasti vecchio si dicono', _bfoPrimaDiStampare(Object.assign({}, F, { ita: '' }), pv, false).length, 2);
+    const FT = _bfoFoto(F, pv, 5), FD = _bfoDaFoto(r.giorno, JSON.parse(JSON.stringify(FT)));
+    ok('archivio fogli: la ristampa è identica alla stampa, correzioni comprese', _bfoStampaHtml(FD, JSON.parse(JSON.stringify(FT.prev))) === H, true);
+    const FU = _bfoArchFondi({ '2026-12-27': { ts: 1 }, '2026-12-28': { ts: 9 }, '2026-12-29': { ts: 2 } }, { '2026-12-28': { ts: 5 }, '2026-12-29': { ts: 7 } });
+    ok('archivio fogli: gli altri giorni restano e vince la stampa più recente', Object.keys(FU).sort().map(k => FU[k].ts).join(), '1,9,7');
+    ok('archivio fogli: se il cloud non risponde non si scrive', /if\(!cloud\|\|!await kvSet/.test(String(_bfoArchInvia)) && /if\(!r\.ok\)return null/.test(String(_bfoArchLeggi)), true);
+    ok('archivio fogli: entra nel backup di riserva', qmBackupChiavi(1).filter(k => /^qm_bkf_fogli_\d{4}-\d{2}$/.test(k)).length, 14);
     ok('foglio di domani: nomi scritti nella pagina passano da _esc', /_esc\(v\[k\]\)/.test(String(_bfoRender)), true);
   }
   // Operativa HKP nello stile di Compass (26/11/2026): simboli a pastiglia, gruppi come righe di titolo.
