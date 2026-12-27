@@ -60,6 +60,9 @@
 .gb-cantiere-a{font-size:12.5px;font-style:italic;color:var(--text-dim);line-height:1.7;letter-spacing:.01em;}
 
 /* Creazione Breakfast Sheet e Upload Center, in costruzione (27/12/2026) */
+/* Voce lunga col bollino: le palline di Natale (auguri.js) stanno nella riga del titolo, non sulla scritta. */
+.nav-section.gb-sez-lunga::before{bottom:3px !important;right:16px !important;}
+.nav-section.gb-sez-lunga .aug-spark{display:none !important;}
 .gb-passi{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:26px 0 24px;}
 .gb-passo{display:flex;align-items:center;gap:11px;width:230px;text-align:left;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px 14px;box-sizing:border-box;}
 .gb-passo>b{width:30px;height:30px;border-radius:50%;background:var(--accent);border:2px solid var(--gold);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;}
@@ -384,12 +387,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-27.8';
+const QM_APP_BUILD='2026-12-27.9';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='208-20261227';
+const OPS_V='209-20261227';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -501,7 +504,7 @@ setInterval(qmCheckVersione,600000);
       <div class="nav-section">Gestione Check-in</div>
       <div class="nav-item" id="gb-nav-registration" onclick="bgSezione('registration')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17c0-2 2-3 4-3s4 1 4 3"/></svg></span></span>Registration Cards<span class="nav-badge" data-nuovo-fino="2026-11-29" style="display:none;">NEW</span></div>
       <div class="nav-item" id="gb-nav-camere" onclick="bgSezione('camere')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V9"/><path d="M3 14h18v5"/><path d="M21 14v-1a3 3 0 0 0-3-3h-7v4"/><path d="M14 5l2 2 4-4"/></svg></span></span>Camere pronte<span class="nav-badge" data-nuovo-fino="2026-12-30" style="display:none;">NEW</span></div>
-      <div class="nav-section">Breakfast</div>
+      <div class="nav-section gb-sez-lunga">Breakfast</div>
       <div class="nav-item" id="gb-nav-foglio" onclick="bgSezione('foglio')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 3v3M12 3v3"/></svg></span></span>Creazione Breakfast Sheet<span class="nav-badge" data-nuovo-fino="2027-01-01" style="display:none;">NEW</span></div>
       <!-- Menu «B» scelto dal QM (19/11/2026): un lucchetto solo, sul titolo del gruppo; il PIN vale per tutte e tre le voci. -->
       <!-- Lucchetto grande e sbiadito sullo sfondo del gruppo (30/11/2026, QM, variante «2» su
