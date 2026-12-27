@@ -173,6 +173,7 @@ del foglio (`BFO_CAMERE`), `arrivo < domani <= partenza`, solo SA e BH, BB = osp
 vuoti nel foglio. Avvisa se le Prenotazioni sono di mattina (prima delle 14) o di un altro giorno,
 se una prenotazione è senza camera o se una camera ne ha due. Correzioni e ITA stanno solo nel
 `localStorage` della postazione (`qm_bkf_foglio`) e cadono cambiando giorno o ospite.
+Cognome (`_bfoCognome`): prima parola, o le prime due se il nome ne ha tre o più (cognomi doppi).
 **L'invio non c'è ancora**: prima il confronto con un foglio fatto a mano, poi lo script Google
 nuovo (con codice segreto) provato su una copia. La previsione resta di 8 giorni (`_bsheetRighe`).
 Dopo: Art Resort.

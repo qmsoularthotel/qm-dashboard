@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1407-20261227';
+const QM_APPJS_V='1408-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8578,12 +8578,17 @@ function _bfoCamera(c){
   let m=s.match(/^ART\s*0*(\d+)\b/);if(m)return'ART '+m[1];
   m=s.match(/^(2\d\d)\b/);return m?m[1]:'';
 }
-// Il PMS scrive cognome e nome insieme, cognome prima: si tiene la prima parola, con le
-// particelle davanti («DE MARIA»). I cognomi doppi non si distinguono: si correggono a mano.
+// Il PMS scrive cognome e nome insieme, cognome prima. Due parole: vale la prima. Tre o più:
+// le prime due, per tenere i cognomi doppi (QM, 27/12/2026); chi ha due nomi esce col primo
+// nome accanto («ROSSI ANNA»), scelta voluta: meglio di un cognome a metà. Le particelle non
+// contano come parola («DE MARIA») e l'apostrofo staccato si riattacca («D' ANNA», «D ANNA»).
 function _bfoCognome(n){
-  const p=String(n||'').trim().toUpperCase().split(/\s+/).filter(Boolean);
-  let i=0;while(i<p.length-1&&/^(DE|DI|DA|DO|DOS|DAS|DEL|DELLA|DELLO|DELLE|DEI|DEGLI|DAL|DALLA|DALLE|D'|D’|LA|LE|LO|LI|VAN|VON|DER|DEN|EL|AL|MC|ST|SAN|TEN|TER)$/.test(p[i]))i++;
-  return p.slice(0,i+1).join(' ');
+  const p=String(n||'').trim().toUpperCase().replace(/[’‘`´ʼ]/g,"'").replace(/\s*'\s*/g,"'").replace(/^D\s+(?=\S)/,"D'").split(/\s+/).filter(Boolean);
+  const part=/^(DE|DI|DA|DO|DOS|DAS|DEL|DELLA|DELLO|DELLE|DEI|DEGLI|DAL|DALLA|DALLE|LA|LE|LO|LI|VAN|VON|DER|DEN|EL|AL|MC|ST|SAN|TEN|TER)$/;
+  const fine=i=>{while(i<p.length-1&&part.test(p[i]))i++;return i+1;};
+  let k=fine(0);
+  if(p.length-k>=2){const k2=fine(k);if(k2<p.length)k=k2;}
+  return p.slice(0,k).join(' ');
 }
 function _bfoDomani(oggiIso){const d=new Date(oggiIso+'T12:00:00');d.setDate(d.getDate()+1);return _bsheetIso(d);}
 // Dal caricamento alle 32 righe del foglio. Quello che non ci sta si dice, non si perde.

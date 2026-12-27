@@ -3717,6 +3717,9 @@ sez('Inventario: rettifiche nell\'analisi');
     ok('foglio di domani: chi parte domani c\'è, RO = 0 BB', v('ART 2'), '3|28/12|DE PROVA|NO|0');
     ok('foglio di domani: chi arriva domani o parte oggi no', v('ART 3') + ' ' + v('ART 4'), 'libera libera');
     ok('foglio di domani: senza camera e doppioni si dicono, le altre strutture no', r.avvisi.length + ' ' + /GALLO/.test(r.avvisi[0]) + ' ' + /BLU/.test(r.avvisi[1]), '2 true true');
+    ok('foglio di domani: cognomi semplici, doppi, con particella e con apostrofo',
+      ['ROSSI ANNA', 'VERDI BLU JOAN', 'DE PROVA LUCA', 'DE LA PROVA ANA', "D'ESEMPIO UGO", "D' ESEMPIO UGO", 'D ESEMPIO UGO', 'D’ESEMPIO UGO', 'PROVA DE BLU ANA', 'NERI', ''].map(_bfoCognome).join('|'),
+      "ROSSI|VERDI BLU|DE PROVA|DE LA PROVA|D'ESEMPIO|D'ESEMPIO|D'ESEMPIO|D'ESEMPIO|PROVA DE BLU|NERI|");
     const corr = { '201': { di: 'ROSSI', v: { bb: '1' } }, 'ART 2': { di: 'ALTRO', v: { bb: '3' } } };
     const t = _bfoTotali(r.righe, corr, '4');
     ok('foglio di domani: la correzione vale solo per lo stesso ospite', [t.ospiti, t.bb, t.ro, t.noIta].join(), '5,1,4,1');
