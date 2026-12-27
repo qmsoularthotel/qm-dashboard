@@ -217,8 +217,9 @@ con i colleghi della Galleria. Non iniziare senza il suo via.
   scaricano solo gli «Arrivi» per le Registration Cards: **non bastano** (manca chi è già in casa, i cambi
   camera, i prolungamenti; Booking non c'è per tutte), idea scartata. Con 7 giorni
   il PDF copre le colazioni fino al settimo giorno: **6 degli 8 giorni** di previsione (dal 29/12 al 3/1).
-  Gli ultimi due (4 e 5/1) dal Report pasti Galleria che il QM carica già nell'Upload Center; se manca,
-  restano vuoti e il semaforo lo dice. Proposta, da confermare dal QM.
+  **Deciso dal QM (27/12/2026): per Art Resort la previsione è di 6 giorni**, tutta dal PDF, con medie e
+  totali su 6 giorni e scritte «a 6 giorni». Ad attivazione avvenuta il QM non carica più il Report pasti
+  Galleria: il foglio Google Art Resort smette quindi di aggiornarsi. Al SoulArt restano 8 giorni.
 - **Camere (21, ordine del foglio Google)**: 101, 102, 103 TRIPLA; 104, 106 DELUXE; 107 SUPERIOR; 108, 109
   DELUXE; 301, 302, 303 SUPERIOR; 304, 305, 306, 307, 402 DELUXE; 403 JS; 404 DELUXE; 405, 406 JS; 407
   SUPERIOR. Santa Brigida fuori, come nel foglio di oggi (da confermare).
