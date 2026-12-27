@@ -221,6 +221,12 @@ andare al foglio Google come prima (`_bsheetRighe`, 8 giorni). I gruppi restano 
 - **Da autorizzare dal QM**: cognomi degli ospiti della Galleria sul cloud per 12 mesi (oggi non escono mai)
   e nomi all'AI per ITA, con un permesso nel Worker per il codice della Galleria limitato a questo
   (`permessoGalleria` oggi apre solo `/kv/get` e `/kv/set` sulle `bg_*`).
+- **Non serve** il Piano settimanale (niente cognomi, trattamento, Booking). RO, importi ed extra a penna;
+  i gruppi nel PDF non ci sono.
+- **Anche per le Registration Cards** (idea del QM, 27/12/2026, da decidere): lo stesso PDF contiene gli
+  arrivi, quindi in OPS un solo file farebbe foglio e schede. Le schede servono prima del check-in e il
+  foglio il pomeriggio: o lo si scarica due volte, o si stampano il pomeriggio le schede di domani. Il
+  file «Arrivi» e `registration-galleria.html` restano come riserva. Verificare che ci sia Santa Brigida.
 - **Da chiedere ai colleghi**: chi lo scarica ogni pomeriggio e a che ora (in alternativa lo carica il QM).
 - **Prima prova**: confronto camera per camera con un foglio fatto a mano.
 
