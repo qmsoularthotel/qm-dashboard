@@ -59,6 +59,14 @@
 .gb-cantiere-h span{color:var(--gold);margin:0 6px;}
 .gb-cantiere-a{font-size:12.5px;font-style:italic;color:var(--text-dim);line-height:1.7;letter-spacing:.01em;}
 
+/* Creazione Breakfast Sheet e Upload Center, in costruzione (27/12/2026) */
+.gb-passi{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:26px 0 24px;}
+.gb-passo{display:flex;align-items:center;gap:11px;width:230px;text-align:left;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px 14px;box-sizing:border-box;}
+.gb-passo>b{width:30px;height:30px;border-radius:50%;background:var(--accent);border:2px solid var(--gold);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;}
+.gb-passo strong{display:block;font-size:14px;color:var(--text);}
+.gb-passo span{font-size:12px;color:var(--text-muted);}
+.gb-uc-fermo.upload-box,.gb-uc-fermo.upload-box:hover{cursor:default;opacity:.75;background:#fff;border-color:var(--border);}
+
 /* CAMERE PRONTE (25/12/2026): mosaico per piano, verde = controllata dalla housekeeper */
 .gb-cam-griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
 .gb-cam{border:1.5px solid var(--border);background:var(--surface2);color:var(--text-dim);border-radius:10px;padding:9px 12px;}
@@ -376,12 +384,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-27.6';
+const QM_APP_BUILD='2026-12-27.8';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='206-20261227';
+const OPS_V='208-20261227';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -493,6 +501,8 @@ setInterval(qmCheckVersione,600000);
       <div class="nav-section">Gestione Check-in</div>
       <div class="nav-item" id="gb-nav-registration" onclick="bgSezione('registration')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8 17c0-2 2-3 4-3s4 1 4 3"/></svg></span></span>Registration Cards<span class="nav-badge" data-nuovo-fino="2026-11-29" style="display:none;">NEW</span></div>
       <div class="nav-item" id="gb-nav-camere" onclick="bgSezione('camere')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V9"/><path d="M3 14h18v5"/><path d="M21 14v-1a3 3 0 0 0-3-3h-7v4"/><path d="M14 5l2 2 4-4"/></svg></span></span>Camere pronte<span class="nav-badge" data-nuovo-fino="2026-12-30" style="display:none;">NEW</span></div>
+      <div class="nav-section">Breakfast</div>
+      <div class="nav-item" id="gb-nav-foglio" onclick="bgSezione('foglio')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2"/><path d="M8 3v3M12 3v3"/></svg></span></span>Creazione Breakfast Sheet<span class="nav-badge" data-nuovo-fino="2027-01-01" style="display:none;">NEW</span></div>
       <!-- Menu «B» scelto dal QM (19/11/2026): un lucchetto solo, sul titolo del gruppo; il PIN vale per tutte e tre le voci. -->
       <!-- Lucchetto grande e sbiadito sullo sfondo del gruppo (30/11/2026, QM, variante «2» su
            anteprima): col solo lucchettino sul titolo non si capiva che l'area e' riservata. Oro,
@@ -512,6 +522,28 @@ setInterval(qmCheckVersione,600000);
       <div class="nav-item" id="gb-nav-giacenza" onclick="bgSezione('giacenza')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v14H3z"/><path d="M3 11h18M3 15.5h18"/><path d="M9 6V3.5h6V6"/></svg></span></span>Giacenza Biancheria<span class="nav-badge" data-nuovo-fino="2026-11-21" style="display:none;">NEW</span></div>
       <div class="nav-item" id="gb-nav-reso" onclick="bgSezione('reso')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16l-1.3 10.2a2 2 0 0 1-2 1.8H7.3a2 2 0 0 1-2-1.8z"/><path d="M3.5 9c.6-2.4 4-4.2 8.5-4.2S19.9 6.6 20.5 9"/><path d="M10 13v4M14 13v4"/></svg></span></span>Reso Biancheria</div>
       <div class="nav-item" id="gb-nav-fattura" onclick="bgSezione('fattura')"><span class="nav-icon"><span class="nav-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h3"/></svg></span></span>Controllo fatturazione</div>
+      <!-- Upload Center come in Compass (27/12/2026): per ora in costruzione, non accetta file. -->
+      <div class="nav-section" style="display:flex;align-items:center;gap:8px;">Upload Center<span class="nav-badge" data-nuovo-fino="2027-01-01" style="display:none;">NEW</span></div>
+      <div class="uc-grid">
+        <div class="uc-row">
+          <div class="uc-row-cards">
+            <div class="uc-slot" id="gb-uc-pren" onclick="gbUcTocca()" title="Prenotazioni: in costruzione">
+              <span class="uc-dot"></span>
+              <span class="uc-icon"><span class="uc-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 4v4M16 4v4"/><path d="M7 14h4M7 17h7"/></svg></span></span>
+              <div class="uc-label" style="min-height:0;">Prenotazioni</div>
+              <div class="uc-sub">In costruzione</div>
+            </div>
+          </div>
+          <div class="uc-panel" id="gb-uc-pren-panel">
+            <div class="uc-feeds-line">→ Breakfast Sheet</div>
+            <div class="upload-box gb-uc-fermo">
+              <div class="ub-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+              <div class="ub-title">In costruzione</div>
+              <div class="ub-sub">PDF Prenotazioni del PMS<br>Filtro <strong>Presenti</strong> · da oggi a 10 giorni dopo</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </nav>
     <div class="sidebar-bottom">
       <div class="user-row">
@@ -565,6 +597,9 @@ setInterval(qmCheckVersione,600000);
   </div>
       <div id="bg-sez-camere" style="display:none;">
         <div id="gb-camere"></div>
+      </div>
+      <div id="bg-sez-foglio" style="display:none;">
+        <div id="gb-foglio"></div>
       </div>
       <div id="bg-sez-fattura" style="display:none;">
         <div id="gb-fattura"></div>
@@ -3385,7 +3420,7 @@ tfoot td{border-top:1.5px solid #111;border-bottom:none;font-weight:700;padding-
 // ── Menu laterale come Compass: Consumo, Reso, Controllo fatturazione (25/09/2026) ──
 // Stesso markup e stesso style.css del menu di Compass (voci copiate da index.html). La voce
 // scelta resta su questo computer, cosi' ricaricando si torna dove si era.
-const BG_SEZIONI={consumo:'Consumo Biancheria',conteggio:'Conteggio Biancheria',giacenza:'Giacenza Biancheria',reso:'Reso Biancheria',fattura:'Controllo fatturazione',preferenze:'Richieste',statistiche:'Statistiche di turnazione',archivio:'Archivio turni',presenze:'Presenze Cascione',turni:'Nuovo turno',registration:'Registration Cards',camere:'Camere pronte'};
+const BG_SEZIONI={consumo:'Consumo Biancheria',conteggio:'Conteggio Biancheria',giacenza:'Giacenza Biancheria',reso:'Reso Biancheria',fattura:'Controllo fatturazione',preferenze:'Richieste',statistiche:'Statistiche di turnazione',archivio:'Archivio turni',presenze:'Presenze Cascione',turni:'Nuovo turno',registration:'Registration Cards',camere:'Camere pronte',foglio:'Creazione Breakfast Sheet'};
 let _bgSezione='consumo';
 try{const s=localStorage.getItem('bg_sezione');if(BG_SEZIONI[s])_bgSezione=s;}catch(e){}
 function bgSezione(s){
@@ -3417,10 +3452,27 @@ function bgSezione(s){
   else if(_bgSezione==='statistiche'||_bgSezione==='archivio'){if(_bgSezione==='archivio')_gtuSettSel=undefined;gtuEntra();}
   else if(_bgSezione==='registration')gbRcEntra();
   else if(_bgSezione==='camere')gbCamereEntra();
+  else if(_bgSezione==='foglio')gbFoglioEntra();
   const bc=document.getElementById('breadcrumb');
-  if(bc){if(_gbBreadcrumb===null)_gbBreadcrumb=bc.textContent;bc.textContent=_bgSezione==='registration'||_bgSezione==='camere'?'Art Resort Galleria Umberto · Art Suite Santa Brigida':_gbBreadcrumb;}
+  if(bc){if(_gbBreadcrumb===null)_gbBreadcrumb=bc.textContent;bc.textContent=_bgSezione==='foglio'?'Art Resort Galleria Umberto':_bgSezione==='registration'||_bgSezione==='camere'?'Art Resort Galleria Umberto · Art Suite Santa Brigida':_gbBreadcrumb;}
 }
 let _gbBreadcrumb=null;
+// ── CREAZIONE BREAKFAST SHEET e UPLOAD CENTER: in costruzione (27/12/2026, QM: «così iniziano a
+// sensibilizzarsi alla novità») ── Solo pagine: niente file, niente letture, niente scritture. Il
+// progetto è in docs/caricamenti-e-overview.md, «Foglio colazioni Art Resort in Compass OPS».
+function gbFoglioEntra(){
+  const el=document.getElementById('gb-foglio');if(!el)return;
+  const passo=(n,t,s)=>`<div class="gb-passo"><b>${n}</b><div><strong>${t}</strong><span>${s}</span></div></div>`;
+  el.innerHTML=`<div class="gb-cantiere"><div class="gb-cantiere-k">Modulo in costruzione</div><div class="gb-cantiere-t">Creazione Breakfast Sheet</div><div class="gb-cantiere-r"></div>
+  <div class="gb-cantiere-s">Prossima attivazione per</div><div class="gb-cantiere-h">Art Resort Galleria Umberto</div>
+  <div class="gb-passi">${passo(1,'Scarica','dal PMS il PDF Prenotazioni')}${passo(2,'Carica','il file nell\'Upload Center')}${passo(3,'Controlla e stampa','il foglio si compila da solo')}</div>
+  <div class="gb-cantiere-a">Nuovo modulo della Suite Compass QM, ideata e sviluppata da Pierpaolo Presta<br>Per esclusivo uso interno</div></div>`;
+}
+function gbUcTocca(){
+  const s=document.getElementById('gb-uc-pren'),p=document.getElementById('gb-uc-pren-panel');if(!s||!p)return;
+  const a=p.classList.toggle('open');s.classList.toggle('open',a);
+  if(a)p.scrollIntoView({block:'nearest'});
+}
 // Registration Cards dentro Compass Ops (24/11/2026, il QM): una SECONDA porta sulla stessa
 // pagina registration-galleria.html, che resta raggiungibile dal collegamento sul desktop
 // dei colleghi. Riquadro dello stesso sito: il PDF si legge e si stampa lì dentro, i dati

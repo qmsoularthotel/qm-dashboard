@@ -160,7 +160,7 @@ ok('Reso Galleria: anche nell\'altro verso',       _grUnisciRecord([{ id: 'x', r
 ok('Reso Galleria: la distinta va al Resident Manager', /Front Office Manager/.test(String(_grStampa)) && !/Presta/.test(String(_grStampa)), true);
 
 // ── Menu laterale come Compass, con la voce Controllo fatturazione (25/09/2026) ──
-ok('Galleria: le voci di menu',                   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration,camere');
+ok('Galleria: le voci di menu',                   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration,camere,foglio');
 // ── Conteggio Biancheria: Conteggio a scorrere per Art Resort (25/11/2026) ──
 // Prima (16/11/2026) era un modulo in costruzione per tutte e due le strutture. Arrivato il
 // contratto di Art Resort, la pagina è la copia del Conteggio a scorrere di Compass; Santa
@@ -525,7 +525,7 @@ ok('Galleria: chiuso mostra solo l\'intestazione', /_gb\.giri\.length&&!_gbStoAp
 // conteggio, il carico no"), col rinomino giac -> gc e le strutture della Galleria. In piu':
 // due magazzini, chiave bg_, niente organico/turno di Compass, voce di menu.
 sez('Giacenza Biancheria (Galleria): copia di Compass, due magazzini');
-ok('Galleria: la voce Giacenza nel menu',   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration,camere');
+ok('Galleria: la voce Giacenza nel menu',   Object.keys(BG_SEZIONI).join(','), 'consumo,conteggio,giacenza,reso,fattura,preferenze,statistiche,archivio,presenze,turni,registration,camere,foglio');
 ok('Galleria: la voce apre la giacenza',    /_bgSezione==='giacenza'\)gcLoad\(\)/.test(String(bgSezione)), true);
 (function () {
   var _g = _gc, _h = _gcHotel;
@@ -1237,5 +1237,7 @@ sez('Camere pronte della Galleria (25/12/2026)');
   ok('Compass OPS: visibile solo da accesa o in prova, mai prima di aver letto', [vis(true), vis(false), vis(null), vis(false, '?camere=prova')].join(), 'true,false,false,true');
   ok('Compass OPS: l\'interruttore viene da pub_hkb, e una lettura fallita non lo spegne', /if\(!pub\|\|!\('value' in pub\)\)throw[\s\S]*_gbCamAccesa=!!\(p&&p\.tocchiGal===true\)/.test(String(_gbCamLeggi)) && (gHtml.match(/_gbCamAccesa=(?!=)/g) || []).length === 2, true);
   ok('Compass OPS: lo stato non passa da _gbFetch (un 401 bloccherebbe il PC)', /_gbFetch\(/.test(String(_gbCamLeggi)), false);
+  ok('Breakfast Sheet: voce, sezione e Upload Center nel menu', /id="gb-nav-foglio" onclick="bgSezione\('foglio'\)"/.test(gHtml) && /id="bg-sez-foglio"/.test(gHtml) && /onclick="gbUcTocca\(\)"/.test(gHtml) && /==='foglio'\)gbFoglioEntra\(\)/.test(String(bgSezione)), true);
+  ok('Breakfast Sheet in costruzione: nessun file accettato, niente cloud', !/type="file"/.test(gHtml.slice(gHtml.indexOf('id="gb-uc-pren"'), gHtml.indexOf('</nav>'))) && !/fetch|kvSet|_gbKv/.test(String(gbFoglioEntra) + gbUcTocca), true);
   ok('Compass OPS: voce di menu e sezione', /id="gb-nav-camere" onclick="bgSezione\('camere'\)"/.test(gHtml) && /id="bg-sez-camere"/.test(gHtml), true);
 })();

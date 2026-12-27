@@ -204,9 +204,12 @@ andare al foglio Google come prima (`_bsheetRighe`, 8 giorni). I gruppi restano 
 
 ### Foglio colazioni Art Resort in Compass OPS — PROGETTO IN SOSPESO (27/12/2026)
 
-**Non realizzato: il QM ne parla prima con i colleghi della Galleria. Non iniziare senza il suo via.**
-- **Dove**: pagina nuova «Foglio colazioni» in `compass-ops.html`, con il caricamento dentro la pagina (i
-  colleghi non hanno l'Upload Center). Stesse funzioni di SoulArt: correzioni, semaforo, ITA dai nomi,
+**Solo le pagine «in costruzione»** (27/12/2026, QM: «così iniziano a sensibilizzarsi»): in OPS la voce
+«Creazione Breakfast Sheet» (`gbFoglioEntra`) e, in fondo al menu, l'**Upload Center** come in Compass con la
+tessera Prenotazioni (`gbUcTocca`), che non accetta file. **Il resto non è realizzato**: il QM ne parla prima
+con i colleghi della Galleria. Non iniziare senza il suo via.
+- **Dove**: pagina nuova «Foglio colazioni» in `compass-ops.html`, con il caricamento dall'Upload
+  Center di OPS (QM, 27/12/2026). Stesse funzioni di SoulArt: correzioni, semaforo, ITA dai nomi,
   stampa A4 con grafico a linea, archivio 12 mesi (chiavi `bg_*`).
 - **File**: il PDF «Prenotazioni» del PMS, filtro «Presenti», **da oggi a 10 giorni dopo**. Per il QM è
   identico a quello di SoulArt, cambiano solo i numeri di camera (`_prenParse` si riusa). Oggi i colleghi
