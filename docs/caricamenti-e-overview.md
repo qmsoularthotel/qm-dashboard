@@ -202,6 +202,28 @@ Breakfast la scheda **Foglio** lo mostra in sola lettura (`docs/app-standalone.m
 **Niente script Google per gli ospiti** (QM, 27/12/2026: basta la stampa); la previsione continua ad
 andare al foglio Google come prima (`_bsheetRighe`, 8 giorni). I gruppi restano senza struttura.
 
+### Foglio colazioni Art Resort in Compass OPS — PROGETTO IN SOSPESO (27/12/2026)
+
+**Non realizzato: il QM ne parla prima con i colleghi della Galleria. Non iniziare senza il suo via.**
+- **Dove**: pagina nuova «Foglio colazioni» in `compass-ops.html`, con il caricamento dentro la pagina (i
+  colleghi non hanno l'Upload Center). Stesse funzioni di SoulArt: correzioni, semaforo, ITA dai nomi,
+  stampa A4 con grafico a linea, archivio 12 mesi (chiavi `bg_*`).
+- **File**: il PDF «Prenotazioni» del PMS, filtro «Presenti», **da oggi a 10 giorni dopo**. Per il QM è
+  identico a quello di SoulArt, cambiano solo i numeri di camera (`_prenParse` si riusa). Oggi i colleghi
+  scaricano solo gli «Arrivi» per le Registration Cards: **non bastano** (manca chi è già in casa, i cambi
+  camera, i prolungamenti; Booking non c'è per tutte), idea scartata. Dallo stesso PDF si ricava la
+  previsione a 8 giorni da dopodomani, senza dipendere dal Report pasti del QM.
+- **Camere (21, ordine del foglio Google)**: 101, 102, 103 TRIPLA; 104, 106 DELUXE; 107 SUPERIOR; 108, 109
+  DELUXE; 301, 302, 303 SUPERIOR; 304, 305, 306, 307, 402 DELUXE; 403 JS; 404 DELUXE; 405, 406 JS; 407
+  SUPERIOR. Santa Brigida fuori, come nel foglio di oggi (da confermare).
+- **Protezioni**: OPS rifiuta il PDF di SoulArt e l'Upload Center quello della Galleria (oggi
+  `_prenStruttura` darebbe `SA` alle camere 101-407); date troppo corte → semaforo rosso con i giorni mancanti.
+- **Da autorizzare dal QM**: cognomi degli ospiti della Galleria sul cloud per 12 mesi (oggi non escono mai)
+  e nomi all'AI per ITA, con un permesso nel Worker per il codice della Galleria limitato a questo
+  (`permessoGalleria` oggi apre solo `/kv/get` e `/kv/set` sulle `bg_*`).
+- **Da chiedere ai colleghi**: chi lo scarica ogni pomeriggio e a che ora (in alternativa lo carica il QM).
+- **Prima prova**: confronto camera per camera con un foglio fatto a mano.
+
 ### Ospiti BB Booking.com: solo colazione inclusa (22/11/2026)
 
 La lista «Ospiti BB Booking.com» (si chiamava «Colazione Booking.com») (Overview e `breakfast.html`) mostra **solo** le prenotazioni
