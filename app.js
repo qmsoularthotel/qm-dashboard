@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1418-20261227';
+const QM_APPJS_V='1419-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8713,7 +8713,7 @@ function bfoNaz(i){
 }
 async function bfoApri(){
   const box=document.getElementById('bfoCorpo');if(!box)return;
-  const ult=await _prenLeggiUltimo(),adesso=new Date();
+  const[ult]=await Promise.all([_prenLeggiUltimo(),_bsheetDalCloud()]),adesso=new Date();
   const r=_bfoRighe(ult&&ult.righe,_bsheetIso(adesso));
   let s=null;try{s=JSON.parse(localStorage.getItem(BFO_KEY)||'null');}catch(e){}
   if(!s||s.giorno!==r.giorno)s={ita:'',corr:{}};
@@ -8739,14 +8739,33 @@ function _bfoRender(){
   };
   const tab=(da,a)=>`<table class="bkf-table bfo-tab"><thead><tr><th>Camera</th><th>Tipologia</th><th>Ospiti</th><th>Check-out</th><th>Nome</th><th>ITA</th><th>Booking</th><th>BB</th><th></th></tr></thead><tbody>${_bfo.righe.slice(da,a).map((r,i)=>riga(r,da+i)).join('')}</tbody></table>`;
   const k=(l,id,c,sub)=>`<div class="kpi-card ${c}"><div class="kpi-label">${l}</div><div class="kpi-value" id="${id}"></div><div class="kpi-sub">${sub}</div></div>`;
-  box.innerHTML=(_bfo.avvisi.length?`<div class="bfo-avvisi">${_bfo.avvisi.map(a=>`<div>${_esc(a)}</div>`).join('')}</div>`:'')
+  box.innerHTML='<div class="bfo-sem" id="bfoSem"></div>'+(_bfo.avvisi.length?`<div class="bfo-avvisi">${_bfo.avvisi.map(a=>`<div>${_esc(a)}</div>`).join('')}</div>`:'')
     +`<div class="kpi-grid bfo-kpi">${k('Ospiti','bfoOsp','blue','in casa quella mattina')}${k('BB','bfoBb','green','colazioni')}${k('RO','bfoRo','amber','senza colazione')}`
     +`<div class="kpi-card"><div class="kpi-label">ITA</div><input class="bfo-ita" inputmode="numeric" aria-label="Ospiti italiani" value="${_esc(_bfo.ita)}" oninput="bfoIta(this)"><div class="kpi-sub" id="bfoItaSub"></div></div>${k('NO ITA','bfoNoIta','','calcolato')}</div>`
     +`<div class="bfo-due">${tab(0,16)}${tab(16,32)}</div>`
     +`<div class="bfo-piede"><span>Stampando, il foglio va in archivio. ITA è una stima dai nomi: tocca ITA o NO per correggere una camera. Se lo ristampi, resta l'ultima versione. Si conserva 12 mesi e si consulta anche dall'app Breakfast.</span><button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button><button class="btn-primary" onclick="bfoStampa()">Stampa</button></div>`;
   _bfoNazMostra();
 }
+// Semaforo (27/12/2026, QM: «come faccio a sapere che si è aggiornato?»). Verde solo se il dato
+// serve davvero per domani: Prenotazioni di oggi pomeriggio, Report pasti di oggi con tutti gli
+// 8 giorni, ITA calcolato. Accanto c'è sempre scritto perché: il colore da solo non basta.
+function _bfoSemaforo(tsPren,tsPasti,mancano,noIta,adesso){
+  const di=ts=>!!ts&&new Date(ts).toDateString()===adesso.toDateString(),ore=ts=>new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+  const gg=ts=>!ts?'da caricare':di(ts)?'di oggi alle '+ore(ts):'del '+new Date(ts).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+', da ricaricare';
+  const p=!_bfoFreschezza(tsPren,adesso);
+  return[
+    {n:'Prenotazioni',ok:p,t:p?'aggiornate alle '+ore(tsPren):di(tsPren)?'di stamattina ('+ore(tsPren)+'), da ricaricare':gg(tsPren)},
+    {n:'Report pasti',ok:di(tsPasti)&&!mancano,t:!di(tsPasti)?gg(tsPasti):mancano?'mancano '+mancano+' giorni su 8':'aggiornato alle '+ore(tsPasti)},
+    {n:'ITA',ok:noIta!=null,t:noIta!=null?'pronto':'manca il numero'}];
+}
+function _bfoSemaforoMostra(){
+  const el=document.getElementById('bfoSem');if(!el)return;
+  const o=new Date(),s=_bfoSemaforo(_bfo.ts,_bsheetStato().sa,_bfoPrevisione(bkfChartData,_bsheetIso(o),bkfGroups).mancano,_bfoTotali(_bfo.righe,_bfo.corr,_bfo.ita).noIta,o),ok=s.every(x=>x.ok);
+  el.className='bfo-sem'+(ok?' ok':'');
+  el.innerHTML=`<b>${ok?'Pronto da stampare':'Non ancora pronto'}</b>`+s.map(x=>`<span><i class="${x.ok?'ok':''}"></i>${x.n}: ${x.t}</span>`).join('');
+}
 function _bfoNumeri(){
+  _bfoSemaforoMostra();
   const t=_bfoTotali(_bfo.righe,_bfo.corr,_bfo.ita),s=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v==null?'—':v;};
   s('bfoOsp',t.ospiti);s('bfoBb',t.bb);s('bfoRo',t.ro);s('bfoNoIta',t.noIta);
 }
@@ -21191,8 +21210,9 @@ function _prenSoloGiorniCompleti(giorni,completoDal){
 async function _prenLeggiUltimo(){
   let v=null;
   try{const c=await kvGet(PREN_ULTIMO_KEY);if(c)v=JSON.parse(c);}catch(e){}
-  if(!v){try{v=JSON.parse(localStorage.getItem(PREN_ULTIMO_KEY)||'null');}catch(e){}}
-  return v;
+  // Appena dopo un caricamento il cloud può dare ancora il file di prima: vale il più recente.
+  let q=null;try{q=JSON.parse(localStorage.getItem(PREN_ULTIMO_KEY)||'null');}catch(e){}
+  return q&&(!v||(+q.ts||0)>(+v.ts||0))?q:v;
 }
 function _prenSalvaUltimo(pren,iso,prec,completoDal){
   // Servono solo le prenotazioni che partono da oggi in poi: le altre non torneranno utili.

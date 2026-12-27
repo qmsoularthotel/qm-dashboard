@@ -182,6 +182,10 @@ stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decide
 **Grafico «Andamento BB»** (`_bfoGrafico`): linea morbida a tutta altezza. **Niente colonne e
 niente area sfumata sotto** (QM, 27/12/2026: consumano toner).
 
+**Semaforo** (`_bfoSemaforo`): in cima al foglio, un pallino verde o rosso con il motivo per Prenotazioni
+(verde = caricate oggi dalle 14), Report pasti (di oggi e con tutti gli 8 giorni) e ITA. `_prenLeggiUltimo`
+prende il più recente fra cloud e computer: subito dopo un caricamento il cloud può dare quello vecchio.
+
 **ITA dai nomi** (`_bfoNazCerca`, automatico all'apertura, QM 27/12/2026): gli italiani si riconoscono dal
 cognome, come faceva il QM. L'AI riceve **solo** cognomi e nomi, in ordine alfabetico, senza camera né
 date, una volta per ospite; le risposte e le correzioni a mano stanno in `bfo_naz` (localStorage, 60
