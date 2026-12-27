@@ -388,12 +388,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-27.12';
+const QM_APP_BUILD='2026-12-27.13';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='212-20261227';
+const OPS_V='213-20261227';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -3470,7 +3470,7 @@ function gbFoglioEntra(){
   el.innerHTML=`<div class="gb-cantiere"><div class="gb-cantiere-k">Modulo in costruzione</div><div class="gb-cantiere-t">Creazione Breakfast Sheet</div><div class="gb-cantiere-r"></div>
   <div class="gb-cantiere-s">Prossima attivazione per</div><div class="gb-cantiere-h">Art Resort Galleria Umberto</div>
   <div class="gb-cantiere-s" style="margin-top:28px;">Come funzionerà</div>
-  <div class="gb-passi">${passo(1,'Scarica','Dal PMS il PDF <b>Prenotazioni</b>, lo stesso che si usa al SoulArt: filtro <b>Presenti</b>, da oggi a 7 giorni dopo (es. dal 27/12 al 3/1).')}${passo(2,'Carica','Nell\'<b>Upload Center</b>, in fondo al menu, sulla tessera Prenotazioni. Il foglio si compila da solo.')}${passo(3,'Controlla e stampa','Verifica camere, ospiti e BB, correggi se serve e stampa. Ogni pomeriggio <b>dopo le 14</b>, per la colazione di domani.')}</div>
+  <div class="gb-passi">${passo(1,'Scarica','Dal PMS il PDF <b>Prenotazioni</b>, lo stesso che si usa al SoulArt: filtro <b>Presenti</b>, da oggi a 7 giorni dopo (es. dal 27/12 al 3/1).')}${passo(2,'Carica','Nell\'<b>Upload Center</b>, in fondo al menu, sulla tessera Prenotazioni. Il foglio si compila da solo.')}${passo(3,'Controlla e stampa','Prima di stampare <b>carica di nuovo il file Prenotazioni</b>, così il Breakfast Sheet è aggiornato. Poi verifica camere, ospiti e BB, e stampa.')}</div>
   <div class="gb-cantiere-a">Nuovo modulo della Suite Compass QM, ideata e sviluppata da Pierpaolo Presta<br>Per esclusivo uso interno</div></div>`;
 }
 function gbUcTocca(){
