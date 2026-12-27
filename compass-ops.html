@@ -376,12 +376,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-27.5';
+const QM_APP_BUILD='2026-12-27.6';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='205-20261227';
+const OPS_V='206-20261227';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -5391,9 +5391,10 @@ function _gtuSenzaEsclusi(data){
 // Le camere di oggi della Galleria, dal Piano (pub_hkb.galleria), e quali la housekeeper ha già
 // CONTROLLATO toccandole nell'app Housekeeping Galleria (/hkg/camere sul Worker). La reception guarda
 // soltanto. Una camera già libera e pulita NON è pronta finché non è controllata: «Da controllare».
-// Per ora la pagina è «in costruzione» (QM): si accende con GB_CAMERE_ATTIVA=true. Il QM la vede
-// finita, coi dati veri, aggiungendo ?camere=prova all'indirizzo.
-const GB_CAMERE_ATTIVA=false;
+// La pagina segue l'interruttore «Camere pronte · tocchi» del Pannello App (pub_hkb.tocchiGal), lo
+// stesso dell'app (27/12/2026: prima aveva un blocco suo nel codice, e accendendo i tocchi restava
+// «in costruzione»). Spento = «in costruzione»; ?camere=prova la mostra comunque coi dati veri.
+let _gbCamAccesa=null;   // null = interruttore non ancora letto
 const GB_CAM_GRUPPI=[{nome:'Camere 100',ok:r=>/^1\d\d$/.test(r)},{nome:'Camere 300',ok:r=>/^3\d\d$/.test(r)},
   {nome:'Camere 400',ok:r=>/^4\d\d$/.test(r)},{nome:'AS Santa Brigida',ok:r=>/^00\d$/.test(r)}];
 // Dentro ogni piano le camere si raggruppano così (QM, 25/12/2026: «concentra partenze con arrivo, arrivi
@@ -5427,7 +5428,8 @@ function _gbCamFinte(gal){
   _gbCamElenco(gal,{}).forEach((x,i)=>{if(i%2===0)f[x.c]={p:1,t:x.t,ts:+t0+i*7*60000};});
   return f;
 }
-function _gbCamVisibile(){try{return GB_CAMERE_ATTIVA||/[?&]camere=(prova|esempio)\b/.test(location.search);}catch(e){return GB_CAMERE_ATTIVA;}}
+function _gbCamVisibile(){try{return _gbCamAccesa===true||/[?&]camere=(prova|esempio)\b/.test(location.search);}catch(e){return _gbCamAccesa===true;}}
+function _gbCamCantiere(){return`<div class="gb-cantiere"><div class="gb-cantiere-k">Modulo in costruzione</div><div class="gb-cantiere-t">Camere pronte</div><div class="gb-cantiere-r"></div><div class="gb-cantiere-s">Prossima attivazione per</div><div class="gb-cantiere-h">Art Resort<span>·</span>Art Suite Santa Brigida</div><div class="gb-cantiere-r"></div><div class="gb-cantiere-a">Nuovo modulo della Suite Compass QM,<br>ideata e sviluppata da Pierpaolo Presta<br>Per esclusivo uso interno</div></div>`;}
 // Le camere di oggi con lo stato: [{c,t,arrivo,pronta,ts}], in ordine di numero.
 function _gbCamElenco(gal,camere){
   const g=gal||{},uno={};
@@ -5449,6 +5451,7 @@ function _gbCamHtml(d){
 }
 function _gbCamRender(){
   const el=document.getElementById('gb-camere');if(!el||_bgSezione!=='camere')return;
+  if(_gbCamAccesa===false&&!_gbCamVisibile()){el.innerHTML=_gbCamCantiere();return;}
   const avviso=_gbCamErr?`<div class="panel" style="margin-bottom:12px;"><div class="panel-body" style="color:var(--red);font-weight:600;">${_gcEsc(_gbCamErr)}</div></div>`:'';
   const es=_gbCamEsempio()?'<div class="panel" style="margin-bottom:12px;"><div class="panel-body" style="color:var(--amber);font-weight:600;">Esempio: le camere verdi e gli orari sono inventati. Non usare per consegnare le chiavi.</div></div>':'';
   el.innerHTML=es+avviso+(_gbCam?_gbCamHtml(_gbCam):_gbCamErr?'':'<div class="gb-cam-nota">Lettura delle camere…</div>');
@@ -5458,10 +5461,14 @@ function _gbCamRender(){
 async function _gbCamLeggi(){
   const leggi=async p=>{const r=await fetch(GB_PROXY+p,{cache:'no-store'});return r.json();};
   try{
-    const [pub,st]=await Promise.all([leggi('/kv/get?key=pub_hkb'),leggi('/hkg/camere')]);
+    const pub=await leggi('/kv/get?key=pub_hkb');
+    if(!pub||!('value' in pub))throw new Error('pub_hkb non letta');   // un errore non vuol dire «spento»
+    const p=pub.value?_gbJson(pub.value):null;
+    _gbCamAccesa=!!(p&&p.tocchiGal===true);
+    if(!_gbCamVisibile()){_gbCam=null;_gbCamErr='';_gbCamRender();return;}
+    const st=await leggi('/hkg/camere');
     if(!st||!st.ok)_gbCamErr='Lo stato delle camere non è disponibile: il servizio va ancora aggiornato.';
     else{
-      const p=pub&&pub.value?_gbJson(pub.value):null;
       const g=((p&&p.giorni)||[]).find(x=>String(x.data).split('/').reverse().join('-')===st.giorno);
       if(!g){_gbCam=null;_gbCamErr='Il Piano di oggi non è ancora caricato in Compass.';}
       else{_gbCam={gal:g.galleria||{},camere:_gbCamEsempio()?_gbCamFinte(g.galleria):st.camere||{},vuote:_gbCamVuote(p.giorni,g.galleria)};_gbCamErr='';}
@@ -5470,11 +5477,7 @@ async function _gbCamLeggi(){
   _gbCamRender();
 }
 function gbCamereEntra(){
-  const el=document.getElementById('gb-camere');if(!el)return;
-  if(!_gbCamVisibile()){
-    el.innerHTML=`<div class="gb-cantiere"><div class="gb-cantiere-k">Modulo in costruzione</div><div class="gb-cantiere-t">Camere pronte</div><div class="gb-cantiere-r"></div><div class="gb-cantiere-s">Prossima attivazione per</div><div class="gb-cantiere-h">Art Resort<span>·</span>Art Suite Santa Brigida</div><div class="gb-cantiere-r"></div><div class="gb-cantiere-a">Nuovo modulo della Suite Compass QM,<br>ideata e sviluppata da Pierpaolo Presta<br>Per esclusivo uso interno</div></div>`;
-    return;
-  }
+  if(!document.getElementById('gb-camere'))return;
   _gbCamRender();_gbCamLeggi();
   // Ogni 30 secondi, solo con la pagina aperta e la scheda in vista.
   if(!_gbCamTimer)_gbCamTimer=setInterval(()=>{if(_bgSezione==='camere'&&document.visibilityState==='visible')_gbCamLeggi();},30000);

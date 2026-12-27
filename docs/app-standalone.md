@@ -862,7 +862,8 @@ dopodomani solo i numeri). Differenze:
   30 s. Verde pronta, **rossa partenza con arrivo** non pronta (QM), ambra già libera da controllare, grigie le altre.
   Dentro ogni piano si raggruppa per categoria (`GB_CAM_CAT`), camere vuote in fondo (`_gbCamVuote`: elenco noto
   `GB_CAM_TUTTE` + altri giorni del Piano) e fuori dai conti.
-  `?camere=esempio`: metà camere pronte finte, solo a schermo, con la fascia che lo dice. **Per ora mostra «Modulo in costruzione»** (QM): si accende con `GB_CAMERE_ATTIVA=true` in
-  `compass-ops.html`; prova coi dati veri con `?camere=prova`.
+  `?camere=esempio`: metà camere pronte finte, solo a schermo, con la fascia che lo dice. **Segue l'interruttore «Camere pronte · tocchi»**
+  (`pub_hkb.tocchiGal`, `_gbCamAccesa`, dal 27/12/2026; prima aveva un blocco suo nel codice e restava chiusa):
+  spento = «Modulo in costruzione», acceso = mosaico entro 30 s, senza ricaricare. Coi tocchi spenti si vede con `?camere=prova`.
 - Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`, `hkg_mie`.
 - Controlli in `test/controlli.js` («Housekeeping Galleria»).

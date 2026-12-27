@@ -1221,8 +1221,18 @@ sez('Camere pronte della Galleria (25/12/2026)');
   pianoData = pd;
   ok('Compass: accendere chiede conferma, e si rilegge il cloud prima di scrivere', /cqConferma\('Accendere i tocchi/.test(String(miniappToggleTocchi)) && /await _tocchiLeggi\(\);p\.tocchiGal=nuova/.test(String(miniappToggleTocchi)), true);
   ok('app: un tocco non arrivato si dice e si riprova', /Non ancora salvato/.test(hg) && /setTimeout\(_camManda,err\?15000:1200\)/.test(hg), true);
-  // Compass OPS: per ora in costruzione.
-  ok('Compass OPS: pagina ancora in costruzione', GB_CAMERE_ATTIVA + '|' + /Modulo in costruzione<\/div><div class="gb-cantiere-t">Camere pronte/.test(String(gbCamereEntra)), 'false|true');
+  // Compass OPS segue lo stesso interruttore dell'app (27/12/2026: accesi i tocchi, restava in costruzione).
+  var pagina = function (accesa) {
+    var el = { innerHTML: '' };
+    var src = [_gbCamRender, _gbCamVisibile, _gbCamCantiere].map(String).join('\n');
+    new Function('document', 'location', '_gbCamAccesa', '_gbCam', '_gbCamErr', '_bgSezione', '_gbCamEsempio', '_gbCamHtml', '_gcEsc', src + ';_gbCamRender();')
+      ({ getElementById: function () { return el; } }, { search: '' }, accesa, { x: 1 }, '', 'camere', function () { return false; }, function () { return 'MOSAICO'; }, String);
+    return /MOSAICO/.test(el.innerHTML) ? 'mosaico' : /Modulo in costruzione/.test(el.innerHTML) ? 'cantiere' : 'altro';
+  };
+  ok('Compass OPS: tocchi accesi = mosaico, spenti = in costruzione', pagina(true) + '|' + pagina(false), 'mosaico|cantiere');
+  var vis = function (accesa, q) { return new Function('_gbCamAccesa', 'location', 'return (' + String(_gbCamVisibile) + ')();')(accesa, { search: q || '' }); };
+  ok('Compass OPS: visibile solo da accesa o in prova, mai prima di aver letto', [vis(true), vis(false), vis(null), vis(false, '?camere=prova')].join(), 'true,false,false,true');
+  ok('Compass OPS: l\'interruttore viene da pub_hkb, e una lettura fallita non lo spegne', /if\(!pub\|\|!\('value' in pub\)\)throw[\s\S]*_gbCamAccesa=!!\(p&&p\.tocchiGal===true\)/.test(String(_gbCamLeggi)) && (gHtml.match(/_gbCamAccesa=(?!=)/g) || []).length === 2, true);
   ok('Compass OPS: lo stato non passa da _gbFetch (un 401 bloccherebbe il PC)', /_gbFetch\(/.test(String(_gbCamLeggi)), false);
   ok('Compass OPS: voce di menu e sezione', /id="gb-nav-camere" onclick="bgSezione\('camere'\)"/.test(gHtml) && /id="bg-sez-camere"/.test(gHtml), true);
 })();

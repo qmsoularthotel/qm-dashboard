@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1419-20261227';
+const QM_APPJS_V='1420-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3190,11 +3190,11 @@ function miniappRenderTocchi(){
   const on=_tocchiGal===true,btn=document.getElementById('miniapp-tocchi-toggle');
   if(btn){btn.style.background=on?'var(--green)':'var(--border)';const k=btn.querySelector('.miniapp-toggle-knob');if(k)k.style.left=on?'17px':'2px';}
   const st=document.getElementById('miniapp-tocchi-status');
-  if(st)st.innerHTML=_tocchiGal===null?_miniappStatusHTML('amber','non letto','il cloud non risponde'):on?_miniappStatusHTML('green','accesi','le housekeeper segnano le camere'):_miniappStatusHTML('amber','spenti','l\'app mostra solo le camere');
+  if(st)st.innerHTML=_tocchiGal===null?_miniappStatusHTML('amber','non letto','il cloud non risponde'):on?_miniappStatusHTML('green','accesi','le housekeeper segnano, Compass OPS mostra'):_miniappStatusHTML('amber','spenti','l\'app mostra solo le camere, Compass OPS è in costruzione');
 }
 async function miniappToggleTocchi(){
   const nuova=_tocchiGal!==true;
-  if(nuova&&!(await cqConferma('Accendere i tocchi nell\'app Galleria?','Le housekeeper potranno toccare le camere controllate e segnarle pronte. Sui telefoni già aperti compare entro circa due minuti.',{ok:'Accendi'})))return;
+  if(nuova&&!(await cqConferma('Accendere i tocchi nell\'app Galleria?','Le housekeeper potranno toccare le camere controllate e segnarle pronte, e in Compass OPS si apre la pagina «Camere pronte». Sui telefoni già aperti compare entro circa due minuti.',{ok:'Accendi'})))return;
   const prima=_tocchiGal;_tocchiGal=nuova;miniappRenderTocchi();
   let ok=false;
   try{
