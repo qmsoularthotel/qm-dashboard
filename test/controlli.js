@@ -3700,6 +3700,32 @@ sez('Inventario: rettifiche nell\'analisi');
     ok('report pasti: niente giorni utili', _bsheetRighe(L.slice(0, 5), '2026-11-26').righe.length, 0);
     ok('report pasti: l\'invio riuscito si segna (SoulArt e Galleria)', /_bsheetSegna\('sa'\)/.test(String(bkfSheetSync)) && /_bsheetSegna\('ar'\)/.test(String(bkfSheetARSync)), true);
   }
+  {
+    // Foglio colazioni di domani (27/12/2026): nomi inventati.
+    const P = (camera, ospite, arrivo, partenza, pax, tratt, origine, struttura) => ({ camera, ospite, arrivo, partenza, pax, tratt, origine, struttura });
+    const L = [P('201', 'ROSSI ANNA', '2026-12-27', '2026-12-29', 2, 'BB', 'Booking.com', 'BH'),
+      P('Art 02', 'DE PROVA LUCA', '2026-12-25', '2026-12-28', 3, 'RO', 'Sito', 'SA'),
+      P('Art 3', 'VERDI UGO', '2026-12-28', '2026-12-30', 2, 'BB', 'Sito', 'SA'),
+      P('Art 4', 'NERI EVA', '2026-12-25', '2026-12-27', 2, 'BB', 'Sito', 'SA'),
+      P('AS Suite', 'GALLO IVO', '2026-12-26', '2026-12-29', 2, 'BB', 'Sito', 'SA'),
+      P('201', 'BLU PIA', '2026-12-26', '2026-12-28', 1, 'BB', 'Sito', 'BH'),
+      P('Capri', 'FUORI UNO', '2026-12-26', '2026-12-29', 2, 'BB', 'Sito', 'PR')];
+    const r = _bfoRighe(L, '2026-12-27'), c = n => r.righe.find(x => x.camera === n), v = n => { const p = c(n).pms; return p ? [p.ospiti, p.out, p.nome, p.booking, p.bb].join('|') : 'libera'; };
+    ok('foglio di domani: il giorno è domani, anche a fine anno', r.giorno + ' ' + _bfoDomani('2026-12-31'), '2026-12-28 2027-01-01');
+    ok('foglio di domani: 32 camere nell\'ordine del foglio', r.righe.length + ' ' + r.righe[0].camera + ' ' + r.righe[10].camera + ' ' + r.righe[31].camera, '32 201 ART 1 ART 22');
+    ok('foglio di domani: chi arriva oggi c\'è', v('201'), '2|29/12|ROSSI|SI|2');
+    ok('foglio di domani: chi parte domani c\'è, RO = 0 BB', v('ART 2'), '3|28/12|DE PROVA|NO|0');
+    ok('foglio di domani: chi arriva domani o parte oggi no', v('ART 3') + ' ' + v('ART 4'), 'libera libera');
+    ok('foglio di domani: senza camera e doppioni si dicono, le altre strutture no', r.avvisi.length + ' ' + /GALLO/.test(r.avvisi[0]) + ' ' + /BLU/.test(r.avvisi[1]), '2 true true');
+    const corr = { '201': { di: 'ROSSI', v: { bb: '1' } }, 'ART 2': { di: 'ALTRO', v: { bb: '3' } } };
+    const t = _bfoTotali(r.righe, corr, '4');
+    ok('foglio di domani: la correzione vale solo per lo stesso ospite', [t.ospiti, t.bb, t.ro, t.noIta].join(), '5,1,4,1');
+    ok('foglio di domani: senza ITA niente NO ITA', _bfoTotali(r.righe, {}, '').noIta, null);
+    ok('foglio di domani: più italiani che ospiti non è un numero buono', _bfoTotali(r.righe, {}, '9').noIta, null);
+    const ora = new Date(2026, 11, 27, 16, 0);
+    ok('foglio di domani: caricamento di mattina o di ieri si segnala, di pomeriggio no', [new Date(2026, 11, 27, 9, 0), new Date(2026, 11, 26, 18, 0), new Date(2026, 11, 27, 15, 0)].map(d => !!_bfoFreschezza(d.getTime(), ora)).join(), 'true,true,false');
+    ok('foglio di domani: nomi scritti nella pagina passano da _esc', /_esc\(v\[k\]\)/.test(String(_bfoRender)), true);
+  }
   // Operativa HKP nello stile di Compass (26/11/2026): simboli a pastiglia, gruppi come righe di titolo.
   ok('HKP: i simboli restano i disegni di sempre (QM: niente pastiglie)', ['RP', 'ND', 'LIB', 'NE'].map(c => /<img[^>]+img\/(hkp-ripasso|hkp-nd|open-sign|non-eseguito)\./.test(_hkpNSimbolo(c))).join(), 'true,true,true,true');
   ok('Applicazioni: «Da guardare» conta le nove app, nell\'ordine della tabella', MS_APPS.map(a => a.k).join(), 'bkf,cm,hk,hkb,bg,hkg,rc,dvr,inv');

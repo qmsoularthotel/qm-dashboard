@@ -6,11 +6,11 @@
 <script src="auguri.js?v=14"></script>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=428">
+<link rel="stylesheet" href="style.css?v=430">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='886-20261225';
+  const V='888-20261227';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -1288,6 +1288,10 @@
         </div>
       </div>
       <div class="view" id="view-bkfsheet">
+        <div class="panel" style="margin-bottom:14px;">
+          <div class="panel-header"><span class="panel-title" id="bfoTitolo">Foglio di domani</span><span id="bfoQuando" style="font-size:var(--fs-xxs);color:var(--text-dim);"></span></div>
+          <div class="panel-body" id="bfoCorpo"></div>
+        </div>
         <div class="grid-2-wide" style="gap:14px;align-items:stretch;margin-bottom:14px;">
           <div class="panel">
             <div class="panel-header">
@@ -1797,7 +1801,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1405-20261225"></script>
+<script src="app.js?v=1407-20261227"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.

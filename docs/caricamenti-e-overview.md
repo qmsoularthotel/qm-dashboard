@@ -163,6 +163,20 @@ arrivano a 9 giorni; il «Pasti del periodo» non ha i RO (R sempre 0, le camere
 vuote come i blocchi). Solo il Report pasti ha BB e RO precisi. La lettura AI nel Breakfast Sheet
 resta come riserva.
 
+### Foglio colazioni di domani, SoulArt (27/12/2026, in prova)
+
+Ogni pomeriggio il QM compila il foglio Google «BREAKFAST SHEET SOULART» con gli ospiti della
+colazione del **giorno dopo** e lo stampa per la responsabile. Nel Breakfast Sheet il pannello
+**Foglio di domani** (`bfoApri`, `_bfoRighe`) lo prepara da `qm_pren_ultimo`: 32 camere nell'ordine
+del foglio (`BFO_CAMERE`), `arrivo < domani <= partenza`, solo SA e BH, BB = ospiti se la colazione
+è inclusa. **ITA lo scrive il QM** (la nazionalità nel PDF non c'è). RO, importi ed extra restano
+vuoti nel foglio. Avvisa se le Prenotazioni sono di mattina (prima delle 14) o di un altro giorno,
+se una prenotazione è senza camera o se una camera ne ha due. Correzioni e ITA stanno solo nel
+`localStorage` della postazione (`qm_bkf_foglio`) e cadono cambiando giorno o ospite.
+**L'invio non c'è ancora**: prima il confronto con un foglio fatto a mano, poi lo script Google
+nuovo (con codice segreto) provato su una copia. La previsione resta di 8 giorni (`_bsheetRighe`).
+Dopo: Art Resort.
+
 ### Ospiti BB Booking.com: solo colazione inclusa (22/11/2026)
 
 La lista «Ospiti BB Booking.com» (si chiamava «Colazione Booking.com») (Overview e `breakfast.html`) mostra **solo** le prenotazioni

@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1405-20261225';
+const QM_APPJS_V='1407-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2471,7 +2471,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   // Tornando in Overview dopo un caricamento fatto da un'altra vista: tutto, non solo il turno.
   if(id==='overview'){try{ovAggiornaTutto();}catch(e){}}
   if(id==='hkpsheet'){_hkpNCentra.sa=true;setTimeout(()=>hkpNRender('sa'),50);}
-  if(id==='bkfsheet')setTimeout(bkfRenderChart,50);
+  if(id==='bkfsheet'){setTimeout(bkfRenderChart,50);bfoApri();}
   if(id==='bkfsheetar')setTimeout(bkfRenderChartAR,50);
   if(id==='miniapp')setTimeout(miniappRender,50);
   // Dispositivi abilitati e copia di sicurezza vivono nella vista Sicurezza (06/09/2026):
@@ -8563,6 +8563,117 @@ async function bsheetHandle(quale,file){
   _bsheetSlot();setTimeout(()=>{_bsheetDalCloud();},1500);
   setInterval(_bsheetSlot,10*60*1000);   // a mezzanotte torna «da caricare»
 })();
+// ── Foglio colazioni di domani, SoulArt e Boutique (27/12/2026) ──
+// Il QM compila a mano, ogni pomeriggio, il foglio Google con gli ospiti della colazione di
+// DOMANI e lo stampa per la responsabile. Tutto (meno la nazionalità) è già nel PDF Prenotazioni:
+// si rilegge dall'ultimo caricamento (qm_pren_ultimo), stessa regola delle colazioni
+// (arrivo < giorno <= partenza). Le correzioni e il numero ITA restano su questa postazione.
+// Prima fase: SOLO anteprima da confrontare col foglio fatto a mano, l'invio è spento.
+const BFO_CAMERE=[['201','STANDARD'],['203','STANDARD'],['204','STANDARD'],['205','SUPERIOR'],['206','SUPERIOR'],['207','SUPERIOR'],['208','SUPERIOR'],['209','DELUXE'],['210','SUPERIOR'],['211','SUPERIOR']]
+  .concat(['JS','JS','JS','DELUXE','DELUXE','DELUXE','DELUXE','SUITE','SUITE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','SUPERIOR','SUPERIOR','SUPERIOR','SUPERIOR','SUPERIOR'].map((t,i)=>['ART '+(i+1),t]));
+const BFO_KEY='qm_bkf_foglio', BFO_ORA_FRESCO=14;
+let _bfo=null;
+function _bfoCamera(c){
+  const s=String(c||'').trim().toUpperCase();
+  let m=s.match(/^ART\s*0*(\d+)\b/);if(m)return'ART '+m[1];
+  m=s.match(/^(2\d\d)\b/);return m?m[1]:'';
+}
+// Il PMS scrive cognome e nome insieme, cognome prima: si tiene la prima parola, con le
+// particelle davanti («DE MARIA»). I cognomi doppi non si distinguono: si correggono a mano.
+function _bfoCognome(n){
+  const p=String(n||'').trim().toUpperCase().split(/\s+/).filter(Boolean);
+  let i=0;while(i<p.length-1&&/^(DE|DI|DA|DO|DOS|DAS|DEL|DELLA|DELLO|DELLE|DEI|DEGLI|DAL|DALLA|DALLE|D'|D’|LA|LE|LO|LI|VAN|VON|DER|DEN|EL|AL|MC|ST|SAN|TEN|TER)$/.test(p[i]))i++;
+  return p.slice(0,i+1).join(' ');
+}
+function _bfoDomani(oggiIso){const d=new Date(oggiIso+'T12:00:00');d.setDate(d.getDate()+1);return _bsheetIso(d);}
+// Dal caricamento alle 32 righe del foglio. Quello che non ci sta si dice, non si perde.
+function _bfoRighe(pren,oggiIso){
+  const giorno=_bfoDomani(oggiIso),per={},avvisi=[];
+  const chi=(pren||[]).filter(p=>p&&(p.struttura==='SA'||p.struttura==='BH')&&p.arrivo<giorno&&giorno<=p.partenza);
+  chi.forEach(p=>{
+    const c=_bfoCamera(p.camera),nome=_bfoCognome(p.ospite);
+    if(!BFO_CAMERE.some(x=>x[0]===c)){avvisi.push(nome+' ('+(p.pax||0)+' ospiti): camera non assegnata o non nel foglio');return;}
+    if(per[c]){avvisi.push('Camera '+c+': due prenotazioni, '+per[c].nome+' e '+nome+'. Nel foglio va solo la prima');return;}
+    const tr=String(p.tratt||'').trim();
+    if(!tr)avvisi.push('Camera '+c+': trattamento non letto, BB messo a 0');
+    const g=p.partenza.split('-');
+    per[c]={ospiti:String(p.pax||0),out:g[2]+'/'+g[1],nome,booking:/booking/i.test(p.origine||'')?'SI':'NO',bb:String(_bkfConColazione({trattamento:tr})?(p.pax||0):0)};
+  });
+  return{giorno,avvisi,righe:BFO_CAMERE.map(([camera,tipo])=>({camera,tipo,pms:per[camera]||null}))};
+}
+// Una correzione vale finché nella camera c'è lo stesso ospite del PMS: cambiato quello, cade.
+function _bfoValori(r,corr){
+  const v=Object.assign({ospiti:'',out:'',nome:'',booking:'',bb:''},r.pms||{}),c=(corr||{})[r.camera];
+  return c&&c.di===(r.pms?r.pms.nome:'')?Object.assign(v,c.v):v;
+}
+function _bfoTotali(righe,corr,ita){
+  let ospiti=0,bb=0;
+  righe.forEach(r=>{const v=_bfoValori(r,corr);ospiti+=+v.ospiti||0;bb+=+v.bb||0;});
+  const i=/^\d+$/.test(String(ita==null?'':ita).trim())?+ita:null;
+  return{ospiti,bb,ro:ospiti-bb,ita:i,noIta:i==null||i>ospiti?null:ospiti-i};
+}
+function _bfoFreschezza(ts,adesso){
+  if(!ts)return'Nessun caricamento delle Prenotazioni: carica il PDF nell\'Upload Center.';
+  const d=new Date(ts);
+  if(d.toDateString()!==adesso.toDateString())return'Le Prenotazioni sono di un altro giorno: carica il PDF di oggi pomeriggio.';
+  if(d.getHours()<BFO_ORA_FRESCO)return'Prenotazioni caricate di mattina: ricarica il PDF, altrimenti mancano prenotazioni e cambi camera arrivati dopo.';
+  return'';
+}
+function _bfoSalva(){try{localStorage.setItem(BFO_KEY,JSON.stringify({giorno:_bfo.giorno,ita:_bfo.ita,corr:_bfo.corr}));}catch(e){}}
+async function bfoApri(){
+  const box=document.getElementById('bfoCorpo');if(!box)return;
+  const ult=await _prenLeggiUltimo(),adesso=new Date();
+  const r=_bfoRighe(ult&&ult.righe,_bsheetIso(adesso));
+  let s=null;try{s=JSON.parse(localStorage.getItem(BFO_KEY)||'null');}catch(e){}
+  if(!s||s.giorno!==r.giorno)s={ita:'',corr:{}};
+  const f=_bfoFreschezza(ult&&ult.ts,adesso);
+  _bfo={giorno:r.giorno,righe:r.righe,avvisi:(f?[f]:[]).concat(r.avvisi),ts:ult&&ult.ts,ita:s.ita||'',corr:s.corr||{}};
+  _bfoRender();
+}
+function _bfoNota(r,v){
+  const p=r.pms||{},cam=['ospiti','out','nome','booking','bb'].filter(k=>v[k]!==(p[k]||''));
+  if(cam.length)return r.pms?'PMS '+cam.map(k=>p[k]).join(' · '):'aggiunta da te';
+  return r.pms?(v.bb==='0'?'RO':''):'libera';
+}
+function _bfoRender(){
+  const box=document.getElementById('bfoCorpo');if(!box||!_bfo)return;
+  const g=_bfo.giorno.split('-'),d=new Date(_bfo.giorno+'T12:00:00');
+  const t=document.getElementById('bfoTitolo');if(t)t.textContent='Foglio di domani · colazione di '+PREN_GG[d.getDay()]+' '+g[2]+'/'+g[1]+'/'+g[0];
+  const q=document.getElementById('bfoQuando');if(q)q.textContent=_bfo.ts?'Prenotazioni: '+fmtUploadTs(_bfo.ts):'';
+  const riga=(r,i)=>{
+    const v=_bfoValori(r,_bfo.corr),p=r.pms||{};
+    const inp=(k,w,num)=>`<input class="bfo-in ${w}${v[k]!==(p[k]||'')?' mod':''}" value="${_esc(v[k])}"${num?' inputmode="numeric"':''} aria-label="${k} ${r.camera}" onchange="bfoCambia(${i},'${k}',this)">`;
+    return`<tr class="${r.pms?'':'bfo-libera'}"><td><b>${r.camera}</b></td><td>${r.tipo}</td><td>${inp('ospiti','n',1)}</td><td>${inp('out','d')}</td><td>${inp('nome','t')}</td><td>${inp('booking','n')}</td><td>${inp('bb','n',1)}</td><td class="bfo-nota" id="bfoNota${i}">${_esc(_bfoNota(r,v))}</td></tr>`;
+  };
+  const tab=(da,a)=>`<table class="bkf-table bfo-tab"><thead><tr><th>Camera</th><th>Tipologia</th><th>Ospiti</th><th>Check-out</th><th>Nome</th><th>Booking</th><th>BB</th><th></th></tr></thead><tbody>${_bfo.righe.slice(da,a).map((r,i)=>riga(r,da+i)).join('')}</tbody></table>`;
+  const k=(l,id,c,sub)=>`<div class="kpi-card ${c}"><div class="kpi-label">${l}</div><div class="kpi-value" id="${id}"></div><div class="kpi-sub">${sub}</div></div>`;
+  box.innerHTML=(_bfo.avvisi.length?`<div class="bfo-avvisi">${_bfo.avvisi.map(a=>`<div>${_esc(a)}</div>`).join('')}</div>`:'')
+    +`<div class="kpi-grid bfo-kpi">${k('Ospiti','bfoOsp','blue','in casa quella mattina')}${k('BB','bfoBb','green','colazioni')}${k('RO','bfoRo','amber','senza colazione')}`
+    +`<div class="kpi-card"><div class="kpi-label">ITA</div><input class="bfo-ita" inputmode="numeric" aria-label="Ospiti italiani" value="${_esc(_bfo.ita)}" oninput="bfoIta(this)"><div class="kpi-sub">lo scrivi tu</div></div>${k('NO ITA','bfoNoIta','','calcolato')}</div>`
+    +`<div class="bfo-due">${tab(0,16)}${tab(16,32)}</div>`
+    +`<div class="bfo-piede"><span>Fase di prova: confronta con il foglio compilato a mano. L'invio al foglio Google non è ancora attivo.</span><button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button></div>`;
+  _bfoNumeri();
+}
+function _bfoNumeri(){
+  const t=_bfoTotali(_bfo.righe,_bfo.corr,_bfo.ita),s=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v==null?'—':v;};
+  s('bfoOsp',t.ospiti);s('bfoBb',t.bb);s('bfoRo',t.ro);s('bfoNoIta',t.noIta);
+}
+function bfoIta(el){_bfo.ita=el.value.trim();_bfoSalva();_bfoNumeri();}
+// Si aggiorna solo la casella toccata: niente ridisegno sotto le dita.
+function bfoCambia(i,k,el){
+  const r=_bfo.righe[i],p=r.pms||{},v=_bfoValori(r,_bfo.corr);
+  v[k]=el.value.trim().toUpperCase();el.value=v[k];
+  const diversi={};Object.keys(v).forEach(x=>{if(v[x]!==(p[x]||''))diversi[x]=v[x];});
+  if(Object.keys(diversi).length)_bfo.corr[r.camera]={di:p.nome||'',v:diversi};else delete _bfo.corr[r.camera];
+  el.classList.toggle('mod',v[k]!==(p[k]||''));
+  const n=document.getElementById('bfoNota'+i);if(n)n.textContent=_bfoNota(r,v);
+  _bfoSalva();_bfoNumeri();
+}
+async function bfoAzzera(){
+  if(!Object.keys(_bfo.corr).length)return;
+  if(!await cqConferma('Togli le correzioni','Tornano i valori letti dalle Prenotazioni. Il numero ITA resta.'))return;
+  _bfo.corr={};_bfoSalva();_bfoRender();
+}
 const CAP_CAMERE=33;
 // §§ REPORT PULIZIE — PUL (handlePulFile, pulParseText, renderPulData, renderPulDay, updateKpiFromPulizie)
 let pulData=null,pulActiveDay=0;

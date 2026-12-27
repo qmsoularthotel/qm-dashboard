@@ -1987,3 +1987,21 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-cerca .mus-conta{margin-left:0;white-space:nowrap;}
 .mus-cerca .mus-aggiungi{margin-left:auto;}
 @media(max-width:700px){.mus-vol{margin-left:0;}.mus-testa{flex-wrap:wrap;}.mus-testa .mus-com{flex-direction:row;flex-wrap:wrap;}.mus-via,.mus-presa{visibility:visible;}.mus-mod{flex-direction:column;}.mus-cop{width:72px;height:72px;}}
+/* Foglio colazioni di domani (27/12/2026): anteprima delle 32 camere, ogni casella si corregge. */
+.bfo-kpi{grid-template-columns:repeat(5,1fr);}
+.bfo-ita{width:90px;font-size:26px;font-weight:300;line-height:1;color:var(--text);background:var(--surface);border:2px solid var(--gold);border-radius:6px;padding:2px 8px;font-family:inherit;outline:none;}
+/* Due metà affiancate solo se ci stanno intere, altrimenti una sotto l'altra. */
+.bfo-due{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,490px),1fr));gap:0 18px;margin-bottom:12px;align-items:start;}
+.bfo-due>*{min-width:0;}
+.bkf-table.bfo-tab th{padding:6px 4px;letter-spacing:0;text-transform:none;white-space:nowrap;}
+.bkf-table.bfo-tab td{padding:3px 4px;white-space:nowrap;font-size:var(--fs-xs);}
+.bfo-in{border:1px solid var(--border-light);border-radius:4px;background:var(--surface);color:var(--text);font-size:var(--fs-xs);font-family:inherit;padding:3px 5px;outline:none;box-sizing:border-box;}
+.bfo-in:focus{border-color:var(--accent);}
+.bfo-in.n{width:36px;text-align:center;}.bfo-in.d{width:52px;text-align:center;}.bfo-in.t{width:112px;}
+.bfo-in.mod{background:var(--amber-bg);border-color:var(--amber);}
+.bfo-tab .bfo-libera td{color:var(--text-dim);}
+.bkf-table.bfo-tab .bfo-nota{font-size:var(--fs-xxs);color:var(--text-dim);}
+.bfo-avvisi{border-left:4px solid var(--amber);background:var(--amber-bg);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:var(--fs-xs);color:var(--text);line-height:1.6;}
+.bfo-piede{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;font-size:var(--fs-xs);color:var(--text-dim);}
+.bfo-piede span{flex:1;min-width:200px;}
+@media(max-width:768px){.bfo-kpi{grid-template-columns:1fr 1fr;}}
