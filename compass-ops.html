@@ -63,11 +63,12 @@
 /* Voce lunga col bollino: niente palline di Natale (auguri.js), coprivano la scritta (QM, 27/12/2026). */
 .nav-section.gb-sez-lunga::before{display:none !important;}
 .nav-section.gb-sez-lunga .aug-spark{display:none !important;}
-.gb-passi{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:26px 0 24px;}
-.gb-passo{display:flex;align-items:center;gap:11px;width:230px;text-align:left;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:12px 14px;box-sizing:border-box;}
-.gb-passo>b{width:30px;height:30px;border-radius:50%;background:var(--accent);border:2px solid var(--gold);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;}
-.gb-passo strong{display:block;font-size:14px;color:var(--text);}
-.gb-passo span{font-size:12px;color:var(--text-muted);}
+.gb-passi{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:12px 0 26px;}
+.gb-passo{width:270px;text-align:left;background:var(--surface);border:1px solid var(--border-light);border-top:3px solid var(--gold);border-radius:10px;padding:14px 16px;box-sizing:border-box;}
+.gb-passo-t{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--text);}
+.gb-passo-t i{width:30px;height:30px;border-radius:50%;background:var(--accent);border:2px solid var(--gold);color:#fff;font-size:13px;font-weight:700;font-style:normal;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;}
+.gb-passo p{margin:10px 0 0;font-size:13px;line-height:1.55;color:var(--text-muted);}
+.gb-passo p b{color:var(--text);}
 .gb-uc-fermo.upload-box,.gb-uc-fermo.upload-box:hover{cursor:default;opacity:.75;background:#fff;border-color:var(--border);}
 
 /* CAMERE PRONTE (25/12/2026): mosaico per piano, verde = controllata dalla housekeeper */
@@ -387,12 +388,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2026-12-27.10';
+const QM_APP_BUILD='2026-12-27.11';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='210-20261227';
+const OPS_V='211-20261227';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -3465,10 +3466,11 @@ let _gbBreadcrumb=null;
 // progetto è in docs/caricamenti-e-overview.md, «Foglio colazioni Art Resort in Compass OPS».
 function gbFoglioEntra(){
   const el=document.getElementById('gb-foglio');if(!el)return;
-  const passo=(n,t,s)=>`<div class="gb-passo"><b>${n}</b><div><strong>${t}</strong><span>${s}</span></div></div>`;
+  const passo=(n,t,s)=>`<div class="gb-passo"><div class="gb-passo-t"><i>${n}</i><strong>${t}</strong></div><p>${s}</p></div>`;
   el.innerHTML=`<div class="gb-cantiere"><div class="gb-cantiere-k">Modulo in costruzione</div><div class="gb-cantiere-t">Creazione Breakfast Sheet</div><div class="gb-cantiere-r"></div>
   <div class="gb-cantiere-s">Prossima attivazione per</div><div class="gb-cantiere-h">Art Resort Galleria Umberto</div>
-  <div class="gb-passi">${passo(1,'Scarica','dal PMS il PDF Prenotazioni')}${passo(2,'Carica','il file nell\'Upload Center')}${passo(3,'Controlla e stampa','il foglio si compila da solo')}</div>
+  <div class="gb-cantiere-s" style="margin-top:28px;">Come funzionerà</div>
+  <div class="gb-passi">${passo(1,'Scarica','Dal PMS il PDF <b>Prenotazioni</b>, lo stesso che si usa al SoulArt: filtro <b>Presenti</b>, da oggi a 10 giorni dopo.')}${passo(2,'Carica','Nell\'<b>Upload Center</b>, in fondo al menu, sulla tessera Prenotazioni. Il foglio si compila da solo.')}${passo(3,'Controlla e stampa','Verifica camere, ospiti e BB, correggi se serve e stampa. Ogni pomeriggio <b>dopo le 14</b>, per la colazione di domani.')}</div>
   <div class="gb-cantiere-a">Nuovo modulo della Suite Compass QM, ideata e sviluppata da Pierpaolo Presta<br>Per esclusivo uso interno</div></div>`;
 }
 function gbUcTocca(){
