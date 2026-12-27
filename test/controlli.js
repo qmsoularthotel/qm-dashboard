@@ -3739,6 +3739,8 @@ sez('Inventario: rettifiche nell\'analisi');
     ok('stampa del foglio: titolo di domani e previsione con l\'anno giusto', /BOUTIQUE HOTEL 28\/12\/26/.test(H) + ' ' + /dal 29\/12\/2026/.test(H), 'true true');
     ok('stampa del foglio: il 30/12 la previsione parte dal nuovo anno', /dal 01\/01\/2027/.test(_bfoStampaHtml({ giorno: '2026-12-31', righe: r.righe, corr: {}, ita: '' }, _bfoPrevisione([], '2026-12-30'))), true);
     ok('stampa del foglio: 32 righe, con le correzioni e senza HTML estraneo', (H.match(/<tr><td>(ART )?\d+<\/td><td>[A-Z]+<\/td>/g) || []).length + ' ' + /&lt;b&gt;X<\/td><td>SI<\/td><td>1</.test(H) + ' ' + /<b>X/.test(H), '32 true false');
+    const GF = _bfoGrafico([{ d: 'Mar 29/12', bb: 50 }, { d: 'Mer 30/12', bb: 0 }, { d: 'Gio 31/12', bb: null }, { d: 'Ven 01/01', bb: 20 }]);
+    ok('grafico BB: il giorno che manca interrompe la linea e ha il trattino, non zero', (GF.match(/class="lin"/g) || []).length + ' ' + (GF.match(/font-size="15"[^>]*>[^<]*/g) || []).map(x => x.split('>')[1]).join(), '2 50,0,–,20');
     ok('stampa del foglio: tutto a posto, nessuna domanda', _bfoPrimaDiStampare(F, pv, true).length, 0);
     ok('stampa del foglio: ITA mancante e Report pasti vecchio si dicono', _bfoPrimaDiStampare(Object.assign({}, F, { ita: '' }), pv, false).length, 2);
     const FT = _bfoFoto(F, pv, 5), FD = _bfoDaFoto(r.giorno, JSON.parse(JSON.stringify(FT)));

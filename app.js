@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1415-20261227';
+const QM_APPJS_V='1418-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8791,11 +8791,24 @@ function _bfoPrevisione(dati,oggiIso,gruppi){
     percRo:ro+bb?ro/(ro+bb)*100:null,percBb:ro+bb?bb/(ro+bb)*100:null};
 }
 function _bfoGrafico(righe){
-  const v=righe.map(r=>r.bb),max=Math.max(10,...v.filter(x=>x!=null)),W=300,H=150,x=i=>18+i*(W-36)/(v.length-1),y=n=>H-22-n/max*(H-44);
-  const pt=v.map((n,i)=>n==null?null:[x(i),y(n),n]).filter(Boolean);
-  return`<svg viewBox="0 0 ${W} ${H}"><line x1="8" x2="${W-8}" y1="${H-22}" y2="${H-22}" stroke="#999"/><polyline fill="none" stroke="#000" stroke-width="2" points="${pt.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`
-    +pt.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/><text x="${p[0].toFixed(1)}" y="${(p[1]-7).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700">${p[2]}</text>`).join('')
-    +righe.map((r,i)=>`<text x="${x(i).toFixed(1)}" y="${H-7}" text-anchor="middle" font-size="9">${r.d.slice(4)}</text>`).join('')+'</svg>';
+  const max=Math.max(10,...righe.map(r=>r.bb||0)),W=300,H=232,passo=W/righe.length,base=H-36,n=v=>v.toFixed(1);
+  const p=righe.map((r,i)=>({x:passo*(i+.5),y:r.bb==null?null:base-14-r.bb/max*(base-44),v:r.bb}));
+  // Curva monotona: morbida, mai oltre i valori veri. Un giorno che manca la interrompe.
+  const tratti=[];let t=null;p.forEach(a=>{if(a.y==null){t=null;return;}if(!t)tratti.push(t=[]);t.push(a);});
+  const curva=t=>{
+    const d=t.slice(1).map((a,i)=>a.y-t[i].y),m=t.map((a,i)=>!d.length?0:!i?d[0]:i===d.length?d[i-1]:d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));
+    return t.map((a,i)=>i?`C${n(t[i-1].x+passo/3)} ${n(t[i-1].y+m[i-1]/3)} ${n(a.x-passo/3)} ${n(a.y-m[i]/3)} ${n(a.x)} ${n(a.y)}`:`M${n(a.x)} ${n(a.y)}`).join('');
+  };
+  return`<svg viewBox="0 0 ${W} ${H}">`
+    +tratti.map(t=>`<path class="lin" fill="none" stroke="#1c3a5e" stroke-width="3" stroke-linecap="round" d="${curva(t)}"/>`).join('')
+    +`<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="#888"/>`
+    +p.map((a,i)=>{
+      const s=p[i-1],d=p[i+1],valle=a.y!=null&&s&&d&&s.y!=null&&d.y!=null&&s.y<a.y&&d.y<a.y&&a.y+20<base;
+      const lato=!s||!d||s.y==null||d.y==null?0:s.y<a.y&&a.y<d.y?7:s.y>a.y&&a.y>d.y?-7:0;   // il numero si scosta dalla linea
+      return(a.y==null?`<text x="${n(a.x)}" y="${base-8}" text-anchor="middle" font-size="15">–</text>`
+        :`<circle cx="${n(a.x)}" cy="${n(a.y)}" r="5" fill="#1c3a5e" stroke="#fff" stroke-width="2"/><text x="${n(a.x+lato)}" y="${n(valle?a.y+20:a.y-10)}" text-anchor="middle" font-size="15" font-weight="700">${a.v}</text>`)
+        +`<text x="${n(a.x)}" y="${H-19}" text-anchor="middle" font-size="12" font-weight="700">${righe[i].d.slice(0,3)}</text><text x="${n(a.x)}" y="${H-5}" text-anchor="middle" font-size="11" fill="#444">${righe[i].d.slice(4)}</text>`;
+    }).join('')+'</svg>';
 }
 // Le cinque funzioni che disegnano il foglio (_bfoValori, _bfoTotali, _bfoDaFoto, _bfoGrafico,
 // _bfoStampaHtml) sono copiate IDENTICHE in breakfast.html (controllo in test/controlli.js).

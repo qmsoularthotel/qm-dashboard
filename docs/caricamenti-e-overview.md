@@ -179,6 +179,9 @@ previsione è `bkfChartData` (Report pasti), RO/importi/extra vuoti da compilare
 GRUPPI viene da `qm_bkfGroups` (`_bfoGruppi`: arrivo < giorno <= partenza; date uguali = solo
 colazione). L'elenco dei gruppi è unico per SoulArt e Art Resort: non dice la struttura. Prima di
 stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decidere.
+**Grafico «Andamento BB»** (`_bfoGrafico`): linea morbida a tutta altezza. **Niente colonne e
+niente area sfumata sotto** (QM, 27/12/2026: consumano toner).
+
 **ITA dai nomi** (`_bfoNazCerca`, automatico all'apertura, QM 27/12/2026): gli italiani si riconoscono dal
 cognome, come faceva il QM. L'AI riceve **solo** cognomi e nomi, in ordine alfabetico, senza camera né
 date, una volta per ospite; le risposte e le correzioni a mano stanno in `bfo_naz` (localStorage, 60
