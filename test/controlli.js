@@ -3730,6 +3730,10 @@ sez('Inventario: rettifiche nell\'analisi');
     const G = ['Mar 29/12', 'Mer 30/12', 'Gio 31/12', 'Ven 01/01', 'Sab 02/01', 'Dom 03/01', 'Lun 04/01', 'Mar 05/01'].map((d, i) => ({ d, r: i, b: 10 + i, pg: '-' }));
     const pv = _bfoPrevisione([{ d: 'Lun 28/12', r: 9, b: 99 }].concat(G), '2026-12-27');
     ok('stampa del foglio: 8 giorni da dopodomani, a cavallo d\'anno, con totali e medie', [pv.righe[0].d, pv.righe[7].d, pv.mancano, pv.ro, pv.bb, pv.mediaRo, pv.mediaBb].join(), 'Mar 29/12,Mar 05/01,0,28,108,4,14');
+    const GR = [{ nome: 'Prova Tour', arrivo: '2026-12-29', partenza: '2026-12-31', pax: 25 }, { nome: 'Esterni', arrivo: '2026-12-31', partenza: '2026-12-31', pax: 10 }];
+    ok('stampa del foglio: gruppi dal mattino dopo l\'arrivo alla partenza; stesso giorno = solo colazione',
+      _bfoPrevisione(G, '2026-12-27', GR).righe.slice(0, 5).map(x => x.pg).join('|'), '-|Prova Tour 25|Prova Tour 25 + Esterni 10|-|-');
+    ok('stampa del foglio: più di due gruppi si sommano', _bfoGruppi(GR.concat({ nome: 'Terzo', data: '2026-12-31', pax: 5 }), '2026-12-31'), '3 gruppi, 40 pers.');
     ok('stampa del foglio: un giorno che manca resta vuoto e si conta', _bfoPrevisione(G.slice(1), '2026-12-27').righe[0].bb + ' ' + _bfoPrevisione(G.slice(1), '2026-12-27').mancano, 'null 1');
     const F = { giorno: r.giorno, righe: r.righe, corr: { '201': { di: 'ROSSI', v: { bb: '1', nome: '<b>X' } } }, ita: '4', avvisi: [] }, H = _bfoStampaHtml(F, pv);
     ok('stampa del foglio: titolo di domani e previsione con l\'anno giusto', /BOUTIQUE HOTEL 28\/12\/26/.test(H) + ' ' + /dal 29\/12\/2026/.test(H), 'true true');

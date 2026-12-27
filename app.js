@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1410-20261227';
+const QM_APPJS_V='1411-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8678,13 +8678,25 @@ function bfoCambia(i,k,el){
 // Stessa impaginazione del foglio Google, un A4 verticale. RO, importi ed extra restano vuoti:
 // li scrive a penna la responsabile. La previsione viene dal Report pasti (bkfChartData): le
 // 8 date sono quelle giuste per oggi, un giorno che manca resta vuoto e si dice.
-function _bfoPrevisione(dati,oggiIso){
+// PRESENZA GRUPPI dai «Gruppi colazione» (QM, 27/12/2026). Come per gli ospiti la colazione è
+// il mattino dopo: arrivo < giorno <= partenza. Arrivo e partenza uguali = solo colazione quel giorno.
+function _bfoGruppi(gruppi,iso){
+  const qui=(Array.isArray(gruppi)?gruppi:[]).filter(g=>{
+    if(!g)return false;const a=g.arrivo||g.data,p=g.partenza||a;
+    return !!a&&(a===p?iso===a:a<iso&&iso<=p);
+  });
+  if(!qui.length)return'-';
+  if(qui.length>2)return qui.length+' gruppi, '+qui.reduce((s,g)=>s+(+g.pax||0),0)+' pers.';
+  return qui.map(g=>{const n=String(g.nome||'Gruppo').trim();return(n.length>16?n.slice(0,15).trim()+'…':n)+' '+(+g.pax||0);}).join(' + ');
+}
+function _bfoPrevisione(dati,oggiIso,gruppi){
   const per={};(Array.isArray(dati)?dati:[]).forEach(r=>{if(r&&r.d)per[String(r.d).trim()]=r;});
   const righe=[];
   for(let i=0;i<BSHEET_N;i++){
     const d=new Date(oggiIso+'T12:00:00');d.setDate(d.getDate()+BSHEET_DA+i);
     const l=PREN_GG[d.getDay()]+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'),r=per[l];
-    righe.push(r?{d:l,ro:+r.r||0,bb:+r.b||0,pg:r.pg||'-'}:{d:l,ro:null,bb:null,pg:''});
+    const pg=_bfoGruppi(gruppi,_bsheetIso(d));
+    righe.push(r?{d:l,ro:+r.r||0,bb:+r.b||0,pg}:{d:l,ro:null,bb:null,pg});
   }
   const pieni=righe.filter(r=>r.bb!=null),som=k=>pieni.reduce((t,r)=>t+r[k],0),ro=som('ro'),bb=som('bb'),n=pieni.length;
   return{righe,mancano:righe.length-n,ro,bb,mediaRo:n?Math.round(ro/n):null,mediaBb:n?Math.round(bb/n):null,
@@ -8716,7 +8728,7 @@ th{background:#d5d5d5;font-size:8.5pt;height:5.4mm;}
 .stat .n td{height:11mm;font-size:18pt;font-weight:700;}.stat .x td{height:5.5mm;}
 .stat caption{font-size:9pt;font-weight:700;text-align:left;padding-bottom:.5mm;}
 .prev{display:grid;grid-template-columns:86mm 40mm 1fr;border:1px solid #000;padding:1.5mm;gap:3mm;}
-.prev td{height:4.7mm;font-size:9.5pt;}.prev .m td{height:auto;padding:.9mm 1mm;text-align:left;}.prev .m td+td{text-align:right;font-weight:700;}
+.prev td{height:4.7mm;font-size:9.5pt;}.prev td.g{font-size:6.5pt;line-height:1;white-space:normal;}.prev .m td{height:auto;padding:.9mm 1mm;text-align:left;}.prev .m td+td{text-align:right;font-weight:700;}
 .prev svg{width:100%;height:auto;display:block;}.gt{font-size:8.5pt;font-weight:700;text-align:center;background:#d5d5d5;padding:1mm;}
 </style></head><body><div class="pag">
 <h1>BREAKFAST SHEET SOULART HOTEL E BOUTIQUE HOTEL ${g[2]}/${g[1]}/${g[0].slice(2)}</h1>
@@ -8726,7 +8738,7 @@ th{background:#d5d5d5;font-size:8.5pt;height:5.4mm;}
 <table><caption>Consumazioni extra</caption><thead><tr><th>Camera</th><th style="width:50%">Extra</th><th>€</th></tr></thead><tbody class="x"><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table>
 <table><caption>Totali</caption><thead><tr><th>Tot BB</th><th>Tot RO</th><th>Tot €</th></tr></thead><tbody class="n"><tr><td>${t.bb}</td><td></td><td></td></tr></tbody></table></div>
 <h2>COMPILAZIONE A CURA DEL QM · Previsione, medie e totali a 8 giorni dal ${p1[0]}/${p1[1]}/${anno}</h2>
-<div class="prev"><table><thead><tr><th>data</th><th>ro</th><th>bb</th><th style="width:36%">PRESENZA GRUPPI</th></tr></thead><tbody>${prev.righe.map(r=>`<tr><td>${r.d}</td><td>${n(r.ro)}</td><td>${n(r.bb)}</td><td>${e(r.pg)}</td></tr>`).join('')}</tbody></table>
+<div class="prev"><table><thead><tr><th style="width:25%">data</th><th>ro</th><th>bb</th><th style="width:43%">PRESENZA GRUPPI</th></tr></thead><tbody>${prev.righe.map(r=>`<tr><td>${r.d}</td><td>${n(r.ro)}</td><td>${n(r.bb)}</td><td${r.pg.length>14?' class="g"':''}>${e(r.pg)}</td></tr>`).join('')}</tbody></table>
 <table class="m"><tbody><tr><th colspan="2">Medie settimanali</th></tr><tr><td>RO</td><td>${n(prev.mediaRo)}</td></tr><tr><td>BB</td><td>${n(prev.mediaBb)}</td></tr><tr><th colspan="2">Totali settimanali</th></tr><tr><td>RO</td><td>${prev.ro}</td></tr><tr><td>BB</td><td>${prev.bb}</td></tr><tr><th colspan="2">% settimanali</th></tr><tr><td>RO</td><td>${pc(prev.percRo)}</td></tr><tr><td>BB</td><td>${pc(prev.percBb)}</td></tr></tbody></table>
 <div><div class="gt">Andamento BB alla data</div>${_bfoGrafico(prev.righe)}</div></div>
 </div></body></html>`;
@@ -8743,7 +8755,7 @@ async function bfoStampa(){
   if(!_bfo)return;
   const oggi=_bsheetIso(new Date());
   if(_bfoDomani(oggi)!==_bfo.giorno){await bfoApri();cqAvviso('Il giorno è cambiato','Il foglio è stato riletto per la colazione di domani: controllalo e ristampa.');return;}
-  const prev=_bfoPrevisione(bkfChartData,oggi),m=_bfoPrimaDiStampare(_bfo,prev,_bsheetOggi(_bsheetStato().sa));
+  const prev=_bfoPrevisione(bkfChartData,oggi,bkfGroups),m=_bfoPrimaDiStampare(_bfo,prev,_bsheetOggi(_bsheetStato().sa));
   if(m.length&&!await cqConferma('Prima di stampare',m.join('. ')+'.',{ok:'Stampa lo stesso'}))return;
   const w=window.open('','_blank');
   if(!w){cqAvviso('Stampa bloccata','Il browser ha impedito l\'apertura della finestra di stampa: consenti le finestre pop-up per questo sito e riprova.');return;}

@@ -175,7 +175,9 @@ se una prenotazione è senza camera o se una camera ne ha due. Correzioni e ITA 
 `localStorage` della postazione (`qm_bkf_foglio`) e cadono cambiando giorno o ospite.
 Cognome (`_bfoCognome`): prima parola, o le prime due se il nome ne ha tre o più (cognomi doppi).
 **Stampa** (`bfoStampa`, `_bfoStampaHtml`): un A4 come il foglio Google, direttamente da Compass; la
-previsione è `bkfChartData` (Report pasti), RO/importi/extra vuoti da compilare a penna. Prima di
+previsione è `bkfChartData` (Report pasti), RO/importi/extra vuoti da compilare a penna; PRESENZA
+GRUPPI viene da `qm_bkfGroups` (`_bfoGruppi`: arrivo < giorno <= partenza; date uguali = solo
+colazione). L'elenco dei gruppi è unico per SoulArt e Art Resort: non dice la struttura. Prima di
 stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decidere.
 **L'invio non c'è ancora**: prima il confronto con un foglio fatto a mano, poi lo script Google
 nuovo (con codice segreto) provato su una copia. La previsione resta di 8 giorni (`_bsheetRighe`).
