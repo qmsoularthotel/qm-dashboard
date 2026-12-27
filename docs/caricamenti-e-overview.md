@@ -179,6 +179,12 @@ previsione è `bkfChartData` (Report pasti), RO/importi/extra vuoti da compilare
 GRUPPI viene da `qm_bkfGroups` (`_bfoGruppi`: arrivo < giorno <= partenza; date uguali = solo
 colazione). L'elenco dei gruppi è unico per SoulArt e Art Resort: non dice la struttura. Prima di
 stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decidere.
+**ITA dai nomi** (`_bfoNazCerca`, automatico all'apertura, QM 27/12/2026): gli italiani si riconoscono dal
+cognome, come faceva il QM. L'AI riceve **solo** cognomi e nomi, in ordine alfabetico, senza camera né
+date, una volta per ospite; le risposte e le correzioni a mano stanno in `bfo_naz` (localStorage, 60
+giorni). ITA = somma degli ospiti delle camere italiane, NO ITA = totale − ITA. Un nome senza risposta
+→ numero vuoto, non parziale. Il numero scritto a mano vince; svuotando la casella torna il calcolo.
+
 **Archivio** (`_bfoArchivia`, `bfoArchMostra`): ogni stampa salva il foglio com'era, una chiave al mese
 `qm_bkf_fogli_AAAA-MM` = `{giorno:{ts,ita,prev,righe}}`; ristampando vince l'ultima versione. Rilegge il
 mese prima di scrivere; se il cloud non risponde il foglio resta in `bfo_fogli_attesa` (solo su quel

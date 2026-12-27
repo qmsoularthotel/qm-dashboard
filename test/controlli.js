@@ -3754,6 +3754,14 @@ sez('Inventario: rettifiche nell\'analisi');
     const _sc = new Function(_fg.slice(_fg.indexOf('function _fgScegli'), _fg.indexOf('async function fgApri')) + 'return _fgScegli;')();
     ok('app Breakfast: la mattina il foglio di oggi, dal pomeriggio quello di domani', [_sc(['2026-12-27', '2026-12-28'], '2026-12-27', 8), _sc(['2026-12-27', '2026-12-28'], '2026-12-27', 16), _sc(['2026-12-26'], '2026-12-27', 8), _sc([], '2026-12-27', 8)].join(), '2026-12-27,2026-12-28,2026-12-26,');
     ok('archivio fogli: entra nel backup di riserva', qmBackupChiavi(1).filter(k => /^qm_bkf_fogli_\d{4}-\d{2}$/.test(k)).length, 14);
+    const NR = [{ camera: '201', intero: 'ROSSI MARCO', pms: { ospiti: '3', nome: 'ROSSI' } }, { camera: '203', intero: 'SMITH ANN', pms: { ospiti: '2', nome: 'SMITH' } }, { camera: '204', intero: '', pms: null }];
+    const NZ = { 'ROSSI MARCO': { v: 'I' }, 'SMITH ANN': { v: 'N' }, 'VERDI': { v: 'I' } };
+    ok('ITA dai nomi: somma gli ospiti delle camere italiane, NO ITA è la differenza', _bfoItaDaiNomi(NR, {}, NZ) + ' ' + _bfoTotali(NR, {}, String(_bfoItaDaiNomi(NR, {}, NZ))).noIta, '3 2');
+    ok('ITA dai nomi: un nome senza risposta lascia il numero vuoto', _bfoItaDaiNomi(NR, {}, { 'ROSSI MARCO': { v: 'I' } }), null);
+    ok('ITA dai nomi: ospite cambiato a mano, conta il nome nuovo', _bfoItaDaiNomi(NR, { '203': { di: 'SMITH', v: { nome: 'VERDI' } } }, NZ), 5);
+    ok('ITA dai nomi: la risposta vale solo se torna nome per nome', [_bfoNazRisposta('["I","N?"]', ['A', 'B']).B.d, _bfoNazRisposta('["I"]', ['A', 'B']), _bfoNazRisposta('["I","forse"]', ['A', 'B']), _bfoNazRisposta('non so', ['A'])].join(), 'true,,,');
+    ok('ITA dai nomi: all\'AI vanno solo i nomi', /righe\.map\(r=>_bfoNazNome\(r,_bfo\.corr\)\)/.test(String(_bfoNazCerca)) && /JSON\.stringify\(nomi\);/.test(String(_bfoNazChiedi)) && !/camera|partenza|_bfo\b/.test(String(_bfoNazChiedi)), true);
+    ok('ITA dai nomi: parte da solo all\'apertura', /_bfoNazCerca\(\)/.test(String(bfoApri)), true);
     ok('foglio di domani: nomi scritti nella pagina passano da _esc', /_esc\(v\[k\]\)/.test(String(_bfoRender)), true);
   }
   // Operativa HKP nello stile di Compass (26/11/2026): simboli a pastiglia, gruppi come righe di titolo.
