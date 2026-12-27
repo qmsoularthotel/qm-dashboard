@@ -3727,6 +3727,16 @@ sez('Inventario: rettifiche nell\'analisi');
     ok('foglio di domani: più italiani che ospiti non è un numero buono', _bfoTotali(r.righe, {}, '9').noIta, null);
     const ora = new Date(2026, 11, 27, 16, 0);
     ok('foglio di domani: caricamento di mattina o di ieri si segnala, di pomeriggio no', [new Date(2026, 11, 27, 9, 0), new Date(2026, 11, 26, 18, 0), new Date(2026, 11, 27, 15, 0)].map(d => !!_bfoFreschezza(d.getTime(), ora)).join(), 'true,true,false');
+    const G = ['Mar 29/12', 'Mer 30/12', 'Gio 31/12', 'Ven 01/01', 'Sab 02/01', 'Dom 03/01', 'Lun 04/01', 'Mar 05/01'].map((d, i) => ({ d, r: i, b: 10 + i, pg: '-' }));
+    const pv = _bfoPrevisione([{ d: 'Lun 28/12', r: 9, b: 99 }].concat(G), '2026-12-27');
+    ok('stampa del foglio: 8 giorni da dopodomani, a cavallo d\'anno, con totali e medie', [pv.righe[0].d, pv.righe[7].d, pv.mancano, pv.ro, pv.bb, pv.mediaRo, pv.mediaBb].join(), 'Mar 29/12,Mar 05/01,0,28,108,4,14');
+    ok('stampa del foglio: un giorno che manca resta vuoto e si conta', _bfoPrevisione(G.slice(1), '2026-12-27').righe[0].bb + ' ' + _bfoPrevisione(G.slice(1), '2026-12-27').mancano, 'null 1');
+    const F = { giorno: r.giorno, righe: r.righe, corr: { '201': { di: 'ROSSI', v: { bb: '1', nome: '<b>X' } } }, ita: '4', avvisi: [] }, H = _bfoStampaHtml(F, pv);
+    ok('stampa del foglio: titolo di domani e previsione con l\'anno giusto', /BOUTIQUE HOTEL 28\/12\/26/.test(H) + ' ' + /dal 29\/12\/2026/.test(H), 'true true');
+    ok('stampa del foglio: il 30/12 la previsione parte dal nuovo anno', /dal 01\/01\/2027/.test(_bfoStampaHtml({ giorno: '2026-12-31', righe: r.righe, corr: {}, ita: '' }, _bfoPrevisione([], '2026-12-30'))), true);
+    ok('stampa del foglio: 32 righe, con le correzioni e senza HTML estraneo', (H.match(/<tr><td>(ART )?\d+<\/td><td>[A-Z]+<\/td>/g) || []).length + ' ' + /&lt;b&gt;X<\/td><td>SI<\/td><td>1</.test(H) + ' ' + /<b>X/.test(H), '32 true false');
+    ok('stampa del foglio: tutto a posto, nessuna domanda', _bfoPrimaDiStampare(F, pv, true).length, 0);
+    ok('stampa del foglio: ITA mancante e Report pasti vecchio si dicono', _bfoPrimaDiStampare(Object.assign({}, F, { ita: '' }), pv, false).length, 2);
     ok('foglio di domani: nomi scritti nella pagina passano da _esc', /_esc\(v\[k\]\)/.test(String(_bfoRender)), true);
   }
   // Operativa HKP nello stile di Compass (26/11/2026): simboli a pastiglia, gruppi come righe di titolo.

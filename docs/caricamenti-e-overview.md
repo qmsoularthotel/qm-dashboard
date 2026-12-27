@@ -174,6 +174,9 @@ vuoti nel foglio. Avvisa se le Prenotazioni sono di mattina (prima delle 14) o d
 se una prenotazione è senza camera o se una camera ne ha due. Correzioni e ITA stanno solo nel
 `localStorage` della postazione (`qm_bkf_foglio`) e cadono cambiando giorno o ospite.
 Cognome (`_bfoCognome`): prima parola, o le prime due se il nome ne ha tre o più (cognomi doppi).
+**Stampa** (`bfoStampa`, `_bfoStampaHtml`): un A4 come il foglio Google, direttamente da Compass; la
+previsione è `bkfChartData` (Report pasti), RO/importi/extra vuoti da compilare a penna. Prima di
+stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decidere.
 **L'invio non c'è ancora**: prima il confronto con un foglio fatto a mano, poi lo script Google
 nuovo (con codice segreto) provato su una copia. La previsione resta di 8 giorni (`_bsheetRighe`).
 Dopo: Art Resort.
