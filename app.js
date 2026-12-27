@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1420-20261227';
+const QM_APPJS_V='1421-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6877,7 +6877,7 @@ function _sisCaricamenti(c,ora){
   const r=(nome,ts,dove)=>({nome,col:oggi(ts)?'green':(ts?'amber':'red'),quando:ts?_qmQuandoAgg(ts):'mai',dove});
   const bs=c.bsheet||{};
   return[r('Turno',c.turno,'turno della settimana'),r('Prenotazioni',c.pren,'arrivi, colazioni, registration card'),
-    r('Piano settimanale',c.piano,'Culligan, Housekeeper'),r('Breakfast Sheet SoulArt',bs.sa,'foglio Google'),r('Breakfast Sheet Galleria',bs.ar,'foglio Google')]
+    r('Piano settimanale',c.piano,'Culligan, Housekeeper'),r('Breakfast Sheet Galleria',bs.ar,'foglio Google')]
     .map(x=>x.nome==='Turno'&&x.col==='amber'&&c.turno&&ora-c.turno<8*SIS_GG?{...x,col:'green'}:x);   // il turno si carica una volta a settimana
 }
 // 4. Le postazioni che usano Compass e la scadenza di questo computer.
@@ -8493,11 +8493,12 @@ function _bsheetOggi(ts){return !!ts&&new Date(ts).toDateString()===new Date().t
 function _bsheetSlot(){
   const st=_bsheetStato(),sa=_bsheetOggi(st.sa),ar=_bsheetOggi(st.ar);
   const slot=document.getElementById('uc-bsheet');if(!slot)return;
-  // Come le altre tessere: «↑ 26 nov 12:35» quando è tutto fatto (l'invio più recente).
-  const sub=sa&&ar?fmtUploadTs(Math.max(st.sa,st.ar)):!sa&&!ar?'Da caricare oggi':'Manca '+(sa?'Galleria':'SoulArt');
-  slot.classList.toggle('loaded',sa&&ar);
+  // Serve solo la Galleria: dal 27/12/2026 la previsione SoulArt viene dalle Prenotazioni, e il suo
+  // Report pasti è facoltativo (foglio Google e correzione dell'archivio colazioni).
+  const sub=ar?fmtUploadTs(Math.max(+st.sa||0,st.ar)):'Manca Galleria';
+  slot.classList.toggle('loaded',ar);
   const s=document.getElementById('uc-bsheet-sub');if(s)s.textContent=sub;
-  const f=(id,ok,ts)=>{const e=document.getElementById(id);if(e){e.textContent=ok?'inviato alle '+new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'da caricare';e.classList.toggle('no',!ok);}};
+  const f=(id,ok,ts)=>{const e=document.getElementById(id);if(e){e.textContent=ok?'inviato alle '+new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):id==='bsheetSaQuando'?'facoltativo':'da caricare';e.classList.toggle('no',!ok&&id!=='bsheetSaQuando');}};
   f('bsheetSaQuando',sa,st.sa);f('bsheetArQuando',ar,st.ar);
   const t=document.getElementById('bsheetTs'),ult=Math.max(+st.sa||0,+st.ar||0);
   if(t){t.textContent=ult?fmtUploadTs(ult):'';t.classList.toggle('visible',!!ult);}
@@ -8713,12 +8714,12 @@ function bfoNaz(i){
 }
 async function bfoApri(){
   const box=document.getElementById('bfoCorpo');if(!box)return;
-  const[ult]=await Promise.all([_prenLeggiUltimo(),_bsheetDalCloud()]),adesso=new Date();
+  const ult=await _prenLeggiUltimo(),adesso=new Date();
   const r=_bfoRighe(ult&&ult.righe,_bsheetIso(adesso));
   let s=null;try{s=JSON.parse(localStorage.getItem(BFO_KEY)||'null');}catch(e){}
   if(!s||s.giorno!==r.giorno)s={ita:'',corr:{}};
   const f=_bfoFreschezza(ult&&ult.ts,adesso);
-  _bfo={giorno:r.giorno,righe:r.righe,avvisi:(f?[f]:[]).concat(r.avvisi),ts:ult&&ult.ts,ita:s.ita||'',itaMano:!!s.ita,corr:s.corr||{}};
+  _bfo={pren:ult&&ult.righe,giorno:r.giorno,righe:r.righe,avvisi:(f?[f]:[]).concat(r.avvisi),ts:ult&&ult.ts,ita:s.ita||'',itaMano:!!s.ita,corr:s.corr||{}};
   _bfoRender();
   _bfoNazCerca();
 }
@@ -8747,20 +8748,20 @@ function _bfoRender(){
   _bfoNazMostra();
 }
 // Semaforo (27/12/2026, QM: «come faccio a sapere che si è aggiornato?»). Verde solo se il dato
-// serve davvero per domani: Prenotazioni di oggi pomeriggio, Report pasti di oggi con tutti gli
-// 8 giorni, ITA calcolato. Accanto c'è sempre scritto perché: il colore da solo non basta.
-function _bfoSemaforo(tsPren,tsPasti,mancano,noIta,adesso){
+// serve davvero per domani: Prenotazioni di oggi pomeriggio, previsione con tutti i giorni,
+// ITA calcolato. Accanto c'è sempre scritto perché: il colore da solo non basta.
+function _bfoSemaforo(tsPren,mancano,noIta,adesso){
   const di=ts=>!!ts&&new Date(ts).toDateString()===adesso.toDateString(),ore=ts=>new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   const gg=ts=>!ts?'da caricare':di(ts)?'di oggi alle '+ore(ts):'del '+new Date(ts).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+', da ricaricare';
   const p=!_bfoFreschezza(tsPren,adesso);
   return[
     {n:'Prenotazioni',ok:p,t:p?'aggiornate alle '+ore(tsPren):di(tsPren)?'di stamattina ('+ore(tsPren)+'), da ricaricare':gg(tsPren)},
-    {n:'Report pasti',ok:di(tsPasti)&&!mancano,t:!di(tsPasti)?gg(tsPasti):mancano?'mancano '+mancano+' giorni su 8':'aggiornato alle '+ore(tsPasti)},
+    {n:'Previsione',ok:!mancano,t:mancano?'mancano '+mancano+' giorni su '+BFO_PREV_N:BFO_PREV_N+' giorni'},
     {n:'ITA',ok:noIta!=null,t:noIta!=null?'pronto':'manca il numero'}];
 }
 function _bfoSemaforoMostra(){
   const el=document.getElementById('bfoSem');if(!el)return;
-  const o=new Date(),s=_bfoSemaforo(_bfo.ts,_bsheetStato().sa,_bfoPrevisione(bkfChartData,_bsheetIso(o),bkfGroups).mancano,_bfoTotali(_bfo.righe,_bfo.corr,_bfo.ita).noIta,o),ok=s.every(x=>x.ok);
+  const o=new Date(),s=_bfoSemaforo(_bfo.ts,_bfoPrevisione(_bfo.pren,_bsheetIso(o),bkfGroups).mancano,_bfoTotali(_bfo.righe,_bfo.corr,_bfo.ita).noIta,o),ok=s.every(x=>x.ok);
   el.className='bfo-sem'+(ok?' ok':'');
   el.innerHTML=`<b>${ok?'Pronto da stampare':'Non ancora pronto'}</b>`+s.map(x=>`<span><i class="${x.ok?'ok':''}"></i>${x.n}: ${x.t}</span>`).join('');
 }
@@ -8783,8 +8784,7 @@ function bfoCambia(i,k,el){
 }
 // ── Stampa del foglio da Compass (27/12/2026, QM: «senza aprire il foglio») ──
 // Stessa impaginazione del foglio Google, un A4 verticale. RO, importi ed extra restano vuoti:
-// li scrive a penna la responsabile. La previsione viene dal Report pasti (bkfChartData): le
-// 8 date sono quelle giuste per oggi, un giorno che manca resta vuoto e si dice.
+// li scrive a penna la responsabile. La previsione viene dalle stesse Prenotazioni.
 // PRESENZA GRUPPI dai «Gruppi colazione» (QM, 27/12/2026). Come per gli ospiti la colazione è
 // il mattino dopo: arrivo < giorno <= partenza. Arrivo e partenza uguali = solo colazione quel giorno.
 function _bfoGruppi(gruppi,iso){
@@ -8796,14 +8796,24 @@ function _bfoGruppi(gruppi,iso){
   if(qui.length>2)return qui.length+' gruppi, '+qui.reduce((s,g)=>s+(+g.pax||0),0)+' pers.';
   return qui.map(g=>{const n=String(g.nome||'Gruppo').trim();return(n.length>16?n.slice(0,15).trim()+'…':n)+' '+(+g.pax||0);}).join(' + ');
 }
-function _bfoPrevisione(dati,oggiIso,gruppi){
-  const per={};(Array.isArray(dati)?dati:[]).forEach(r=>{if(r&&r.d)per[String(r.d).trim()]=r;});
-  const righe=[];
-  for(let i=0;i<BSHEET_N;i++){
+// 6 giorni dalle Prenotazioni (QM, 27/12/2026; prima 8 dal Report pasti): il PDF si scarica da
+// oggi a 7 giorni dopo. Stesse regole di _prenBkfData: BB di tutte le strutture, RO solo SoulArt
+// e Boutique. Un giorno vale solo se il PDF arriva alla notte prima (ultimo arrivo): oltre, chi
+// deve ancora arrivare non c'è e il numero sarebbe troppo basso, quindi resta vuoto e si dice.
+const BFO_PREV_N=6;
+function _bfoPrevisione(pren,oggiIso,gruppi){
+  const pp=(Array.isArray(pren)?pren:[]).filter(p=>p&&p.arrivo&&p.partenza),ultimo=pp.reduce((m,p)=>p.arrivo>m?p.arrivo:m,''),righe=[];
+  for(let i=0;i<BFO_PREV_N;i++){
     const d=new Date(oggiIso+'T12:00:00');d.setDate(d.getDate()+BSHEET_DA+i);
-    const l=PREN_GG[d.getDay()]+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'),r=per[l];
-    const pg=_bfoGruppi(gruppi,_bsheetIso(d));
-    righe.push(r?{d:l,ro:+r.r||0,bb:+r.b||0,pg}:{d:l,ro:null,bb:null,pg});
+    const iso=_bsheetIso(d),notte=new Date(d);notte.setDate(notte.getDate()-1);
+    const l=PREN_GG[d.getDay()]+' '+iso.slice(8)+'/'+iso.slice(5,7),pg=_bfoGruppi(gruppi,iso),ce=!!ultimo&&ultimo>=_bsheetIso(notte);
+    let ro=0,bb=0;
+    if(ce)pp.forEach(p=>{
+      if(!(p.arrivo<iso&&iso<=p.partenza))return;
+      if(_bkfConColazione({trattamento:p.tratt}))bb+=+p.pax||0;
+      else if(String(p.tratt||'').trim()==='RO'&&PREN_STRUTT_PASTI.includes(p.struttura))ro+=+p.pax||0;
+    });
+    righe.push(ce?{d:l,ro,bb,pg}:{d:l,ro:null,bb:null,pg});
   }
   const pieni=righe.filter(r=>r.bb!=null),som=k=>pieni.reduce((t,r)=>t+r[k],0),ro=som('ro'),bb=som('bb'),n=pieni.length;
   return{righe,mancano:righe.length-n,ro,bb,mediaRo:n?Math.round(ro/n):null,mediaBb:n?Math.round(bb/n):null,
@@ -8850,7 +8860,7 @@ th{background:#d5d5d5;font-size:8.5pt;height:5.4mm;}
 .stat .n td{height:11mm;font-size:18pt;font-weight:700;}.stat .x td{height:5.5mm;}
 .stat caption{font-size:9pt;font-weight:700;text-align:left;padding-bottom:.5mm;}
 .prev{display:grid;grid-template-columns:86mm 40mm 1fr;border:1px solid #000;padding:1.5mm;gap:3mm;}
-.prev td{height:4.7mm;font-size:9.5pt;}.prev td.g{font-size:6.5pt;line-height:1;white-space:normal;}.prev .m td{height:auto;padding:.9mm 1mm;text-align:left;}.prev .m td+td{text-align:right;font-weight:700;}
+.prev td{height:${(37.6/prev.righe.length).toFixed(2)}mm;font-size:9.5pt;}.prev td.g{font-size:6.5pt;line-height:1;white-space:normal;}.prev .m td{height:auto;padding:.9mm 1mm;text-align:left;}.prev .m td+td{text-align:right;font-weight:700;}
 .prev svg{width:100%;height:auto;display:block;}.gt{font-size:8.5pt;font-weight:700;text-align:center;background:#d5d5d5;padding:1mm;}
 </style></head><body><div class="pag">
 <h1>BREAKFAST SHEET SOULART HOTEL E BOUTIQUE HOTEL ${g[2]}/${g[1]}/${g[0].slice(2)}</h1>
@@ -8859,25 +8869,24 @@ th{background:#d5d5d5;font-size:8.5pt;height:5.4mm;}
 <div class="stat"><table><caption>Statistiche</caption><thead><tr><th>BB</th><th>RO</th><th>ITA</th><th>NO ITA</th><th>Tot Ospiti</th></tr></thead><tbody class="n"><tr><td>${t.bb}</td><td>${t.ro}</td><td>${n(ita)}</td><td>${n(t.noIta)}</td><td>${t.ospiti}</td></tr></tbody></table>
 <table><caption>Consumazioni extra</caption><thead><tr><th>Camera</th><th style="width:50%">Extra</th><th>€</th></tr></thead><tbody class="x"><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table>
 <table><caption>Totali</caption><thead><tr><th>Tot BB</th><th>Tot RO</th><th>Tot €</th></tr></thead><tbody class="n"><tr><td>${t.bb}</td><td></td><td></td></tr></tbody></table></div>
-<h2>COMPILAZIONE A CURA DEL QM · Previsione, medie e totali a 8 giorni dal ${p1[0]}/${p1[1]}/${anno}</h2>
+<h2>COMPILAZIONE A CURA DEL QM · Previsione, medie e totali a ${prev.righe.length} giorni dal ${p1[0]}/${p1[1]}/${anno}</h2>
 <div class="prev"><table><thead><tr><th style="width:25%">data</th><th>ro</th><th>bb</th><th style="width:43%">PRESENZA GRUPPI</th></tr></thead><tbody>${prev.righe.map(r=>`<tr><td>${r.d}</td><td>${n(r.ro)}</td><td>${n(r.bb)}</td><td${r.pg.length>14?' class="g"':''}>${e(r.pg)}</td></tr>`).join('')}</tbody></table>
 <table class="m"><tbody><tr><th colspan="2">Medie settimanali</th></tr><tr><td>RO</td><td>${n(prev.mediaRo)}</td></tr><tr><td>BB</td><td>${n(prev.mediaBb)}</td></tr><tr><th colspan="2">Totali settimanali</th></tr><tr><td>RO</td><td>${prev.ro}</td></tr><tr><td>BB</td><td>${prev.bb}</td></tr><tr><th colspan="2">% settimanali</th></tr><tr><td>RO</td><td>${pc(prev.percRo)}</td></tr><tr><td>BB</td><td>${pc(prev.percBb)}</td></tr></tbody></table>
 <div><div class="gt">Andamento BB alla data</div>${_bfoGrafico(prev.righe)}</div></div>
 </div></body></html>`;
 }
 // Cosa manca prima di stampare: si dice e decide il QM, la stampa non si blocca.
-function _bfoPrimaDiStampare(f,prev,pastiOggi){
+function _bfoPrimaDiStampare(f,prev){
   const m=(f.avvisi||[]).slice(),t=_bfoTotali(f.righe,f.corr,f.ita);
   if(t.noIta==null)m.push(t.ita==null?'Manca il numero ITA: ITA e NO ITA escono vuoti':'ITA è più alto degli ospiti: ITA e NO ITA escono vuoti');
-  if(prev.mancano)m.push('Previsione: mancano '+prev.mancano+' giorni su '+prev.righe.length+', carica il Report pasti SoulArt');
-  else if(!pastiOggi)m.push('Previsione: il Report pasti SoulArt non è di oggi');
+  if(prev.mancano)m.push('Previsione: mancano '+prev.mancano+' giorni su '+prev.righe.length+', scarica le Prenotazioni da oggi a 7 giorni dopo');
   return m;
 }
 async function bfoStampa(){
   if(!_bfo)return;
   const oggi=_bsheetIso(new Date());
   if(_bfoDomani(oggi)!==_bfo.giorno){await bfoApri();cqAvviso('Il giorno è cambiato','Il foglio è stato riletto per la colazione di domani: controllalo e ristampa.');return;}
-  const prev=_bfoPrevisione(bkfChartData,oggi,bkfGroups),m=_bfoPrimaDiStampare(_bfo,prev,_bsheetOggi(_bsheetStato().sa));
+  const prev=_bfoPrevisione(_bfo.pren,oggi,bkfGroups),m=_bfoPrimaDiStampare(_bfo,prev);
   if(m.length&&!await cqConferma('Prima di stampare',m.join('. ')+'.',{ok:'Stampa lo stesso'}))return;
   if(!_bfoFinestra(_bfoStampaHtml(_bfo,prev),true))return;
   if(await _bfoArchivia(_bfo.giorno,_bfoFoto(_bfo,prev,Date.now())))_bfoArchPulisci().catch(()=>{});

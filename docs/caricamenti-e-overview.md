@@ -182,8 +182,14 @@ stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decide
 **Grafico «Andamento BB»** (`_bfoGrafico`): linea morbida a tutta altezza. **Niente colonne e
 niente area sfumata sotto** (QM, 27/12/2026: consumano toner).
 
+**Previsione a 6 giorni dalle Prenotazioni** (`_bfoPrevisione`, QM 27/12/2026, prima 8 dal Report pasti):
+da dopodomani al settimo giorno, regole di `_prenBkfData`. Oltre l'ultimo arrivo del PDF il giorno resta
+vuoto (un numero parziale sarebbe basso). Il **Report pasti SoulArt è facoltativo**: serve solo al foglio
+Google e a correggere l'archivio colazioni (`_bkfCorreggiDaPms`); quello della Galleria si carica ancora,
+finché non c'è il modulo di OPS. I fogli archiviati prima restano a 8 giorni.
+
 **Semaforo** (`_bfoSemaforo`): in cima al foglio, un pallino verde o rosso con il motivo per Prenotazioni
-(verde = caricate oggi dalle 14), Report pasti (di oggi e con tutti gli 8 giorni) e ITA. `_prenLeggiUltimo`
+(verde = caricate oggi dalle 14), previsione (tutti i 6 giorni coperti dal PDF) e ITA. `_prenLeggiUltimo`
 prende il più recente fra cloud e computer: subito dopo un caricamento il cloud può dare quello vecchio.
 
 **ITA dai nomi** (`_bfoNazCerca`, automatico all'apertura, QM 27/12/2026): gli italiani si riconoscono dal
@@ -219,7 +225,7 @@ con i colleghi della Galleria. Non iniziare senza il suo via.
   il PDF copre le colazioni fino al settimo giorno: **6 degli 8 giorni** di previsione (dal 29/12 al 3/1).
   **Deciso dal QM (27/12/2026): per Art Resort la previsione è di 6 giorni**, tutta dal PDF, con medie e
   totali su 6 giorni e scritte «a 6 giorni». Ad attivazione avvenuta il QM non carica più il Report pasti
-  Galleria: il foglio Google Art Resort smette quindi di aggiornarsi. Al SoulArt restano 8 giorni.
+  Galleria: il foglio Google Art Resort smette quindi di aggiornarsi. Anche al SoulArt 6 giorni.
 - **Camere (21, ordine del foglio Google)**: 101, 102, 103 TRIPLA; 104, 106 DELUXE; 107 SUPERIOR; 108, 109
   DELUXE; 301, 302, 303 SUPERIOR; 304, 305, 306, 307, 402 DELUXE; 403 JS; 404 DELUXE; 405, 406 JS; 407
   SUPERIOR. Santa Brigida fuori, come nel foglio di oggi (da confermare).
