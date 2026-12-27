@@ -183,7 +183,9 @@ stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decide
 `qm_bkf_fogli_AAAA-MM` = `{giorno:{ts,ita,prev,righe}}`; ristampando vince l'ultima versione. Rilegge il
 mese prima di scrivere; se il cloud non risponde il foglio resta in `bfo_fogli_attesa` (solo su quel
 computer) e si riprova riaprendo la vista. «Consulta» e «Ristampa» ridisegnano la foto con
-`_bfoStampaHtml`. Nessuna cancellazione automatica (i fogli hanno i cognomi: decide il QM).
+`_bfoStampaHtml`. Si conservano **12 mesi** oltre a quello in corso (QM: ci sono i
+cognomi): `_bfoArchPulisci`, una volta al mese dopo una stampa, mai dalla copia di sviluppo. Nell'app
+Breakfast la scheda **Foglio** lo mostra in sola lettura (`docs/app-standalone.md`).
 **Niente script Google per gli ospiti** (QM, 27/12/2026: basta la stampa); la previsione continua ad
 andare al foglio Google come prima (`_bsheetRighe`, 8 giorni). I gruppi restano senza struttura.
 

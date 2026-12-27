@@ -596,6 +596,15 @@ Nella stessa correzione: guardando **domani**, chi è arrivato oggi e parte doma
 check out (prima `tipo!=='arrivo'` lo escludeva). Controlli in `test/controlli.js` ("Colazione:
 chi e' in check out anche prima del caricamento del mattino"), verificati con due sabotaggi.
 
+## App Breakfast: scheda «Foglio», sola consultazione (27/12/2026)
+
+Mostra il foglio colazioni **stampato da Compass** (`qm_bkf_fogli_AAAA-MM`) identico alla carta, dentro
+un `iframe sandbox=""` in scala: niente caselle, niente scritture. La mattina apre quello di oggi, dalle
+14 l'ultimo stampato (`_fgScegli`); con ‹ si va indietro fino a un anno, un mese per volta;
+«Ingrandisci» raddoppia e si scorre col dito. Le funzioni che lo disegnano (`_esc`, `_bfoValori`,
+`_bfoTotali`, `_bfoDaFoto`, `_bfoGrafico`, `_bfoStampaHtml`) sono copie identiche di `app.js`: si
+cambiano là e si ricopiano (controllo in `test/controlli.js`). Un foglio non stampato non c'è.
+
 ## Housekeeping e Breakfast: la mattina ripartivano dal giorno di ieri (23/11/2026)
 
 Trovato in una ricerca di difetti. Le due app ricordavano il giorno scelto con le frecce come

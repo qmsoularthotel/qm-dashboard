@@ -196,6 +196,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .update-ts{background:var(--surface2);border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:11px;color:var(--text-dim);}
 .update-ts-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0;}
 
+/* Foglio colazioni, sola consultazione (27/12/2026) */
+.fg-nav{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:10px;}
+.fg-nav button{background:none;border:none;color:var(--accent);font-size:24px;padding:8px 18px;cursor:pointer;}
+.fg-nav button:disabled{opacity:.25;}
+.fg-nav div{text-align:center;font-size:15px;color:var(--text);}
+.fg-nav small{display:block;font-size:11px;color:var(--text-dim);margin-top:2px;}
+.fg-zoom{display:block;width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;margin-bottom:10px;}
+.fg-box{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:8px;background:#fff;}
+.fg-box>div{overflow:hidden;}
+.fg-box iframe{border:0;display:block;transform-origin:0 0;pointer-events:none;background:#fff;}
+.fg-err{background:var(--surface);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text);margin-bottom:10px;}
 .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#1c3a5e;border-top:2px solid #c9952f;display:flex;z-index:20;}
 .bottom-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px 10px;cursor:pointer;font-size:10px;font-weight:600;color:rgba(255,255,255,.45);gap:3px;letter-spacing:.03em;text-transform:uppercase;}
 .bottom-nav-item.active{color:#c9952f;}
@@ -291,12 +302,16 @@ body{padding-bottom:62px;}
   </div>
 </div>
 
+<div id="foglioContent" style="display:none;padding:14px;"></div>
 <div id="ordiniContent" style="display:none;padding:14px;"></div>
 <div id="reportContent" style="display:none;padding:14px;"></div>
 
 <nav class="bottom-nav">
   <div class="bottom-nav-item active" id="bnv-day" onclick="switchTab('day')">
     <span>☕</span>Servizio
+  </div>
+  <div class="bottom-nav-item" id="bnv-foglio" onclick="switchTab('foglio')">
+    <span>📋</span>Foglio
   </div>
   <div class="bottom-nav-item" id="bnv-orders" onclick="switchTab('orders')">
     <span>🛒</span>Acquisti
@@ -532,7 +547,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-25.3';
+const QM_APP_BUILD='2026-12-27.2';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1366,17 +1381,127 @@ document.addEventListener('visibilitychange',()=>{
 // Intolleranze scritte da un altro telefono: si vedono entro un minuto (solo a scheda visibile).
 setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('.bk-ov'))_qmElencoAggiorna(BKF_INT_KEY,[],()=>{try{renderDay();}catch(e){}});},60000);
 
+// ── Foglio colazioni: sola consultazione (27/12/2026, QM) ──
+// Il foglio che il QM stampa da Compass (archivio qm_bkf_fogli_AAAA-MM), com'è sulla carta.
+// Qui si LEGGE e basta: nessuna scrittura, nessuna casella, dentro un riquadro senza script.
+// Le funzioni _bfo* e _esc sono copiate IDENTICHE da app.js: si cambiano là e si ricopiano.
+function _esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function _bfoValori(r,corr){
+  const v=Object.assign({ospiti:'',out:'',nome:'',booking:'',bb:''},r.pms||{}),c=(corr||{})[r.camera];
+  return c&&c.di===(r.pms?r.pms.nome:'')?Object.assign(v,c.v):v;
+}
+function _bfoTotali(righe,corr,ita){
+  let ospiti=0,bb=0;
+  righe.forEach(r=>{const v=_bfoValori(r,corr);ospiti+=+v.ospiti||0;bb+=+v.bb||0;});
+  const i=/^\d+$/.test(String(ita==null?'':ita).trim())?+ita:null;
+  return{ospiti,bb,ro:ospiti-bb,ita:i,noIta:i==null||i>ospiti?null:ospiti-i};
+}
+function _bfoDaFoto(giorno,x){
+  return{giorno,ita:x.ita,corr:{},righe:x.righe.map(([camera,tipo,ospiti,out,nome,booking,bb])=>({camera,tipo,pms:{ospiti,out,nome,booking,bb}}))};
+}
+function _bfoGrafico(righe){
+  const v=righe.map(r=>r.bb),max=Math.max(10,...v.filter(x=>x!=null)),W=300,H=150,x=i=>18+i*(W-36)/(v.length-1),y=n=>H-22-n/max*(H-44);
+  const pt=v.map((n,i)=>n==null?null:[x(i),y(n),n]).filter(Boolean);
+  return`<svg viewBox="0 0 ${W} ${H}"><line x1="8" x2="${W-8}" y1="${H-22}" y2="${H-22}" stroke="#999"/><polyline fill="none" stroke="#000" stroke-width="2" points="${pt.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`
+    +pt.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/><text x="${p[0].toFixed(1)}" y="${(p[1]-7).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700">${p[2]}</text>`).join('')
+    +righe.map((r,i)=>`<text x="${x(i).toFixed(1)}" y="${H-7}" text-anchor="middle" font-size="9">${r.d.slice(4)}</text>`).join('')+'</svg>';
+}
+function _bfoStampaHtml(f,prev){
+  const e=_esc,g=f.giorno.split('-'),t=_bfoTotali(f.righe,f.corr,f.ita),n=v=>v==null?'':v,ita=t.noIta==null?'':t.ita;
+  const righe=f.righe.map(r=>{const v=_bfoValori(r,f.corr);
+    return`<tr><td>${r.camera}</td><td>${r.tipo}</td><td>${e(v.ospiti)}</td><td>${e(v.out)}</td><td>${e(v.nome)}</td><td>${e(v.booking)}</td><td>${e(v.bb)}</td><td></td><td></td></tr>`;}).join('');
+  const p1=prev.righe[0].d.slice(4).split('/'),anno=(+p1[1]<+g[1])?+g[0]+1:g[0],pc=x=>x==null?'':x.toFixed(1).replace('.',',')+'%';
+  return`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Breakfast Sheet SoulArt ${g[2]}-${g[1]}-${g[0]}</title><style>
+@page{size:A4 portrait;margin:8mm;}
+*{box-sizing:border-box;}body{margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.pag{width:193mm;margin:0 auto;}
+h1{font-size:15pt;text-align:center;margin:0;border:1px solid #000;border-bottom:0;height:10mm;line-height:10mm;}
+h2{font-size:11.5pt;text-align:center;margin:0;border:1px solid #000;border-width:1px 1px 0;height:8mm;line-height:8mm;}
+table{border-collapse:collapse;width:100%;table-layout:fixed;}
+td,th{border:1px solid #000;text-align:center;padding:0 1mm;overflow:hidden;white-space:nowrap;}
+th{background:#d5d5d5;font-size:8.5pt;height:5.4mm;}
+.osp td{height:5.3mm;font-size:10.5pt;}.osp tr:nth-child(10) td{border-bottom-width:2.5px;}
+.stat{display:grid;grid-template-columns:87mm 62mm 40mm;gap:2mm;margin:2mm 0;}
+.stat .n td{height:11mm;font-size:18pt;font-weight:700;}.stat .x td{height:5.5mm;}
+.stat caption{font-size:9pt;font-weight:700;text-align:left;padding-bottom:.5mm;}
+.prev{display:grid;grid-template-columns:86mm 40mm 1fr;border:1px solid #000;padding:1.5mm;gap:3mm;}
+.prev td{height:4.7mm;font-size:9.5pt;}.prev td.g{font-size:6.5pt;line-height:1;white-space:normal;}.prev .m td{height:auto;padding:.9mm 1mm;text-align:left;}.prev .m td+td{text-align:right;font-weight:700;}
+.prev svg{width:100%;height:auto;display:block;}.gt{font-size:8.5pt;font-weight:700;text-align:center;background:#d5d5d5;padding:1mm;}
+</style></head><body><div class="pag">
+<h1>BREAKFAST SHEET SOULART HOTEL E BOUTIQUE HOTEL ${g[2]}/${g[1]}/${g[0].slice(2)}</h1>
+<table><colgroup><col style="width:18mm"><col style="width:25mm"><col style="width:14mm"><col style="width:20mm"><col><col style="width:22mm"><col style="width:13mm"><col style="width:13mm"><col style="width:20mm"></colgroup>
+<thead><tr><th>Camera</th><th>Tipologia</th><th>Ospiti</th><th>Check-out</th><th>Nome Ospite</th><th>Booking</th><th>BB</th><th>RO</th><th>Importo €</th></tr></thead><tbody class="osp">${righe}</tbody></table>
+<div class="stat"><table><caption>Statistiche</caption><thead><tr><th>BB</th><th>RO</th><th>ITA</th><th>NO ITA</th><th>Tot Ospiti</th></tr></thead><tbody class="n"><tr><td>${t.bb}</td><td>${t.ro}</td><td>${n(ita)}</td><td>${n(t.noIta)}</td><td>${t.ospiti}</td></tr></tbody></table>
+<table><caption>Consumazioni extra</caption><thead><tr><th>Camera</th><th style="width:50%">Extra</th><th>€</th></tr></thead><tbody class="x"><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></tbody></table>
+<table><caption>Totali</caption><thead><tr><th>Tot BB</th><th>Tot RO</th><th>Tot €</th></tr></thead><tbody class="n"><tr><td>${t.bb}</td><td></td><td></td></tr></tbody></table></div>
+<h2>COMPILAZIONE A CURA DEL QM · Previsione, medie e totali a 8 giorni dal ${p1[0]}/${p1[1]}/${anno}</h2>
+<div class="prev"><table><thead><tr><th style="width:25%">data</th><th>ro</th><th>bb</th><th style="width:43%">PRESENZA GRUPPI</th></tr></thead><tbody>${prev.righe.map(r=>`<tr><td>${r.d}</td><td>${n(r.ro)}</td><td>${n(r.bb)}</td><td${r.pg.length>14?' class="g"':''}>${e(r.pg)}</td></tr>`).join('')}</tbody></table>
+<table class="m"><tbody><tr><th colspan="2">Medie settimanali</th></tr><tr><td>RO</td><td>${n(prev.mediaRo)}</td></tr><tr><td>BB</td><td>${n(prev.mediaBb)}</td></tr><tr><th colspan="2">Totali settimanali</th></tr><tr><td>RO</td><td>${prev.ro}</td></tr><tr><td>BB</td><td>${prev.bb}</td></tr><tr><th colspan="2">% settimanali</th></tr><tr><td>RO</td><td>${pc(prev.percRo)}</td></tr><tr><td>BB</td><td>${pc(prev.percBb)}</td></tr></tbody></table>
+<div><div class="gt">Andamento BB alla data</div>${_bfoGrafico(prev.righe)}</div></div>
+</div></body></html>`;
+}
+let _fgMesi={},_fgGiorno='',_fgZoom=1,_fgErrore=false;
+const FG_W=760,FG_H=1090;
+function _fgMeseIso(n){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+n);return _bkIso(d).slice(0,7);}
+async function _fgLeggi(mese){
+  try{
+    const r=await fetch(PROXY+'/kv/get?key='+encodeURIComponent('qm_bkf_fogli_'+mese),{cache:'no-store'});
+    if(!r.ok){_fgErrore=true;return false;}
+    const j=await r.json();_fgMesi[mese]=j&&j.value?JSON.parse(j.value):{};return true;
+  }catch(e){_fgErrore=true;return false;}
+}
+function _fgGiorni(){return Object.values(_fgMesi).flatMap(m=>Object.keys(m)).sort();}
+// All'apertura: la mattina il foglio di oggi, dalle 14 (o se quello di oggi non c'è) l'ultimo stampato.
+function _fgScegli(giorni,oggi,ora){return !giorni.length?'':(ora<14&&giorni.includes(oggi))?oggi:giorni[giorni.length-1];}
+async function fgApri(){
+  const el=document.getElementById('foglioContent');
+  if(!_fgGiorni().length)el.innerHTML='<div class="loading"><div class="spinner"></div>Caricamento...</div>';
+  _fgErrore=false;
+  await Promise.all([_fgLeggi(_fgMeseIso(1)),_fgLeggi(_fgMeseIso(0)),_fgLeggi(_fgMeseIso(-1))]);
+  const d=new Date();_fgGiorno=_fgScegli(_fgGiorni(),_bkIso(d),d.getHours());
+  fgRender();
+}
+async function fgSposta(n){
+  const g=_fgGiorni(),i=g.indexOf(_fgGiorno)+n;
+  if(i>=0&&i<g.length){_fgGiorno=g[i];fgRender();return;}
+  if(n>0)return;
+  _fgErrore=false;
+  for(let k=-2;k>=-12;k--){                      // più indietro: un mese per volta, fino a un anno
+    const m=_fgMeseIso(k);if(_fgMesi[m])continue;
+    if(!await _fgLeggi(m))break;
+    const x=Object.keys(_fgMesi[m]).sort();
+    if(x.length){_fgGiorno=x[x.length-1];break;}
+  }
+  fgRender();
+}
+function fgZoom(){_fgZoom=_fgZoom===1?2:1;fgRender();}
+function fgRender(){
+  const el=document.getElementById('foglioContent'),x=(_fgMesi[_fgGiorno.slice(0,7)]||{})[_fgGiorno];
+  const err=_fgErrore?'<div class="fg-err">Archivio non raggiungibile: riprova fra poco.</div>':'';
+  if(!x){el.innerHTML=err||'<div class="no-data">Nessun foglio ancora stampato da Compass.</div>';return;}
+  const g=_fgGiorni(),i=g.indexOf(_fgGiorno),p=_fgGiorno.split('-'),d=new Date(_fgGiorno+'T12:00:00');
+  const s=(el.clientWidth-28)/FG_W*_fgZoom,t=new Date(x.ts);
+  el.innerHTML=err+`<div class="fg-nav"><button onclick="fgSposta(-1)" aria-label="Foglio precedente">‹</button><div><b>Colazione di ${['dom','lun','mar','mer','gio','ven','sab'][d.getDay()]} ${p[2]}/${p[1]}/${p[0]}</b><small>stampato il ${t.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})} alle ${t.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button onclick="fgSposta(1)" aria-label="Foglio successivo"${i>=g.length-1?' disabled':''}>›</button></div>`
+    +`<button class="fg-zoom" onclick="fgZoom()">${_fgZoom===1?'Ingrandisci':'Pagina intera'}</button>`
+    +`<div class="fg-box"><div style="width:${FG_W*s}px;height:${FG_H*s}px;"><iframe sandbox="" title="Foglio colazioni" scrolling="no" style="width:${FG_W}px;height:${FG_H}px;transform:scale(${s});"></iframe></div></div>`;
+  el.querySelector('iframe').srcdoc=_bfoStampaHtml(_bfoDaFoto(_fgGiorno,x),x.prev).replace('body{margin:0;','body{margin:0;padding-top:12px;overflow:hidden;');
+}
+
 // ── TAB SWITCHING ─────────────────────────────────────────────────────────────
 let _activeTab='day';
 function switchTab(tab){
   _activeTab=tab;
   try{localStorage.setItem('qm_bkf_tab',tab);}catch(e){}
   document.getElementById('mainContent').style.display=tab==='day'?'':'none';
+  document.getElementById('foglioContent').style.display=tab==='foglio'?'':'none';
   document.getElementById('ordiniContent').style.display=tab==='orders'?'':'none';
   document.getElementById('reportContent').style.display=tab==='report'?'':'none';
   document.getElementById('bnv-day').classList.toggle('active',tab==='day');
+  document.getElementById('bnv-foglio').classList.toggle('active',tab==='foglio');
   document.getElementById('bnv-orders').classList.toggle('active',tab==='orders');
   document.getElementById('bnv-report').classList.toggle('active',tab==='report');
+  document.querySelector('.day-nav').style.display=tab==='foglio'?'none':'';   // il foglio ha le sue frecce
+  if(tab==='foglio')fgApri();
   if(tab==='orders'){ddtBkfRenderSpese();ddtBkfRenderList();}
   if(tab==='report'){ddtBkfRenderReport();}
   qmBannerNascondi();   // non basta nasconderlo: il timer e l'ascoltatore del tocco vanno spenti

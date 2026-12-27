@@ -3746,6 +3746,13 @@ sez('Inventario: rettifiche nell\'analisi');
     const FU = _bfoArchFondi({ '2026-12-27': { ts: 1 }, '2026-12-28': { ts: 9 }, '2026-12-29': { ts: 2 } }, { '2026-12-28': { ts: 5 }, '2026-12-29': { ts: 7 } });
     ok('archivio fogli: gli altri giorni restano e vince la stampa più recente', Object.keys(FU).sort().map(k => FU[k].ts).join(), '1,9,7');
     ok('archivio fogli: se il cloud non risponde non si scrive', /if\(!cloud\|\|!await kvSet/.test(String(_bfoArchInvia)) && /if\(!r\.ok\)return null/.test(String(_bfoArchLeggi)), true);
+    ok('archivio fogli: si tengono 12 mesi oltre a quello in corso', _bfoMesiScaduti('2026-12-27').filter((x, i) => i === 0 || i === 11).join() + ' ' + _bfoMesiScaduti('2027-01-31')[0], '2025-11,2024-12 2025-12');
+    const _pr = n => [leggi('app.js'), leggi('breakfast.html')].map(t => { const a = t.indexOf('\nfunction ' + n + '('); if (a < 0) return ''; const r = t.slice(a + 1, t.indexOf('\n', a + 1)); return /\}$/.test(r) ? r : t.slice(a + 1, t.indexOf('\n}\n', a) + 2); });
+    ok('app Breakfast: il foglio è disegnato dalle stesse funzioni di Compass', ['_esc', '_bfoValori', '_bfoTotali', '_bfoDaFoto', '_bfoGrafico', '_bfoStampaHtml'].filter(n => { const c = _pr(n); return c[0].length < 60 || c[0] !== c[1]; }).join(), '');
+    const _ap = leggi('breakfast.html'), _fg = _ap.slice(_ap.indexOf('// ── Foglio colazioni: sola consultazione'), _ap.indexOf('// ── TAB SWITCHING'));
+    ok('app Breakfast: il foglio si legge e basta', _fg.length > 2000 && !/kv\/set|kv\/delete|qmKvSet|<input|<textarea|contenteditable/i.test(_fg) && /iframe sandbox=""/.test(_fg), true);
+    const _sc = new Function(_fg.slice(_fg.indexOf('function _fgScegli'), _fg.indexOf('async function fgApri')) + 'return _fgScegli;')();
+    ok('app Breakfast: la mattina il foglio di oggi, dal pomeriggio quello di domani', [_sc(['2026-12-27', '2026-12-28'], '2026-12-27', 8), _sc(['2026-12-27', '2026-12-28'], '2026-12-27', 16), _sc(['2026-12-26'], '2026-12-27', 8), _sc([], '2026-12-27', 8)].join(), '2026-12-27,2026-12-28,2026-12-26,');
     ok('archivio fogli: entra nel backup di riserva', qmBackupChiavi(1).filter(k => /^qm_bkf_fogli_\d{4}-\d{2}$/.test(k)).length, 14);
     ok('foglio di domani: nomi scritti nella pagina passano da _esc', /_esc\(v\[k\]\)/.test(String(_bfoRender)), true);
   }

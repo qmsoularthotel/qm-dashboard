@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1412-20261227';
+const QM_APPJS_V='1414-20261227';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8659,7 +8659,7 @@ function _bfoRender(){
     +`<div class="kpi-grid bfo-kpi">${k('Ospiti','bfoOsp','blue','in casa quella mattina')}${k('BB','bfoBb','green','colazioni')}${k('RO','bfoRo','amber','senza colazione')}`
     +`<div class="kpi-card"><div class="kpi-label">ITA</div><input class="bfo-ita" inputmode="numeric" aria-label="Ospiti italiani" value="${_esc(_bfo.ita)}" oninput="bfoIta(this)"><div class="kpi-sub">lo scrivi tu</div></div>${k('NO ITA','bfoNoIta','','calcolato')}</div>`
     +`<div class="bfo-due">${tab(0,16)}${tab(16,32)}</div>`
-    +`<div class="bfo-piede"><span>Stampando, il foglio va in archivio. Se lo ristampi, resta l'ultima versione.</span><button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button><button class="btn-primary" onclick="bfoStampa()">Stampa</button></div>`;
+    +`<div class="bfo-piede"><span>Stampando, il foglio va in archivio. Se lo ristampi, resta l'ultima versione. Si conserva 12 mesi e si consulta anche dall'app Breakfast.</span><button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button><button class="btn-primary" onclick="bfoStampa()">Stampa</button></div>`;
   _bfoNumeri();
 }
 function _bfoNumeri(){
@@ -8712,6 +8712,8 @@ function _bfoGrafico(righe){
     +pt.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/><text x="${p[0].toFixed(1)}" y="${(p[1]-7).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700">${p[2]}</text>`).join('')
     +righe.map((r,i)=>`<text x="${x(i).toFixed(1)}" y="${H-7}" text-anchor="middle" font-size="9">${r.d.slice(4)}</text>`).join('')+'</svg>';
 }
+// Le cinque funzioni che disegnano il foglio (_bfoValori, _bfoTotali, _bfoDaFoto, _bfoGrafico,
+// _bfoStampaHtml) sono copiate IDENTICHE in breakfast.html (controllo in test/controlli.js).
 function _bfoStampaHtml(f,prev){
   const e=_esc,g=f.giorno.split('-'),t=_bfoTotali(f.righe,f.corr,f.ita),n=v=>v==null?'':v,ita=t.noIta==null?'':t.ita;
   const righe=f.righe.map(r=>{const v=_bfoValori(r,f.corr);
@@ -8761,7 +8763,7 @@ async function bfoStampa(){
   const prev=_bfoPrevisione(bkfChartData,oggi,bkfGroups),m=_bfoPrimaDiStampare(_bfo,prev,_bsheetOggi(_bsheetStato().sa));
   if(m.length&&!await cqConferma('Prima di stampare',m.join('. ')+'.',{ok:'Stampa lo stesso'}))return;
   if(!_bfoFinestra(_bfoStampaHtml(_bfo,prev),true))return;
-  await _bfoArchivia(_bfo.giorno,_bfoFoto(_bfo,prev,Date.now()));
+  if(await _bfoArchivia(_bfo.giorno,_bfoFoto(_bfo,prev,Date.now())))_bfoArchPulisci().catch(()=>{});
   _bfoArchMese=_bfo.giorno.slice(0,7);bfoArchMostra();
 }
 function _bfoFinestra(html,stampa){
@@ -8813,6 +8815,26 @@ async function _bfoArchInvia(){
     const ora=_bfoAttesa();Object.keys(miei).forEach(g=>{if(ora[g]&&ora[g].ts===miei[g].ts)delete ora[g];});_bfoAttesaSalva(ora);
   }
   return tutto;
+}
+// Si conservano 12 mesi oltre a quello in corso (QM, 27/12/2026: contengono i cognomi). La
+// pulizia parte una volta al mese dopo una stampa e guarda i 12 mesi prima ancora.
+function _bfoMesiScaduti(oggiIso){
+  const[a,m]=oggiIso.split('-');
+  return[...Array(12)].map((_,i)=>_bsheetIso(new Date(+a,+m-1-13-i,1,12)).slice(0,7));
+}
+async function _bfoArchPulisci(){
+  const h=location.hostname||'';
+  if(location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(h))return;
+  const oggi=_bsheetIso(new Date()),k='bfo_pulizia';
+  try{if(localStorage.getItem(k)===oggi.slice(0,7))return;}catch(e){}
+  let ok=true;
+  for(const mese of _bfoMesiScaduti(oggi)){
+    const v=await _bfoArchLeggi(mese);
+    if(!v){ok=false;continue;}
+    if(!Object.keys(v).length)continue;
+    try{const x=await fetch(PROXY+'/kv/delete?key='+encodeURIComponent(BFO_ARCH+mese));if(!x.ok)ok=false;}catch(e){ok=false;}
+  }
+  if(ok){try{localStorage.setItem(k,oggi.slice(0,7));}catch(e){}}
 }
 async function bfoArchMostra(){
   const box=document.getElementById('bfoArch');if(!box)return;
