@@ -1220,6 +1220,9 @@ sez('Camere pronte della Galleria (25/12/2026)');
   ok('Compass: ripubblicando il Piano l\'interruttore resta com\'è sul cloud', [_hkbDati({ tocchiGal: true }).tocchiGal, _hkbDati({}).tocchiGal, _hkbDati(null).tocchiGal].join(), 'true,false,false');
   pianoData = pd;
   ok('Compass: accendere chiede conferma, e si rilegge il cloud prima di scrivere', /cqConferma\('Accendere i tocchi/.test(String(miniappToggleTocchi)) && /await _tocchiLeggi\(\);p\.tocchiGal=nuova/.test(String(miniappToggleTocchi)), true);
+  var chip = new Function('hkNomeCamera', 'hkIco', '_camSrv', '_camMie', ['function hkgVale(', 'function hkgPronta('].map(function (f) { var i = hg.indexOf(f); return hg.slice(i, hg.indexOf('\n', i)); }).join('\n') + '\n' + hg.slice(hg.indexOf('function hkgChip('), hg.indexOf('function hkbScheda(')) + ';return hkgChip;')
+    (String, function (n) { return '[' + n + ']'; }, { '104': { p: 1, t: 'p', ts: 1798400370044 } }, {})('part', '104', '', true, 'p');
+  ok('app: camera toccata = verde con la spunta, senza orario', /hkg-pronta/.test(chip) + '|' + chip.replace(/<[^>]*>/g, ''), 'true|104[spunta]');
   ok('app: un tocco non arrivato si dice e si riprova', /Non ancora salvato/.test(hg) && /setTimeout\(_camManda,err\?15000:1200\)/.test(hg), true);
   // Compass OPS segue lo stesso interruttore dell'app (27/12/2026: accesi i tocchi, restava in costruzione).
   var pagina = function (accesa) {

@@ -170,7 +170,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .hkg-min .prev-voce-q{font-size:18px;}
 .hkg-tocca{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
 .hk-chip.hkg-pronta{background:var(--green);border:1px solid var(--green);color:#fff;}
-.hkg-ora{font-size:11.5px;font-weight:600;opacity:.9;}
 .hkg-attesa{opacity:.65;}
 .hkg-istr{font-size:13px;color:var(--text-dim);line-height:1.45;margin:0 0 12px;}
 .hkg-errore{font-size:13px;font-weight:600;color:var(--red);line-height:1.45;margin:0 0 12px;}
@@ -555,7 +554,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-25.8';
+const QM_APP_BUILD='2026-12-27.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -877,12 +876,12 @@ function hkgIstruzioni(){
   return(_camErr?`<div class="hkg-errore">Non ancora salvato (${String(_camErr).replace(/[<>&]/g,'')}). Riprovo da solo: non chiudere l'app.</div>`:'')
     +`<div class="hkg-istr"><b>Tocca la camera quando l'hai controllata</b>: diventa verde. Tocca di nuovo per annullare.</div>`;
 }
-// Una camera. `tocca` solo per oggi: altrimenti è la scritta di sempre.
+// Una camera. `tocca` solo per oggi: altrimenti è la scritta di sempre. Pronta = verde con la spunta,
+// senza orario (QM, 27/12/2026): l'ora si vede solo in Compass OPS.
 function hkgChip(cls,r,dentro,tocca,t){
   if(!tocca)return`<span class="hk-chip ${cls}">${hkNomeCamera(r)}${dentro}</span>`;
   const c=String(r),v=hkgVale(_camSrv[c],_camMie[c]),ok=hkgPronta(v,t),att=_camMie[c]&&!_camMie[c].inv?' hkg-attesa':'';
-  const ora=ok?new Date(v.ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'';
-  return`<button type="button" class="hk-chip ${ok?'hkg-pronta':cls} hkg-tocca${att}" aria-pressed="${ok}" onclick="hkgTocca('${c}')">${hkNomeCamera(r)}${ok?hkIco('spunta',16)+`<span class="hkg-ora">${ora}</span>`:dentro}</button>`;
+  return`<button type="button" class="hk-chip ${ok?'hkg-pronta':cls} hkg-tocca${att}" aria-pressed="${ok}" onclick="hkgTocca('${c}')">${hkNomeCamera(r)}${ok?hkIco('spunta',16):dentro}</button>`;
 }
 function hkbScheda(intesta,rooms,conti,tocca){
   const cambi=rooms?rooms.cambi||[]:[],partenze=rooms?rooms.partenze||[]:[],fermate=rooms?rooms.fermate||[]:[],arrivi=rooms?rooms.arrivi||[]:[];

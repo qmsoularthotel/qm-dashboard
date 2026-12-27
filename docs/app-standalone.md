@@ -849,7 +849,7 @@ dopodomani solo i numeri). Differenze:
   quando»): si accendono dal Pannello App, riga «Camere pronte · tocchi» (`miniappToggleTocchi`). Il valore
   sta solo in `pub_hkb.tocchiGal` (manca = spenti): `_hkbDati` lo riporta dal cloud, lo cambia solo
   l'interruttore. Prova su un telefono solo: `?tocchi=prova`. Accesi: oggi i numeri di camera si **toccano**
-  dopo il controllo → verdi con spunta e ora; secondo tocco, si annulla. Nessuna camera parte pronta,
+  dopo il controllo → verdi con la spunta, **senza orario** (QM, 27/12/2026; l'ora si vede solo in Compass OPS); secondo tocco, si annulla. Nessuna camera parte pronta,
   neanche quelle già libere. Lettura e scrittura da `/hkg/camere` del Worker, **senza codice** ma
   stretto: solo camere del Piano di oggi (`pub_hkb`), solo oggi (Roma), al massimo `HKG_MAX_SCRITTURE`
   (300) scritture al giorno. Rischio accettato dal QM: chi ha il link può segnare una camera.
