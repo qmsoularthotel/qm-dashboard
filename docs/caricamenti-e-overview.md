@@ -211,11 +211,14 @@ con i colleghi della Galleria. Non iniziare senza il suo via.
 - **Dove**: pagina nuova «Foglio colazioni» in `compass-ops.html`, con il caricamento dall'Upload
   Center di OPS (QM, 27/12/2026). Stesse funzioni di SoulArt: correzioni, semaforo, ITA dai nomi,
   stampa A4 con grafico a linea, archivio 12 mesi (chiavi `bg_*`).
-- **File**: il PDF «Prenotazioni» del PMS, filtro «Presenti», **da oggi a 10 giorni dopo**. Per il QM è
+- **File**: il PDF «Prenotazioni» del PMS, filtro «Presenti», **da oggi a 7 giorni dopo**, come al
+  SoulArt (QM, 27/12/2026: es. dal 27/12 al 3/1). Per il QM è
   identico a quello di SoulArt, cambiano solo i numeri di camera (`_prenParse` si riusa). Oggi i colleghi
   scaricano solo gli «Arrivi» per le Registration Cards: **non bastano** (manca chi è già in casa, i cambi
-  camera, i prolungamenti; Booking non c'è per tutte), idea scartata. Dallo stesso PDF si ricava la
-  previsione a 8 giorni da dopodomani, senza dipendere dal Report pasti del QM.
+  camera, i prolungamenti; Booking non c'è per tutte), idea scartata. Con 7 giorni
+  il PDF copre le colazioni fino al settimo giorno: **6 degli 8 giorni** di previsione (dal 29/12 al 3/1).
+  Gli ultimi due (4 e 5/1) dal Report pasti Galleria che il QM carica già nell'Upload Center; se manca,
+  restano vuoti e il semaforo lo dice. Proposta, da confermare dal QM.
 - **Camere (21, ordine del foglio Google)**: 101, 102, 103 TRIPLA; 104, 106 DELUXE; 107 SUPERIOR; 108, 109
   DELUXE; 301, 302, 303 SUPERIOR; 304, 305, 306, 307, 402 DELUXE; 403 JS; 404 DELUXE; 405, 406 JS; 407
   SUPERIOR. Santa Brigida fuori, come nel foglio di oggi (da confermare).
