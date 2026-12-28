@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1421-20261227';
+const QM_APPJS_V='1422-20261228';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8575,7 +8575,7 @@ async function bsheetHandle(quale,file){
 // (QM: «non c'è bisogno dello script»).
 const BFO_CAMERE=[['201','STANDARD'],['203','STANDARD'],['204','STANDARD'],['205','SUPERIOR'],['206','SUPERIOR'],['207','SUPERIOR'],['208','SUPERIOR'],['209','DELUXE'],['210','SUPERIOR'],['211','SUPERIOR']]
   .concat(['JS','JS','JS','DELUXE','DELUXE','DELUXE','DELUXE','SUITE','SUITE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','DELUXE','SUPERIOR','SUPERIOR','SUPERIOR','SUPERIOR','SUPERIOR'].map((t,i)=>['ART '+(i+1),t]));
-const BFO_KEY='qm_bkf_foglio', BFO_ORA_FRESCO=14;
+const BFO_KEY='qm_bkf_foglio';
 let _bfo=null;
 function _bfoCamera(c){
   const s=String(c||'').trim().toUpperCase();
@@ -8625,8 +8625,7 @@ function _bfoTotali(righe,corr,ita){
 function _bfoFreschezza(ts,adesso){
   if(!ts)return'Nessun caricamento delle Prenotazioni: carica il PDF nell\'Upload Center.';
   const d=new Date(ts);
-  if(d.toDateString()!==adesso.toDateString())return'Le Prenotazioni sono di un altro giorno: carica il PDF di oggi pomeriggio.';
-  if(d.getHours()<BFO_ORA_FRESCO)return'Prenotazioni caricate di mattina: ricarica il PDF, altrimenti mancano prenotazioni e cambi camera arrivati dopo.';
+  if(d.toDateString()!==adesso.toDateString())return'Le Prenotazioni sono di un altro giorno: ricarica il PDF.';
   return'';
 }
 function _bfoSalva(){try{localStorage.setItem(BFO_KEY,JSON.stringify({giorno:_bfo.giorno,ita:_bfo.itaMano?_bfo.ita:'',corr:_bfo.corr}));}catch(e){}}
@@ -8743,19 +8742,19 @@ function _bfoRender(){
   box.innerHTML='<div class="bfo-sem" id="bfoSem"></div>'+(_bfo.avvisi.length?`<div class="bfo-avvisi">${_bfo.avvisi.map(a=>`<div>${_esc(a)}</div>`).join('')}</div>`:'')
     +`<div class="kpi-grid bfo-kpi">${k('Ospiti','bfoOsp','blue','in casa quella mattina')}${k('BB','bfoBb','green','colazioni')}${k('RO','bfoRo','amber','senza colazione')}`
     +`<div class="kpi-card"><div class="kpi-label">ITA</div><input class="bfo-ita" inputmode="numeric" aria-label="Ospiti italiani" value="${_esc(_bfo.ita)}" oninput="bfoIta(this)"><div class="kpi-sub" id="bfoItaSub"></div></div>${k('NO ITA','bfoNoIta','','calcolato')}</div>`
-    +`<div class="bfo-due">${tab(0,16)}${tab(16,32)}</div>`
+    +`<div class="bfo-lista">${tab(0,_bfo.righe.length)}</div>`
     +`<div class="bfo-piede"><span>Stampando, il foglio va in archivio. ITA è una stima dai nomi: tocca ITA o NO per correggere una camera. Se lo ristampi, resta l'ultima versione. Si conserva 12 mesi e si consulta anche dall'app Breakfast.</span><button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button><button class="btn-primary" onclick="bfoStampa()">Stampa</button></div>`;
   _bfoNazMostra();
 }
 // Semaforo (27/12/2026, QM: «come faccio a sapere che si è aggiornato?»). Verde solo se il dato
-// serve davvero per domani: Prenotazioni di oggi pomeriggio, previsione con tutti i giorni,
+// serve davvero per domani: Prenotazioni di oggi, previsione con tutti i giorni,
 // ITA calcolato. Accanto c'è sempre scritto perché: il colore da solo non basta.
 function _bfoSemaforo(tsPren,mancano,noIta,adesso){
   const di=ts=>!!ts&&new Date(ts).toDateString()===adesso.toDateString(),ore=ts=>new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   const gg=ts=>!ts?'da caricare':di(ts)?'di oggi alle '+ore(ts):'del '+new Date(ts).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})+', da ricaricare';
   const p=!_bfoFreschezza(tsPren,adesso);
   return[
-    {n:'Prenotazioni',ok:p,t:p?'aggiornate alle '+ore(tsPren):di(tsPren)?'di stamattina ('+ore(tsPren)+'), da ricaricare':gg(tsPren)},
+    {n:'Prenotazioni',ok:p,t:p?'aggiornate alle '+ore(tsPren):gg(tsPren)},
     {n:'Previsione',ok:!mancano,t:mancano?'mancano '+mancano+' giorni su '+BFO_PREV_N:BFO_PREV_N+' giorni'},
     {n:'ITA',ok:noIta!=null,t:noIta!=null?'pronto':'manca il numero'}];
 }

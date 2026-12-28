@@ -170,7 +170,9 @@ colazione del **giorno dopo** e lo stampa per la responsabile. Nel Breakfast She
 **Foglio di domani** (`bfoApri`, `_bfoRighe`) lo prepara da `qm_pren_ultimo`: 32 camere nell'ordine
 del foglio (`BFO_CAMERE`), `arrivo < domani <= partenza`, solo SA e BH, BB = ospiti se la colazione
 è inclusa. **ITA lo scrive il QM** (la nazionalità nel PDF non c'è). RO, importi ed extra restano
-vuoti nel foglio. Avvisa se le Prenotazioni sono di mattina (prima delle 14) o di un altro giorno,
+vuoti nel foglio. Avvisa se le Prenotazioni sono di un altro giorno (il limite delle 14 è stato tolto dal QM il
+28/12/2026). Le camere stanno in **una colonna sola** (`.bfo-lista`), mai due affiancate: a finestra
+stretta la seconda finiva sotto e sembrava mancare. Avvisa anche
 se una prenotazione è senza camera o se una camera ne ha due. Correzioni e ITA stanno solo nel
 `localStorage` della postazione (`qm_bkf_foglio`) e cadono cambiando giorno o ospite.
 Cognome (`_bfoCognome`): prima parola, o le prime due se il nome ne ha tre o più (cognomi doppi).
@@ -189,7 +191,7 @@ Google e a correggere l'archivio colazioni (`_bkfCorreggiDaPms`); quello della G
 finché non c'è il modulo di OPS. I fogli archiviati prima restano a 8 giorni.
 
 **Semaforo** (`_bfoSemaforo`): in cima al foglio, un pallino verde o rosso con il motivo per Prenotazioni
-(verde = caricate oggi dalle 14), previsione (tutti i 6 giorni coperti dal PDF) e ITA. `_prenLeggiUltimo`
+(verde = caricate oggi), previsione (tutti i 6 giorni coperti dal PDF) e ITA. `_prenLeggiUltimo`
 prende il più recente fra cloud e computer: subito dopo un caricamento il cloud può dare quello vecchio.
 
 **ITA dai nomi** (`_bfoNazCerca`, automatico all'apertura, QM 27/12/2026): gli italiani si riconoscono dal
