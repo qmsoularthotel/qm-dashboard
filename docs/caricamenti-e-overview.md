@@ -171,7 +171,7 @@ colazione del **giorno dopo** e lo stampa per la responsabile. Nel Breakfast She
 del foglio (`BFO_CAMERE`), `arrivo < domani <= partenza`, solo SA e BH, BB = ospiti se la colazione
 è inclusa. **ITA lo scrive il QM** (la nazionalità nel PDF non c'è). RO, importi ed extra restano
 vuoti nel foglio. Avvisa se le Prenotazioni sono di un altro giorno (il limite delle 14 è stato tolto dal QM il
-28/12/2026). Le camere stanno in **una colonna sola** (`.bfo-lista`), mai due affiancate: a finestra
+28/12/2026). Le camere stanno in **una colonna sola** che scorre nel suo riquadro con la barra blu (`.bfo-lista`), mai due affiancate: a finestra
 stretta la seconda finiva sotto e sembrava mancare. Avvisa anche
 se una prenotazione è senza camera o se una camera ne ha due. Correzioni e ITA stanno solo nel
 `localStorage` della postazione (`qm_bkf_foglio`) e cadono cambiando giorno o ospite.
