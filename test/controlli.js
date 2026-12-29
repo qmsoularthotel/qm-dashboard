@@ -6984,6 +6984,24 @@ sez('Housekeeping Boutique senza codice: cosa va in pub_hkb (20/12/2026)');
   ok('app Boutique: il velo del codice non si mostra', /const HKB_SENZA_CODICE=true;/.test(hb) && /if\(_qmPass\|\|HKB_SENZA_CODICE\)return;/.test(hb), true);
 })();
 
+sez('Piano settimanale a cavallo di Capodanno: ogni giorno col suo anno (29/12/2026)');
+(function () {
+  function piano(stampa, date) {
+    var it = [{ p: 1, y: 720, x: 20, s: stampa }];
+    date.forEach(function (d, i) { it.push({ p: 1, y: 700, x: 300 + i * 60, s: ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'][i] }, { p: 1, y: 688, x: 300 + i * 60, s: d }); });
+    return parsePianoItems(it);
+  }
+  function date(P) { return P.giorni.map(function (g) { return g.data; }).join(); }
+  var sett = ['28/12', '29/12', '30/12', '31/12', '1/1', '2/1', '3/1'];
+  var giuste = '28/12/2026,29/12/2026,30/12/2026,31/12/2026,01/01/2027,02/01/2027,03/01/2027';
+  ok('stampato a dicembre: gennaio e\' dell\'anno dopo', date(piano('29/12/2026', sett)), giuste);
+  ok('stampato a gennaio: dicembre e\' dell\'anno prima', date(piano('02/01/2027', sett)), giuste);
+  ok('una settimana normale non cambia', date(piano('15/06/2026', ['15/6', '16/6'])), '15/06/2026,16/06/2026');
+  ok('il Piano gia\' salvato con l\'anno sbagliato si aggiusta', date(_pianoAnni({ stampato: '29/12/2026', giorni: [{ data: '31/12/2026' }, { data: '03/01/2026' }] })), '31/12/2026,03/01/2027');
+  ok('senza data di stampa non si tocca', date(_pianoAnni({ stampato: '', giorni: [{ data: '03/01/2026' }] })), '03/01/2026');
+  ok('si aggiusta anche aprendo Compass e arrivando dal cloud', (leggi('app.js').match(/_pianoAnni\(JSON\.parse\(/g) || []).length, 2);
+})();
+
 sez('Housekeeping Galleria: camere della Galleria dal Piano settimanale (21/12/2026)');
 (function () {
   // Piano finto: intestazione con due giorni, poi una riga per camera (numero / tipologia, valori).

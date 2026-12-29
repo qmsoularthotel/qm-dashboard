@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1422-20261228';
+const QM_APPJS_V='1423-20261229';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -10929,7 +10929,7 @@ function hkResetSlot(key){
 }
 // §§ PIANO SETTIMANA — UPLOAD & PARSER (handlePianoFile, parsePianoItems, pianoSetLoaded)
 let pianoData=null;
-(()=>{try{const s=localStorage.getItem('qm_piano');if(s){pianoData=JSON.parse(s);setTimeout(()=>{pianoSetLoaded(true);if(pianoData._ts)restoreUploadTs('pianoTs',pianoData._ts);else loadStoredTs('pianoTs');},200);}}catch(e){}})();
+(()=>{try{const s=localStorage.getItem('qm_piano');if(s){pianoData=_pianoAnni(JSON.parse(s));setTimeout(()=>{pianoSetLoaded(true);if(pianoData._ts)restoreUploadTs('pianoTs',pianoData._ts);else loadStoredTs('pianoTs');},200);}}catch(e){}})();
 (()=>{
   const box=document.getElementById('pianoUploadBox');
   const inp=document.getElementById('pianoFileInput');
@@ -10959,6 +10959,23 @@ async function handlePianoFile(file){
     setUploadTs('pianoTs');
     pianoSetLoaded();
   }catch(e){ucSetState('piano','error','Errore: '+e.message);}
+}
+// L'anno dei giorni del Piano (29/12/2026): nel PDF sono scritti «1/1», senza anno, e prendevano tutti
+// quello di stampa. A fine dicembre il 3 gennaio diventava quello di un anno prima: «Piano scaduto», e dal
+// 1° gennaio nessun giorno del Piano sarebbe stato «oggi». Ogni giorno prende l'anno che lo porta più vicino
+// alla data di stampa. Si ripassa anche sul Piano già salvato: rifarlo non cambia niente.
+function _pianoAnni(piano){
+  const leggi=s=>{const p=String(s||'').split('/').map(Number);return p.length===3&&p.every(Boolean)?p:null;};
+  const st=piano&&leggi(piano.stampato);
+  if(!st||!Array.isArray(piano.giorni))return piano;
+  const rif=Date.UTC(st[2],st[1]-1,st[0]);
+  piano.giorni.forEach(g=>{
+    const p=g&&leggi(g.data);if(!p)return;
+    let anno=p[2],min=Infinity;
+    [st[2],st[2]+1,st[2]-1].forEach(a=>{const d=Math.abs(Date.UTC(a,p[1]-1,p[0])-rif);if(d<min){min=d;anno=a;}});
+    if(anno!==p[2])g.data=g.data.replace(/\d+$/,String(anno));
+  });
+  return piano;
 }
 function parsePianoItems(items){
   // Raggruppa in righe per (page, y) con tolleranza 4
@@ -11060,7 +11077,7 @@ function parsePianoItems(items){
       else if(val.includes('='))giorni[ci][roomType].fermate.push(roomCode);
     });
   }
-  return{stampato,giorni,tipi,incArr,incPar};
+  return _pianoAnni({stampato,giorni,tipi,incArr,incPar});
 }
 // Deriva dal Piano Settimanale i conteggi che prima arrivavano dai tre PDF report
 // pulizie. Vedi il commento dell'interruttore HKP_DERIVE_FROM_PIANO in cima al file.
@@ -21926,7 +21943,7 @@ async function _qmSyncGiro(){
     const r=await fetch(PROXY+'/kv/get?key=qm_piano',{cache:'no-store'});
     const j=await r.json();
     if(j.value){
-      const obj=JSON.parse(j.value);
+      const obj=_pianoAnni(JSON.parse(j.value));
       const locale=parseInt(localStorage.getItem('qm_ts_pianoTs')||'0');
       if(obj&&obj._ts&&obj._ts>locale){
         // Stesso trattamento del caricamento a mano: senza questa riconciliazione le note

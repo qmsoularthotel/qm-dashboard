@@ -24,6 +24,9 @@ formati che producevano `pulParseText()` / `hkParseText()`:
   alla derivazione — Culligan, Room Division e bilanciamento cameriere usano
   `partenze`/`fermate`/`cambi` e vanno lasciati così (un arrivo puro non è una camera
   occupata al mattino).
+- **L'anno dei giorni del Piano (29/12/2026)**: nel PDF le date sono senza anno («1/1») e prendevano tutte quello di
+  stampa: il 29/12 un Piano valido fino al 3/1 risultava «Piano scaduto». `_pianoAnni` dà a ogni giorno l'anno più
+  vicino alla data di stampa, leggendo il PDF e anche aprendo il Piano già salvato.
 - Il bilanciamento cameriere Matarese/Altre e il dettaglio camere di `housekeeper.html`
   leggono **il Piano**, non i report HKP — è sempre stato così.
 
