@@ -6999,6 +6999,16 @@ sez('Piano settimanale a cavallo di Capodanno: ogni giorno col suo anno (29/12/2
   ok('una settimana normale non cambia', date(piano('15/06/2026', ['15/6', '16/6'])), '15/06/2026,16/06/2026');
   ok('il Piano gia\' salvato con l\'anno sbagliato si aggiusta', date(_pianoAnni({ stampato: '29/12/2026', giorni: [{ data: '31/12/2026' }, { data: '03/01/2026' }] })), '31/12/2026,03/01/2027');
   ok('senza data di stampa non si tocca', date(_pianoAnni({ stampato: '', giorni: [{ data: '03/01/2026' }] })), '03/01/2026');
+  var scritto = [], kv0 = kvSet;
+  kvSet = function (k, v) { scritto.push(k + '=' + v); return Promise.resolve(true); };
+  try {
+    var male = '{"stampato":"29/12/2026","giorni":[{"data":"03/01/2026"}],"_ts":5}', bene = male.replace('01/2026', '01/2027');
+    _pianoRiparaCloud(bene, _pianoAnni(JSON.parse(bene)));
+    ok('Piano giusto sul cloud: nessuna scrittura', scritto.length, 0);
+    _pianoRiparaCloud(male, _pianoAnni(JSON.parse(male)));
+    ok('Piano sbagliato sul cloud: riscritto una volta, cambia solo l\'anno', scritto.join('|'), 'qm_piano=' + bene);
+  } finally { kvSet = kv0; }
+  ok('la riparazione parte leggendo il cloud', /_pianoRiparaCloud\(j\.value,obj\);/.test(leggi('app.js')), true);
   ok('si aggiusta anche aprendo Compass e arrivando dal cloud', (leggi('app.js').match(/_pianoAnni\(JSON\.parse\(/g) || []).length, 2);
 })();
 

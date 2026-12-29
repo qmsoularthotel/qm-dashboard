@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1423-20261229';
+const QM_APPJS_V='1424-20261229';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -10977,6 +10977,14 @@ function _pianoAnni(piano){
   });
   return piano;
 }
+// Il Piano sul cloud con gli anni sbagliati si riscrive giusto da solo, senza ricaricare il PDF (QM,
+// 29/12/2026): le app Housekeeping e Controllo Mattino leggono quello. Stesso _ts: è lo stesso Piano,
+// cambia solo l'anno. Si parte da quello appena letto dal cloud, mai da quello in memoria.
+function _pianoRiparaCloud(letto,giusto){
+  if(!giusto||JSON.stringify(JSON.parse(letto))===JSON.stringify(giusto))return false;
+  kvSet('qm_piano',JSON.stringify(giusto)).catch(()=>{});
+  return true;
+}
 function parsePianoItems(items){
   // Raggruppa in righe per (page, y) con tolleranza 4
   const rows=[];
@@ -21944,6 +21952,7 @@ async function _qmSyncGiro(){
     const j=await r.json();
     if(j.value){
       const obj=_pianoAnni(JSON.parse(j.value));
+      _pianoRiparaCloud(j.value,obj);
       const locale=parseInt(localStorage.getItem('qm_ts_pianoTs')||'0');
       if(obj&&obj._ts&&obj._ts>locale){
         // Stesso trattamento del caricamento a mano: senza questa riconciliazione le note

@@ -26,7 +26,8 @@ formati che producevano `pulParseText()` / `hkParseText()`:
   occupata al mattino).
 - **L'anno dei giorni del Piano (29/12/2026)**: nel PDF le date sono senza anno («1/1») e prendevano tutte quello di
   stampa: il 29/12 un Piano valido fino al 3/1 risultava «Piano scaduto». `_pianoAnni` dà a ogni giorno l'anno più
-  vicino alla data di stampa, leggendo il PDF e anche aprendo il Piano già salvato.
+  vicino alla data di stampa, leggendo il PDF e anche aprendo il Piano già salvato;
+  `_pianoRiparaCloud` riscrive giusto quello sul cloud (lo leggono Housekeeping e Controllo Mattino), senza ricaricare il PDF.
 - Il bilanciamento cameriere Matarese/Altre e il dettaglio camere di `housekeeper.html`
   leggono **il Piano**, non i report HKP — è sempre stato così.
 
