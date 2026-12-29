@@ -491,10 +491,14 @@ innevato, cupola della Galleria, albero, neve, e la **stella di Compass** come c
   del codice davanti); se si è aperto da solo su una pagina lasciata accesa, parte quando arriva qualcuno.
 - Il 24 e il 25 il titolo è «Buon Natale», il 26 «Buone Feste» (`AUG_TITOLI`). Il pulsante «Grazie, auguri anche a te»
   è stato **tolto** (QM, 23/12/2026): si chiude toccando ovunque, con «Chiudi ×» in alto a destra (la sola × non si capiva, QM 24/12/2026) o con Esc.
-- **Vederlo prima**: aggiungere `?auguri=1` all'indirizzo (`?auguri=26` per quello del 26).
+- **Capodanno (29/12/2026)**: stessa schermata e stesse regole **il 31 dicembre e il 1° gennaio** (a ogni apertura, come il 24 e il
+  25). Titolo «Buon 2027» con l'anno calcolato (`augAnno`), testi in `AUG_CAPO_TESTO` (la prima riga cambia tra 31 e 1) e
+  `AUG_CAPO_AUGURIO`; **fuochi d'artificio** (`fuochi`) al posto della neve, ai lati del testo (sul telefono sotto, sopra il Vesuvio),
+  e **orologio** con la stella di Compass al posto della cometa: cinque a mezzanotte il 31, mezzanotte il 1°.
+- **Vederlo prima**: aggiungere all'indirizzo `?auguri=` e il giorno: 24, 25, 26, 31 o 1 (dal 29/12/2026 `1` è il 1° gennaio, non più Natale).
 - Testo e firma: `AUG_TITOLI`, `AUG_TESTO`, `AUG_FIRMA` in cima al file.
 - Il tag `<script>` sta nell'`<head>`: i controlli prendono l'ultimo script della pagina come codice
-  dell'app. In `index.html` è senza `defer` e prima del controllo di versione, che toglierebbe `?auguri=1`.
+  dell'app. In `index.html` è senza `defer` e prima del controllo di versione, che toglierebbe `?auguri=`.
 
 ## Menu laterale addobbato (23/12/2026, QM)
 

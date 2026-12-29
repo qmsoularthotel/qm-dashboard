@@ -1,12 +1,14 @@
 // Auguri di Buon Natale del QM e menu addobbato (23/12/2026) — un solo file per Compass, Compass OPS
 // e tutte le app: si apre a tutto schermo il 24, il 25 e il 26 dicembre di ogni anno, da solo, e gli altri
 // giorni non fa niente. Il 24 e il 25 dice «Buon Natale», il 26 «Buone Feste».
+// Il 31 dicembre e il 1° gennaio gli auguri di Capodanno (29/12/2026): «Buon 2027» (l'anno si calcola da
+// solo), fuochi d'artificio sul golfo al posto della neve e l'orologio della mezzanotte al posto della cometa.
 // Si chiude toccando in qualunque punto, con «Chiudi ×» in alto o con Esc (niente pulsante: QM, 23/12/2026),
 // oppure da solo dopo AUG_SECONDI, il tempo di leggerlo (QM, 24/12/2026).
 //
-// Il 24 e il 25 compare a ogni apertura (AUG_SEMPRE). Per il resto, e il 26, chi lo chiude non lo
+// Il 24, il 25, il 31 e il 1° compare a ogni apertura (AUG_SEMPRE). Per il resto, e il 26, chi lo chiude non lo
 // rivede fino al turno dopo (AUG_TURNI): i PC e i tablet sono di tutti, e
-// così lo vede anche chi arriva il pomeriggio. Per vederlo in un altro giorno: ?auguri=1 (o ?auguri=26).
+// così lo vede anche chi arriva il pomeriggio. Per vederlo in un altro giorno: ?auguri=25 (o 24, 26, 31, 1).
 //
 // Non legge e non scrive niente sul cloud. Sta in uno shadow DOM: lo stile della pagina non lo
 // tocca e il suo non tocca la pagina. Il tag <script> va nell'<head> (i controlli prendono
@@ -26,26 +28,34 @@ if(window.top!==window.self){
 var AUG_TITOLI={24:'Buon Natale',25:'Buon Natale',26:'Buone Feste'};
 var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
+// Capodanno: ANNO diventa l'anno che comincia.
+var AUG_CAPO_TITOLO='Buon ANNO';
+var AUG_CAPO_TESTO={31:'A chi saluta l’anno lavorando: grazie.',1:'A chi comincia l’anno lavorando: grazie.'};
+var AUG_CAPO_AUGURIO='Dietro ogni ospite ripartito contento ci siete stati voi. Vi auguro un ANNO sereno, in salute e pieno di soddisfazioni, per voi e per chi vi vuole bene.';
 var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
-var AUG_GIORNI=[24,25,26];            // di dicembre
+var AUG_GIORNI=[24,25,26,31];         // di dicembre (più il 1° gennaio)
 var AUG_SECONDI=10;                   // scelti dal QM (15 erano troppi)
-var AUG_SEMPRE=[24,25];               // giorni in cui compare a OGNI apertura (QM, 24/12/2026)
+var AUG_SEMPRE=[24,25,31,1];               // giorni in cui compare a OGNI apertura (QM, 24/12/2026)
 var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
 var AUG_FERMA=5;                      // minuti senza toccare niente, prima di aprirsi da solo
 var AUG_PAGINA=(location.pathname.split('/').pop()||'index.html').replace('.html','');
 var AUG_CHIAVE='qm_auguri_'+AUG_PAGINA;
 
-// Il turno di Natale in cui siamo ('2026-25-7'), oppure '' se non è il 24, il 25 o il 26 dicembre.
+// Il turno di Natale in cui siamo ('2026-25-7'), oppure '' se non è un giorno di auguri.
 function augTurno(d){
-  if(d.getMonth()!==11||AUG_GIORNI.indexOf(d.getDate())<0)return '';
+  if(!(d.getMonth()===11&&AUG_GIORNI.indexOf(d.getDate())>=0)&&!(d.getMonth()===0&&d.getDate()===1))return '';
   var t=0;
   AUG_TURNI.forEach(function(h){if(d.getHours()>=h)t=h;});
   return d.getFullYear()+'-'+d.getDate()+'-'+t;
 }
-function augTitolo(g){return AUG_TITOLI[g]||AUG_TITOLI[25];}
-// Si apre? Solo a Natale, e solo se in questo turno non è già stato chiuso qui.
+function augCapodanno(g){return +g===31||+g===1;}
+// L'anno che si festeggia: a dicembre è quello dopo, a gennaio è quello in corso.
+function augAnno(d){return d.getFullYear()+(d.getMonth()===11?1:0);}
+function augTitolo(g,d){return augCapodanno(g)?AUG_CAPO_TITOLO.replace('ANNO',augAnno(d)):AUG_TITOLI[g]||AUG_TITOLI[25];}
+function augTesto(g,d){return augCapodanno(g)?[AUG_CAPO_TESTO[g],AUG_CAPO_AUGURIO.replace('ANNO',augAnno(d))]:AUG_TESTO;}
+// Si apre? Solo nei giorni di auguri, e solo se in questo turno non è già stato chiuso qui.
 function augServe(d,visto){var t=augTurno(d);return !!t&&t!==visto;}
-// Aprendo la pagina: il 24 e il 25 sempre, tranne nel minuto dopo averlo chiuso (le app si
+// Aprendo la pagina: nei giorni di AUG_SEMPRE sempre, tranne nel minuto dopo averlo chiuso (le app si
 // ricaricano da sole quando esce una versione nuova: comparirebbe due volte di fila).
 // Ricaricata (versione nuova, o tasto Aggiorna) non è un accesso: vale una volta per turno.
 function augServeAprendo(d,visto,chiusoMs,ricaricata){
@@ -69,7 +79,7 @@ function segna(){
   if(chiusoOra)try{localStorage.setItem(AUG_CHIAVE,chiusoOra);}catch(e){}
 }
 
-// Compass cambia indirizzo appena si apre (numero di versione) e perderebbe ?auguri=1.
+// Compass cambia indirizzo appena si apre (numero di versione) e perderebbe ?auguri=…
 var prova='';
 try{
   var chiesto=/[?&]auguri=(\d+)/.exec(location.search);
@@ -129,6 +139,16 @@ function stella(){
   return o;
 }
 
+// Capodanno: l'orologio che segna la mezzanotte (cinque minuti prima, il 31), con la stella di Compass per quadrante.
+function orologioCapodanno(g){
+  var o='<circle r="98" fill="#0c1f36" stroke="#c9952f" stroke-width="5"/><circle r="90" fill="none" stroke="#f3d48c" stroke-width="1.2" opacity=".7"/>',i;
+  for(i=0;i<12;i++)if(i%3)o+='<circle cx="0" cy="-78" r="3.4" fill="#f3d48c" transform="rotate('+(i*30)+')"/>';
+  o+='<g transform="scale(.84)" opacity=".8">'+stella()+'</g><g stroke="#fff" stroke-linecap="round">'
+    +'<path d="M0 12V-46" stroke-width="7" transform="rotate('+(+g===31?-2.5:0)+')"/>'
+    +'<path d="M0 16V-74" stroke-width="4" transform="rotate('+(+g===31?-30:0)+')"/></g>';
+  return o+'<circle r="7" fill="#c9952f" stroke="#fff" stroke-width="2"/>';
+}
+
 function scena(){
   var r=dado(77),i,rif='';
   for(i=0;i<70;i++)rif+='<rect x="'+Math.round(r()*2400)+'" y="'+Math.round(384+r()*36)+'" width="'+Math.round(14+r()*46)+'" height="1.6" rx=".8" fill="'+(r()<.5?'#ffd27a':'#9fc0e4')+'" opacity="'+(.15+r()*.4).toFixed(2)+'"/>';
@@ -174,7 +194,45 @@ var CSS=':host{all:initial;position:fixed;inset:0;z-index:2147483000;display:blo
 +'@media (max-height:520px){.scena{opacity:.45;}.astro{display:none;}}'
 +'@media (prefers-reduced-motion:reduce){.aug{transition:none;}.astro .viva,.luce{animation:none;}}';
 
-function neve(cv,vivo){
+// I fuochi: ognuno sale, si apre a sfera e ricade. Il disegno dipende solo dal tempo t, niente da ricordare.
+// Restano ai lati del testo; sul telefono, dove il testo è largo quanto lo schermo, sotto, sopra il Vesuvio.
+var AUG_FUOCHI=['255,210,122','255,123,107','143,208,255','255,244,214','160,226,178'];
+function fuochi(c,w,h,t){
+  var stretto=w<760,quanti=stretto?4:7,ciclo=5.2,k,i,j;
+  c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+  for(k=0;k<quanti;k++){
+    var s=t/1000+40+k*ciclo/quanti,n=Math.floor(s/ciclo),a=s-n*ciclo,r=dado(7919*(k+1)+104729*(n%5000+1));
+    r();r();
+    var lato=(k+n)%2,cx=w*(stretto?.12+r()*.76:lato?.74+r()*.2:.06+r()*.2),cy=h*(stretto?.6+r()*.09:.13+r()*.36),
+        R=(stretto?.13*h:.19*h)*(.7+r()*.5),tinta=AUG_FUOCHI[(k*2+n)%5],punta=AUG_FUOCHI[(k*2+n+3)%5];
+    if(a<1){   // sale
+      var su=1-(1-a)*(1-a),y=h*.86+(cy-h*.86)*su,coda=h*.07*(1-a);
+      c.strokeStyle='rgba(255,226,160,'+(.75*(1-a*.6)).toFixed(2)+')';c.lineWidth=2;
+      c.beginPath();c.moveTo(cx,y+coda);c.lineTo(cx,y);c.stroke();
+      continue;
+    }
+    a-=1;if(a>3)continue;
+    var vita=1-a*a/9,alone=c.createRadialGradient(cx,cy,0,cx,cy,R*1.3);
+    alone.addColorStop(0,'rgba('+tinta+','+(.2*vita).toFixed(3)+')');alone.addColorStop(1,'rgba('+tinta+',0)');
+    c.fillStyle=alone;c.fillRect(cx-R*1.3,cy-R*1.3,R*2.6,R*2.6);
+    for(j=0;j<3;j++){   // tre corone una dentro l'altra
+      var raggi=[34,24,14][j],largo=R*[1,.68,.36][j];
+      for(i=0;i<raggi;i++){
+        var ang=(i+r()*.5)/raggi*6.283,lungo=largo*(.88+r()*.2),
+            p=1-Math.exp(-2.6*a),q=1-Math.exp(-2.6*Math.max(0,a-.28)),
+            x1=cx+Math.cos(ang)*lungo*p,y1=cy+Math.sin(ang)*lungo*p+R*.055*a*a,
+            x0=cx+Math.cos(ang)*lungo*q,y0=cy+Math.sin(ang)*lungo*q+R*.055*Math.pow(Math.max(0,a-.28),2);
+        c.strokeStyle='rgba('+(j===1?punta:tinta)+','+(vita*.75).toFixed(2)+')';c.lineWidth=1.5;
+        c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();
+        c.fillStyle='rgba(255,250,235,'+(vita*(.65+r()*.35)).toFixed(2)+')';
+        c.beginPath();c.arc(x1,y1,1.7,0,6.29);c.fill();
+      }
+    }
+  }
+  c.restore();
+}
+
+function neve(cv,vivo,capo){   // a Capodanno, al posto dei fiocchi, i fuochi
   var fermo=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
   var c=cv.getContext('2d'),w=0,h=0,r=dado(31),f=[],s=[],i,prima=0;
   if(!c)return;
@@ -193,6 +251,7 @@ function neve(cv,vivo){
   function disegna(t,dt){
     c.clearRect(0,0,w,h);c.fillStyle='#fff';
     s.forEach(function(p){c.globalAlpha=p[3];c.beginPath();c.arc(p[0]*w,p[1]*h,p[2],0,6.29);c.fill();});
+    if(capo){c.globalAlpha=1;return fuochi(c,w,h,t);}
     var n=w<600?60:f.length;
     for(var j=0;j<n;j++){
       var q=f[j];
@@ -210,15 +269,16 @@ function apri(daSolo){
   if(aperto||!document.body)return;
   var el=document.createElement('div'),prima=document.activeElement;
   el.id='qmAuguri';
+  var oggi=new Date(),g=+(prova||oggi.getDate()),capo=augCapodanno(g);
   var ombra=el.attachShadow({mode:'open'});
   ombra.innerHTML='<style>'+CSS+'</style><div class="aug" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="t">'
     +scena()+'<canvas></canvas><div class="corpo">'
     +'<svg class="astro" viewBox="-110 -110 220 220" aria-hidden="true"><defs><radialGradient id="augAlone"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".75"/><stop offset=".35" stop-color="#f6dfa6" stop-opacity=".22"/><stop offset="1" stop-color="#f6dfa6" stop-opacity="0"/></radialGradient>'
     +'<linearGradient id="augCoda" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></linearGradient></defs>'
-    +'<path d="M-6 -14Q190 -84 430 -92Q200 -40 14 6Z" fill="url(#augCoda)"/><path d="M0 -4Q170 -46 330 -44Q170 -14 6 10Z" fill="url(#augCoda)"/>'
-    +'<circle r="175" fill="url(#augAlone)"/><g class="viva">'+stella()+'</g></svg>'
-    +'<h1 id="t">'+augTitolo(prova||new Date().getDate())+'</h1>'
-    +AUG_TESTO.map(function(p){return '<p>'+p+'</p>';}).join('')
+    +(capo?'<circle r="175" fill="url(#augAlone)"/><g>'+orologioCapodanno(g)+'</g></svg>':'<path d="M-6 -14Q190 -84 430 -92Q200 -40 14 6Z" fill="url(#augCoda)"/><path d="M0 -4Q170 -46 330 -44Q170 -14 6 10Z" fill="url(#augCoda)"/>'
+    +'<circle r="175" fill="url(#augAlone)"/><g class="viva">'+stella()+'</g></svg>')
+    +'<h1 id="t">'+augTitolo(g,oggi)+'</h1>'
+    +augTesto(g,oggi).map(function(p){return '<p>'+p+'</p>';}).join('')
     +'<div class="firma">'+AUG_FIRMA+'<span>'+AUG_RUOLO+'</span></div>'
     +'</div><button type="button">Chiudi ×</button><div class="tempo"></div></div>';
   document.body.appendChild(el);
@@ -252,7 +312,7 @@ function apri(daSolo){
     if(e.key==='Escape'||e.key==='Enter')chiudi();
     if(e.key==='Tab'){e.preventDefault();btn.focus();}   // un solo pulsante: il fuoco non esce
   });
-  neve(ombra.querySelector('canvas'),function(){return el.isConnected;});
+  neve(ombra.querySelector('canvas'),function(){return el.isConnected;},capo);
   void box.offsetWidth;box.classList.add('si');
   try{box.focus({preventScroll:true});}catch(e){}
 }
