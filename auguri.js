@@ -1,14 +1,14 @@
 // Auguri di Buon Natale del QM e menu addobbato (23/12/2026) — un solo file per Compass, Compass OPS
 // e tutte le app: si apre a tutto schermo il 24, il 25 e il 26 dicembre di ogni anno, da solo, e gli altri
 // giorni non fa niente. Il 24 e il 25 dice «Buon Natale», il 26 «Buone Feste».
-// Il 31 dicembre e il 1° gennaio gli auguri di Capodanno (29/12/2026): «Buon 2027» (l'anno si calcola da
+// Dalla mezzanotte del 31 dicembre, per tutto il 1° gennaio, gli auguri di Capodanno (QM, 29/12/2026): «Buon 2027» (l'anno si calcola da
 // solo), fuochi d'artificio sul golfo al posto della neve e l'orologio della mezzanotte al posto della cometa.
 // Si chiude toccando in qualunque punto, con «Chiudi ×» in alto o con Esc (niente pulsante: QM, 23/12/2026),
 // oppure da solo dopo AUG_SECONDI, il tempo di leggerlo (QM, 24/12/2026).
 //
-// Il 24, il 25, il 31 e il 1° compare a ogni apertura (AUG_SEMPRE). Per il resto, e il 26, chi lo chiude non lo
+// Il 24, il 25 e il 1° compare a ogni apertura (AUG_SEMPRE). Per il resto, e il 26, chi lo chiude non lo
 // rivede fino al turno dopo (AUG_TURNI): i PC e i tablet sono di tutti, e
-// così lo vede anche chi arriva il pomeriggio. Per vederlo in un altro giorno: ?auguri=25 (o 24, 26, 31, 1).
+// così lo vede anche chi arriva il pomeriggio. Per vederlo in un altro giorno: ?auguri=25 (o 24, 26, 1).
 //
 // Non legge e non scrive niente sul cloud. Sta in uno shadow DOM: lo stile della pagina non lo
 // tocca e il suo non tocca la pagina. Il tag <script> va nell'<head> (i controlli prendono
@@ -30,12 +30,12 @@ var AUG_TESTO=['A chi oggi è in turno: grazie.',
   'Dietro ogni camera pronta, ogni colazione servita e ogni sorriso all’arrivo ci siete voi. Vi auguro una giornata serena, piena di calore e di affetto.'];
 // Capodanno: ANNO diventa l'anno che comincia.
 var AUG_CAPO_TITOLO='Buon ANNO';
-var AUG_CAPO_TESTO={31:'A chi saluta l’anno lavorando: grazie.',1:'A chi comincia l’anno lavorando: grazie.'};
-var AUG_CAPO_AUGURIO='Dietro ogni ospite ripartito contento ci siete stati voi. Vi auguro un ANNO sereno, in salute e pieno di soddisfazioni, per voi e per chi vi vuole bene.';
+var AUG_CAPO_TESTO=['A chi comincia l’anno lavorando: grazie.',
+  'Dietro ogni ospite ripartito contento ci siete stati voi. Vi auguro un ANNO sereno, in salute e pieno di soddisfazioni, per voi e per chi vi vuole bene.'];
 var AUG_FIRMA='Paolo P.', AUG_RUOLO='Quality Manager';
-var AUG_GIORNI=[24,25,26,31];         // di dicembre (più il 1° gennaio)
+var AUG_GIORNI=[24,25,26];            // di dicembre (più il 1° gennaio)
 var AUG_SECONDI=10;                   // scelti dal QM (15 erano troppi)
-var AUG_SEMPRE=[24,25,31,1];               // giorni in cui compare a OGNI apertura (QM, 24/12/2026)
+var AUG_SEMPRE=[24,25,1];               // giorni in cui compare a OGNI apertura (QM, 24/12/2026)
 var AUG_TURNI=[0,7,15];               // ore in cui comincia un turno: notte, mattina, pomeriggio
 var AUG_FERMA=5;                      // minuti senza toccare niente, prima di aprirsi da solo
 var AUG_PAGINA=(location.pathname.split('/').pop()||'index.html').replace('.html','');
@@ -48,11 +48,11 @@ function augTurno(d){
   AUG_TURNI.forEach(function(h){if(d.getHours()>=h)t=h;});
   return d.getFullYear()+'-'+d.getDate()+'-'+t;
 }
-function augCapodanno(g){return +g===31||+g===1;}
-// L'anno che si festeggia: a dicembre è quello dopo, a gennaio è quello in corso.
+function augCapodanno(g){return +g===1;}
+// L'anno che si festeggia: quello in corso (a dicembre, guardandolo in prova, quello dopo).
 function augAnno(d){return d.getFullYear()+(d.getMonth()===11?1:0);}
 function augTitolo(g,d){return augCapodanno(g)?AUG_CAPO_TITOLO.replace('ANNO',augAnno(d)):AUG_TITOLI[g]||AUG_TITOLI[25];}
-function augTesto(g,d){return augCapodanno(g)?[AUG_CAPO_TESTO[g],AUG_CAPO_AUGURIO.replace('ANNO',augAnno(d))]:AUG_TESTO;}
+function augTesto(g,d){return augCapodanno(g)?AUG_CAPO_TESTO.map(function(p){return p.replace('ANNO',augAnno(d));}):AUG_TESTO;}
 // Si apre? Solo nei giorni di auguri, e solo se in questo turno non è già stato chiuso qui.
 function augServe(d,visto){var t=augTurno(d);return !!t&&t!==visto;}
 // Aprendo la pagina: nei giorni di AUG_SEMPRE sempre, tranne nel minuto dopo averlo chiuso (le app si
@@ -64,8 +64,17 @@ function augServeAprendo(d,visto,chiusoMs,ricaricata){
   var passati=d.getTime()-(chiusoMs||0);
   return passati<0||passati>60000;
 }
-// Da sola, su una pagina già aperta: solo se nessuno la sta usando.
-function augServeDaSolo(d,visto,toccoMs){return augServe(d,visto)&&d.getTime()-toccoMs>=AUG_FERMA*60000;}
+// Da sola, su una pagina già aperta: solo se nessuno la sta usando. Alla mezzanotte di Capodanno
+// invece subito, anche se qualcuno ci lavora (QM, 29/12/2026): i minuti fermi non si aspettano.
+function augServeDaSolo(d,visto,toccoMs){
+  var mezzanotte=d.getMonth()===0&&d.getDate()===1&&d.getHours()===0;
+  return augServe(d,visto)&&(mezzanotte||d.getTime()-toccoMs>=AUG_FERMA*60000);
+}
+// Quanto manca alla mezzanotte di Capodanno, se è questione di un minuto; altrimenti 0.
+function augAttesa(d){
+  var m=new Date(d.getFullYear()+1,0,1).getTime()-d.getTime();
+  return m<=60000?m:0;
+}
 
 // ── Il menu laterale addobbato (23/12/2026, QM): dal 23 dicembre al 6 gennaio ──
 function augMenuFesta(d){var m=d.getMonth(),g=d.getDate();return (m===11&&g>=23)||(m===0&&g<=6);}
@@ -139,13 +148,13 @@ function stella(){
   return o;
 }
 
-// Capodanno: l'orologio che segna la mezzanotte (cinque minuti prima, il 31), con la stella di Compass per quadrante.
-function orologioCapodanno(g){
+// Capodanno: l'orologio che segna la mezzanotte, con la stella di Compass per quadrante.
+function orologioCapodanno(){
   var o='<circle r="98" fill="#0c1f36" stroke="#c9952f" stroke-width="5"/><circle r="90" fill="none" stroke="#f3d48c" stroke-width="1.2" opacity=".7"/>',i;
   for(i=0;i<12;i++)if(i%3)o+='<circle cx="0" cy="-78" r="3.4" fill="#f3d48c" transform="rotate('+(i*30)+')"/>';
   o+='<g transform="scale(.84)" opacity=".8">'+stella()+'</g><g stroke="#fff" stroke-linecap="round">'
-    +'<path d="M0 12V-46" stroke-width="7" transform="rotate('+(+g===31?-2.5:0)+')"/>'
-    +'<path d="M0 16V-74" stroke-width="4" transform="rotate('+(+g===31?-30:0)+')"/></g>';
+    +'<path d="M0 12V-46" stroke-width="7"/>'
+    +'<path d="M0 16V-74" stroke-width="4"/></g>';
   return o+'<circle r="7" fill="#c9952f" stroke="#fff" stroke-width="2"/>';
 }
 
@@ -275,7 +284,7 @@ function apri(daSolo){
     +scena()+'<canvas></canvas><div class="corpo">'
     +'<svg class="astro" viewBox="-110 -110 220 220" aria-hidden="true"><defs><radialGradient id="augAlone"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".75"/><stop offset=".35" stop-color="#f6dfa6" stop-opacity=".22"/><stop offset="1" stop-color="#f6dfa6" stop-opacity="0"/></radialGradient>'
     +'<linearGradient id="augCoda" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".6"/><stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/></linearGradient></defs>'
-    +(capo?'<circle r="175" fill="url(#augAlone)"/><g>'+orologioCapodanno(g)+'</g></svg>':'<path d="M-6 -14Q190 -84 430 -92Q200 -40 14 6Z" fill="url(#augCoda)"/><path d="M0 -4Q170 -46 330 -44Q170 -14 6 10Z" fill="url(#augCoda)"/>'
+    +(capo?'<circle r="175" fill="url(#augAlone)"/><g>'+orologioCapodanno()+'</g></svg>':'<path d="M-6 -14Q190 -84 430 -92Q200 -40 14 6Z" fill="url(#augCoda)"/><path d="M0 -4Q170 -46 330 -44Q170 -14 6 10Z" fill="url(#augCoda)"/>'
     +'<circle r="175" fill="url(#augAlone)"/><g class="viva">'+stella()+'</g></svg>')
     +'<h1 id="t">'+augTitolo(g,oggi)+'</h1>'
     +augTesto(g,oggi).map(function(p){return '<p>'+p+'</p>';}).join('')
@@ -452,12 +461,16 @@ function avvia(){
       &&augServeAprendo(new Date(),visto(),chiusoAlle()))apri();
   });
   // Le pagine restano aperte per giorni: a mezzanotte, e a ogni cambio turno, si apre da solo (se nessuno la usa).
-  setInterval(function(){
+  function giro(){
     addobba();
     // Rimasto aperto da ieri: via, e se è ancora festa si riapre col titolo di oggi.
     if(aperto&&apertoIl!==new Date().getDate()){aperto.remove();aperto=null;prova='';}
     if(!document.hidden&&!scrive()&&augServeDaSolo(new Date(),visto(),tocco))apri(true);
-  },60000);
+    // Ultimo minuto dell'anno: il prossimo giro è a mezzanotte precisa.
+    var m=augAttesa(new Date());
+    if(m)setTimeout(giro,m+50);
+  }
+  setInterval(giro,60000);giro();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',avvia);
 else avvia();

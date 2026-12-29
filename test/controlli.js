@@ -7335,7 +7335,7 @@ sez('Auguri di Natale (auguri.js): solo nei giorni di auguri, una volta per turn
 (function () {
   var s = leggi('auguri.js');
   var i = s.indexOf('var AUG_TITOLI'), j = s.indexOf('var AUG_PAGINA'), k = s.indexOf('function augTurno'), z = s.indexOf('var chiusoOra');
-  var f = new Function(s.slice(i, j) + s.slice(k, z) + 'return {turno:augTurno,serve:augServe,titolo:augTitolo,aprendo:augServeAprendo,daSolo:augServeDaSolo,testo:augTesto};')();
+  var f = new Function(s.slice(i, j) + s.slice(k, z) + 'return {turno:augTurno,serve:augServe,titolo:augTitolo,aprendo:augServeAprendo,daSolo:augServeDaSolo,testo:augTesto,attesa:augAttesa};')();
   var h9 = new Date(2026, 11, 24, 9, 0), h26 = new Date(2026, 11, 26, 9, 0);
   ok('24: riaprendo dopo due minuti ricompare', f.aprendo(h9, f.turno(h9), h9.getTime() - 120000), true);
   ok('24: ricaricata subito dopo averlo chiuso, no', f.aprendo(h9, f.turno(h9), h9.getTime() - 5000), false);
@@ -7366,14 +7366,17 @@ sez('Auguri di Natale (auguri.js): solo nei giorni di auguri, una volta per turn
   ok('chiuso alle 9: alle 15 torna per il pomeriggio', f.serve(new Date(2026, 11, 25, 15, 0), f.turno(new Date(2026, 11, 25, 9, 0))), true);
   ok('chiuso nel 2026: nel 2027 torna', f.serve(new Date(2027, 11, 25, 9, 0), '2026-25-7'), true);
   // Capodanno (29/12/2026)
-  var u31 = new Date(2026, 11, 31, 9, 0), g1 = new Date(2027, 0, 1, 9, 0);
-  ok('31 dicembre e 1 gennaio: si apre', [f.serve(u31, ''), f.serve(g1, '')].join(), 'true,true');
-  ok('30 dicembre, 2 gennaio, 1 febbraio, 31 gennaio: niente', [new Date(2026, 11, 30, 23, 59), new Date(2027, 0, 2, 0, 0), new Date(2027, 1, 1, 9, 0), new Date(2027, 0, 31, 9, 0)].map(function (d) { return f.serve(d, ''); }).join(), 'false,false,false,false');
-  ok('31 e 1: a ogni apertura', [f.aprendo(u31, f.turno(u31), u31.getTime() - 120000), f.aprendo(g1, f.turno(g1), g1.getTime() - 120000)].join(), 'true,true');
-  ok('chiuso la sera del 31: a mezzanotte torna', f.serve(new Date(2027, 0, 1, 0, 0), f.turno(new Date(2026, 11, 31, 23, 50))), true);
-  ok('31 dicembre 2026 e 1 gennaio 2027 dicono Buon 2027', f.titolo(31, u31) + '|' + f.titolo(1, g1), 'Buon 2027|Buon 2027');
-  ok('l\'anno dopo dice Buon 2028', f.titolo(31, new Date(2027, 11, 31)), 'Buon 2028');
-  ok('Capodanno: testo suo, con l\'anno scritto', [f.testo(31, u31), f.testo(1, g1)].every(function (t) { return t.length === 2 && !!t[0] && /un 2027 /.test(t[1]); }), true);
+  var g1 = new Date(2027, 0, 1, 9, 0), mezza = new Date(2027, 0, 1, 0, 0), u31 = new Date(2026, 11, 31, 23, 59, 30);
+  ok('31 dicembre fino alle 23:59: niente', [f.serve(new Date(2026, 11, 31, 9, 0), ''), f.serve(u31, '')].join(), 'false,false');
+  ok('a mezzanotte e per tutto il 1 gennaio: si apre', [f.serve(mezza, ''), f.serve(new Date(2027, 0, 1, 23, 59), '')].join(), 'true,true');
+  ok('2 gennaio, 31 gennaio, 1 febbraio: niente', [new Date(2027, 0, 2, 0, 0), new Date(2027, 0, 31, 9, 0), new Date(2027, 1, 1, 9, 0)].map(function (d) { return f.serve(d, ''); }).join(), 'false,false,false');
+  ok('a mezzanotte si apre anche se qualcuno usa la pagina', f.daSolo(mezza, '', mezza.getTime() - 1000), true);
+  ok('chiuso a mezzanotte: non si riapre da solo un minuto dopo', f.daSolo(new Date(2027, 0, 1, 0, 1), f.turno(mezza), 0), false);
+  ok('la mattina del 1, mentre si lavora: non si apre da solo', f.daSolo(g1, '', g1.getTime() - 60000), false);
+  ok('alle 23:59:30 del 31 mancano 30 secondi; prima, e gli altri giorni, niente attesa', [f.attesa(u31), f.attesa(new Date(2026, 11, 31, 23, 58)), f.attesa(new Date(2026, 11, 30, 23, 59, 30)), f.attesa(mezza)].join(), '30000,0,0,0');
+  ok('1 gennaio: a ogni apertura', f.aprendo(g1, f.turno(g1), g1.getTime() - 120000), true);
+  ok('1 gennaio 2027 dice Buon 2027, l\'anno dopo Buon 2028', f.titolo(1, g1) + '|' + f.titolo(1, new Date(2028, 0, 1)), 'Buon 2027|Buon 2028');
+  ok('Capodanno: testo suo, con l\'anno scritto', f.testo(1, g1).length === 2 && /un 2027 /.test(f.testo(1, g1)[1]), true);
   var senza = ['index', 'housekeeper', 'housekeeper-boutique', 'housekeeper-galleria', 'breakfast', 'inventory', 'controllo-mattino',
     'dvr', 'compass-ops', 'registration-galleria', 'richieste'].filter(function (p) { return !/<script src="auguri\.js\?v=\d+"/.test(leggi(p + '.html')); });
   ok('e\' in Compass, in Compass OPS e in tutte le app', senza.join(), '');
