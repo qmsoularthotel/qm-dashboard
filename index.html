@@ -10,7 +10,7 @@
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='910-20261230';
+  const V='911-20261230';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -1295,16 +1295,7 @@
           <div class="panel-header"><span class="panel-title">Archivio fogli stampati</span><div class="hkx-mese"><button onclick="bfoArchSposta(-1)" aria-label="Mese precedente">‹</button><span id="bfoArchMese"></span><button onclick="bfoArchSposta(1)" aria-label="Mese successivo">›</button></div></div>
           <div class="panel-body" id="bfoArch"></div>
         </div>
-          <div class="panel" style="display:flex;flex-direction:column;height:300px;margin-bottom:14px;">
-            <div class="panel-header">
-              <span class="panel-title">Andamento coperti settimanale</span>
-              <span style="font-size:var(--fs-xxs);color:var(--text-dim);">Dalle Prenotazioni · 6 giorni da dopodomani</span>
-            </div>
-            <div class="panel-body" style="padding:14px;flex:1;min-height:0;display:flex;flex-direction:column;" id="bkfChartBody">
-              <div style="margin:auto;color:var(--text-dim);font-size:var(--fs-xs);">Carica le Prenotazioni per vedere il grafico</div>
-            </div>
-          </div>
-        <div class="grid-2" style="gap:14px;margin-bottom:0;align-items:start;">
+        <div class="grid-2-wide" style="gap:14px;align-items:stretch;">
           <div class="panel">
             <div class="panel-header">
               <span class="ov-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3"/><path d="M2 20c0-3.5 3-5 7-5s7 1.5 7 5"/><circle cx="17" cy="8" r="2.5"/><path d="M17 13c2.5 0 4.5 1.3 4.5 4"/></svg></span><span class="panel-title">Gruppi colazione</span>
@@ -1314,13 +1305,13 @@
               <div style="padding:16px;text-align:center;color:var(--text-dim);font-size:var(--fs-xs);">Nessun gruppo aggiunto</div>
             </div>
           </div>
-          <div class="panel">
+          <div class="panel" style="display:flex;flex-direction:column;min-height:260px;">
             <div class="panel-header">
-              <span class="ov-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span><span class="panel-title">Note operative</span>
-              <span style="font-size:var(--fs-xxs);color:var(--text-dim);">Visibili alla responsabile</span>
+              <span class="panel-title">Andamento coperti settimanale</span>
+              <span style="font-size:var(--fs-xxs);color:var(--text-dim);">Dalle Prenotazioni · 6 giorni da dopodomani</span>
             </div>
-            <div class="panel-body" style="padding:10px 14px;" id="bkfNotesList">
-              <div style="color:var(--text-dim);font-size:var(--fs-xs);">Carica il report pasti per aggiungere note per giorno</div>
+            <div class="panel-body" style="padding:14px;flex:1;min-height:0;display:flex;flex-direction:column;" id="bkfChartBody">
+              <div style="margin:auto;color:var(--text-dim);font-size:var(--fs-xs);">Carica le Prenotazioni per vedere il grafico</div>
             </div>
           </div>
         </div>
@@ -1760,7 +1751,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1429-20261230"></script>
+<script src="app.js?v=1430-20261230"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.

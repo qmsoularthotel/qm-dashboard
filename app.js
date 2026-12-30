@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1429-20261230';
+const QM_APPJS_V='1430-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -11221,12 +11221,12 @@ function bkfRenderGroups(){
   const elAR=document.getElementById('bkfGroupsListAR');if(elAR)elAR.innerHTML=html;
 }
 function bkfRenderNotes(){
-  const el=document.getElementById('bkfNotesList');
+  // Solo nella pagina della Galleria: dal SoulArt tolte il 30/12/2026 (QM).
+  const el=document.getElementById('bkfNotesListAR');
   if(!el)return;
   if(!bkfData||!bkfData.length){
     const msg='<div style="color:var(--text-dim);font-size:var(--fs-xs);">Carica il report pasti per aggiungere note per giorno</div>';
     el.innerHTML=msg;
-    const elAR=document.getElementById('bkfNotesListAR');if(elAR)elAR.innerHTML=msg;
     return;
   }
   let html='';
@@ -11238,7 +11238,6 @@ function bkfRenderNotes(){
     </div>`;
   });
   el.innerHTML=html;
-  const elAR=document.getElementById('bkfNotesListAR');if(elAR)elAR.innerHTML=html;
 }
 function bkfSaveNote(label,value){
   if(value.trim())bkfNotes[label]=value.trim();
