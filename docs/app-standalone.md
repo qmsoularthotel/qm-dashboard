@@ -606,7 +606,7 @@ un `iframe sandbox=""` in scala: niente caselle, niente scritture. La mattina ap
 cambiano là e si ricopiano (controllo in `test/controlli.js`). Un foglio non stampato non c'è.
 
 **«Nuovo foglio caricato»** (30/12/2026, QM): appena il foglio è stampato (e quindi archiviato) da Compass,
-l'icona Foglio lampeggia con la didascalia nella barra al posto del nome (sopra la barra copriva le date), **fino alle 7:00 del giorno del foglio**
+lampeggia la didascalia nella barra, al posto del nome, e l'icona Foglio resta ferma in oro (sopra la barra copriva le date), **fino alle 7:00 del giorno del foglio**
 (`_fgAtteso`, `fgNuovoControlla`), anche se è già stato aperto. Controllo ogni minuto a scheda visibile;
 trovato il foglio non si legge più il cloud. Prima delle 7 vale il foglio di oggi, dopo quello di domani.
 

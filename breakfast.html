@@ -213,15 +213,15 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .bottom-nav-item span{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.28);color:#fff;display:flex;align-items:center;justify-content:center;}
 .bottom-nav-item span svg{width:17px;height:17px;}
 .bottom-nav-item.active span{border-color:#c9952f;}
-/* Foglio appena stampato da Compass: icona che lampeggia e didascalia, fino alle 7:00 del giorno del foglio (30/12/2026, QM) */
+/* Foglio appena stampato da Compass: didascalia che lampeggia e icona ferma in oro, fino alle 7:00 del giorno del foglio (30/12/2026, QM) */
 .fg-nuovo-t{display:none;}
 .bottom-nav-item.fg-nuovo{color:#c9952f;}
 .fg-lab{font-weight:inherit;}
 .bottom-nav-item.fg-nuovo .fg-lab{display:none;}
-.bottom-nav-item.fg-nuovo span{animation:fgNuovoLampo 1.2s ease-in-out infinite;}
-.bottom-nav-item.fg-nuovo .fg-nuovo-t{display:block;background:#c9952f;color:#1c3a5e;border-radius:6px;padding:2px 6px;font-size:10px;line-height:1.15;font-weight:700;font-style:normal;letter-spacing:0;text-transform:none;text-align:center;}
-@keyframes fgNuovoLampo{0%,100%{background:#c9952f;border-color:#c9952f;color:#1c3a5e;}50%{background:transparent;border-color:rgba(255,255,255,.28);color:#fff;}}
-@media (prefers-reduced-motion:reduce){.bottom-nav-item.fg-nuovo span{animation:none;background:#c9952f;border-color:#c9952f;color:#1c3a5e;}}
+.bottom-nav-item.fg-nuovo span{background:#c9952f;border-color:#c9952f;color:#1c3a5e;}
+.bottom-nav-item.fg-nuovo .fg-nuovo-t{display:block;background:#c9952f;color:#1c3a5e;border-radius:6px;padding:2px 6px;font-size:10px;line-height:1.15;font-weight:700;font-style:normal;letter-spacing:0;text-transform:none;text-align:center;animation:fgNuovoLampo 1.2s ease-in-out infinite;}
+@keyframes fgNuovoLampo{0%,100%{background:#c9952f;color:#1c3a5e;}50%{background:transparent;color:#c9952f;}}
+@media (prefers-reduced-motion:reduce){.bottom-nav-item.fg-nuovo .fg-nuovo-t{animation:none;}}
 body{padding-bottom:90px;}
 /* Firma in fondo (24/11/2026): copia di .firma di style.css. In questa app i nomi dei due grigi sono scambiati rispetto a Compass: il colore è lo stesso. */
 .firma{margin:26px 14px 20px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;line-height:1.7;color:var(--text-dim);text-align:center;}
@@ -557,7 +557,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.7';
+const QM_APP_BUILD='2026-12-30.8';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
