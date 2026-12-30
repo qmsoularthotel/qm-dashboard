@@ -890,7 +890,8 @@ Trovato:
   lasciapassare), togliere l'indirizzo da `app.js`, pubblicare l'Apps Script a un **indirizzo
   nuovo** (quello vecchio resta nella storia pubblica) che risponda solo con un codice segreto
   impostato dal QM nelle Proprietà script e in una variabile del Worker.
-- **Fogli colazioni scrivibili da chiunque**: `SHEETS_URL` e `SHEETS_URL_AR` ricevono i dati con
+- **Fogli colazioni scrivibili da chiunque**: `SHEETS_URL_AR` (e l'indirizzo SoulArt, tolto da Compass il
+  30/12/2026 ma ancora attivo su Google) ricevono i dati con
   una semplice richiesta `?data=…`, senza codice. Chi conosce l'indirizzo può sovrascrivere i
   fogli. Stesso rimedio (codice segreto nell'Apps Script, o passaggio dal Worker).
 - **Indirizzi dei fogli Google** (`docs.google.com/spreadsheets/d/…` in `app.js`, `index.html`,

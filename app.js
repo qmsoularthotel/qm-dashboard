@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1428-20261230';
+const QM_APPJS_V='1429-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2471,7 +2471,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   // Tornando in Overview dopo un caricamento fatto da un'altra vista: tutto, non solo il turno.
   if(id==='overview'){try{ovAggiornaTutto();}catch(e){}}
   if(id==='hkpsheet'){_hkpNCentra.sa=true;setTimeout(()=>hkpNRender('sa'),50);}
-  if(id==='bkfsheet'){setTimeout(bkfRenderChart,50);bfoApri();bfoArchMostra();}
+  if(id==='bkfsheet'){bfoApri();bfoArchMostra();}
   if(id==='bkfsheetar')setTimeout(bkfRenderChartAR,50);
   if(id==='miniapp')setTimeout(miniappRender,50);
   // Dispositivi abilitati e copia di sicurezza vivono nella vista Sicurezza (06/09/2026):
@@ -7451,7 +7451,7 @@ const LS={
     const keys=['pulData','bkfData',
       'rev_sa','rev_bh','rev_sl','rev_pr','rev_ms','rev_ar','rev_sb',
       'rev_sent',
-      'weekData','arriviData','rcGuests','bkfGroups','bkfNotes','hk_soul','hk_bout','bkfSheetARData','bkfARChartData','bkfChartData','piano',
+      'weekData','arriviData','rcGuests','bkfGroups','bkfNotes','hk_soul','hk_bout','bkfSheetARData','bkfARChartData','piano',
       'ts_rev_sa','ts_rev_bh','ts_rev_sl','ts_rev_pr','ts_rev_ms','ts_rev_ar','ts_rev_sb','dvr',
       'inv_catalog_sa','inv_catalog_ar','inv_moves_sa','inv_moves_ar','inv_orders',
       'tp_seen_until','hkp_config','ddt','spese_cat_override','hk_fatte','hk_mese','bkf_intolleranze'];
@@ -7865,13 +7865,8 @@ document.querySelector('.content').addEventListener('scroll',function(){
       bkfData=savedBkf.data;bkfActiveDay=savedBkf.activeDay||0;
       setTimeout(()=>{renderBkfData(true);bkfLoadOps();if(savedBkf.ts)restoreUploadTs('bkfTs',savedBkf.ts);else loadStoredTs('bkfTs');},150);
     }
-    // Ripristina i grafici coperti SoulArt/Galleria — persistono sempre, indipendenti dal
+    // Ripristina il grafico coperti Galleria — persiste sempre, indipendente dal
     // ciclo di upload/sync del giorno (a differenza delle tabelle di revisione sotto)
-    const savedChart=LS.get('bkfChartData',null);
-    if(savedChart&&Array.isArray(savedChart)&&savedChart.length){
-      bkfChartData=savedChart;
-      setTimeout(bkfRenderChart,50);
-    }
     const savedARChart=LS.get('bkfARChartData',null);
     if(savedARChart&&Array.isArray(savedARChart)&&savedARChart.length){
       bkfARChartData=savedARChart;
@@ -8171,128 +8166,9 @@ function ovUpdateRevImport(){
   }
   el.innerHTML=html;
 }
-const SHEETS_URL='https://script.google.com/macros/s/AKfycbz-6oOgrKCZMwhTpmFO3VuaIJQ5EmGnvkriHOiaoshZ8DD1OlSbbl6dSeNgCKkrql4H/exec';
-let bkfSheetData=[];
-// Dataset separato e persistente per il grafico "Andamento coperti" SoulArt, alimentato
-// dall'upload BKF Soul di questo pannello (non dal Report Pasti dell'Upload Center) — resta
-// invariato tra un ciclo di upload/sync e il successivo, stesso pattern di bkfARChartData.
-let bkfChartData=[];
-(function initBkfSheet(){
-  const zone=document.getElementById('bkfSheetUploadZone');
-  const inp=document.getElementById('bkfSheetFileInput');
-  zone.addEventListener('click',()=>inp.click());
-  zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('dragover');});
-  zone.addEventListener('dragleave',()=>zone.classList.remove('dragover'));
-  zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('dragover');const f=e.dataTransfer.files[0];if(f&&f.type==='application/pdf')bkfSheetAnalyze(f);else bkfSheetShowError('Carica un file PDF.');});
-  inp.addEventListener('change',e=>{if(e.target.files[0])bkfSheetAnalyze(e.target.files[0]);inp.value='';});
-})();
-// §§ BKF SHEET — ANALISI AI (bkfSheetAnalyze, bkfSheetSync, bkfSheetAR*)
-async function bkfSheetAnalyze(file){
-  bkfSheetSetStatus('analyzing');
-  try{
-    const base64=await new Promise((res,rej)=>{
-      const r=new FileReader();
-      r.onloadend=()=>res(r.result.split(',')[1]);
-      r.onerror=()=>rej(new Error('Errore lettura file'));
-      r.readAsDataURL(file);
-    });
-    const prompt=`Analizza questo PDF "BKF OGGI" del SoulArt Hotel ed estrai i dati delle colazioni.
-REGOLE OBBLIGATORIE:
-1. DATA: Estrai la data di ogni riga ESATTAMENTE come appare nel PDF, nel formato "Gio 09/04" (giorno abbreviato + gg/mm). NON aggiungere l'anno. NON inventare date.
-2. RO (Room Only): Estrai il totale persone in Room Only per ogni data.
-3. Pax BB: SOMMA Adulti + Bambini per ogni data.
-4. PRESENZA GRUPPI: Se presente nel PDF, estrai il testo della colonna "Presenza Gruppi", altrimenti "".
-5. Rispondi SOLO con un array JSON valido, senza markdown, senza commenti, senza testo aggiuntivo.
-6. Formato esatto: [{"d": "Lun 02/03", "r": 5, "b": 37, "pg": ""}]
-7. Massimo 8 righe.`;
-    const response=await fetch('https://anthropic-proxy.qm-d82.workers.dev',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        model:'claude-sonnet-4-6',
-        max_tokens:1000,
-        messages:[{
-          role:'user',
-          content:[
-            {type:'document',source:{type:'base64',media_type:'application/pdf',data:base64}},
-            {type:'text',text:prompt}
-          ]
-        }]
-      })
-    });
-    const data=await response.json();
-    if(data.error){throw new Error('API: '+data.error.type+' — '+data.error.message);}
-    if(!data.content||!data.content[0]){throw new Error('Risposta vuota dal server.');}
-    let jsonText=data.content[0].text.replace(/```json/g,'').replace(/```/g,'').trim();
-    // estrai solo la parte JSON se ci sono testi aggiuntivi
-    const match=jsonText.match(/\[[\s\S]*\]/);
-    if(match)jsonText=match[0];
-    bkfSheetData=_qmPulisciTesti(JSON.parse(jsonText));
-    if(!Array.isArray(bkfSheetData)||!bkfSheetData.length)throw new Error('Nessun dato estratto dal PDF.');
-    // Rimuovi anno se l'AI lo ha aggiunto (es. "dom 14/03/2004" → "dom 14/03")
-    bkfSheetData=bkfSheetData.map(r=>({...r,d:r.d?r.d.replace(/(\d{2}\/\d{2})\/\d{4}/,'$1'):r.d}));
-    bkfSheetRenderTable();
-    bkfChartData=bkfSheetData;
-    LS.set('bkfChartData',bkfChartData);
-    bkfRenderChart();
-    bkfSheetSetStatus('ready');
-  }catch(err){
-    bkfSheetShowError('Errore: '+err.message);
-  }
-}
-function bkfSheetRenderTable(){
-  const tbody=document.getElementById('bkfSheetTableBody');
-  tbody.innerHTML=bkfSheetData.map(r=>`
-    <tr>
-      <td style="font-weight:500;">${r.d||'—'}</td>
-      <td><span class="bkf-ro">${r.r??'—'}</span></td>
-      <td><span class="bkf-badge">${r.b??'—'}</span></td>
-      <td style="font-size:var(--fs-xs);color:var(--text-muted);">${r.pg||''}</td>
-    </tr>`).join('');
-}
-async function bkfSheetSync(){
-  const btn=document.getElementById('bkfSheetSyncBtn');
-  btn.disabled=true;btn.textContent='Sincronizzazione...';
-  try{
-    for(let i=0;i<3;i++){
-      try{
-        await fetch(SHEETS_URL+'?data='+encodeURIComponent(JSON.stringify(bkfSheetData)),{method:'GET'});
-        break;
-      }catch(e){
-        if(i===2)throw e;
-        await new Promise(r=>setTimeout(r,1000*Math.pow(2,i)));
-      }
-    }
-    setTimeout(()=>bkfSheetSetStatus('success'),800);
-    try{_bsheetSegna('sa');}catch(e){}
-    return true;
-  }catch(err){
-    bkfSheetShowError('Errore di rete: '+err.message);
-    btn.disabled=false;btn.textContent='↑ Sincronizza Google Sheets';
-    return false;
-  }
-}
-function bkfSheetSetStatus(s){
-  document.getElementById('bkfSheetUploadZone').style.display=s==='idle'?'block':'none';
-  document.getElementById('bkfSheetProcessing').style.display=s==='analyzing'?'flex':'none';
-  document.getElementById('bkfSheetError').style.display='none';
-  document.getElementById('bkfSheetResults').style.display=s==='ready'?'block':'none';
-  document.getElementById('bkfSheetSuccess').style.display=s==='success'?'block':'none';
-  const btn=document.getElementById('bkfSheetSyncBtn');
-  if(btn){btn.disabled=false;btn.textContent='↑ Sincronizza Google Sheets';}
-}
-function bkfSheetReset(){
-  bkfSheetData=[];
-  bkfSheetSetStatus('idle');
-  document.getElementById('bkfSheetFileInput').value='';
-}
-function bkfSheetShowError(msg){
-  document.getElementById('bkfSheetUploadZone').style.display='block';
-  document.getElementById('bkfSheetProcessing').style.display='none';
-  document.getElementById('bkfSheetResults').style.display='none';
-  document.getElementById('bkfSheetSuccess').style.display='none';
-  const e=document.getElementById('bkfSheetError');e.textContent=msg;e.style.display='block';
-}
+// §§ BKF SHEET — GALLERIA (bkfSheetARAnalyze, bkfSheetARSync, bkfSheetAR*)
+// Il pannello «Aggiornamento giornaliero» del SoulArt è stato tolto (QM, 30/12/2026): foglio di
+// domani, previsione e grafico vengono dalle Prenotazioni.
 const SHEETS_URL_AR='https://script.google.com/macros/s/AKfycbzmkYzbHDgxOYXe-rnkcjpOsPArlt4gimwXHNiQfCur5FeHM6qfu2BlN0NswI4aICM/exec';
 let bkfSheetARData=[];
 // Dataset separato e persistente per il grafico "Andamento coperti" Galleria — a differenza
@@ -8713,6 +8589,7 @@ async function bfoApri(){
   const f=_bfoFreschezza(ult&&ult.ts,adesso);
   _bfo={pren:ult&&ult.righe,giorno:r.giorno,righe:r.righe,avvisi:(f?[f]:[]).concat(r.avvisi),ts:ult&&ult.ts,ita:s.ita||'',itaMano:!!s.ita,corr:s.corr||{}};
   _bfoRender();
+  bkfRenderChart(_bfo.pren);
   _bfoNazCerca();
 }
 function _bfoNota(r,v){
@@ -11407,9 +11284,17 @@ function _bkfChartRender(elId,pts,activeIdx,emptyMsg,legendBar,legendLine){
     <span style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-dim);"><span style="width:10px;height:2px;background:var(--red);display:inline-block;"></span>${legendLine}</span>
   </div>`;
 }
-function bkfRenderChart(){
-  const pts=(bkfChartData||[]).map(r=>({label:(r.d||'—').split(' ')[0],v:(parseInt(r.r)||0)+(parseInt(r.b)||0),nc:parseInt(r.r)||0}));
-  _bkfChartRender('bkfChartBody',pts,pts.length-1,'Carica il file BKF Soul per visualizzare il grafico');
+// Grafico coperti SoulArt dalle Prenotazioni (QM, 30/12/2026; prima dal PDF «BKF Soul»): gli stessi
+// numeri della previsione del foglio. I giorni che il PDF non copre non si disegnano. Pura.
+function _bkfPuntiPren(pren,oggiIso){
+  return _bfoPrevisione(pren,oggiIso,[]).righe.filter(r=>r.bb!=null).map(r=>({label:r.d.split(' ')[0],v:r.ro+r.bb,nc:r.ro}));
+}
+// Senza `pren` (sincronizzazione) rilegge l'ultimo caricamento, ma solo se la pagina è aperta.
+async function bkfRenderChart(pren){
+  const el=document.getElementById('bkfChartBody');if(!el)return;
+  if(!pren){if(!el.offsetParent)return;const u=await _prenLeggiUltimo();pren=u&&u.righe;}
+  const pts=_bkfPuntiPren(pren,_bsheetIso(new Date()));
+  _bkfChartRender('bkfChartBody',pts,pts.length-1,'Carica le Prenotazioni per vedere il grafico');
 }
 function bkfRenderChartAR(){
   const pts=(bkfARChartData||[]).map(r=>({label:(r.d||'—').split(' ')[0],v:(parseInt(r.r)||0)+(parseInt(r.b)||0),nc:parseInt(r.r)||0}));

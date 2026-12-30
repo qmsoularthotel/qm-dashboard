@@ -176,6 +176,11 @@ resta come riserva.
 Google, che la reception continuava a usare al posto di Compass. L'invio dei dati resta; il pulsante
 della Galleria resta finché non c'è il modulo di OPS. Un controllo verifica che non torni.
 
+**Tolto «Aggiornamento giornaliero» del SoulArt** (QM, 30/12/2026): lettura AI del «BKF Soul» e invio al
+foglio Google (`bkfSheetAnalyze`, `bkfSheetSync`, `SHEETS_URL`) non ci sono più. Il grafico «Andamento
+coperti settimanale» si disegna dalle Prenotazioni (`_bkfPuntiPren`, gli stessi numeri di
+`_bfoPrevisione`, 6 giorni), non da `qm_bkfChartData`, che non si scrive più. La Galleria resta com'era.
+
 ### Foglio colazioni di domani, SoulArt (27/12/2026)
 
 Ogni pomeriggio il QM compila il foglio Google «BREAKFAST SHEET SOULART» con gli ospiti della
@@ -190,7 +195,7 @@ se una prenotazione è senza camera o se una camera ne ha due. Correzioni e ITA 
 `localStorage` della postazione (`qm_bkf_foglio`) e cadono cambiando giorno o ospite.
 Cognome (`_bfoCognome`): prima parola, o le prime due se il nome ne ha tre o più (cognomi doppi).
 **Stampa** (`bfoStampa`, `_bfoStampaHtml`): un A4 come il foglio Google, direttamente da Compass; la
-previsione è `bkfChartData` (Report pasti), RO/importi/extra vuoti da compilare a penna; PRESENZA
+previsione è `_bfoPrevisione` (Prenotazioni), RO/importi/extra vuoti da compilare a penna; PRESENZA
 GRUPPI viene da `qm_bkfGroups` (`_bfoGruppi`: arrivo < giorno <= partenza; date uguali = solo
 colazione). L'elenco dei gruppi è unico per SoulArt e Art Resort: non dice la struttura. Prima di
 stampare dice cosa manca (ITA, Report pasti non di oggi, avvisi) e lascia decidere.

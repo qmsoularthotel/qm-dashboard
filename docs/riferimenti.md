@@ -19,13 +19,12 @@
 | `weekData` | let | Dati turno settimana parsati (non più fallback hardcoded) |
 | `activeDay` | let | Indice giorno attivo (0-6) |
 | `PROXY` | const string | `https://anthropic-proxy.qm-d82.workers.dev` |
-| `SHEETS_URL` | const string | Apps Script endpoint BKF SoulArt |
 | `SHEETS_URL_AR` | const string | Apps Script endpoint BKF Art Resort |
 | `TURNI_PREF_URL` | const string | Apps Script endpoint Preferenze Turni (Google Forms responses) |
 | `DAILY_TASKS` | const array | Task giornalieri predefiniti per tutti i giorni |
 | `WED_TASKS`, `THU_TASKS` | const arrays | Task specifici mer/gio |
 | `customDate` | let | Data selezionata nel date picker sidebar |
-| `bkfSheetData`, `bkfSheetARData` | let arrays | Dati breakfast sheet parsati (SoulArt, Art Resort) |
+| `bkfSheetARData` | let array | Dati breakfast sheet parsati (Art Resort) |
 | `pulData`, `pulActiveDay`, `pulOpen` | let | Stato report pulizie |
 | `bkfData`, `bkfActiveDay`, `bkfOpen` | let | Stato report pasti |
 | `pianoData` | let | Dati piano settimana |
@@ -48,7 +47,6 @@
 |-----|-------|
 | `https://anthropic-proxy.qm-d82.workers.dev/v1/messages` | Claude API proxy (AI analysis PDF/immagini + risposte recensioni) |
 | `https://anthropic-proxy.qm-d82.workers.dev` | KV storage operations (cloud sync) |
-| `https://script.google.com/macros/s/AKfycbz-6o…/exec` | Google Sheets BKF SoulArt (`SHEETS_URL`) |
 | `https://script.google.com/macros/s/AKfycbzmkY…/exec` | Google Sheets BKF Art Resort (`SHEETS_URL_AR`) |
 | `https://script.google.com/macros/s/AKfycbyagJEm…/exec` | Google Sheets HKP SoulArt (`HKP_URLS.sa`) — attuale |
 | `https://script.google.com/macros/s/AKfycbw1M5j…/exec` | Google Sheets HKP Art Resort (`HKP_URLS.ar`) — attuale |

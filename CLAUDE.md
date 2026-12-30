@@ -219,7 +219,7 @@ quelle già provate e scartate.
 ## §§ Section Map (app.js)
 
 Si rigenera con `grep -n "// §§" app.js | sed 's|// §§||'`. Un controllo in `test/esegui.sh`
-verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25206 righe.
+verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25084 righe.
 
 | Riga | Sezione |
 |------|---------|
@@ -242,35 +242,35 @@ verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25206 righe.
 | 7586 | OVERVIEW — AVVIO DELLA TOPBAR (KPI, pannello staff) |
 | 7593 | SIDEBAR — OROLOGIO & DATA (toggleDatePopup, saveDate, updateDateDisplay) |
 | 7629 | OVERVIEW — RENDER PRINCIPALE + INIT + POLLING 30s (refreshOverviewForDate, renderArriviData, syncFromCloud) |
-| 7988 | RECENSIONI — SCORE TREND MODAL (openScoreTrend) |
-| 8071 | OVERVIEW — RECENSIONI NO-REPLY (ovUpdateRevNoreply) |
-| 8189 | BKF SHEET — ANALISI AI (bkfSheetAnalyze, bkfSheetSync, bkfSheetAR*) |
-| 8996 | REPORT PULIZIE — PUL (handlePulFile, pulParseText, renderPulData, renderPulDay, updateKpiFromPulizie) |
-| 9174 | RECENSIONI — SCORING & INIT UPLOAD (weightedAvgF1, revHandleFile init per tutti gli hotel) |
-| 9305 | RECENSIONI — LOGICA (revParseCsv, revRenderCatTrend, revRenderExpiring, revRenderStats, revRenderList, revGenerateReply) |
-| 9673 | RECENSIONI BOOKING — PUNTEGGIO A FASCE ANNUALI + VERIFICA SUL PUNTEGGIO REALE |
-| 10609 | REPORT PASTI — BKF (handleBkfFile, bkfParseText, renderBkfData, renderBkfDay, renderOvBkfChart) |
-| 10851 | HOUSEKEEPING — HKP UPLOAD & DATI (handleHkFile, hkParseText, hkSetLoaded, resetSoulData/BoutData) |
-| 10930 | PIANO SETTIMANA — UPLOAD & PARSER (handlePianoFile, parsePianoItems, pianoSetLoaded) |
-| 11262 | BKF — GRUPPI, NOTE & GRAFICI (bkfLoadOps, bkfAddGroup, bkfRenderGroups, bkfRenderChart, updateKpiFromBkf) |
-| 11654 | REGISTRATION CARDS — RC (handleRCFile, rcParseGuests, rcRenderCards) |
-| 11973 | MODAL — CATEGORIE TREND (openCatModal, closeCatModal) |
-| 12072 | ARRIVI GIORNALIERI — UPLOAD & RENDER (handleArriviFile, resetArrivi, arriviUpdateKpi, detectStruttura, renderArriviModal) |
-| 12074 | COLAZIONE BOOKING.COM — snapshot ospiti per camera (nome/origine/trattamento/checkout) |
-| 12788 | INVENTARIO DETERSIVI |
-| 13533 | INVENTARIO — ORDINI |
-| 14124 | PREFERENZE TURNI |
-| 14664 | CONTROLLO MATTINO (cmLoad, cmRender) |
-| 14999 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
-| 15331 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
-| 16760 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
-| 17289 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
-| 20270 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
-| 20951 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
-| 21439 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
-| 21536 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
-| 22031 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
-| 22224 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
-| 22779 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
-| 23723 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
-| 25021 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |
+| 7983 | RECENSIONI — SCORE TREND MODAL (openScoreTrend) |
+| 8066 | OVERVIEW — RECENSIONI NO-REPLY (ovUpdateRevNoreply) |
+| 8169 | BKF SHEET — GALLERIA (bkfSheetARAnalyze, bkfSheetARSync, bkfSheetAR*) |
+| 8866 | REPORT PULIZIE — PUL (handlePulFile, pulParseText, renderPulData, renderPulDay, updateKpiFromPulizie) |
+| 9044 | RECENSIONI — SCORING & INIT UPLOAD (weightedAvgF1, revHandleFile init per tutti gli hotel) |
+| 9175 | RECENSIONI — LOGICA (revParseCsv, revRenderCatTrend, revRenderExpiring, revRenderStats, revRenderList, revGenerateReply) |
+| 9543 | RECENSIONI BOOKING — PUNTEGGIO A FASCE ANNUALI + VERIFICA SUL PUNTEGGIO REALE |
+| 10479 | REPORT PASTI — BKF (handleBkfFile, bkfParseText, renderBkfData, renderBkfDay, renderOvBkfChart) |
+| 10721 | HOUSEKEEPING — HKP UPLOAD & DATI (handleHkFile, hkParseText, hkSetLoaded, resetSoulData/BoutData) |
+| 10800 | PIANO SETTIMANA — UPLOAD & PARSER (handlePianoFile, parsePianoItems, pianoSetLoaded) |
+| 11132 | BKF — GRUPPI, NOTE & GRAFICI (bkfLoadOps, bkfAddGroup, bkfRenderGroups, bkfRenderChart, updateKpiFromBkf) |
+| 11532 | REGISTRATION CARDS — RC (handleRCFile, rcParseGuests, rcRenderCards) |
+| 11851 | MODAL — CATEGORIE TREND (openCatModal, closeCatModal) |
+| 11950 | ARRIVI GIORNALIERI — UPLOAD & RENDER (handleArriviFile, resetArrivi, arriviUpdateKpi, detectStruttura, renderArriviModal) |
+| 11952 | COLAZIONE BOOKING.COM — snapshot ospiti per camera (nome/origine/trattamento/checkout) |
+| 12666 | INVENTARIO DETERSIVI |
+| 13411 | INVENTARIO — ORDINI |
+| 14002 | PREFERENZE TURNI |
+| 14542 | CONTROLLO MATTINO (cmLoad, cmRender) |
+| 14877 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
+| 15209 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
+| 16638 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
+| 17167 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
+| 20148 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
+| 20829 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
+| 21317 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
+| 21414 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
+| 21909 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
+| 22102 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
+| 22657 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
+| 23601 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
+| 24899 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |

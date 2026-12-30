@@ -3698,7 +3698,7 @@ sez('Inventario: rettifiche nell\'analisi');
     ok('report pasti: la riga dei totali non è un giorno', r.tutti, 11);
     ok('report pasti: PDF che parte tardi si segnala', _bsheetRighe(L.slice(6), '2026-11-26').primo, '2026-11-29');
     ok('report pasti: niente giorni utili', _bsheetRighe(L.slice(0, 5), '2026-11-26').righe.length, 0);
-    ok('report pasti: l\'invio riuscito si segna (SoulArt e Galleria)', /_bsheetSegna\('sa'\)/.test(String(bkfSheetSync)) && /_bsheetSegna\('ar'\)/.test(String(bkfSheetARSync)), true);
+    ok('report pasti: l\'invio riuscito si segna (Galleria)', /_bsheetSegna\('ar'\)/.test(String(bkfSheetARSync)), true);
   }
   {
     // Foglio colazioni di domani (27/12/2026): nomi inventati.
@@ -6955,6 +6955,9 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('Breakfast Sheet: nessun collegamento al vecchio foglio Google SoulArt, quello della Galleria resta', !/1paa1tH2iJtxcKIdU/.test(leggi('index.html') + leggi('app.js')) && /183VUUKx29_ahbc4SPgV46/.test(leggi('index.html')), true);
   ok('Upload Center: il riquadro SoulArt corregge solo l\'archivio colazioni, niente foglio Google né previsione', (function () { var h = String(bsheetHandle), i = h.indexOf("if(quale==='sa'){"), ramo = h.slice(i, h.indexOf('return;\n    }', i)); return i > 0 && /_bkfCorreggiDaPms\(pas\)/.test(ramo) && !/bkfSheetSync|bkfChartData/.test(h) && /id="bsheetBoxSa"/.test(leggi('index.html')) && /id="bsheetInSa"/.test(leggi('index.html')); })(), true);
   ok('Upload Center: la tessera Breakfast Sheet dipende solo dalla Galleria', /st\.ar/.test(String(_bsheetSlot)) && !/st\.sa/.test(String(_bsheetSlot)) && /id="bsheetBoxAr"/.test(leggi('index.html')), true);
+  ok('grafico coperti SoulArt dalle Prenotazioni: BB + RO, giorni non coperti fuori', JSON.stringify(_bkfPuntiPren([{ arrivo: '2026-12-30', partenza: '2027-01-02', tratt: 'BB', pax: 2, struttura: 'SA' }, { arrivo: '2026-12-31', partenza: '2027-01-02', tratt: 'RO', pax: 3, struttura: PREN_STRUTT_PASTI[0] }], '2026-12-30')), JSON.stringify([{ label: PREN_GG[5], v: 5, nc: 3 }]));
+  ok('grafico coperti SoulArt: si ridisegna quando si legge il foglio di domani', /bkfRenderChart\(_bfo\.pren\)/.test(String(bfoApri)), true);
+  ok('Breakfast Sheet: tolto «Aggiornamento giornaliero» del SoulArt, la Galleria resta', !/bkfSheet(UploadZone|FileInput|SyncBtn)|bkfSheetSync\(\)/.test(leggi('index.html')) && !/const SHEETS_URL=/.test(leggi('app.js')) && /id="bkfSheetARUploadZone"/.test(leggi('index.html')), true);
   ok('app.js porta lo stesso numero di versione che index.html chiede (cache di GitHub)', (function () { var i = leggi('index.html').match(/app\.js\?v=([\d-]+)/), a = leggi('app.js').match(/const QM_APPJS_V='([\d-]+)'/); return !!(i && a && i[1] === a[1]) && /typeof QM_APPJS_V/.test(leggi('index.html')); })(), true);
   // 10/12/2026: il riquadro usava esc(), che esiste solo dentro biaRender: in Compass non compariva.
   ok('previsti e avviso: solo funzioni globali (_esc, non esc)', [_biaPannelloPrevisti, _biaAvvisoAttesi, _biaPrevisti, _biaConsumoAtteso].some(function (f) { return /(^|[^_\w])esc\(/.test(String(f)); }), false);
