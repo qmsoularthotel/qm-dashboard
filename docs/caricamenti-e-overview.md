@@ -167,6 +167,10 @@ arrivano a 9 giorni; il «Pasti del periodo» non ha i RO (R sempre 0, le camere
 vuote come i blocchi). Solo il Report pasti ha BB e RO precisi. La lettura AI nel Breakfast Sheet
 resta come riserva.
 
+**Tolto «Apri foglio» del SoulArt** (QM, 30/12/2026): dopo «Sincronizza» portava al vecchio foglio
+Google, che la reception continuava a usare al posto di Compass. L'invio dei dati resta; il pulsante
+della Galleria resta finché non c'è il modulo di OPS. Un controllo verifica che non torni.
+
 ### Foglio colazioni di domani, SoulArt (27/12/2026)
 
 Ogni pomeriggio il QM compila il foglio Google «BREAKFAST SHEET SOULART» con gli ospiti della
