@@ -213,6 +213,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .bottom-nav-item span{width:34px;height:34px;border-radius:50%;border:2px solid rgba(255,255,255,.28);color:#fff;display:flex;align-items:center;justify-content:center;}
 .bottom-nav-item span svg{width:17px;height:17px;}
 .bottom-nav-item.active span{border-color:#c9952f;}
+/* Analisi: il confronto sta sotto la percentuale, non accanto (sul telefono le colonne si accavallavano, 30/12/2026) */
+.an-vs{display:block;font-size:9px;font-weight:400;color:var(--text-dim);}
 /* Foglio appena stampato da Compass: didascalia che lampeggia e icona ferma in oro, fino alle 7:00 del giorno del foglio (30/12/2026, QM) */
 .fg-nuovo-t{display:none;}
 .bottom-nav-item.fg-nuovo{color:#c9952f;}
@@ -557,7 +559,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.8';
+const QM_APP_BUILD='2026-12-30.9';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -2055,17 +2057,17 @@ function ddtBkfBuildAnalisi(){
       const good=invertGood?pct<=0:pct>=0;
       const c=Math.abs(pct)<1?'var(--text-dim)':(good?'var(--green)':'var(--red)');
       const arr=pct>0.5?'↑':pct<-0.5?'↓':'→';
-      return`<div style="font-size:10px;color:${c};font-weight:700;margin-top:2px;white-space:nowrap;">${arr} ${Math.abs(pct).toFixed(1)}% <span style="color:var(--text-dim);font-weight:400;">vs ${fmtPrev(prevVal)}</span></div>`;
+      return`<div style="font-size:10px;color:${c};font-weight:700;margin-top:2px;">${arr} ${Math.abs(pct).toFixed(1)}%<span class="an-vs">vs ${fmtPrev(prevVal)}</span></div>`;
     };
     const _spesaPrimiGG=(ym,n)=>all.filter(d=>{if(ddtBkfYM(d.data)!==ym)return false;const dd=parseInt((d.data||'').split('/')[0],10);return dd&&dd<=n;}).reduce((s,d)=>s+(d.totale_ordine||0),0);
     const _copPrimiGG=(ym,n)=>Object.entries(_bkfHistory).filter(([k])=>k.length===10&&k.startsWith(ym)&&parseInt(k.substring(8,10),10)<=n).reduce((s,[,v])=>s+(v.bb||0),0);
     const _mesi12=mesiTutti.slice(0,13);
     h+=`<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;"><table style="width:100%;border-collapse:collapse;table-layout:fixed;">
     <thead><tr style="background:var(--bg);">
-      <th style="padding:8px 8px;text-align:left;font-size:10px;color:var(--text-dim);font-weight:700;width:26%;">MESE</th>
-      <th style="padding:8px 4px;text-align:center;font-size:10px;color:var(--text-dim);font-weight:700;width:26%;">SPESA</th>
+      <th style="padding:8px 8px;text-align:left;font-size:10px;color:var(--text-dim);font-weight:700;width:22%;">MESE</th>
+      <th style="padding:8px 4px;text-align:center;font-size:10px;color:var(--text-dim);font-weight:700;width:28%;">SPESA</th>
       <th style="padding:8px 4px;text-align:center;font-size:10px;color:var(--text-dim);font-weight:700;width:24%;">COPERTI</th>
-      <th style="padding:8px 4px;text-align:center;font-size:10px;color:var(--text-dim);font-weight:700;width:24%;">€/COP.</th>
+      <th style="padding:8px 4px;text-align:center;font-size:10px;color:var(--text-dim);font-weight:700;width:26%;">€/COP.</th>
     </tr></thead><tbody>`;
     _mesi12.slice(0,12).forEach((ym,i)=>{
       const spesa=spesaPerMese[ym]||0,cop=copertiPerMese[ym]?.bb||0,isCur=ym===nowYM;
