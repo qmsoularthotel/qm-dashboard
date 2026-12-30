@@ -208,19 +208,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .fg-box iframe{border:0;display:block;transform-origin:0 0;pointer-events:none;background:#fff;}
 .fg-err{background:var(--surface);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--text);margin-bottom:10px;}
 .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#1c3a5e;border-top:2px solid #c9952f;display:flex;z-index:20;}
-.bottom-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px 10px;cursor:pointer;font-size:10px;font-weight:600;color:rgba(255,255,255,.45);gap:3px;letter-spacing:.03em;text-transform:uppercase;}
+.bottom-nav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:8px 4px 10px;cursor:pointer;font-size:10px;font-weight:600;color:rgba(255,255,255,.45);gap:3px;letter-spacing:.03em;text-transform:uppercase;}
 .bottom-nav-item.active{color:#c9952f;}
 .bottom-nav-item span{font-size:20px;display:block;filter:brightness(0) invert(1);opacity:.5;}
 .bottom-nav-item.active span{filter:none;opacity:1;}
 /* Foglio appena stampato da Compass: icona che lampeggia e didascalia, fino alle 7:00 del giorno del foglio (30/12/2026, QM) */
 .fg-nuovo-t{display:none;}
-.bottom-nav-item.fg-nuovo{position:relative;color:#c9952f;}
+.bottom-nav-item.fg-nuovo{color:#c9952f;}
+.fg-lab{font-weight:inherit;}
+.bottom-nav-item.fg-nuovo .fg-lab{display:none;}
 .bottom-nav-item.fg-nuovo span{animation:fgNuovoLampo 1.2s ease-in-out infinite;}
-.bottom-nav-item.fg-nuovo .fg-nuovo-t{display:block;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#c9952f;color:#1c3a5e;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;font-style:normal;letter-spacing:0;text-transform:none;box-shadow:0 2px 8px rgba(0,0,0,.25);}
-.bottom-nav-item.fg-nuovo .fg-nuovo-t::after{content:'';position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#c9952f;}
+.bottom-nav-item.fg-nuovo .fg-nuovo-t{display:block;background:#c9952f;color:#1c3a5e;border-radius:6px;padding:2px 6px;font-size:10px;line-height:1.15;font-weight:700;font-style:normal;letter-spacing:0;text-transform:none;text-align:center;}
 @keyframes fgNuovoLampo{0%,100%{filter:none;opacity:1;transform:scale(1.15);}50%{filter:brightness(0) invert(1);opacity:.3;transform:scale(1);}}
 @media (prefers-reduced-motion:reduce){.bottom-nav-item.fg-nuovo span{animation:none;filter:none;opacity:1;}}
-body{padding-bottom:62px;}
+body{padding-bottom:82px;}
 /* Firma in fondo (24/11/2026): copia di .firma di style.css. In questa app i nomi dei due grigi sono scambiati rispetto a Compass: il colore è lo stesso. */
 .firma{margin:26px 14px 20px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;line-height:1.7;color:var(--text-dim);text-align:center;}
 .firma-marchio{display:block;font-size:12px;font-weight:700;color:var(--text-muted);letter-spacing:-.01em;margin-bottom:3px;}
@@ -319,7 +320,7 @@ body{padding-bottom:62px;}
     <span>☕</span>Servizio
   </div>
   <div class="bottom-nav-item" id="bnv-foglio" onclick="switchTab('foglio')">
-    <em class="fg-nuovo-t">Nuovo foglio caricato</em><span>📋</span>Foglio
+    <span>📋</span><b class="fg-lab">Foglio</b><em class="fg-nuovo-t">Nuovo foglio<br>caricato</em>
   </div>
   <div class="bottom-nav-item" id="bnv-orders" onclick="switchTab('orders')">
     <span>🛒</span>Acquisti
@@ -555,7 +556,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.3';
+const QM_APP_BUILD='2026-12-30.5';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
