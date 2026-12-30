@@ -6,11 +6,11 @@
 <script src="auguri.js?v=16"></script>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=435">
+<link rel="stylesheet" href="style.css?v=436">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='907-20261230';
+  const V='908-20261230';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -248,7 +248,7 @@
               <div class="uc-sub" id="uc-piano-sub">Non caricato</div>
               <span class="uc-badge" id="uc-piano-badge" style="display:none;">▾</span>
             </div>
-            <div class="uc-slot" id="uc-bsheet" onclick="ucToggle('bsheet')" title="Report pasti SoulArt e Galleria: vanno da soli ai fogli Google del Breakfast Sheet">
+            <div class="uc-slot" id="uc-bsheet" onclick="ucToggle('bsheet')" title="Report pasti della Galleria: va da solo al foglio Google. Per il SoulArt fa tutto Compass dalle Prenotazioni">
               <span class="uc-dot" id="uc-bsheet-dot"></span>
               <span class="uc-icon"><span class="uc-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a5 5 0 0 1-5 5H8a4 4 0 0 1-4-4z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2"/><path d="M6 5c0-.8.5-1 1-2M10 5c0-.8.5-1 1-2"/></svg></span></span>
               <div class="uc-label">Breakfast<br>Sheet</div>
@@ -269,14 +269,8 @@
             <div class="upload-ts" id="pianoTs"></div>
           </div>
           <div class="uc-panel" id="uc-bsheet-panel">
-            <div class="uc-feeds-line">→ Fogli Google · 8 giorni · SoulArt facoltativo: serve solo a correggere l'archivio colazioni</div>
+            <div class="uc-feeds-line">→ Foglio Google della Galleria · 8 giorni</div>
             <div class="bsheet-box">
-              <div class="upload-box" id="bsheetBoxSa">
-                <input type="file" id="bsheetInSa" accept="application/pdf,.pdf" style="display:none">
-                <div class="ub-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg></div>
-                <div class="ub-title">SoulArt</div><div class="ub-sub">Report pasti · Soul e Boutique</div>
-                <span class="ub-formats">.pdf</span>
-              </div>
               <div class="upload-box" id="bsheetBoxAr">
                 <input type="file" id="bsheetInAr" accept="application/pdf,.pdf" style="display:none">
                 <div class="ub-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg></div>
@@ -286,7 +280,6 @@
             </div>
             <div class="turni-status" id="bsheetStatus"></div>
             <div class="loaded-info visible" id="bsheetInfo">
-              <div class="bsheet-riga"><span>SoulArt</span><b id="bsheetSaQuando"></b></div>
               <div class="bsheet-riga"><span>Galleria</span><b id="bsheetArQuando"></b></div>
             </div>
             <div class="upload-ts" id="bsheetTs"></div>
@@ -1804,7 +1797,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1426-20261230"></script>
+<script src="app.js?v=1427-20261230"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.

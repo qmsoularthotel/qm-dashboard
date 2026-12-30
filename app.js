@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1426-20261230';
+const QM_APPJS_V='1427-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8491,16 +8491,16 @@ async function _bsheetLinee(file){
 function _bsheetStato(){try{return JSON.parse(localStorage.getItem(BSHEET_KEY)||'{}')||{};}catch(e){return{};}}
 function _bsheetOggi(ts){return !!ts&&new Date(ts).toDateString()===new Date().toDateString();}
 function _bsheetSlot(){
-  const st=_bsheetStato(),sa=_bsheetOggi(st.sa),ar=_bsheetOggi(st.ar);
+  const st=_bsheetStato(),ar=_bsheetOggi(st.ar);
   const slot=document.getElementById('uc-bsheet');if(!slot)return;
-  // Serve solo la Galleria: dal 27/12/2026 la previsione SoulArt viene dalle Prenotazioni, e il suo
-  // Report pasti è facoltativo (foglio Google e correzione dell'archivio colazioni).
-  const sub=ar?fmtUploadTs(Math.max(+st.sa||0,st.ar)):'Manca Galleria';
+  // Solo la Galleria: la previsione SoulArt la fa Compass dalle Prenotazioni (27/12/2026) e il suo
+  // riquadro è stato tolto (QM, 30/12/2026).
+  const sub=ar?fmtUploadTs(st.ar):'Manca Galleria';
   slot.classList.toggle('loaded',ar);
   const s=document.getElementById('uc-bsheet-sub');if(s)s.textContent=sub;
-  const f=(id,ok,ts)=>{const e=document.getElementById(id);if(e){e.textContent=ok?'inviato alle '+new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):id==='bsheetSaQuando'?'facoltativo':'da caricare';e.classList.toggle('no',!ok&&id!=='bsheetSaQuando');}};
-  f('bsheetSaQuando',sa,st.sa);f('bsheetArQuando',ar,st.ar);
-  const t=document.getElementById('bsheetTs'),ult=Math.max(+st.sa||0,+st.ar||0);
+  const f=(id,ok,ts)=>{const e=document.getElementById(id);if(e){e.textContent=ok?'inviato alle '+new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}):'da caricare';e.classList.toggle('no',!ok);}};
+  f('bsheetArQuando',ar,st.ar);
+  const t=document.getElementById('bsheetTs'),ult=+st.ar||0;
   if(t){t.textContent=ult?fmtUploadTs(ult):'';t.classList.toggle('visible',!!ult);}
   try{ucUpdateProgress();}catch(e){}
 }

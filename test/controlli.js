@@ -6953,6 +6953,7 @@ ok('Compass: accendere chiede conferma', /cqConferma\('Accendere le Richieste di
   ok('previsti: solo la quota di fermate che si lavora', _biaPrevisti('sa', pv, mv, '2031-03-10', D5)[1].q.teli, 1);
   ok('previsti: il riquadro sta in Previsionali (13/12/2026)', /_biaPannelloPrevisti\(_biaHotel\)/.test(String(biaRenderPrevisionali)) && /Consumi previsti nei prossimi giorni/.test(String(_biaPannelloPrevisti)), true);
   ok('Breakfast Sheet: nessun collegamento al vecchio foglio Google SoulArt, quello della Galleria resta', !/1paa1tH2iJtxcKIdU/.test(leggi('index.html') + leggi('app.js')) && /183VUUKx29_ahbc4SPgV46/.test(leggi('index.html')), true);
+  ok('Upload Center: Breakfast Sheet solo Galleria, niente riquadro SoulArt', !/bsheet(Box|In)Sa|bsheetSaQuando/.test(leggi('index.html') + String(_bsheetSlot)) && /id="bsheetBoxAr"/.test(leggi('index.html')) && /id="bsheetInAr"/.test(leggi('index.html')), true);
   ok('app.js porta lo stesso numero di versione che index.html chiede (cache di GitHub)', (function () { var i = leggi('index.html').match(/app\.js\?v=([\d-]+)/), a = leggi('app.js').match(/const QM_APPJS_V='([\d-]+)'/); return !!(i && a && i[1] === a[1]) && /typeof QM_APPJS_V/.test(leggi('index.html')); })(), true);
   // 10/12/2026: il riquadro usava esc(), che esiste solo dentro biaRender: in Compass non compariva.
   ok('previsti e avviso: solo funzioni globali (_esc, non esc)', [_biaPannelloPrevisti, _biaAvvisoAttesi, _biaPrevisti, _biaConsumoAtteso].some(function (f) { return /(^|[^_\w])esc\(/.test(String(f)); }), false);
