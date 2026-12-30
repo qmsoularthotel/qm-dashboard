@@ -276,7 +276,7 @@ body{padding-bottom:82px;}
      piu' avvisi in un riquadro solo non si capiva dove finiva uno e cominciava l'altro (una
      riga vuota separava gli avvisi come le righe dentro lo stesso avviso). Le finestre si
      costruiscono in qmBannerMostra; troppe per lo schermo: la pila si scorre col dito. -->
-<div id="qm-banner-toast" style="display:none;position:fixed;left:12px;right:12px;bottom:72px;z-index:9998;flex-direction:column;gap:8px;max-width:456px;margin:0 auto;max-height:calc(100vh - 160px);overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
+<div id="qm-banner-toast" style="display:none;position:fixed;left:12px;right:12px;bottom:84px;z-index:9998;flex-direction:column;gap:8px;max-width:456px;margin:0 auto;max-height:calc(100vh - 160px);overflow-y:auto;-webkit-overflow-scrolling:touch;"></div>
 
 <div class="header">
   <div class="header-top">
@@ -556,7 +556,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.5';
+const QM_APP_BUILD='2026-12-30.6';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
