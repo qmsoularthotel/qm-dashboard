@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1424-20261229';
+const QM_APPJS_V='1425-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -12094,15 +12094,18 @@ function bkfRoomInfoPersist(){
   kvSet('qm_bkf_room_ambiguous',String(BKF_ROOM_AMBIGUOUS)).catch(()=>{});
   kvSet('qm_bkf_room_info_date',BKF_ROOM_INFO_DATE||'').catch(()=>{});
 }
-// Converte date brevi tipo "20/3" o "20/3/2026" in Date (mezzanotte). Senza anno usa
-// quello corrente — sufficiente per l'orizzonte di pochi giorni di questa vista.
-function _bkfParseShortDate(s){
+// Converte date brevi tipo "20/3" o "20/3/2026" in Date (mezzanotte). Senza anno vale quello che
+// porta la data più vicina a oggi (30/12/2026: «1/1» letto come gennaio PASSATO faceva sparire chi
+// parte dopo Capodanno). Stessa regola in _bkShortDate di breakfast.html.
+function _bkfParseShortDate(s,oggi){
   if(!s)return null;
   const m=String(s).trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
   if(!m)return null;
   const day=parseInt(m[1]),mon=parseInt(m[2])-1;
-  let year=m[3]?parseInt(m[3]):new Date().getFullYear();
+  const ora=oggi||new Date();
+  let year=m[3]?parseInt(m[3]):ora.getFullYear();
   if(year<100)year+=2000;
+  if(!m[3]){const g=(new Date(year,mon,day)-ora)/86400000;if(g<-183)year++;else if(g>183)year--;}
   const d=new Date(year,mon,day);d.setHours(0,0,0,0);
   return isNaN(d)?null:d;
 }
@@ -23788,8 +23791,13 @@ function _musChiaveOk(k){return /^brani\/[a-z0-9-]{1,80}-\d{1,9}\.(mp3|m4a)$/.te
 function _musTitoloFile(n){return String(n||'').replace(/\.[a-z0-9]{2,4}$/i,'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,120)||'Senza titolo';}
 // File che si possono caricare: MP3 e M4A (06/12/2026, QM: «alcuni sono m4a»). Puro.
 function _musFileAudio(x){return !!x&&(/\.(mp3|m4a)$/i.test(String(x.name||''))||/^audio\/(mpeg|mp4|x-m4a)$/.test(String(x.type||'')));}
-// Già caricato: stesso titolo e stessa dimensione (lo stesso file trascinato due volte). Puro.
-function _musGiaCaricato(brani,titolo,dim){return (brani||[]).some(b=>b&&b.titolo===titolo&&Number(b.dim)===Number(dim));}
+// Già caricato: lo stesso file trascinato due volte. Si guarda la chiave (nome del file + dimensione,
+// come musicaChiave del Worker), non il titolo: dal 30/12/2026 il titolo cambia appena caricato. Puro.
+function _musGiaCaricato(brani,titolo,dim){
+  const s=String(titolo||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'brano';
+  const k='brani/'+s+'-'+Math.max(0,Math.floor(Number(dim)||0));
+  return (brani||[]).some(b=>b&&(b.k===k+'.mp3'||b.k===k+'.m4a'));
+}
 // Da dove riprendere dopo un ricaricamento: {k,pos} se suonava meno di 10 minuti fa. Puro.
 function _musDaRiprendere(st,ora){
   if(!st||typeof st!=='object')return null;
@@ -24140,12 +24148,12 @@ async function _musRiprendi(){
   if(_musBrani)setTimeout(()=>musCarica(true),5000);   // e poi l'elenco aggiornato
 }
 // ── Caricamento dei brani: si trascina la cartella (o si scelgono i file) ──
-const _musCoda=[];let _musCodaAttiva=false,_musCodaFatti=0,_musCodaTot=0,_musCodaErr=0,_musCodaNuovi=0,_musCodaCop=0;
+const _musCoda=[];let _musCodaAttiva=false,_musCodaFatti=0,_musCodaTot=0,_musCodaErr=0,_musCodaNuovi=0,_musCodaSenza=0;
 function musScegliFile(inp){musAggiungiFile(inp.files);try{inp.value='';}catch(e){}}
 function musAggiungiFile(lista){
   const f=Array.prototype.slice.call(lista||[]).filter(_musFileAudio);
   if(!f.length){cqAvviso('Nessun brano','Si caricano solo file MP3 o M4A.');return;}
-  if(!_musCodaAttiva){_musCodaFatti=0;_musCodaTot=0;_musCodaErr=0;_musCodaNuovi=0;_musCodaCop=0;}
+  if(!_musCodaAttiva){_musCodaFatti=0;_musCodaTot=0;_musCodaErr=0;_musCodaNuovi=0;_musCodaSenza=0;}
   f.forEach(x=>_musCoda.push(x));_musCodaTot+=f.length;
   _musCodaMostra();
   if(!_musCodaAttiva)_musCodaGira();
@@ -24177,9 +24185,17 @@ function _musDurataFile(f){
     a.preload='metadata';a.onloadedmetadata=()=>fine(a.duration);a.onerror=()=>fine(0);setTimeout(()=>fine(0),8000);a.src=u;
   });
 }
+// Ogni brano nuovo prende subito un titolo inventato libero e una copertina disegnata da Compass
+// (30/12/2026, QM); quelli già caricati non si toccano. Per questo l'elenco si rilegge sempre prima:
+// senza sapere i titoli in uso non si carica.
 async function _musCodaGira(){
   _musCodaAttiva=true;
-  if(!_musBrani)await musCarica(true);
+  await musCarica(true);
+  if(_musErr||!_musBrani){
+    _musCodaErr+=_musCoda.length;_musCoda.length=0;_musCodaAttiva=false;
+    _musNota('caricamento non iniziato: elenco dei brani non letto');_musCodaMostra();
+    cqAvviso('Brani non caricati',_esc(_musErr||'Elenco dei brani non letto.')+' Riprova fra poco.');return;
+  }
   while(_musCoda.length){
     const f=_musCoda.shift(),titolo=_musTitoloFile(f.name);
     if(!_musGiaCaricato(_musBrani,titolo,f.size)){
@@ -24188,11 +24204,15 @@ async function _musCodaGira(){
       let j=null;if(r){try{j=await r.json();}catch(e){j=null;}}
       if(!r||!r.ok||!j||!j.ok){_musCodaErr++;_musNota('non caricato: «'+titolo+'»'+(j&&j.error?' — '+j.error:''));}
       else{
-        _musCodaNuovi++;if(_musBrani&&!_musBrani.some(b=>b.k===j.k))_musBrani.push({k:j.k,titolo,durata,dim:f.size,cop:0});
-        // La copertina dentro il file (se c'è) diventa quella del brano.
+        // `gia`: il file c'era già sul cloud (caricato da un altro PC): resta com'è.
         if(!j.gia){
-          let x=null;try{x=_musCopEstrai(new Uint8Array(await (/\.m4a$/i.test(f.name)?f:f.slice(0,4*1024*1024)).arrayBuffer()));}catch(e){x=null;}
-          if(x&&await _musCopSalva(j.k,await _musCopJpeg(new Blob([x.dati],{type:x.mime}),600)))_musCodaCop++;
+          _musCodaNuovi++;
+          const posto=_musBrani.length,nuovo=_musTitoloLibero(_musBrani.map(b=>b.titolo));
+          const op={op:'titolo',k:j.k,titolo:nuovo},dato=!!(await _musCatalogo(op)||await _musCatalogo(op));
+          if(!dato){_musCodaSenza++;_musNota('titolo nuovo non salvato: «'+titolo+'»');}
+          const tit=dato?nuovo:titolo;
+          if(!_musBrani.some(b=>b.k===j.k))_musBrani.push({k:j.k,titolo:tit,durata,dim:f.size,cop:0});
+          if(!await _musCopNuova(j.k,tit,posto))_musNota('copertina non salvata: «'+tit+'»');
         }
       }
     }
@@ -24206,7 +24226,7 @@ async function _musCodaGira(){
 function _musCodaTesto(){
   if(!_musCodaTot)return '';
   if(_musCodaAttiva)return 'Carico i brani: '+_musCodaFatti+' di '+_musCodaTot+'… puoi continuare a lavorare';
-  return 'Caricamento finito: '+_musCodaNuovi+' brani nuovi'+(_musCodaCop?' ('+_musCodaCop+' con la copertina del file)':'')+(_musCodaTot-_musCodaNuovi-_musCodaErr>0?', '+(_musCodaTot-_musCodaNuovi-_musCodaErr)+' già presenti':'')+(_musCodaErr?', '+_musCodaErr+' non riusciti (vedi Diario)':'');
+  return 'Caricamento finito: '+_musCodaNuovi+' brani nuovi'+(_musCodaNuovi?', con titolo e copertina nuovi':'')+(_musCodaSenza?' ('+_musCodaSenza+' con ancora il nome del file: cambialo con ✎)':'')+(_musCodaTot-_musCodaNuovi-_musCodaErr>0?', '+(_musCodaTot-_musCodaNuovi-_musCodaErr)+' già presenti':'')+(_musCodaErr?', '+_musCodaErr+' non riusciti (vedi Diario)':'');
 }
 function _musCodaMostra(){const el=document.getElementById('musCoda');if(el){const t=_musCodaTesto();el.textContent=t;el.style.display=t?'':'none';}}
 async function musElimina(i){
@@ -24388,7 +24408,7 @@ function musGestioneRender(){
   box.innerHTML=`<div class="mus-g">
     <div class="panel mus-g-brani">
       <div class="panel-header"><span class="panel-title">Brani della compilation</span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="btn-ghost" onclick="musTitoliNuovi()" title="Dà a tutti i brani un titolo inventato in inglese">Titoli nuovi</button></div>
-      <div class="mus-g-nota">Trascina qui la cartella degli MP3 per caricarli · ⋮⋮ per cambiare l'ordine · ✎ titolo e copertina · × elimina</div>
+      <div class="mus-g-nota">Trascina qui la cartella degli MP3 per caricarli: titolo e copertina nuovi arrivano da soli, i brani già presenti non cambiano · ⋮⋮ per cambiare l'ordine · ✎ titolo e copertina · × elimina</div>
       <div class="mus-coda" id="musCoda" style="display:none"></div>
       <div class="mus-corpo" id="musGCorpo"></div>
     </div>
@@ -24407,12 +24427,18 @@ function musGestioneRender(){
 // Titoli inventati in inglese per la compilation (06/12/2026, QM: stile Suno «nu-disco lounge
 // house, 118 BPM, voce femminile soprano»). Il pulsante «Titoli nuovi» li dà a tutti i brani
 // nell'ordine dell'elenco; oltre la lista si riparte con «Reprise».
-const MUS_TITOLI_NU=['Golden Hour Gallery','Velvet Skyline','Neon Terrace','Lift Me Higher','Sunlit Arcade','Midnight in Marble','Dancing on the Balcony','Silk and Sirens','Champagne Echoes','Moonlight Elevator','Starlight Lobby','Coastline Groove','Heartbeat Boulevard','Feel the Glow','Rooftop Rendezvous','Shimmer All Night','Satin Horizon','Electric Riviera','Higher Than the Dome','Sweet Mediterranean','Via Toledo Lights','Gold in the Gallery','Late Check-Out Love','Do Not Disturb the Groove','Room With a View','Bella Notte Disco','Vesuvio Sunset','Keep Me Dancing','Crystal Chandelier','Weightless','Ocean Air Romance','Glitter on the Bay','Afterglow Avenue','Turn the Lights Up','Summer in Your Eyes','Breathe the Night','Endless Weekend','Mosaic Heart','Twilight Promenade','Saturday Satellites','Copper Moon','Golden Thread','Kaleidoscope Kiss','Sparks Over Naples','Paradise Express','Sway With Me','Disco Postcard','Soft Focus Love','Wonderland Nights','Lemon Tree Rhythm','Brighter Every Day','Stardust Reception','Velvet Rope','Hold the Feeling','Infinity Pool','Ride the Sunset','Baroque Boogie','Riviera Heartbeat','Lantern Light','One More Song'];
+const MUS_TITOLI_NU=['Golden Hour Gallery','Velvet Skyline','Neon Terrace','Lift Me Higher','Sunlit Arcade','Midnight in Marble','Dancing on the Balcony','Silk and Sirens','Champagne Echoes','Moonlight Elevator','Starlight Lobby','Coastline Groove','Heartbeat Boulevard','Feel the Glow','Rooftop Rendezvous','Shimmer All Night','Satin Horizon','Electric Riviera','Higher Than the Dome','Sweet Mediterranean','Via Toledo Lights','Gold in the Gallery','Late Check-Out Love','Do Not Disturb the Groove','Room With a View','Bella Notte Disco','Vesuvio Sunset','Keep Me Dancing','Crystal Chandelier','Weightless','Ocean Air Romance','Glitter on the Bay','Afterglow Avenue','Turn the Lights Up','Summer in Your Eyes','Breathe the Night','Endless Weekend','Mosaic Heart','Twilight Promenade','Saturday Satellites','Copper Moon','Golden Thread','Kaleidoscope Kiss','Sparks Over Naples','Paradise Express','Sway With Me','Disco Postcard','Soft Focus Love','Wonderland Nights','Lemon Tree Rhythm','Brighter Every Day','Stardust Reception','Velvet Rope','Hold the Feeling','Infinity Pool','Ride the Sunset','Baroque Boogie','Riviera Heartbeat','Lantern Light','One More Song',
+  'Amber Afterhours','Marble and Moonlight','Capri After Dark','Slow Tide','Posillipo Drive','Ribbons of Light','Tangerine Sky','The Last Aperitivo','Silver Staircase','Lost in the Arcade','Mirrorball Morning','Honey on the Horizon','Warm Hands, Bright City','Secret Courtyard','Island Radio','Evening Edition','Feathers and Gold','Paper Moon Parade','Jasmine Air','Second Sunrise','Pearl Street Shuffle','Open Window Love','Harbour Lights','Every Little Spark','Cinema Paradise Nights','Velour','Closer to the Coast','Sunday Slow Motion','Bright Side of the Bay','Whisper in Stereo','Palazzo Dreams','Midsummer Motion','Cobblestone Groove','Rosewater','Stay for the Chorus','Blue Hour Bloom','Opal Eyes','The View From Here','Tiptoe Disco','Sapphire Sway','Gentle Gravity','Postcards From Ischia','Halo on the Water','Long Way Home Tonight','Linen and Light','Carousel Heart','Peach Coloured Evening','Spin Me Softly','Theatre Lights','Morning in Mergellina','Hush and Shine','Champagne Weather','Wild Bougainvillea','Falling Upward','Goldleaf','Southern Constellation','Ballroom Breeze','Meet Me by the Fountain','Tender Voltage','Until the Lamps Go Out'];
 // I primi n titoli, tutti diversi. Pura.
 function _musTitoliNuovi(n){
   const out=[],L=MUS_TITOLI_NU.length;
   for(let i=0;i<Math.max(0,n|0);i++)out.push(MUS_TITOLI_NU[i%L]+(i>=L?' (Reprise'+(i>=2*L?' '+Math.floor(i/L):'')+')':''));
   return out;
+}
+// Il primo titolo inventato che nessun brano usa ancora (per i brani appena caricati). Pura.
+function _musTitoloLibero(usati){
+  const u=new Set((usati||[]).map(t=>_musNorm(t).trim()));
+  return _musTitoliNuovi(u.size+1).find(t=>!u.has(_musNorm(t)));
 }
 async function musTitoliNuovi(){
   await musCarica(true);
@@ -24741,6 +24767,12 @@ async function _musCopDalBrano(b){
   return x?new Blob([x.dati],{type:x.mime}):null;
 }
 let _musCopGiro=false;
+// Disegna e salva la copertina di un brano; `idx` = posto nell'elenco, così i disegni girano.
+async function _musCopNuova(k,titolo,idx){
+  let bl=null;
+  try{const cv=document.createElement('canvas');_musCopDisegna(cv,titolo,600,0,idx);bl=await new Promise(ok=>cv.toBlob(b=>ok(b),'image/jpeg',0.86));}catch(e){bl=null;}
+  return !!bl&&await _musCopSalva(k,bl);
+}
 // Copertine nuove a tutti i brani (06/12/2026, QM): il disegno inventato, salvato su tutti i PC.
 // Sostituisce anche quelle prese dai file. Una alla volta, come i titoli.
 async function musCopNuove(){
@@ -24753,9 +24785,7 @@ async function musCopNuove(){
   const st=t=>{const el=document.getElementById('musCopStato');if(el)el.textContent=t;};
   for(let i=0;i<br.length;i++){
     st('Disegno '+(i+1)+' di '+br.length+'… puoi continuare a lavorare');
-    const cv=document.createElement('canvas');_musCopDisegna(cv,br[i].titolo,600,0,i);
-    const bl=await new Promise(ok=>{try{cv.toBlob(b=>ok(b),'image/jpeg',0.86);}catch(e){ok(null);}});
-    if(bl&&await _musCopSalva(br[i].k,bl))fatti++;else falliti++;
+    if(await _musCopNuova(br[i].k,br[i].titolo,i))fatti++;else falliti++;
   }
   _musCopGiro=false;
   st('Fatto: '+fatti+' copertine nuove'+(falliti?', '+falliti+' non salvate: riprova':'')+'.');

@@ -583,7 +583,9 @@ if ! python3 test/pagine.py; then
 fi
 # Registration Galleria: accesso riservato (10/12/2026). Si apre la pagina con un Worker finto e
 # si controlla quando compare «incolla il codice». Senza Playwright si salta e lo dice.
-if ! node test/registration-accesso.js; then
+if ! command -v node >/dev/null 2>&1; then
+  echo "  saltato: accesso alla Registration Galleria (qui manca Node)"
+elif ! node test/registration-accesso.js; then
   BKF_KO=1
 fi
 # Leggere il lasciapassare di Compass (qm_pass) e' ammesso; scrivere una qm_* no.

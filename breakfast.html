@@ -547,7 +547,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-29.2';
+const QM_APP_BUILD='2026-12-30.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1143,10 +1143,13 @@ function _bkfInCheckout(r,giorno,snap){
   return !ci||ci<giorno;
 }
 const _bkfParseShortDate=s=>_bkShortDate(s);
-function _bkShortDate(s){
+// Senza anno: quello che porta la data più vicina a oggi (a cavallo di Capodanno, 30/12/2026).
+function _bkShortDate(s,oggi){
   const m=String(s||'').trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
   if(!m)return null;
-  let y=m[3]?parseInt(m[3]):new Date().getFullYear();if(y<100)y+=2000;
+  const ora=oggi||new Date();
+  let y=m[3]?parseInt(m[3]):ora.getFullYear();if(y<100)y+=2000;
+  if(!m[3]){const g=(new Date(y,parseInt(m[2])-1,parseInt(m[1]))-ora)/86400000;if(g<-183)y++;else if(g>183)y--;}
   const d=new Date(y,parseInt(m[2])-1,parseInt(m[1]));d.setHours(0,0,0,0);
   return isNaN(d)?null:d;
 }

@@ -867,3 +867,9 @@ dopodomani solo i numeri). Differenze:
   spento = «Modulo in costruzione», acceso = mosaico entro 30 s, senza ricaricare. Coi tocchi spenti si vede con `?camere=prova`.
 - Chiavi locali sue: `hkg_day_idx`, `hkg_bout_cache`, `hkg_piano_cache`, `hkg_mie`.
 - Controlli in `test/controlli.js` («Housekeeping Galleria»).
+
+### Date brevi a cavallo di Capodanno (30/12/2026)
+Le prenotazioni portano date senza anno («1/1»). `_bkfParseShortDate` (app.js) e `_bkShortDate`
+(breakfast.html) usavano l'anno in corso: a fine dicembre chi partiva a gennaio risultava già partito, e
+a gennaio chi era arrivato a dicembre non ancora arrivato. Ora vale l'anno che porta la data più vicina a
+oggi; se l'anno è scritto resta quello.

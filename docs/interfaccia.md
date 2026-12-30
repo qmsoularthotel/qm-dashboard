@@ -422,8 +422,8 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   solo se il dopo è già scaricato, altrimenti finisce normale), orari automatici (`_musOrarioAzione`,
   ogni 20 s: avvio sfumato in 5 s una volta per fascia — una pausa a mano resta pausa; stop sfumato in
   8 s solo nell'ora dopo la fine; `cq_musica_orari_fatti`).
-- **Copertine**: caricando un brano si prende quella dentro il file (`_musCopEstrai`: ID3 APIC/PIC,
-  M4A `covr`); nella scheda del brano (✎ o clic sulla copertina) «Dal file», «Importa immagine»,
+- **Copertine**: caricando un brano la disegna Compass (dal 30/12/2026); quella dentro il file (`_musCopEstrai`: ID3 APIC/PIC,
+  M4A `covr`) si prende solo a richiesta: nella scheda del brano (✎ o clic sulla copertina) «Dal file», «Importa immagine»,
   «Crea» (tela: token chiari fissi + rosa dei venti oro + titolo, «Altra variante»), «Togli». Tutto
   diventa un JPG 600×600 (`_musCopJpeg`). Senza copertina si mostra quella creata da Compass, senza
   salvarla. In «Impostazioni» «Cerca le copertine nei file» per i brani già caricati. Memoria del
@@ -460,6 +460,14 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   vicini non hanno mai la stessa tavolozza. Le salva tutte con `_musCopSalva` (una scrittura per
   brano) e sostituisce anche quelle prese dai file. «Crea» nella scheda del brano usa lo stesso
   disegno, cambiando seme a ogni clic.
+- **Brani nuovi: titolo e copertina da soli** (30/12/2026, QM: «quando carico nuovi brani rinominali senza
+  cambiare i nomi di quelli già caricati»): `_musCodaGira`, appena un file è sul cloud, gli dà il primo
+  titolo di `MUS_TITOLI_NU` (ora 120) che nessun brano usa (`_musTitoloLibero`) e una copertina disegnata
+  (`_musCopNuova`, posto = numero di brani già presenti, così i soggetti girano). La copertina dentro il
+  file **non si usa più** al caricamento (resta «Dal file» nella scheda). Prima si rilegge sempre l'elenco:
+  se non arriva, non si carica. Un file già presente si riconosce dalla **chiave** (nome del file +
+  dimensione, `_musGiaCaricato`), non dal titolo, e non si tocca. «Titoli nuovi» e «Copertine nuove»
+  restano per rifare tutta la compilation, con conferma.
 - **Miniature nella pagina Musica lobby** (06/12/2026 sera): `_musMiniature` caricava le copertine
   solo nella lista della finestra (`#musCorpo`); nella pagina di gestione (`#musGCorpo`) restavano
   quadrati blu. Ora guarda tutte e due (`MUS_MINI_LISTE`, un osservatore per lista). Un brano senza

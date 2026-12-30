@@ -5289,6 +5289,11 @@ sez('Intolleranze anche da Compass (22/11/2026)');
     'Art 4': [{ camera: 'Art 4', nome: 'Neri Paolo', checkout: dd(0), tipo: 'partenza' }],
     'Art 5': [{ camera: 'Art 5', nome: 'Gialli Ugo', checkout: dd(-1), tipo: 'partenza' }]
   };
+  // 30/12/2026: a cavallo di Capodanno «1/1» era gennaio passato e l'ospite risultava già partito.
+  (function () {
+    var f = function (s, a, me, g) { return _bkfIntIso(_bkfParseShortDate(s, new Date(a, me - 1, g, 9))); };
+    ok('date brevi a cavallo di Capodanno: l\'anno più vicino', [f('1/1', 2026, 12, 30), f('30/12', 2027, 1, 2), f('20/11', 2026, 12, 30), f('3/7', 2026, 7, 1), f('1/1/2026', 2026, 12, 30)].join(), '2027-01-01,2026-12-30,2026-11-20,2026-07-03,2026-01-01');
+  })();
   // 02/12/2026, QM: «anche se in checkout fanno colazione» — chi parte oggi si sceglie.
   ok('si sceglie anche chi e\' in check out oggi', _bkfIntCamere().map(function (c) { return c.camera; }).join(), '206,Art 3,Art 4');
   ok('chi e\' in check out vale fino a oggi',       _bkfIntCamere().filter(function (c) { return c.camera === 'Art 4'; })[0].fino, _bkfIntIso((function(){var d=new Date();d.setHours(0,0,0,0);return d;})()));
@@ -6692,7 +6697,12 @@ ok('copertine: i disegni del 10/12, solo soggetti veri', MUS_COP_STILI.join(), '
 ok('copertine nuove: due brani vicini mai con la stessa tavolozza', (() => { for (let i = 1; i < 120; i++) if (_musCopScelta('x', 0, i).tavola === _musCopScelta('x', 0, i - 1).tavola) return 'uguali a ' + i; return 'ok'; })(), 'ok');
 ok('copertina dal solo titolo: sempre la stessa, nei limiti', (() => { const a = _musCopScelta('Velvet Skyline', 0), b = _musCopScelta('Velvet Skyline', 0); return [a.stile === b.stile && a.tavola === b.tavola, a.stile < MUS_COP_STILI.length, a.tavola < MUS_COP_TAVOLE.length].join(); })(), 'true,true,true');
 ok('titoli nuovi: oltre la lista si riparte con Reprise', [_musTitoliNuovi(MUS_TITOLI_NU.length + 1).pop() === MUS_TITOLI_NU[0] + ' (Reprise)', _musTitoliNuovi(0).length, _musTitoliNuovi(2)[0] === MUS_TITOLI_NU[0]].join(), 'true,0,true');
-ok('lo stesso file non si carica due volte',         [_musGiaCaricato([{ titolo: 'Lobby', dim: 10 }], 'Lobby', 10), _musGiaCaricato([{ titolo: 'Lobby', dim: 10 }], 'Lobby', 11), _musGiaCaricato(null, 'Lobby', 10)].join(), 'true,false,false');
+ok('lo stesso file non si carica due volte, anche se rinominato', (() => { const br = [{ k: musicaChiave('Caffè 01', 10), titolo: 'Velvet Skyline', dim: 10 }, { k: musicaChiave('Due', 7, 'm4a'), titolo: 'x', dim: 7 }]; return [_musGiaCaricato(br, 'Caffè 01', 10), _musGiaCaricato(br, 'Caffè 01', 11), _musGiaCaricato(br, 'Velvet Skyline', 10), _musGiaCaricato(br, 'Due', 7), _musGiaCaricato(null, 'Due', 7)].join(); })(), 'true,false,false,true,false');
+// 30/12/2026, QM: i brani nuovi si rinominano da soli, quelli già caricati non cambiano nome.
+ok('titolo libero: il primo che nessuno usa', [_musTitoloLibero([]) === MUS_TITOLI_NU[0], _musTitoloLibero(['mio', MUS_TITOLI_NU[0].toUpperCase(), MUS_TITOLI_NU[2]]) === MUS_TITOLI_NU[1], _musTitoloLibero(MUS_TITOLI_NU) === MUS_TITOLI_NU[0] + ' (Reprise)'].join(), 'true,true,true');
+ok('titolo libero: 200 brani di fila, mai un doppione', (() => { const u = []; for (let i = 0; i < 200; i++) u.push(_musTitoloLibero(u)); return new Set(u).size; })(), 200);
+ok('caricando: titolo e copertina solo al brano nuovo (non `gia`)', /if\(!j\.gia\)\{[\s\S]{0,300}_musTitoloLibero\([\s\S]{0,200}k:j\.k,titolo:nuovo[\s\S]{0,500}_musCopNuova\(j\.k,tit,posto\)/.test(String(_musCodaGira)), true);
+ok('caricando: prima si rilegge l\'elenco, senza non si carica', /await musCarica\(true\);\s*if\(_musErr\|\|!_musBrani\)\{[\s\S]{0,400}return;/.test(String(_musCodaGira)), true);
 // 06/12/2026, QM: «non deve ripartire dal primo brano ogni volta che tocco Compass».
 ok('ricaricando: stesso brano, stesso secondo',      JSON.stringify(_musDaRiprendere({ k: 'brani/lobby-12.mp3', pos: 83.7, t: 1000000 }, 1000000 + 60000)), '{"k":"brani/lobby-12.mp3","pos":83}');
 ok('ricaricando: non dopo 10 minuti di silenzio',    _musDaRiprendere({ k: 'brani/lobby-12.mp3', pos: 5, t: 1000000 }, 1000000 + 10 * 60000), null);
@@ -6759,7 +6769,7 @@ ok('Worker: eliminando un brano va via anche dal catalogo', /\/musica\/elimina[\
   ok('copertina dentro un M4A (covr)',               r3 && r3.mime + '|' + r3.dati.length, 'image/jpeg|' + img.length);
   ok('file qualunque: nessuna copertina',            _musCopEstrai(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])), null);
 })();
-ok('caricando un brano si prende la copertina del file', /_musCopEstrai\([\s\S]{0,300}_musCopSalva\(j\.k/.test(String(_musCodaGira)), true);
+ok('caricando un brano la copertina è quella di Compass, non quella del file', /_musCopEstrai/.test(String(_musCodaGira)), false);
 ok('ripeti: brano = loop, spento = si ferma in fondo', /l\.a\.loop=pr\.ripeti==='uno'/.test(String(_musPlay)) && /ultimo&&_musPref\(\)\.ripeti==='no'\)\{[^}]*musPausa\(\)/.test(String(_musPassa)), true);
 ok('ripeti: i pulsanti passano da uno all\'altro',   (function () { var s = localStorage.getItem(MUS_LOC); localStorage.setItem(MUS_LOC, '{}'); var r = []; musRipeti('uno'); r.push(_musPref().ripeti); musRipeti('uno'); r.push(_musPref().ripeti); musRipeti('tutti'); r.push(_musPref().ripeti); musRipeti('tutti'); r.push(_musPref().ripeti); if (s === null) localStorage.removeItem(MUS_LOC); else localStorage.setItem(MUS_LOC, s); return r.join(); })(), 'uno,tutti,no,tutti');
 ok('preferenze: valori strani tornano normali',      JSON.stringify(_musPrefDa('{"vol":250,"xf":7,"ripeti":"x","orari":{"on":1,"da":"25:00"}}')), '{"caso":false,"ripeti":"tutti","vol":100,"xf":0,"orari":{"on":true,"da":"07:00","a":"23:00"}}');
