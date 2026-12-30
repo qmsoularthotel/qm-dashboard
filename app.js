@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1431-20261230';
+const QM_APPJS_V='1432-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2471,7 +2471,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   // Tornando in Overview dopo un caricamento fatto da un'altra vista: tutto, non solo il turno.
   if(id==='overview'){try{ovAggiornaTutto();}catch(e){}}
   if(id==='hkpsheet'){_hkpNCentra.sa=true;setTimeout(()=>hkpNRender('sa'),50);}
-  if(id==='bkfsheet'){bfoApri();bfoArchMostra();}
+  if(id==='bkfsheet'){bkfRenderChart();bfoApri();bfoArchMostra();}
   if(id==='bkfsheetar')setTimeout(bkfRenderChartAR,50);
   if(id==='miniapp')setTimeout(miniappRender,50);
   // Dispositivi abilitati e copia di sicurezza vivono nella vista Sicurezza (06/09/2026):
@@ -8589,7 +8589,6 @@ async function bfoApri(){
   const f=_bfoFreschezza(ult&&ult.ts,adesso);
   _bfo={pren:ult&&ult.righe,giorno:r.giorno,righe:r.righe,avvisi:(f?[f]:[]).concat(r.avvisi),ts:ult&&ult.ts,ita:s.ita||'',itaMano:!!s.ita,corr:s.corr||{}};
   _bfoRender();
-  bkfRenderChart(_bfo.pren);
   _bfoNazCerca();
 }
 function _bfoNota(r,v){
@@ -11283,17 +11282,16 @@ function _bkfChartRender(elId,pts,activeIdx,emptyMsg,legendBar,legendLine){
     <span style="display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--text-dim);"><span style="width:10px;height:2px;background:var(--red);display:inline-block;"></span>${legendLine}</span>
   </div>`;
 }
-// Grafico coperti SoulArt dalle Prenotazioni (QM, 30/12/2026; prima dal PDF «BKF Soul»): gli stessi
-// numeri della previsione del foglio. I giorni che il PDF non copre non si disegnano. Pura.
-function _bkfPuntiPren(pren,oggiIso){
-  return _bfoPrevisione(pren,oggiIso,[]).righe.filter(r=>r.bb!=null).map(r=>({label:r.d,v:r.ro+r.bb,nc:r.ro}));
+// Grafico coperti SoulArt (QM, 30/12/2026): stessi giorni e stessi numeri del grafico dell'app
+// Breakfast (qm_bkfData, dalle Prenotazioni), a partire da oggi. Coperti = solo chi ha la
+// colazione; i Room Only sono la linea. Pura.
+function _bkfPuntiPren(dati,oggiIso){
+  return (Array.isArray(dati)?dati:[]).filter(d=>(bkfHistChiave(d)||'')>=oggiIso)
+    .map(d=>({label:d.label,v:(+d.adulti||0)+(+d.bambini||0),nc:+d.noCol||0,oggi:bkfHistChiave(d)===oggiIso}));
 }
-// Senza `pren` (sincronizzazione) rilegge l'ultimo caricamento, ma solo se la pagina è aperta.
-async function bkfRenderChart(pren){
-  const el=document.getElementById('bkfChartBody');if(!el)return;
-  if(!pren){if(!el.offsetParent)return;const u=await _prenLeggiUltimo();pren=u&&u.righe;}
-  const pts=_bkfPuntiPren(pren,_bsheetIso(new Date()));
-  _bkfChartRender('bkfChartBody',pts,pts.length-1,'Carica le Prenotazioni per vedere il grafico');
+function bkfRenderChart(){
+  const pts=_bkfPuntiPren(bkfData,_bsheetIso(new Date()));
+  _bkfChartRender('bkfChartBody',pts,pts.findIndex(p=>p.oggi),'Carica le Prenotazioni per vedere il grafico');
 }
 function bkfRenderChartAR(){
   const pts=(bkfARChartData||[]).map(r=>({label:(r.d||'—').split(' ')[0],v:(parseInt(r.r)||0)+(parseInt(r.b)||0),nc:parseInt(r.r)||0}));

@@ -10,7 +10,7 @@
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='912-20261230';
+  const V='913-20261230';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -1308,7 +1308,7 @@
           <div class="panel" style="display:flex;flex-direction:column;min-height:260px;">
             <div class="panel-header">
               <span class="panel-title">Andamento coperti settimanale</span>
-              <span style="font-size:var(--fs-xxs);color:var(--text-dim);">Dalle Prenotazioni · 6 giorni da dopodomani</span>
+              <span style="font-size:var(--fs-xxs);color:var(--text-dim);">Dalle Prenotazioni · da oggi</span>
             </div>
             <div class="panel-body" style="padding:14px;flex:1;min-height:0;display:flex;flex-direction:column;" id="bkfChartBody">
               <div style="margin:auto;color:var(--text-dim);font-size:var(--fs-xs);">Carica le Prenotazioni per vedere il grafico</div>
@@ -1751,7 +1751,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1431-20261230"></script>
+<script src="app.js?v=1432-20261230"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.
