@@ -219,7 +219,7 @@ quelle già provate e scartate.
 ## §§ Section Map (app.js)
 
 Si rigenera con `grep -n "// §§" app.js | sed 's|// §§||'`. Un controllo in `test/esegui.sh`
-verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25171 righe.
+verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25206 righe.
 
 | Riga | Sezione |
 |------|---------|
@@ -273,4 +273,4 @@ verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25171 righe.
 | 22224 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
 | 22779 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
 | 23723 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
-| 24986 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |
+| 25021 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |

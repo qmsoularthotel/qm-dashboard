@@ -468,6 +468,9 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   se non arriva, non si carica. Un file già presente si riconosce dalla **chiave** (nome del file +
   dimensione, `_musGiaCaricato`), non dal titolo, e non si tocca. «Titoli nuovi» e «Copertine nuove»
   restano per rifare tutta la compilation, con conferma.
+  Per i brani caricati prima: «Rinomina i nuovi» (`musRinominaNuovi`) trova quelli col titolo ancora uguale al
+  nome del file (`_musNomeDelFile`, confronto con la chiave), li elenca nella conferma e cambia solo loro.
+  Il pulsante «Titoli nuovi» si chiama ora «Rinomina tutti».
 - **Miniature nella pagina Musica lobby** (06/12/2026 sera): `_musMiniature` caricava le copertine
   solo nella lista della finestra (`#musCorpo`); nella pagina di gestione (`#musGCorpo`) restavano
   quadrati blu. Ora guarda tutte e due (`MUS_MINI_LISTE`, un osservatore per lista). Un brano senza

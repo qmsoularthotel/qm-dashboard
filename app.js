@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1425-20261230';
+const QM_APPJS_V='1426-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -23793,9 +23793,9 @@ function _musTitoloFile(n){return String(n||'').replace(/\.[a-z0-9]{2,4}$/i,'').
 function _musFileAudio(x){return !!x&&(/\.(mp3|m4a)$/i.test(String(x.name||''))||/^audio\/(mpeg|mp4|x-m4a)$/.test(String(x.type||'')));}
 // Già caricato: lo stesso file trascinato due volte. Si guarda la chiave (nome del file + dimensione,
 // come musicaChiave del Worker), non il titolo: dal 30/12/2026 il titolo cambia appena caricato. Puro.
+function _musSemplice(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'brano';}
 function _musGiaCaricato(brani,titolo,dim){
-  const s=String(titolo||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,80)||'brano';
-  const k='brani/'+s+'-'+Math.max(0,Math.floor(Number(dim)||0));
+  const k='brani/'+_musSemplice(titolo)+'-'+Math.max(0,Math.floor(Number(dim)||0));
   return (brani||[]).some(b=>b&&(b.k===k+'.mp3'||b.k===k+'.m4a'));
 }
 // Da dove riprendere dopo un ricaricamento: {k,pos} se suonava meno di 10 minuti fa. Puro.
@@ -24407,7 +24407,7 @@ function musGestioneRender(){
   const pr=_musPref(),o=pr.orari;
   box.innerHTML=`<div class="mus-g">
     <div class="panel mus-g-brani">
-      <div class="panel-header"><span class="panel-title">Brani della compilation</span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="btn-ghost" onclick="musTitoliNuovi()" title="Dà a tutti i brani un titolo inventato in inglese">Titoli nuovi</button></div>
+      <div class="panel-header"><span class="panel-title">Brani della compilation</span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="btn-ghost" onclick="musRinominaNuovi()" title="Titolo e copertina solo ai brani che hanno ancora il nome del file">Rinomina i nuovi</button><button class="btn-ghost" onclick="musTitoliNuovi()" title="Dà a tutti i brani un titolo inventato in inglese">Rinomina tutti</button></div>
       <div class="mus-g-nota">Trascina qui la cartella degli MP3 per caricarli: titolo e copertina nuovi arrivano da soli, i brani già presenti non cambiano · ⋮⋮ per cambiare l'ordine · ✎ titolo e copertina · × elimina</div>
       <div class="mus-coda" id="musCoda" style="display:none"></div>
       <div class="mus-corpo" id="musGCorpo"></div>
@@ -24439,6 +24439,41 @@ function _musTitoliNuovi(n){
 function _musTitoloLibero(usati){
   const u=new Set((usati||[]).map(t=>_musNorm(t).trim()));
   return _musTitoliNuovi(u.size+1).find(t=>!u.has(_musNorm(t)));
+}
+// Il brano ha ancora il nome del file: titolo e chiave dicono la stessa cosa (la chiave nasce dal nome
+// del file e non cambia più). Un titolo della lista inventata è già a posto. Pura.
+function _musNomeDelFile(b){
+  if(!b)return false;
+  const m=/^brani\/([a-z0-9-]+)-\d+\.(mp3|m4a)$/.exec(String(b.k||''));
+  if(!m||_musSemplice(b.titolo)!==m[1])return false;
+  const t=_musNorm(b.titolo).replace(/ \(reprise.*$/,'');
+  return !MUS_TITOLI_NU.some(x=>_musNorm(x)===t);
+}
+// «Rinomina i nuovi» (30/12/2026, QM): titolo e copertina solo ai brani rimasti col nome del file,
+// cioè caricati prima che lo facesse il caricamento. Gli altri non si toccano.
+let _musRinGiro=false;
+async function musRinominaNuovi(){
+  if(_musRinGiro||_musCodaAttiva)return;
+  await musCarica(true);
+  if(_musErr||!_musBrani){cqAvviso('Elenco non letto',_esc(_musErr||'Riprova fra poco.'));return;}
+  const da=_musBrani.map((b,i)=>({k:b.k,titolo:b.titolo,i})).filter(_musNomeDelFile);
+  if(!da.length){cqAvviso('Niente da rinominare','Nessun brano ha ancora il nome del file.');return;}
+  const nomi=da.slice(0,12).map(b=>'· '+_esc(b.titolo)).join('<br>')+(da.length>12?'<br>… e altri '+(da.length-12):'');
+  if(!await cqConferma(da.length===1?'Rinominare questo brano?':'Rinominare questi '+da.length+' brani?','Hanno ancora il nome del file: prendono un titolo e una copertina di Compass. Gli altri non cambiano.<br><br>'+nomi,{ok:'Rinomina'}))return;
+  _musRinGiro=true;let fatti=0,falliti=0;
+  const st=t=>{const el=document.getElementById('musCoda');if(el){el.textContent=t;el.style.display=t?'':'none';}};
+  const usati=_musBrani.map(b=>b.titolo);
+  for(const b of da){
+    st('Rinomino '+(fatti+falliti+1)+' di '+da.length+'…');
+    const nuovo=_musTitoloLibero(usati);
+    if(!await _musCatalogo({op:'titolo',k:b.k,titolo:nuovo})){falliti++;continue;}
+    usati.push(nuovo);fatti++;
+    if(!await _musCopNuova(b.k,nuovo,b.i))_musNota('copertina non salvata: «'+nuovo+'»');
+  }
+  _musRinGiro=false;st('');
+  _musNota('rinominati '+fatti+' brani col nome del file'+(falliti?' ('+falliti+' non salvati)':''));
+  await musCarica(true);
+  if(falliti)cqAvviso('Titoli non salvati',falliti+' brani hanno ancora il nome del file: riprova fra poco.');
 }
 async function musTitoliNuovi(){
   await musCarica(true);
