@@ -605,6 +605,11 @@ un `iframe sandbox=""` in scala: niente caselle, niente scritture. La mattina ap
 `_bfoTotali`, `_bfoDaFoto`, `_bfoGrafico`, `_bfoStampaHtml`) sono copie identiche di `app.js`: si
 cambiano là e si ricopiano (controllo in `test/controlli.js`). Un foglio non stampato non c'è.
 
+**«Nuovo foglio caricato»** (30/12/2026, QM): appena il foglio è stampato (e quindi archiviato) da Compass,
+l'icona Foglio lampeggia con la didascalia sopra, **fino alle 7:00 del giorno del foglio**
+(`_fgAtteso`, `fgNuovoControlla`), anche se è già stato aperto. Controllo ogni minuto a scheda visibile;
+trovato il foglio non si legge più il cloud. Prima delle 7 vale il foglio di oggi, dopo quello di domani.
+
 ## Housekeeping e Breakfast: la mattina ripartivano dal giorno di ieri (23/11/2026)
 
 Trovato in una ricerca di difetti. Le due app ricordavano il giorno scelto con le frecce come

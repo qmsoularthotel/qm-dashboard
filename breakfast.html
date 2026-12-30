@@ -212,6 +212,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .bottom-nav-item.active{color:#c9952f;}
 .bottom-nav-item span{font-size:20px;display:block;filter:brightness(0) invert(1);opacity:.5;}
 .bottom-nav-item.active span{filter:none;opacity:1;}
+/* Foglio appena stampato da Compass: icona che lampeggia e didascalia, fino alle 7:00 del giorno del foglio (30/12/2026, QM) */
+.fg-nuovo-t{display:none;}
+.bottom-nav-item.fg-nuovo{position:relative;color:#c9952f;}
+.bottom-nav-item.fg-nuovo span{animation:fgNuovoLampo 1.2s ease-in-out infinite;}
+.bottom-nav-item.fg-nuovo .fg-nuovo-t{display:block;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#c9952f;color:#1c3a5e;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;font-style:normal;letter-spacing:0;text-transform:none;box-shadow:0 2px 8px rgba(0,0,0,.25);}
+.bottom-nav-item.fg-nuovo .fg-nuovo-t::after{content:'';position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#c9952f;}
+@keyframes fgNuovoLampo{0%,100%{filter:none;opacity:1;transform:scale(1.15);}50%{filter:brightness(0) invert(1);opacity:.3;transform:scale(1);}}
+@media (prefers-reduced-motion:reduce){.bottom-nav-item.fg-nuovo span{animation:none;filter:none;opacity:1;}}
 body{padding-bottom:62px;}
 /* Firma in fondo (24/11/2026): copia di .firma di style.css. In questa app i nomi dei due grigi sono scambiati rispetto a Compass: il colore è lo stesso. */
 .firma{margin:26px 14px 20px;padding-top:16px;border-top:1px solid var(--border);font-size:11px;line-height:1.7;color:var(--text-dim);text-align:center;}
@@ -311,7 +319,7 @@ body{padding-bottom:62px;}
     <span>☕</span>Servizio
   </div>
   <div class="bottom-nav-item" id="bnv-foglio" onclick="switchTab('foglio')">
-    <span>📋</span>Foglio
+    <em class="fg-nuovo-t">Nuovo foglio caricato</em><span>📋</span>Foglio
   </div>
   <div class="bottom-nav-item" id="bnv-orders" onclick="switchTab('orders')">
     <span>🛒</span>Acquisti
@@ -547,7 +555,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.1';
+const QM_APP_BUILD='2026-12-30.3';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1502,6 +1510,18 @@ function fgRender(){
     +`<div class="fg-box"><div style="width:${FG_W*s}px;height:${FG_H*s}px;"><iframe sandbox="" title="Foglio colazioni" scrolling="no" style="width:${FG_W}px;height:${FG_H}px;transform:scale(${s});"></iframe></div></div>`;
   el.querySelector('iframe').srcdoc=_bfoStampaHtml(_bfoDaFoto(_fgGiorno,x),x.prev).replace('body{margin:0;','body{margin:0;padding-top:12px;overflow:hidden;');
 }
+// «Nuovo foglio caricato» (30/12/2026, QM): dalla stampa in Compass fino alle 7:00 del giorno del
+// foglio. Fino alle 7 il foglio atteso è quello di oggi, poi quello di domani. Pura.
+function _fgAtteso(ora){const d=new Date(ora.getTime());if(d.getHours()>=7)d.setDate(d.getDate()+1);return _bkIso(d);}
+// Si rilegge il cloud solo finché il foglio atteso non c'è (consumo KV); poi si guarda solo l'ora.
+async function fgNuovoControlla(){
+  const c=()=>{const g=_fgAtteso(new Date());return !!(_fgMesi[g.slice(0,7)]||{})[g];};
+  if(!c()){const e=_fgErrore;await _fgLeggi(_fgAtteso(new Date()).slice(0,7));_fgErrore=e;}
+  document.getElementById('bnv-foglio').classList.toggle('fg-nuovo',c());
+}
+fgNuovoControlla();
+setInterval(()=>{if(document.visibilityState==='visible')fgNuovoControlla();},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fgNuovoControlla();});
 
 // ── TAB SWITCHING ─────────────────────────────────────────────────────────────
 let _activeTab='day';
