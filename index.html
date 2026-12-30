@@ -10,7 +10,7 @@
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='908-20261230';
+  const V='909-20261230';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -275,6 +275,12 @@
                 <input type="file" id="bsheetInAr" accept="application/pdf,.pdf" style="display:none">
                 <div class="ub-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg></div>
                 <div class="ub-title">Galleria</div><div class="ub-sub">Report pasti · Art Resort</div>
+                <span class="ub-formats">.pdf</span>
+              </div>
+              <div class="upload-box" id="bsheetBoxSa">
+                <input type="file" id="bsheetInSa" accept="application/pdf,.pdf" style="display:none">
+                <div class="ub-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg></div>
+                <div class="ub-title">Correggi archivio colazioni</div><div class="ub-sub">Report pasti SoulArt · solo se un giorno è sbagliato</div>
                 <span class="ub-formats">.pdf</span>
               </div>
             </div>
@@ -1797,7 +1803,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=3"></script>
-<script src="app.js?v=1427-20261230"></script>
+<script src="app.js?v=1428-20261230"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.

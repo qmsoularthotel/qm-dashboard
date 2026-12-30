@@ -150,10 +150,10 @@ Sbagliare una delle due fa divergere i numeri dal PMS senza che si veda.
 
 ### Breakfast Sheet dall'Upload Center (26/11/2026)
 
-**Dal 30/12/2026 c'è solo il riquadro Galleria** (QM: per il SoulArt la previsione la fa Compass dalle
-Prenotazioni, lui non carica più nulla). Il codice del ramo `sa` di `bsheetHandle` resta ma nessun
-riquadro lo chiama: con lui è fermo anche il «Report pasti corregge l'archivio colazioni». Per
-riaverlo basta rimettere `bsheetBoxSa`/`bsheetInSa` in `index.html`. Sotto, com'era con due riquadri.
+**Dal 30/12/2026** la tessera riguarda la Galleria. Il secondo riquadro, «Correggi archivio colazioni»
+(`sa`), legge il Report pasti SoulArt e corregge **solo** l'archivio: non scrive più al foglio Google né
+tocca la previsione, che Compass fa dalle Prenotazioni. Era stato tolto del tutto per qualche ora e
+rimesso: il QM ci tiene, non toglierlo. Sotto, com'era prima.
 
 Il QM caricava ogni giorno il Report pasti dentro il Breakfast Sheet (lettura AI, poi
 «Sincronizza»), due volte (SoulArt e Galleria), e spesso se ne dimenticava. Ora c'è la tessera
@@ -344,7 +344,7 @@ c'erano come fermate. Il messaggio dello slot dice quante ne ha riprese.
 partenza del file è proprio quella che manca dopo i check-out (errore commesso e colto dai
 controlli). 9 controlli.
 
-### Il Report pasti corregge l'archivio colazioni (07/12/2026) — fermo dal 30/12/2026, riquadro SoulArt tolto
+### Il Report pasti corregge l'archivio colazioni (07/12/2026)
 
 Richiesta del QM dopo il caso del 06/12 (archivio 43, PMS 64). Nella tessera **Breakfast
 Sheet** dell'Upload Center, riquadro **SoulArt**: i giorni **già passati, oggi compreso**, che

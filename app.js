@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1427-20261230';
+const QM_APPJS_V='1428-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8493,8 +8493,8 @@ function _bsheetOggi(ts){return !!ts&&new Date(ts).toDateString()===new Date().t
 function _bsheetSlot(){
   const st=_bsheetStato(),ar=_bsheetOggi(st.ar);
   const slot=document.getElementById('uc-bsheet');if(!slot)return;
-  // Solo la Galleria: la previsione SoulArt la fa Compass dalle Prenotazioni (27/12/2026) e il suo
-  // riquadro è stato tolto (QM, 30/12/2026).
+  // Solo la Galleria: la previsione SoulArt la fa Compass dalle Prenotazioni (27/12/2026); il
+  // riquadro «Correggi archivio colazioni» si usa solo se serve e non conta qui (QM, 30/12/2026).
   const sub=ar?fmtUploadTs(st.ar):'Manca Galleria';
   slot.classList.toggle('loaded',ar);
   const s=document.getElementById('uc-bsheet-sub');if(s)s.textContent=sub;
@@ -8527,31 +8527,24 @@ async function bsheetHandle(quale,file){
     const linee=await _bsheetLinee(file);
     const res=_bsheetRighe(linee,_prenOggiIso());
     const gg=iso=>{const[a,m,g]=iso.split('-');return g+'/'+m;};
-    // SoulArt: i giorni gia' passati del PDF correggono l'archivio colazioni (_bkfCorreggiDaPms).
-    let corr='';
+    // SoulArt: corregge soltanto l'archivio colazioni coi giorni già passati (_bkfCorreggiDaPms).
+    // Niente foglio Google né previsione: la fa Compass dalle Prenotazioni (QM, 30/12/2026).
     if(quale==='sa'){
       const pas=_bsheetPassati(linee,_prenOggiIso());
-      if(pas.length){
-        let r;try{r=await _bkfCorreggiDaPms(pas);}catch(e){r={errore:String(e&&e.message||e)};}
-        corr=r.errore?' ⚠️ Archivio colazioni NON corretto: '+r.errore+'.'
-          :r.cambi.length?' Archivio colazioni corretto dal PMS: '+r.cambi.map(c=>gg(c.iso)+' '+(c.prima==null?'':c.prima+' → ')+c.dopo).join(', ')+'.'
-          :' Archivio colazioni già uguale al PMS ('+pas.map(p=>gg(p.iso)).join(', ')+').';
-        if(!res.righe.length){msg('SoulArt:'+corr,r.errore?'error':'success');return;}
-      }
+      if(!pas.length){msg('Nel PDF non ci sono giorni già passati: per correggere l\'archivio stampa il Report pasti del giorno sbagliato.','error');return;}
+      let r;try{r=await _bkfCorreggiDaPms(pas);}catch(e){r={errore:String(e&&e.message||e)};}
+      msg(r.errore?'Archivio colazioni NON corretto: '+r.errore+'.'
+        :r.cambi.length?'Archivio colazioni corretto dal PMS: '+r.cambi.map(c=>gg(c.iso)+' '+(c.prima==null?'':c.prima+' → ')+c.dopo).join(', ')+'.'
+        :'Archivio colazioni già uguale al PMS ('+pas.map(p=>gg(p.iso)).join(', ')+').',r.errore?'error':'success');
+      return;
     }
     if(!res.righe.length){msg(nome+': nel PDF non ci sono giorni dal '+gg(res.da)+'. Stampa il Report pasti dal '+gg(res.da)+' per 8 giorni.','error');return;}
     const avviso=res.primo!==res.da?' Attenzione: il PDF parte dal '+gg(res.primo)+' invece che dal '+gg(res.da)+'.':res.righe.length<BSHEET_N?' Attenzione: il PDF arriva solo al '+gg(res.ultimo)+' ('+res.righe.length+' giorni su 8).':'';
-    let ok;
-    if(quale==='ar'){
-      bkfSheetARData=res.righe;bkfSheetARRenderTable();LS.set('bkfSheetARData',bkfSheetARData);
-      bkfARChartData=bkfSheetARData;LS.set('bkfARChartData',bkfARChartData);bkfSheetARSetStatus('ready');try{bkfRenderChartAR();}catch(e){}
-      msg(nome+': invio al foglio Google…');ok=await bkfSheetARSync();
-    }else{
-      bkfSheetData=res.righe;bkfSheetRenderTable();bkfChartData=bkfSheetData;LS.set('bkfChartData',bkfChartData);bkfSheetSetStatus('ready');try{bkfRenderChart();}catch(e){}
-      msg(nome+': invio al foglio Google…');ok=await bkfSheetSync();
-    }
-    msg((ok?nome+': '+res.righe.length+' giorni ('+res.righe[0].d+' – '+res.righe[res.righe.length-1].d+') inviati al foglio Google.'+avviso
-          :nome+': PDF letto ma l\'invio al foglio Google non è riuscito. Riprova, oppure dal Breakfast Sheet premi «Sincronizza».'+avviso)+corr,ok&&!avviso&&!/⚠️/.test(corr)?'success':'error');
+    bkfSheetARData=res.righe;bkfSheetARRenderTable();LS.set('bkfSheetARData',bkfSheetARData);
+    bkfARChartData=bkfSheetARData;LS.set('bkfARChartData',bkfARChartData);bkfSheetARSetStatus('ready');try{bkfRenderChartAR();}catch(e){}
+    msg(nome+': invio al foglio Google…');const ok=await bkfSheetARSync();
+    msg(ok?nome+': '+res.righe.length+' giorni ('+res.righe[0].d+' – '+res.righe[res.righe.length-1].d+') inviati al foglio Google.'+avviso
+          :nome+': PDF letto ma l\'invio al foglio Google non è riuscito. Riprova, oppure dal Breakfast Sheet premi «Sincronizza».'+avviso,ok&&!avviso?'success':'error');
   }catch(err){msg(nome+': errore nella lettura del PDF ('+(err&&err.message?err.message:err)+').','error');}
 }
 (function initBsheet(){
