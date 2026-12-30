@@ -221,7 +221,7 @@ quelle già provate e scartate.
 ## §§ Section Map (app.js)
 
 Si rigenera con `grep -n "// §§" app.js | sed 's|// §§||'`. Un controllo in `test/esegui.sh`
-verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25153 righe.
+verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25171 righe.
 
 | Riga | Sezione |
 |------|---------|
@@ -265,14 +265,14 @@ verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25153 righe.
 | 14539 | CONTROLLO MATTINO (cmLoad, cmRender) |
 | 14874 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
 | 15206 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
-| 16667 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
-| 17196 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
-| 20177 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
-| 20858 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
-| 21346 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
-| 21443 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
-| 21978 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
-| 22171 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
-| 22726 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
-| 23670 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
-| 24968 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |
+| 16685 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
+| 17214 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
+| 20195 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
+| 20876 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
+| 21364 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
+| 21461 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
+| 21996 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
+| 22189 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
+| 22744 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
+| 23688 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
+| 24986 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |

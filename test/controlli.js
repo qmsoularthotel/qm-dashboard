@@ -2992,7 +2992,9 @@ sez('Elenchi condivisi col telefono: la fusione a tre non perde niente');
     var R = _ddtDaRecuperare([{ id: '1', fornitore: 'SDM', numero_ddt: '10', totale_ordine: 5, data: '19/11/2025', ts: T(20, 11) }, { id: '2', fornitore: 'SDM', numero_ddt: '10', totale_ordine: 5, data: '19/11/2026', ts: T(20, 11) }, { id: '3', fornitore: 'MARR', numero_ddt: '7', totale_ordine: 9, data: '06/11/2026', ts: T(7, 11) }, { id: '4', fornitore: 'MARR', numero_ddt: '8', totale_ordine: 1, data: '01/12/2026', ts: T(2, 12) }], [{ id: '4', fornitore: 'MARR', numero_ddt: '8' }]);
     if (!_g) delete globalThis.ddtNormFornGeneric;
     ok('recupero DDT: solo i mancanti, il doppione una volta con la data giusta', R.manca.map(function (d) { return d.id; }).join() + ' ' + R.doppi, '3,2 1');
-    ok('recupero DDT: prima legge il cloud, poi chiede conferma', /_qmCloudLeggi\(DDT_KEY\)[^]*if\(!c\.ok\)[^]*cqConferma\([^]*ddtSave\(ddtGet\(\)\.concat/.test(String(ddtRecuperaFile)), true);
+    ok('recupero DDT: prima legge il cloud, poi chiede conferma, poi salva solo gli spuntati', /_qmCloudLeggi\(DDT_KEY\)[^]*if\(!c\.ok\)[^]*cqConferma\([^]*input\[data-ddt\]:checked[^]*ddtSave\(ddtGet\(\)\.concat\(presi\)/.test(String(ddtRecuperaFile)) && /multiple=true/.test(String(ddtRecupera)), true);
+    var U = _ddtUnisciBackup([{ giorno: '2026-11-26', ddt: [{ id: 'x', v: 2 }] }, { giorno: '2026-11-21', ddt: [{ id: 'x', v: 1 }, { id: 'y', v: 1 }] }]);
+    ok('recupero DDT: più backup insieme, vale la copia più recente e si dice fino a quando c\'era', U.ddt.map(function (d) { return d.id + d.v + U.visti[d.id]; }).sort().join(), 'x22026-11-26,y12026-11-21');
   })();
 
   // I salvataggi di Compass passano tutti dalla fusione.

@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1433-20261230';
+const QM_APPJS_V='1434-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15920,7 +15920,7 @@ function ddtRenderSpese(){
       <button onclick="ddtSetTab('analisi')" style="flex:1;padding:9px;border:none;border-left:1px solid var(--border);background:${_ddtTab==='analisi'?'var(--accent)':'var(--surface)'};color:${_ddtTab==='analisi'?'#fff':'var(--text-dim)'};font-weight:700;font-size:var(--fs-xs);cursor:pointer;">🔍 Insights Breakfast</button>
     </div>
     <button onclick="ddtOpenPrintModal()" style="padding:9px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-weight:700;font-size:var(--fs-xs);cursor:pointer;white-space:nowrap;flex-shrink:0;">🖨️ Report</button>
-    <button class="btn-ghost" onclick="ddtRecupera()" title="Rimette i DDT spariti leggendoli da un backup di Compass">Recupera da backup</button>
+    <button class="btn-ghost" onclick="ddtRecupera()" title="Scegli tutti i backup insieme: Compass trova da solo i DDT che mancano">Cerca DDT mancanti</button>
   </div>`;
   if(_ddtTab==='analisi'){view.innerHTML=tabBar+ddtBuildAnalisi();return;}
   const mon=ddtCurMonth();
@@ -16294,26 +16294,44 @@ function _ddtDaRecuperare(backup,attuali){
     .forEach(d=>{const k=ch(d);if(visti.has(k)){doppi++;return;}visti.add(k);manca.push(d);});
   return{manca:manca.sort((a,b)=>(a.ts||0)-(b.ts||0)),doppi};
 }
+// Più backup insieme: di ogni DDT si tiene la copia del backup più recente che lo contiene, e quel
+// giorno (`visti`) dice fino a quando c'era. `file` = [{giorno:'2026-11-26',ddt:[…]}]. Pura.
+function _ddtUnisciBackup(file){
+  const per={},visti={};
+  (file||[]).slice().sort((a,b)=>a.giorno<b.giorno?-1:a.giorno>b.giorno?1:0).forEach(f=>f.ddt.forEach(d=>{if(d&&d.id){per[d.id]=d;visti[d.id]=f.giorno;}}));
+  return{ddt:Object.values(per),visti};
+}
+// Il QM non può sapere in che giorno si è perso un dato (30/12/2026): sceglie TUTTI i backup.
 function ddtRecupera(){
-  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
-  inp.onchange=()=>{if(inp.files[0])ddtRecuperaFile(inp.files[0]);};
+  const inp=document.createElement('input');inp.type='file';inp.multiple=true;inp.accept='.json,application/json';
+  inp.onchange=()=>{if(inp.files.length)ddtRecuperaFile([...inp.files]);};
   inp.click();
 }
-async function ddtRecuperaFile(file){
-  let b=null;
-  try{const j=JSON.parse(await file.text());b=j&&j.dati&&j.dati.qm_ddt;if(typeof b==='string')b=JSON.parse(b);}catch(e){b=null;}
-  if(!Array.isArray(b)){cqAvviso('File non valido','Scegli un backup di Compass: si chiama «compass-archivio-» seguito dalla data.');return;}
+async function ddtRecuperaFile(scelti){
+  const file=[];
+  for(const f of scelti){
+    try{
+      const j=JSON.parse(await f.text());let b=j&&j.dati&&j.dati.qm_ddt;if(typeof b==='string')b=JSON.parse(b);
+      if(Array.isArray(b))file.push({giorno:(String(f.name).match(/\d{4}-\d{2}-\d{2}/)||[''])[0],ddt:b});
+    }catch(e){}
+  }
+  if(!file.length){cqAvviso('Nessun backup valido','Scegli i file di backup di Compass: si chiamano «compass-archivio-» seguito dalla data. Puoi selezionarli tutti insieme.');return;}
   // Si confronta col cloud di adesso: senza averlo letto non si propone niente.
   const c=await _qmCloudLeggi(DDT_KEY);
   if(!c.ok){cqAvviso('Cloud non raggiungibile','Riprova fra poco: senza leggere i DDT di adesso non si recupera nulla.');return;}
   _qmElencoAssorbi(DDT_KEY,c.val,[]);
-  const r=_ddtDaRecuperare(b,ddtGet()),nd=r.doppi?'<br>'+r.doppi+(r.doppi===1?' doppione non verrà rimesso.':' doppioni non verranno rimessi.'):'';
-  if(!r.manca.length){cqAvviso('Niente da recuperare','Tutti i DDT di questo backup sono già in Compass.'+nd);return;}
-  const el=r.manca.slice(0,30).map(d=>_esc(d.data)+' · '+_esc(d.fornitore)+' · '+ddtFmt(d.totale_ordine)).join('<br>')+(r.manca.length>30?'<br>… e altri '+(r.manca.length-30):'');
-  if(!await cqConferma(r.manca.length===1?'Recuperare 1 DDT?':'Recuperare '+r.manca.length+' DDT?','<div style="max-height:45vh;overflow-y:auto;">'+el+'</div>Quelli già in Compass non cambiano. Se qualcuno di questi l\'avevi eliminato tu, tornerà.'+nd,{ok:'Recupera'}))return;
-  const ok=await ddtSave(ddtGet().concat(r.manca));
+  const u=_ddtUnisciBackup(file),r=_ddtDaRecuperare(u.ddt,ddtGet());
+  const letti=file.length===1?'1 backup letto':file.length+' backup letti',nd=r.doppi?'<br>'+r.doppi+(r.doppi===1?' doppione escluso.':' doppioni esclusi.'):'';
+  const saltati=scelti.length-file.length,ns=saltati?'<br>'+saltati+' file non leggibili, saltati.':'';
+  if(!r.manca.length){cqAvviso('Non manca nessun DDT',letti+': tutti i loro DDT sono in Compass.'+nd+ns);return;}
+  const gg=g=>g?g.split('-').reverse().join('/'):'data ignota';
+  const el=r.manca.map((d,i)=>`<label class="ddt-rec"><input type="checkbox" checked data-ddt="${i}"><span><b>${_esc(d.data)} · ${_esc(d.fornitore)} · ${ddtFmt(d.totale_ordine)}</b><small>c'era fino al backup del ${gg(u.visti[d.id])}</small></span></label>`).join('');
+  if(!await cqConferma(r.manca.length===1?'Manca 1 DDT':'Mancano '+r.manca.length+' DDT',letti+'. Togli la spunta a quelli che avevi eliminato tu.<div class="ddt-rec-l">'+el+'</div>Quelli già in Compass non cambiano.'+nd+ns,{ok:'Recupera'}))return;
+  const presi=[...document.querySelectorAll('#cqSub input[data-ddt]:checked')].map(x=>r.manca[+x.dataset.ddt]);
+  if(!presi.length)return;
+  const ok=await ddtSave(ddtGet().concat(presi));
   ddtRenderSpese();ddtRenderList();
-  cqAvviso(ok?'DDT recuperati':'Recupero non arrivato al cloud',ok?r.manca.length+' DDT rimessi in Spese Fornitori e nell\'app Breakfast.':'Controlla la connessione e riprova con lo stesso file.');
+  cqAvviso(ok?'DDT recuperati':'Recupero non arrivato al cloud',ok?presi.length+' DDT rimessi in Spese Fornitori e nell\'app Breakfast.':'Controlla la connessione e riprova con gli stessi file.');
 }
 async function ddtDelete(id){
   if(!await cqConferma('Eliminare questo DDT?','Le righe di spesa collegate spariranno dalle analisi.',{ok:'Elimina'}))return;

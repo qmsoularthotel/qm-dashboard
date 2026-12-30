@@ -1313,6 +1313,11 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
 }
 /* Upload Center › Breakfast Sheet (26/11/2026): due riquadri affiancati, SoulArt e Galleria,
    con sotto quando è stato inviato oggi. Classi di sempre (.upload-box). */
+/* Spese Fornitori › «Cerca DDT mancanti»: elenco con le spunte dentro la conferma (30/12/2026) */
+.ddt-rec-l{max-height:40vh;overflow-y:auto;margin:10px 0;border:1px solid var(--border);border-radius:8px;text-align:left;}
+.ddt-rec{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;cursor:pointer;color:var(--text);}
+.ddt-rec+.ddt-rec{border-top:1px solid var(--border-light);}
+.ddt-rec small{display:block;color:var(--text-dim);}
 .bsheet-box{display:grid;grid-template-columns:1fr;gap:6px;margin:8px 0 4px;}
 .bsheet-box .upload-box{padding:10px 6px;}
 .bsheet-riga{display:flex;justify-content:space-between;gap:8px;font-size:var(--fs-xxs);color:var(--text-muted);padding:1px 0;}

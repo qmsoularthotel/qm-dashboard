@@ -82,9 +82,11 @@ tutto il sito) era taciuto. Base avanti, copia indietro: al giro dopo i record n
   spariti insieme sono un guasto e si tengono;
 - `ddtGet`/`ddtBkfGet` leggono con `_qmLocale`: un DDT inserito a memoria piena parte lo stesso.
 
-**Recupera da backup** (Spese Fornitori, `ddtRecupera` → `_ddtDaRecuperare`): si sceglie un
-`compass-archivio-*.json`, si vede l'elenco dei DDT mancanti e si rimettono dopo conferma. I doppioni
-(stesso fornitore, numero e totale) no. Quelli già presenti non cambiano.
+**Cerca DDT mancanti** (Spese Fornitori, `ddtRecupera`): si selezionano **tutti** i `compass-archivio-*.json`
+insieme, perché il QM non può sapere in che giorno si è perso un dato. `_ddtUnisciBackup` tiene di ogni DDT
+la copia più recente, `_ddtDaRecuperare` trova quelli che mancano sul cloud; l'elenco ha le spunte e dice fino
+a quale backup c'erano. Si rimettono solo dopo conferma, senza doppioni (stesso fornitore, numero e totale);
+quelli già presenti non cambiano.
 
 ### Consumo KV — il polling si ferma a scheda nascosta
 
