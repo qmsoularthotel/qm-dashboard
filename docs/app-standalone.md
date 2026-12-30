@@ -610,6 +610,9 @@ l'icona Foglio lampeggia con la didascalia nella barra al posto del nome (sopra 
 (`_fgAtteso`, `fgNuovoControlla`), anche se è già stato aperto. Controllo ogni minuto a scheda visibile;
 trovato il foglio non si legge più il cloud. Prima delle 7 vale il foglio di oggi, dopo quello di domani.
 
+**Icone della barra in basso** (30/12/2026, QM, proposta A): tondi con icona a linea come nel menu di
+Compass, al posto delle emoji; anello oro sulla scheda aperta. Scartata la B, solo linea.
+
 ## Housekeeping e Breakfast: la mattina ripartivano dal giorno di ieri (23/11/2026)
 
 Trovato in una ricerca di difetti. Le due app ricordavano il giorno scelto con le frecce come
