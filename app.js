@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1430-20261230';
+const QM_APPJS_V='1431-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -11286,7 +11286,7 @@ function _bkfChartRender(elId,pts,activeIdx,emptyMsg,legendBar,legendLine){
 // Grafico coperti SoulArt dalle Prenotazioni (QM, 30/12/2026; prima dal PDF «BKF Soul»): gli stessi
 // numeri della previsione del foglio. I giorni che il PDF non copre non si disegnano. Pura.
 function _bkfPuntiPren(pren,oggiIso){
-  return _bfoPrevisione(pren,oggiIso,[]).righe.filter(r=>r.bb!=null).map(r=>({label:r.d.split(' ')[0],v:r.ro+r.bb,nc:r.ro}));
+  return _bfoPrevisione(pren,oggiIso,[]).righe.filter(r=>r.bb!=null).map(r=>({label:r.d,v:r.ro+r.bb,nc:r.ro}));
 }
 // Senza `pren` (sincronizzazione) rilegge l'ultimo caricamento, ma solo se la pagina è aperta.
 async function bkfRenderChart(pren){

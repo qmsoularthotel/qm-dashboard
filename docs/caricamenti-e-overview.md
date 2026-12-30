@@ -179,7 +179,7 @@ della Galleria resta finché non c'è il modulo di OPS. Un controllo verifica ch
 **Tolto «Aggiornamento giornaliero» del SoulArt** (QM, 30/12/2026): lettura AI del «BKF Soul» e invio al
 foglio Google (`bkfSheetAnalyze`, `bkfSheetSync`, `SHEETS_URL`) non ci sono più. Il grafico «Andamento
 coperti settimanale» si disegna dalle Prenotazioni (`_bkfPuntiPren`, gli stessi numeri di
-`_bfoPrevisione`, 6 giorni), non da `qm_bkfChartData`, che non si scrive più. La Galleria resta com'era.
+`_bfoPrevisione`, 6 giorni, con giorno e data sotto ogni colonna), non da `qm_bkfChartData`, che non si scrive più. La Galleria resta com'era.
 **Gruppi colazione accanto al grafico, tolte le «Note operative»** dal SoulArt (QM, 30/12/2026): nessuna
 app le leggeva. Le stesse note (`qm_bkfNotes`, uniche per le due pagine) restano nella pagina della Galleria.
 
