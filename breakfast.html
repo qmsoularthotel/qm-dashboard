@@ -559,7 +559,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.10';
+const QM_APP_BUILD='2026-12-30.12';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1796,6 +1796,10 @@ function ddtBkfRenderSpese(){
         <div style="font-size:10px;color:rgba(255,255,255,0.55);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;">Coperti (${copLabel})</div>
         <div style="font-size:20px;font-weight:800;color:#fff;">☕ ${copertiMon}</div>
       </div>
+      ${totale>0?`<div style="text-align:right;">
+        <div style="font-size:10px;color:rgba(255,255,255,0.55);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;">Costo per coperto</div>
+        <div style="font-size:20px;font-weight:800;color:#fff;white-space:nowrap;"><span style="font-size:12px;font-weight:600;opacity:.7;">circa</span> ${ddtBkfFmt(totale/copertiMon)}</div>
+      </div>`:''}
     </div>`:''}
   </div>`;
 

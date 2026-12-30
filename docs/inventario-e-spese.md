@@ -231,6 +231,9 @@ Due modifiche successive (stessa logica su Compass e `breakfast.html`):
 - **🔔 Proiezione mese corrente** (l'alert con spesa-a-oggi vs proiezione fine mese) ora è la **prima** sezione della tab Analisi, prima di "☕ Spesa e coperti mensili": è l'informazione più immediatamente azionabile (dove sta andando la spesa *questo* mese), la tabella sotto è lo storico di dettaglio.
 - **Eliminato interamente il pannello "📊 Variazione mese su mese"** (su Compass; su `breakfast.html` la stessa logica esisteva già come variabile `variazioni` calcolata ma mai renderizzata — codice morto, rimosso anche quello). Scomponeva la variazione di spesa in "impatto coperti" vs "prezzi & volumi" — giudicato di troppo dettaglio/difficile da leggere insieme alla tabella sopra, che con la colonna €/coperto copre già la stessa domanda in modo più diretto. Non toccare per errore il testo `_varLine`/i delta della tabella "Spesa e coperti mensili" (sezione precedente) pensando che sia lo stesso pannello: sono due cose diverse, uno resta e uno è stato tolto.
 
+**Costo indicativo per coperto** nel riquadro del totale dell'app Breakfast (30/12/2026): spesa del mese diviso
+coperti BB fino a oggi, lo stesso «€/cop.» della tabella Analisi. Se mancano DDT risulta più basso del vero.
+
 **Tabella dell'app Breakfast** (30/12/2026): il «vs …» sta **sotto** la percentuale (`.an-vs`), prima era accanto
 senza andare a capo e sul telefono le colonne si accavallavano.
 
