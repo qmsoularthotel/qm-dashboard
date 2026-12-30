@@ -881,3 +881,9 @@ Le prenotazioni portano date senza anno («1/1»). `_bkfParseShortDate` (app.js)
 (breakfast.html) usavano l'anno in corso: a fine dicembre chi partiva a gennaio risultava già partito, e
 a gennaio chi era arrivato a dicembre non ancora arrivato. Ora vale l'anno che porta la data più vicina a
 oggi; se l'anno è scritto resta quello.
+
+### App Breakfast — niente emoji (30/12/2026)
+
+Le icone sono di linea, in stile Compass: `bkIco('tazza')` e simili, classe `.bk-ic` (colore e misura del
+testo). Un messaggio con icona passa da `innerHTML`, quindi il testo va in `_bkEsc`. Nelle categorie di spesa
+l'emoji resta solo dentro `label`, uguale a `app.js`: a schermo si toglie e si vede l'immagine.

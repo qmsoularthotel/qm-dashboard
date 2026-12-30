@@ -144,7 +144,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .bk-chip small{font-weight:500;color:var(--text-dim);margin-left:4px;}
 .bk-sm{display:block;font-size:11px;color:var(--text-dim);margin-top:1px;}
 .bk-add{font-size:12px;font-weight:700;color:var(--accent);background:none;border:1px solid var(--border);border-radius:7px;padding:4px 10px;font-family:inherit;cursor:pointer;}
-/* Intolleranze con un tocco (12/12/2026, QM): «📝+» accanto alla camera e scelte pronte */
+/* Intolleranze con un tocco (12/12/2026, QM): «nota +» accanto alla camera e scelte pronte */
 .bk-add-int{padding:4px 8px;flex-shrink:0;}
 .bk-tags{display:flex;flex-wrap:wrap;gap:6px;}
 .bk-tag{font-size:13px;font-weight:700;color:var(--accent);background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:8px 12px;font-family:inherit;cursor:pointer;}
@@ -214,6 +214,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-se
 .bottom-nav-item span svg{width:17px;height:17px;}
 .bottom-nav-item.active span{border-color:#c9952f;}
 /* Analisi: il confronto sta sotto la percentuale, non accanto (sul telefono le colonne si accavallavano, 30/12/2026) */
+/* Icone di linea al posto delle emoji: funzione bkIco */
+.bk-ic{width:1.15em;height:1.15em;vertical-align:-.2em;flex-shrink:0;}
 .an-vs{display:block;font-size:9px;font-weight:400;color:var(--text-dim);}
 /* Foglio appena stampato da Compass: didascalia che lampeggia e icona ferma in oro, fino alle 7:00 del giorno del foglio (30/12/2026, QM) */
 .fg-nuovo-t{display:none;}
@@ -333,6 +335,31 @@ body{padding-bottom:90px;}
   </div>
 </nav>
 
+<script>
+// Icone di linea in stile Compass al posto delle emoji (30/12/2026): prendono il colore e la misura del testo.
+function bkIco(n){
+  const p={
+    tazza:'<path d="M4 8h13v5a5 5 0 0 1-5 5H8a4 4 0 0 1-4-4z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2"/><path d="M6 5c0-.8.5-1 1-2M10 5c0-.8.5-1 1-2"/>',
+    foglio:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    foto:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/>',
+    nota:'<path d="M20 13v7H4V4h8"/><path d="M18.5 2.5l3 3L13 14l-4 1 1-4z"/>',
+    modifica:'<path d="M17 3l4 4L8 20l-5 1 1-5z"/><path d="M14 6l4 4"/>',
+    elimina:'<path d="M3 6h18M8 6V3h8v3M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
+    salva:'<path d="M4 3h13l4 4v14H4z"/><path d="M8 3v5h7V3M8 21v-7h9v7"/>',
+    avviso:'<path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17v.01"/>',
+    data:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v5M16 2v5"/>',
+    persone:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M19 15c2 1 3 3 3 6"/>',
+    ora:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    andamento:'<path d="M3 17l6-6 4 4 8-9"/><path d="M15 6h6v6"/>',
+    categoria:'<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',
+    top:'<path d="M7 3h10v7a5 5 0 0 1-10 0z"/><path d="M7 5H3c0 4 1 6 4 6M17 5h4c0 4-1 6-4 6M12 15v6M8 21h8"/>',
+    confronto:'<path d="M12 3v18M7 21h10M4 7h16"/><path d="M4 7l-3 7h6zM20 7l-3 7h6z"/>',
+    ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    errore:'<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'
+  }[n]||'';
+  return '<svg class="bk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+}
+</script>
 <script src="ddt-shared.js?v=3"></script>
 <script>
 const PROXY='https://anthropic-proxy.qm-d82.workers.dev';
@@ -559,7 +586,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.12';
+const QM_APP_BUILD='2026-12-30.14';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -952,7 +979,7 @@ function renderDay(){
       <div class="bk-tre">${card('co',coCop,coTit)}${card('int',intCop,'Intolleranze',intRows.length>0)}${card('bk',bkCop,'Booking.com')}</div>`;
     if(ap==='co'){
       html+=`<div class="pan bk-det"><div class="pan-head"><span class="pan-t">${coTit}</span><span class="pan-s bk-ps">include i room only</span></div>`+
-        (coRows.length?`<div class="bk-chips">${coRows.map(r=>`<button class="bk-chip" onclick="bkIntAggiungi('${_bkArg(r.camera)}')" title="Segna un'intolleranza">${_bkEsc(_bkCam(r.camera))}${intCam.has(r.camera)?' <span title="ha un\'intolleranza">📝</span>':''}<small>${pax(r)||''}</small></button>`).join('')}</div>`
+        (coRows.length?`<div class="bk-chips">${coRows.map(r=>`<button class="bk-chip" onclick="bkIntAggiungi('${_bkArg(r.camera)}')" title="Segna un'intolleranza">${_bkEsc(_bkCam(r.camera))}${intCam.has(r.camera)?' <span title="ha un\'intolleranza">'+bkIco('nota')+'</span>':''}<small>${pax(r)||''}</small></button>`).join('')}</div>`
           :`<div class="bk-r" style="color:var(--text-dim);">Nessuno in check out ${isToday?'oggi':'domani'}.</div>`)+`</div>`;
     }else if(ap==='int'){
       html+=`<div class="pan bk-det"><div class="pan-head"><span class="pan-t">Intolleranze</span><button class="bk-add" onclick="bkIntAggiungi()">+ Aggiungi</button></div>`+
@@ -962,15 +989,15 @@ function renderDay(){
     }else if(ap==='bk'){
       html+=`<div class="pan bk-det"><div class="pan-head"><span class="pan-t">Booking.com</span><span class="pan-s bk-ps">${bkCop} coperti · ${camere(bkRows.length)}</span></div>`;
       if(isToday&&bkfRoomAmbiguous){
-        html+=`<div class="bk-r" style="background:#fff3e0;color:#a05a00;font-weight:600;">⚠️ Cambi camera oggi non riconducibili con certezza — verifica manualmente.</div>`;
+        html+=`<div class="bk-r" style="background:#fff3e0;color:#a05a00;font-weight:600;">${bkIco('avviso')} Cambi camera oggi non riconducibili con certezza — verifica manualmente.</div>`;
       }
       html+=bkRows.length?bkRows.map(r=>`<div class="bk-r">
         <span class="bk-cam">${_bkEsc(_bkCam(r.camera))}</span>
-        <span class="bk-nome">${_bkEsc(r.nome)||'—'}${intCam.has(r.camera)?' <span title="ha un\'intolleranza">📝</span>':''}</span>
+        <span class="bk-nome">${_bkEsc(r.nome)||'—'}${intCam.has(r.camera)?' <span title="ha un\'intolleranza">'+bkIco('nota')+'</span>':''}</span>
         ${pax(r)?`<span class="bk-out">${pax(r)} pax</span>`:''}
         ${r.trattamento?`<span class="bk-tr">${_bkEsc(r.trattamento)}</span>`:''}
         <span class="bk-out">out ${_bkEsc(r.checkout)||'—'}</span>
-        <button class="bk-add bk-add-int" onclick="bkIntAggiungi('${_bkArg(r.camera)}')" aria-label="Segna un'intolleranza">📝+</button>
+        <button class="bk-add bk-add-int" onclick="bkIntAggiungi('${_bkArg(r.camera)}')" aria-label="Segna un'intolleranza">${bkIco('nota')}+</button>
       </div>`).join(''):`<div class="bk-r" style="color:var(--text-dim);">Nessun ospite BB Booking.com questo giorno.</div>`;
       html+=`</div>`;
     }
@@ -1006,9 +1033,9 @@ function renderDay(){
           <span style="font-size:15px;font-weight:700;color:var(--text);">${g.nome}</span>${badge}
         </div>
         <div style="display:flex;gap:14px;font-size:13px;color:var(--text-dim);flex-wrap:wrap;">
-          <span>📅 ${fmt(g.arrivo||g.data)} → ${fmt(g.partenza||g.arrivo||g.data)}</span>
-          <span style="font-weight:700;color:var(--text);">👥 ${g.pax} persone</span>
-          ${g.orario?`<span style="color:var(--amber);">🕐 ${g.orario}</span>`:''}
+          <span>${bkIco('data')} ${fmt(g.arrivo||g.data)} → ${fmt(g.partenza||g.arrivo||g.data)}</span>
+          <span style="font-weight:700;color:var(--text);">${bkIco('persone')} ${g.pax} persone</span>
+          ${g.orario?`<span style="color:var(--amber);">${bkIco('ora')} ${g.orario}</span>`:''}
         </div>
         ${g.note?`<div style="font-size:12px;color:var(--text-muted);font-style:italic;margin-top:4px;">${g.note}</div>`:''}
       </div>`;
@@ -1794,7 +1821,7 @@ function ddtBkfRenderSpese(){
     ${copertiMon?`<div style="border-top:1px solid rgba(255,255,255,0.15);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <div>
         <div style="font-size:10px;color:rgba(255,255,255,0.55);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;">Coperti (${copLabel})</div>
-        <div style="font-size:20px;font-weight:800;color:#fff;">☕ ${copertiMon}</div>
+        <div style="font-size:20px;font-weight:800;color:#fff;">${bkIco('tazza')} ${copertiMon}</div>
       </div>
       ${totale>0?`<div style="text-align:right;">
         <div style="font-size:10px;color:rgba(255,255,255,0.55);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px;">Costo per coperto</div>
@@ -1849,7 +1876,7 @@ function ddtBkfRenderSpese(){
   h+=`</tbody></table></div></div>`;
 
   h+=`<button onclick="ddtBkfOpenUploadModal()" style="width:100%;padding:13px;border-radius:12px;background:#1c3a5e;color:#fff;border:none;border-bottom:3px solid #c9952f;cursor:pointer;font-weight:700;font-size:15px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;gap:10px;">
-    <span style="font-size:20px;">📷</span> Carica nuovo DDT
+    <span style="font-size:20px;">${bkIco('foto')}</span> Carica nuovo DDT
   </button>`;
 
   view.innerHTML=h;
@@ -2067,7 +2094,7 @@ function ddtBkfBuildAnalisi(){
     const alertBorder=big?(isOver?'#dc2626':'#16a34a'):'#d97706';
     const alertFg=big?(isOver?'#dc2626':'#16a34a'):'#92400e';
     h+=`<div style="margin-bottom:20px;">
-    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:8px;">🔔 Proiezione mese corrente</div>
+    <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:8px;">${bkIco('andamento')} Proiezione mese corrente</div>
     <div style="background:${alertColor};border:1px solid ${alertBorder};border-radius:10px;padding:14px 16px;">
       <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
         <div><div style="font-size:10px;color:var(--text-dim);margin-bottom:2px;">Spesa al ${dayOfMon}/${String(todayD.getMonth()+1).padStart(2,'0')}</div>
@@ -2089,7 +2116,7 @@ function ddtBkfBuildAnalisi(){
   // mese in corso confrontato a parità di giorni — non contro il mese precedente intero,
   // che mostrava sempre e comunque un calo enorme indipendentemente dal ritmo reale.
   h+=`<div style="margin-bottom:20px;">
-  <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:4px;">☕ Spesa e coperti mensili</div>
+  <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:4px;">${bkIco('tazza')} Spesa e coperti mensili</div>
   <div style="font-size:11px;color:var(--text-dim);margin-bottom:10px;">Spesa fornitori e coperti BB per mese · sotto ogni valore la variazione rispetto al mese precedente.</div>`;
   if(!mesiTutti.length){h+=`<div style="color:var(--text-dim);font-size:12px;">Nessun dato — carica DDT e report pasti.</div>`;}
   else{
@@ -2158,7 +2185,7 @@ function ddtBkfBuildAnalisi(){
     const isCurCat=selMese===nowYMCat;
     h+=`<div style="margin-bottom:20px;">
     <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
-      <div style="font-size:14px;font-weight:800;color:var(--text);flex:1;">🏷️ Spesa per categoria</div>
+      <div style="font-size:14px;font-weight:800;color:var(--text);flex:1;">${bkIco('categoria')} Spesa per categoria</div>
       <button onclick="ddtBkfNavAnalMese(-1)" style="width:28px;height:28px;border:1px solid var(--border);background:var(--surface);border-radius:7px;cursor:pointer;font-size:16px;line-height:1;flex-shrink:0;">‹</button>
       <span style="font-size:12px;font-weight:700;color:${isCurCat?'var(--accent)':'var(--text)'};min-width:90px;text-align:center;">${ddtBkfMonLabel(selMese)}</span>
       <button onclick="ddtBkfNavAnalMese(1)" style="width:28px;height:28px;border:1px solid var(--border);background:var(--surface);border-radius:7px;cursor:pointer;font-size:16px;line-height:1;flex-shrink:0;">›</button>
@@ -2213,7 +2240,7 @@ function ddtBkfBuildAnalisi(){
       const uncatTot=uncatSorted.reduce((s,p)=>s+p.val,0);
       h+=`<div style="margin-bottom:20px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:13px;font-weight:800;color:#92400e;">⚠️ Non classificati</span>
+        <span style="font-size:13px;font-weight:800;color:#92400e;">${bkIco('avviso')} Non classificati</span>
         <span style="font-size:11px;color:#92400e;font-weight:700;">${_fmt(uncatTot)}</span>
       </div>
       <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;overflow:hidden;">
@@ -2240,7 +2267,7 @@ function ddtBkfBuildAnalisi(){
     const isCurTop=selMese===new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0');
     h+=`<div style="margin-bottom:20px;">
     <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
-      <div style="font-size:14px;font-weight:800;color:var(--text);flex:1;">🏆 Top prodotti per spesa</div>
+      <div style="font-size:14px;font-weight:800;color:var(--text);flex:1;">${bkIco('top')} Top prodotti per spesa</div>
       <button onclick="ddtBkfNavAnalMese(-1)" style="width:28px;height:28px;border:1px solid var(--border);background:var(--surface);border-radius:7px;cursor:pointer;font-size:16px;line-height:1;flex-shrink:0;">‹</button>
       <span style="font-size:12px;font-weight:700;color:${isCurTop?'var(--accent)':'var(--text)'};min-width:90px;text-align:center;">${ddtBkfMonLabel(selMese)}</span>
       <button onclick="ddtBkfNavAnalMese(1)" style="width:28px;height:28px;border:1px solid var(--border);background:var(--surface);border-radius:7px;cursor:pointer;font-size:16px;line-height:1;flex-shrink:0;">›</button>
@@ -2276,7 +2303,7 @@ function ddtBkfBuildAnalisi(){
 
   // ── Confronto fornitori ──
   h+=`<div style="margin-bottom:20px;">
-  <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px;">⚖️ Stesso prodotto, fornitori diversi</div>`;
+  <div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px;">${bkIco('confronto')} Stesso prodotto, fornitori diversi</div>`;
   if(!multiItems.length){h+=`<div style="color:var(--text-dim);font-size:12px;">Nessun prodotto su più fornitori.</div>`;}
   else{multiItems.slice(0,12).forEach(p=>{
     h+=`<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:8px;">
@@ -2361,8 +2388,8 @@ function ddtBkfRenderList(){
             <tbody>${artRows}</tbody>
           </table>
           <div style="padding:10px 14px;border-top:1px solid var(--border);text-align:right;display:flex;gap:8px;justify-content:flex-end;">
-            <button onclick="ddtBkfOpenEditModal('${d.id}')" style="font-size:12px;padding:6px 14px;border-radius:8px;background:var(--accent-bg,#eef4ff);border:1px solid var(--accent);color:var(--accent);cursor:pointer;font-weight:600;">✏️ Modifica</button>
-            <button onclick="ddtBkfDelete('${d.id}')" style="font-size:12px;padding:6px 14px;border-radius:8px;background:#fff0f0;border:1px solid #fca5a5;color:#b91c1c;cursor:pointer;font-weight:600;">🗑 Elimina DDT</button>
+            <button onclick="ddtBkfOpenEditModal('${d.id}')" style="font-size:12px;padding:6px 14px;border-radius:8px;background:var(--accent-bg,#eef4ff);border:1px solid var(--accent);color:var(--accent);cursor:pointer;font-weight:600;">${bkIco('modifica')} Modifica</button>
+            <button onclick="ddtBkfDelete('${d.id}')" style="font-size:12px;padding:6px 14px;border-radius:8px;background:#fff0f0;border:1px solid #fca5a5;color:#b91c1c;cursor:pointer;font-weight:600;">${bkIco('elimina')} Elimina DDT</button>
           </div>
         </div>
       </div>`;
@@ -2396,16 +2423,16 @@ function ddtBkfOpenUploadModal(){
       <label style="font-size:10px;font-weight:700;color:var(--text-dim);display:block;margin-bottom:8px;">DOCUMENTO</label>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <label style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#1c3a5e;color:#fff;border-radius:12px;padding:16px 10px;cursor:pointer;font-size:13px;font-weight:700;min-height:80px;">
-          <span style="font-size:28px;">📷</span>Fotocamera
+          <span style="font-size:28px;">${bkIco('foto')}</span>Fotocamera
           <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="ddtBkfHandleFile(this)">
         </label>
         <label style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--surface2);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:16px 10px;cursor:pointer;font-size:13px;font-weight:700;min-height:80px;">
-          <span style="font-size:28px;">📄</span>Carica PDF
+          <span style="font-size:28px;">${bkIco('foglio')}</span>Carica PDF
           <input type="file" accept=".pdf,application/pdf" style="display:none;" onchange="ddtBkfHandleFile(this)">
         </label>
       </div>
     </div>
-    <div id="ddt-parse-status" style="display:none;padding:12px;background:#eef4ff;border-radius:8px;font-size:12px;color:var(--accent);margin-top:12px;">⏳ Analisi AI in corso…</div>
+    <div id="ddt-parse-status" style="display:none;padding:12px;background:#eef4ff;border-radius:8px;font-size:12px;color:var(--accent);margin-top:12px;">${bkIco('ora')} Analisi AI in corso…</div>
     <div id="ddt-parsed-result" style="display:none;"></div>
   </div>`;
   document.body.appendChild(m);
@@ -2441,10 +2468,10 @@ async function ddtBkfHandleFile(input){
   const status=document.getElementById('ddt-parse-status');
   const result=document.getElementById('ddt-parsed-result');
   const showErr=msg=>{
-    if(status){status.style.display='';status.style.background='#fee2e2';status.style.color='#991b1b';status.textContent='❌ '+msg;}
+    if(status){status.style.display='';status.style.background='#fee2e2';status.style.color='#991b1b';status.innerHTML=bkIco('errore')+' '+_bkEsc(msg);}
     else cqAvviso('Caricamento non riuscito',msg);
   };
-  if(status){status.style.display='';status.style.background='#eef4ff';status.style.color='var(--accent)';status.textContent='⏳ Analisi AI in corso…';}
+  if(status){status.style.display='';status.style.background='#eef4ff';status.style.color='var(--accent)';status.innerHTML=bkIco('ora')+' Analisi AI in corso…';}
   if(result)result.style.display='none';
   try{
     const base64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file);});
@@ -2493,7 +2520,7 @@ function ddtBkfShowParsed(d){
   const fornKnown=Object.keys(DDT_BKF).includes(d.fornitore)?d.fornitore:'';
   result.style.display='';
   result.innerHTML=`<div style="border-top:1px solid var(--border);padding-top:12px;">
-    <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:10px;">✅ DDT rilevato — verifica e conferma</div>
+    <div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:10px;">${bkIco('ok')} DDT rilevato — verifica e conferma</div>
     <div style="margin-bottom:10px;"><label style="font-size:10px;font-weight:700;color:var(--text-dim);display:block;margin-bottom:3px;">FORNITORE</label>
       <select onchange="_ddtParsedData.fornitore=this.value" style="width:100%;padding:7px 10px;border:1px solid ${fornKnown?'var(--border)':'#f59e0b'};border-radius:8px;font-size:12px;background:var(--surface);">
         <option value="" ${fornKnown?'':'selected'}>Seleziona…</option>
@@ -2529,7 +2556,7 @@ function ddtBkfShowParsed(d){
       </table>
     </div>
     <button onclick="ddtBkfAddArt()" style="font-size:11px;padding:5px 14px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;margin-bottom:12px;">+ Aggiungi riga</button>
-    <button onclick="ddtBkfConfirmSave()" style="width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">💾 Salva DDT</button>
+    <button onclick="ddtBkfConfirmSave()" style="width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">${bkIco('salva')} Salva DDT</button>
   </div>`;
 }
 function ddtBkfRemoveArt(i){if(!_ddtParsedData)return;_ddtParsedData.articoli.splice(i,1);ddtRecalcTotaleOrdine(_ddtParsedData);ddtBkfShowParsed(_ddtParsedData);}

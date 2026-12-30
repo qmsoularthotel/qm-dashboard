@@ -129,7 +129,7 @@ if ! grep -qF ".tc-nome-r{display:flex;" style.css || grep -E '^\.tc-(rip-box|no
 fi
 # Intolleranze (02/12/2026, QM: «anche se in checkout fanno colazione»): chi e' in check out
 # oggi si deve poter scegliere, e la sua chip in «In check out» porta il segno.
-if grep -qF "if(r.tipo==='partenza')return;" breakfast.html || ! grep -qF "📝</span>':''}<small>" breakfast.html; then
+if grep -qF "if(r.tipo==='partenza')return;" breakfast.html || ! grep -qF "bkIco('nota')+'</span>':''}<small>" breakfast.html; then
   echo "  NO  breakfast.html: le intolleranze escludono di nuovo le camere in check out"
   BKF_KO=1
 fi
