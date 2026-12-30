@@ -136,6 +136,8 @@ Ognuna è nata da un incidente vero; il racconto completo è nel file indicato.
   ordini, spunte recensioni — con la **fusione a tre** `_qmTre` (copiata identica in
   `breakfast.html` e `inventory.html`). Una chiave nuova scritta da più postazioni va protetta
   allo stesso modo. → `docs/sincronizzazione-e-accesso.md`
+- La **base** della fusione si scrive **dopo** la copia locale, mai prima, e solo se la copia è entrata
+  (30/12/2026: memoria del browser piena, 12 DDT tolti dal cloud).
 - Senza aver letto il cloud **non si scrive**; un cloud vuoto non vuol dire "tutto cancellato".
 - Le eliminazioni negli archivi vanno segnate **prima** di salvare (`_qmSegnaRimosso`).
 - La copia di sviluppo (localhost/file:) non deve scrivere le chiavi di produzione.
@@ -219,7 +221,7 @@ quelle già provate e scartate.
 ## §§ Section Map (app.js)
 
 Si rigenera con `grep -n "// §§" app.js | sed 's|// §§||'`. Un controllo in `test/esegui.sh`
-verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25084 righe.
+verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25153 righe.
 
 | Riga | Sezione |
 |------|---------|
@@ -245,32 +247,32 @@ verifica che ogni sezione compaia qui. Rigenerata il 30/12/2026 — 25084 righe.
 | 7983 | RECENSIONI — SCORE TREND MODAL (openScoreTrend) |
 | 8066 | OVERVIEW — RECENSIONI NO-REPLY (ovUpdateRevNoreply) |
 | 8169 | BKF SHEET — GALLERIA (bkfSheetARAnalyze, bkfSheetARSync, bkfSheetAR*) |
-| 8866 | REPORT PULIZIE — PUL (handlePulFile, pulParseText, renderPulData, renderPulDay, updateKpiFromPulizie) |
-| 9044 | RECENSIONI — SCORING & INIT UPLOAD (weightedAvgF1, revHandleFile init per tutti gli hotel) |
-| 9175 | RECENSIONI — LOGICA (revParseCsv, revRenderCatTrend, revRenderExpiring, revRenderStats, revRenderList, revGenerateReply) |
-| 9543 | RECENSIONI BOOKING — PUNTEGGIO A FASCE ANNUALI + VERIFICA SUL PUNTEGGIO REALE |
-| 10479 | REPORT PASTI — BKF (handleBkfFile, bkfParseText, renderBkfData, renderBkfDay, renderOvBkfChart) |
-| 10721 | HOUSEKEEPING — HKP UPLOAD & DATI (handleHkFile, hkParseText, hkSetLoaded, resetSoulData/BoutData) |
-| 10800 | PIANO SETTIMANA — UPLOAD & PARSER (handlePianoFile, parsePianoItems, pianoSetLoaded) |
-| 11132 | BKF — GRUPPI, NOTE & GRAFICI (bkfLoadOps, bkfAddGroup, bkfRenderGroups, bkfRenderChart, updateKpiFromBkf) |
-| 11532 | REGISTRATION CARDS — RC (handleRCFile, rcParseGuests, rcRenderCards) |
-| 11851 | MODAL — CATEGORIE TREND (openCatModal, closeCatModal) |
-| 11950 | ARRIVI GIORNALIERI — UPLOAD & RENDER (handleArriviFile, resetArrivi, arriviUpdateKpi, detectStruttura, renderArriviModal) |
-| 11952 | COLAZIONE BOOKING.COM — snapshot ospiti per camera (nome/origine/trattamento/checkout) |
-| 12666 | INVENTARIO DETERSIVI |
-| 13411 | INVENTARIO — ORDINI |
-| 14002 | PREFERENZE TURNI |
-| 14542 | CONTROLLO MATTINO (cmLoad, cmRender) |
-| 14877 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
-| 15209 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
-| 16638 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
-| 17167 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
-| 20148 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
-| 20829 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
-| 21317 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
-| 21414 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
-| 21909 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
-| 22102 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
-| 22657 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
-| 23601 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
-| 24899 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |
+| 8865 | REPORT PULIZIE — PUL (handlePulFile, pulParseText, renderPulData, renderPulDay, updateKpiFromPulizie) |
+| 9043 | RECENSIONI — SCORING & INIT UPLOAD (weightedAvgF1, revHandleFile init per tutti gli hotel) |
+| 9174 | RECENSIONI — LOGICA (revParseCsv, revRenderCatTrend, revRenderExpiring, revRenderStats, revRenderList, revGenerateReply) |
+| 9542 | RECENSIONI BOOKING — PUNTEGGIO A FASCE ANNUALI + VERIFICA SUL PUNTEGGIO REALE |
+| 10478 | REPORT PASTI — BKF (handleBkfFile, bkfParseText, renderBkfData, renderBkfDay, renderOvBkfChart) |
+| 10720 | HOUSEKEEPING — HKP UPLOAD & DATI (handleHkFile, hkParseText, hkSetLoaded, resetSoulData/BoutData) |
+| 10799 | PIANO SETTIMANA — UPLOAD & PARSER (handlePianoFile, parsePianoItems, pianoSetLoaded) |
+| 11131 | BKF — GRUPPI, NOTE & GRAFICI (bkfLoadOps, bkfAddGroup, bkfRenderGroups, bkfRenderChart, updateKpiFromBkf) |
+| 11529 | REGISTRATION CARDS — RC (handleRCFile, rcParseGuests, rcRenderCards) |
+| 11848 | MODAL — CATEGORIE TREND (openCatModal, closeCatModal) |
+| 11947 | ARRIVI GIORNALIERI — UPLOAD & RENDER (handleArriviFile, resetArrivi, arriviUpdateKpi, detectStruttura, renderArriviModal) |
+| 11949 | COLAZIONE BOOKING.COM — snapshot ospiti per camera (nome/origine/trattamento/checkout) |
+| 12663 | INVENTARIO DETERSIVI |
+| 13408 | INVENTARIO — ORDINI |
+| 13999 | PREFERENZE TURNI |
+| 14539 | CONTROLLO MATTINO (cmLoad, cmRender) |
+| 14874 | RECENSIONI EXPEDIA (revExpParseTsv, revExpHandleFile, revExpRenderStats, revExpRenderList, revExpGenerateReply) |
+| 15206 | DDT FORNITORI — upload DDT, spese per fornitore/reparto, storico |
+| 16667 | RESI BIANCHERIA — Distinta reso biancheria inidonea (Fornitore Raimondo) |
+| 17196 | BIANCHERIA — Ciclo pulito/sporco (Fornitore Raimondo) |
+| 20177 | GIACENZA BIANCHERIA — magazzino e pezzi in mano alle cameriere |
+| 20858 | PRENOTAZIONI — file unico dal PMS (arrivi + colazioni) |
+| 21346 | CONFERME — finestra Compass al posto di confirm()/alert() del browser |
+| 21443 | SINCRONIZZAZIONE CONTINUA — ogni postazione si aggiorna da sola |
+| 21978 | ACCESSO — ABILITAZIONE DEI DISPOSITIVI |
+| 22171 | AGENDA — to-do personale della settimana (aggiungi, spunta, sposta, elimina) |
+| 22726 | CREA TURNAZIONE — bozza dei turni della settimana e Excel (prova in Compass) |
+| 23670 | MUSICA LOBBY — gli MP3 della lobby suonati dentro Compass, senza pause (06/12/2026) |
+| 24968 | DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026) |

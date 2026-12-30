@@ -559,7 +559,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.9';
+const QM_APP_BUILD='2026-12-30.10';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1586,7 +1586,7 @@ let _ddtUploadFornitore='';
 let _ddtEditingId=null;
 function ddtBkfSetTab(tab){_ddtBkfTab=tab;ddtBkfRenderSpese();if(tab==='spese')ddtBkfRenderList();}
 
-function ddtBkfGet(){try{return JSON.parse(localStorage.getItem(DDT_KEY)||'[]');}catch(e){return[];}}
+function ddtBkfGet(){return _qmLocale(DDT_KEY,[])||[];}
 // ── Elenchi condivisi con le app del telefono: fusione a tre (23/09/2026) ────
 // DDT (Compass + app Breakfast), movimenti e catalogo dell'Inventario (Compass + app
 // Inventario), ordini e spunte "risposta inviata" delle recensioni (due Mac) si
@@ -1636,16 +1636,56 @@ function _qmTre(base,loc,cloud){
   const o={};out.forEach((v,k)=>{o[k]=v;});return o;
 }
 const _QM_BASE='qmbase:';
-function _qmBaseLeggi(key){try{const s=localStorage.getItem(_QM_BASE+key);return s==null?null:JSON.parse(s);}catch(e){return null;}}
-function _qmBaseScrivi(key,v){try{localStorage.setItem(_QM_BASE+key,JSON.stringify(v));}catch(e){}}
-function _qmLocale(key,vuoto){try{const s=localStorage.getItem(key);return s?JSON.parse(s):vuoto;}catch(e){return vuoto;}}
+// MEMORIA DEL BROWSER PIENA (30/12/2026: spariti 12 DDT di novembre). La copia locale non entrava,
+// l'errore era taciuto, ma la base avanzava: al giro dopo i record nuovi sembravano cancellati qui e
+// si toglievano dal cloud. Ora, se la copia non entra, copia e base restano INSIEME in memoria e su
+// disco resta la coppia di prima. Se intanto qualcuno riesce a scrivere la chiave, vale il disco.
+var _qmMem=_qmMem||{};
+function _qmMemVale(key){
+  const m=_qmMem&&_qmMem[key];if(!m)return null;
+  let s=null;try{s=localStorage.getItem(key);}catch(e){}
+  if(s!==m.prec){delete _qmMem[key];return null;}
+  return m;
+}
+function _qmLocaleScrivi(key,js){
+  const m=_qmMemVale(key);
+  try{localStorage.setItem(key,js);if(localStorage.getItem(key)===js){if(m)delete _qmMem[key];return true;}}catch(e){}
+  let prec=null;try{prec=localStorage.getItem(key);}catch(e){}
+  _qmMem=_qmMem||{};_qmMem[key]={js,prec,base:m?m.base:null};
+  return false;
+}
+function _qmBaseLeggi(key){
+  const m=_qmMemVale(key);
+  try{const s=m&&m.base!=null?m.base:localStorage.getItem(_QM_BASE+key);return s==null?null:JSON.parse(s);}catch(e){return null;}
+}
+function _qmBaseScrivi(key,v){
+  const m=_qmMemVale(key),js=JSON.stringify(v);
+  if(m){m.base=js;return;}
+  try{localStorage.setItem(_QM_BASE+key,js);}catch(e){}
+}
+function _qmLocale(key,vuoto){
+  const m=_qmMemVale(key);
+  try{const s=m?m.js:localStorage.getItem(key);return s?JSON.parse(s):vuoto;}catch(e){return vuoto;}
+}
+// La base da usare nella fusione. Senza una copia locale leggibile non dice niente (tutto sembrerebbe
+// cancellato qui). I DDT si eliminano uno alla volta: più di 3 spariti insieme sono un guasto, si tengono.
+function _qmBasePerFusione(key,loc,cloudVal){
+  const base=_qmBaseLeggi(key),m=_qmMemVale(key);
+  let ce=false;try{const s=m?m.js:localStorage.getItem(key);ce=!!s&&JSON.parse(s)!=null;}catch(e){}
+  if(!ce)return null;
+  if(key!=='qm_ddt'||!Array.isArray(base)||!Array.isArray(loc)||!Array.isArray(cloudVal))return base;
+  const L=new Set(loc.map(r=>r&&r.id)),C=new Set(cloudVal.map(r=>r&&r.id));
+  const via=base.filter(r=>r&&r.id!=null&&C.has(r.id)&&!L.has(r.id));
+  return via.length>3?base.filter(r=>via.indexOf(r)<0):base;
+}
 function _qmElencoAssorbi(key,cloudVal,vuoto,dopo){
   const loc=_qmLocale(key,vuoto);
   if(cloudVal==null)return{fuso:loc,cambiato:false,diverso:true};
-  const fuso=_qmTre(_qmBaseLeggi(key),loc,cloudVal);
-  _qmBaseScrivi(key,cloudVal);
+  const fuso=_qmTre(_qmBasePerFusione(key,loc,cloudVal),loc,cloudVal);
   const js=JSON.stringify(fuso),cambiato=js!==JSON.stringify(loc);
-  if(cambiato){try{localStorage.setItem(key,js);}catch(e){}if(typeof dopo==='function')try{dopo(fuso);}catch(e){}}
+  if(cambiato)_qmLocaleScrivi(key,js);
+  _qmBaseScrivi(key,cloudVal);            // dopo la copia locale, mai prima
+  if(cambiato&&typeof dopo==='function')try{dopo(fuso);}catch(e){}
   return{fuso,cambiato,diverso:js!==JSON.stringify(cloudVal)};
 }
 async function _qmCloudLeggi(key){
@@ -1678,8 +1718,7 @@ async function _qmElencoAggiorna(key,vuoto,dopo){
 }
 
 function ddtBkfSave(arr){
-  const json=JSON.stringify(arr);
-  try{localStorage.setItem(DDT_KEY,json);}catch(e){}
+  _qmLocaleScrivi(DDT_KEY,JSON.stringify(arr));
   _qmElencoSalva(DDT_KEY,[],()=>{try{ddtBkfRenderSpese();ddtBkfRenderList();}catch(e){}});
 }
 function ddtBkfCurMonth(){

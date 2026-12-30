@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1432-20261230';
+const QM_APPJS_V='1433-20261230';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15867,12 +15867,11 @@ function ddtToggle(id){
   body.style.display=open?'none':(isTr?'table-row':'block');
   if(chev)chev.style.transform=open?'':'rotate(180deg)';
 }
-function ddtGet(){try{return JSON.parse(localStorage.getItem(DDT_KEY)||'[]');}catch(e){return[];}}
+function ddtGet(){return _qmLocale(DDT_KEY,[])||[];}
 function ddtNormForn(s){return ddtNormFornGeneric(s,DDT_FORNITORI);}
 function ddtSave(arr){
-  const json=JSON.stringify(arr);
-  try{localStorage.setItem(DDT_KEY,json);}catch(e){}
-  _qmElencoSalva(DDT_KEY,[],()=>{try{if(document.getElementById('view-spese')?.classList.contains('active')){ddtRenderSpese();ddtRenderList();}}catch(e){}});
+  _qmLocaleScrivi(DDT_KEY,JSON.stringify(arr));
+  return _qmElencoSalva(DDT_KEY,[],()=>{try{if(document.getElementById('view-spese')?.classList.contains('active')){ddtRenderSpese();ddtRenderList();}}catch(e){}});
 }
 function ddtCurMonth(){
   if(!_ddtMonth){const n=new Date();_ddtMonth=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');}
@@ -15915,12 +15914,13 @@ function ddtRenderSpese(){
   const view=document.getElementById('inv-spese-view');if(!view)return;
   // Il bottone report vive dentro tabBar (non nei due branch sotto) così è visibile
   // in entrambe le tab — "DDT & Fornitori" ritorna subito dopo se _ddtTab è 'analisi'.
-  const tabBar=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
-    <div style="display:flex;gap:0;flex:1;border-radius:10px;overflow:hidden;border:1px solid var(--border);">
+  const tabBar=`<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px;">
+    <div style="display:flex;gap:0;flex:1 1 260px;border-radius:10px;overflow:hidden;border:1px solid var(--border);">
       <button onclick="ddtSetTab('spese')" style="flex:1;padding:9px;border:none;background:${_ddtTab==='spese'?'var(--accent)':'var(--surface)'};color:${_ddtTab==='spese'?'#fff':'var(--text-dim)'};font-weight:700;font-size:var(--fs-xs);cursor:pointer;">🗂️ DDT &amp; Fornitori</button>
       <button onclick="ddtSetTab('analisi')" style="flex:1;padding:9px;border:none;border-left:1px solid var(--border);background:${_ddtTab==='analisi'?'var(--accent)':'var(--surface)'};color:${_ddtTab==='analisi'?'#fff':'var(--text-dim)'};font-weight:700;font-size:var(--fs-xs);cursor:pointer;">🔍 Insights Breakfast</button>
     </div>
     <button onclick="ddtOpenPrintModal()" style="padding:9px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-weight:700;font-size:var(--fs-xs);cursor:pointer;white-space:nowrap;flex-shrink:0;">🖨️ Report</button>
+    <button class="btn-ghost" onclick="ddtRecupera()" title="Rimette i DDT spariti leggendoli da un backup di Compass">Recupera da backup</button>
   </div>`;
   if(_ddtTab==='analisi'){view.innerHTML=tabBar+ddtBuildAnalisi();return;}
   const mon=ddtCurMonth();
@@ -16282,6 +16282,38 @@ function ddtConfirmSave(){
   ddtSave(arr);
   ddtCloseModal();
   ddtRenderList();ddtRenderSpese();
+}
+// ── RECUPERO DA UN BACKUP (30/12/2026: 12 DDT di novembre spariti) ──
+// I DDT del backup che qui non ci sono. Lo stesso documento letto due volte (fornitore, numero e
+// totale uguali) si rimette una volta sola, con la data più vicina al giorno del caricamento. Pura.
+function _ddtDaRecuperare(backup,attuali){
+  const ch=d=>d.numero_ddt?[ddtNormForn(d.fornitore)||d.fornitore,String(d.numero_ddt).trim(),Number(d.totale_ordine)||0].join('|'):'id:'+d.id;
+  const gg=d=>{const p=String(d.data||'').split('/');return p.length===3&&d.ts?Math.abs(new Date(+p[2],+p[1]-1,+p[0],12)-d.ts):Infinity;};
+  const ids=new Set(attuali.map(d=>d.id)),visti=new Set(attuali.map(ch)),manca=[];let doppi=0;
+  (Array.isArray(backup)?backup:[]).filter(d=>d&&d.id&&!ids.has(d.id)).sort((a,b)=>{const x=gg(a),y=gg(b);return x===y?0:x<y?-1:1;})
+    .forEach(d=>{const k=ch(d);if(visti.has(k)){doppi++;return;}visti.add(k);manca.push(d);});
+  return{manca:manca.sort((a,b)=>(a.ts||0)-(b.ts||0)),doppi};
+}
+function ddtRecupera(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+  inp.onchange=()=>{if(inp.files[0])ddtRecuperaFile(inp.files[0]);};
+  inp.click();
+}
+async function ddtRecuperaFile(file){
+  let b=null;
+  try{const j=JSON.parse(await file.text());b=j&&j.dati&&j.dati.qm_ddt;if(typeof b==='string')b=JSON.parse(b);}catch(e){b=null;}
+  if(!Array.isArray(b)){cqAvviso('File non valido','Scegli un backup di Compass: si chiama «compass-archivio-» seguito dalla data.');return;}
+  // Si confronta col cloud di adesso: senza averlo letto non si propone niente.
+  const c=await _qmCloudLeggi(DDT_KEY);
+  if(!c.ok){cqAvviso('Cloud non raggiungibile','Riprova fra poco: senza leggere i DDT di adesso non si recupera nulla.');return;}
+  _qmElencoAssorbi(DDT_KEY,c.val,[]);
+  const r=_ddtDaRecuperare(b,ddtGet()),nd=r.doppi?'<br>'+r.doppi+(r.doppi===1?' doppione non verrà rimesso.':' doppioni non verranno rimessi.'):'';
+  if(!r.manca.length){cqAvviso('Niente da recuperare','Tutti i DDT di questo backup sono già in Compass.'+nd);return;}
+  const el=r.manca.slice(0,30).map(d=>_esc(d.data)+' · '+_esc(d.fornitore)+' · '+ddtFmt(d.totale_ordine)).join('<br>')+(r.manca.length>30?'<br>… e altri '+(r.manca.length-30):'');
+  if(!await cqConferma(r.manca.length===1?'Recuperare 1 DDT?':'Recuperare '+r.manca.length+' DDT?','<div style="max-height:45vh;overflow-y:auto;">'+el+'</div>Quelli già in Compass non cambiano. Se qualcuno di questi l\'avevi eliminato tu, tornerà.'+nd,{ok:'Recupera'}))return;
+  const ok=await ddtSave(ddtGet().concat(r.manca));
+  ddtRenderSpese();ddtRenderList();
+  cqAvviso(ok?'DDT recuperati':'Recupero non arrivato al cloud',ok?r.manca.length+' DDT rimessi in Spese Fornitori e nell\'app Breakfast.':'Controlla la connessione e riprova con lo stesso file.');
 }
 async function ddtDelete(id){
   if(!await cqConferma('Eliminare questo DDT?','Le righe di spesa collegate spariranno dalle analisi.',{ok:'Elimina'}))return;
@@ -21472,9 +21504,48 @@ function _qmTre(base,loc,cloud){
   const o={};out.forEach((v,k)=>{o[k]=v;});return o;
 }
 const _QM_BASE='qmbase:';   // non 'qm_': e' una memoria di questo browser, non un dato
-function _qmBaseLeggi(key){try{const s=localStorage.getItem(_QM_BASE+key);return s==null?null:JSON.parse(s);}catch(e){return null;}}
-function _qmBaseScrivi(key,v){try{localStorage.setItem(_QM_BASE+key,JSON.stringify(v));}catch(e){}}
-function _qmLocale(key,vuoto){try{const s=localStorage.getItem(key);return s?JSON.parse(s):vuoto;}catch(e){return vuoto;}}
+// MEMORIA DEL BROWSER PIENA (30/12/2026: spariti 12 DDT di novembre). La copia locale non entrava,
+// l'errore era taciuto, ma la base avanzava: al giro dopo i record nuovi sembravano cancellati qui e
+// si toglievano dal cloud. Ora, se la copia non entra, copia e base restano INSIEME in memoria e su
+// disco resta la coppia di prima. Se intanto qualcuno riesce a scrivere la chiave, vale il disco.
+var _qmMem=_qmMem||{};
+function _qmMemVale(key){
+  const m=_qmMem&&_qmMem[key];if(!m)return null;
+  let s=null;try{s=localStorage.getItem(key);}catch(e){}
+  if(s!==m.prec){delete _qmMem[key];return null;}
+  return m;
+}
+function _qmLocaleScrivi(key,js){
+  const m=_qmMemVale(key);
+  try{localStorage.setItem(key,js);if(localStorage.getItem(key)===js){if(m)delete _qmMem[key];return true;}}catch(e){}
+  let prec=null;try{prec=localStorage.getItem(key);}catch(e){}
+  _qmMem=_qmMem||{};_qmMem[key]={js,prec,base:m?m.base:null};
+  return false;
+}
+function _qmBaseLeggi(key){
+  const m=_qmMemVale(key);
+  try{const s=m&&m.base!=null?m.base:localStorage.getItem(_QM_BASE+key);return s==null?null:JSON.parse(s);}catch(e){return null;}
+}
+function _qmBaseScrivi(key,v){
+  const m=_qmMemVale(key),js=JSON.stringify(v);
+  if(m){m.base=js;return;}
+  try{localStorage.setItem(_QM_BASE+key,js);}catch(e){}
+}
+function _qmLocale(key,vuoto){
+  const m=_qmMemVale(key);
+  try{const s=m?m.js:localStorage.getItem(key);return s?JSON.parse(s):vuoto;}catch(e){return vuoto;}
+}
+// La base da usare nella fusione. Senza una copia locale leggibile non dice niente (tutto sembrerebbe
+// cancellato qui). I DDT si eliminano uno alla volta: più di 3 spariti insieme sono un guasto, si tengono.
+function _qmBasePerFusione(key,loc,cloudVal){
+  const base=_qmBaseLeggi(key),m=_qmMemVale(key);
+  let ce=false;try{const s=m?m.js:localStorage.getItem(key);ce=!!s&&JSON.parse(s)!=null;}catch(e){}
+  if(!ce)return null;
+  if(key!=='qm_ddt'||!Array.isArray(base)||!Array.isArray(loc)||!Array.isArray(cloudVal))return base;
+  const L=new Set(loc.map(r=>r&&r.id)),C=new Set(cloudVal.map(r=>r&&r.id));
+  const via=base.filter(r=>r&&r.id!=null&&C.has(r.id)&&!L.has(r.id));
+  return via.length>3?base.filter(r=>via.indexOf(r)<0):base;
+}
 // Fonde il valore del cloud nella copia locale e aggiorna la base. SINCRONA dal momento in
 // cui il valore del cloud e' arrivato: niente puo' infilarsi fra lettura e scrittura della
 // copia locale. `dopo(fuso)` serve a chi tiene l'elenco anche in memoria.
@@ -21483,12 +21554,13 @@ function _qmLocale(key,vuoto){try{const s=localStorage.getItem(key);return s?JSO
 function _qmElencoAssorbi(key,cloudVal,vuoto,dopo){
   const loc=_qmLocale(key,vuoto);
   if(cloudVal==null)return{fuso:loc,cambiato:false,diverso:true};
-  let fuso=_qmTre(_qmBaseLeggi(key),loc,cloudVal);
+  let fuso=_qmTre(_qmBasePerFusione(key,loc,cloudVal),loc,cloudVal);
   // Registro del mese: un Piano vecchio non riscrive un giorno buono (20/12/2026).
   if(key===HK_MESE_KEY)fuso=_hkMeseFondi(fuso,loc,cloudVal);
-  _qmBaseScrivi(key,cloudVal);
   const js=JSON.stringify(fuso),cambiato=js!==JSON.stringify(loc);
-  if(cambiato){try{localStorage.setItem(key,js);}catch(e){}if(typeof dopo==='function')try{dopo(fuso);}catch(e){}}
+  if(cambiato)_qmLocaleScrivi(key,js);
+  _qmBaseScrivi(key,cloudVal);            // dopo la copia locale, mai prima
+  if(cambiato&&typeof dopo==='function')try{dopo(fuso);}catch(e){}
   return{fuso,cambiato,diverso:js!==JSON.stringify(cloudVal)};
 }
 async function _qmCloudLeggi(key){

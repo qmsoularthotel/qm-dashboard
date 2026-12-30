@@ -2959,6 +2959,42 @@ sez('Elenchi condivisi col telefono: la fusione a tre non perde niente');
   ok('e la base diventa la copia del cloud',        ids(_qmBaseLeggi('qm_prova_elenco')), 'c');
   localStorage.removeItem('qm_prova_elenco'); localStorage.removeItem('qmbase:qm_prova_elenco');
 
+  // Memoria del browser piena (30/12/2026: 12 DDT di novembre tolti dal cloud).
+  (function () {
+    var K = 'qm_prova_piena', vero = localStorage.setItem, r1 = [{ id: 'a' }], r3 = [{ id: 'a' }, { id: 'n1' }, { id: 'n2' }];
+    localStorage.setItem(K, JSON.stringify(r1)); localStorage.setItem('qmbase:' + K, JSON.stringify(r1));
+    var esito, dopo2, disco, base, ricarica;
+    localStorage.setItem = function (k, v) { if (k === K) throw new Error('QuotaExceeded'); return vero.call(localStorage, k, v); };
+    try {
+      _qmElencoAssorbi(K, r3, []);                         // arrivano due record, qui non entrano
+      disco = localStorage.getItem(K); base = localStorage.getItem('qmbase:' + K);
+      dopo2 = _qmElencoAssorbi(K, r3, []);                 // il giro dopo
+      esito = _qmLocale(K, []);
+      delete _qmMem[K];                                    // pagina ricaricata: resta solo il disco
+      ricarica = _qmElencoAssorbi(K, r3, []);
+    } finally { localStorage.setItem = vero; }
+    ok('memoria piena: al giro dopo i record nuovi restano nel cloud', ids(dopo2.fuso) + ' ' + dopo2.diverso, 'a,n1,n2 false');
+    ok('memoria piena: base e copia su disco restano la coppia di prima', disco === base, true);
+    ok('memoria piena: l\'elenco aggiornato si vede lo stesso', ids(esito), 'a,n1,n2');
+    ok('memoria piena e pagina ricaricata: niente si toglie dal cloud', ids(ricarica.fuso), 'a,n1,n2');
+    delete _qmMem[K]; localStorage.removeItem(K);
+    localStorage.setItem('qmbase:' + K, JSON.stringify(r3));
+    ok('copia locale assente con la base presente: non vale come cancellazione', ids(_qmElencoAssorbi(K, r3, []).fuso), 'a,n1,n2');
+    localStorage.removeItem(K); localStorage.removeItem('qmbase:' + K);
+    var D = 'qm_ddt', p1 = localStorage.getItem(D), p2 = localStorage.getItem('qmbase:' + D), c5 = ['a', 'b', 'c', 'd', 'e'].map(function (x) { return { id: x }; });
+    localStorage.setItem('qmbase:' + D, JSON.stringify(c5));
+    ok('DDT: più di 3 spariti insieme sono un guasto, restano', (localStorage.setItem(D, JSON.stringify([c5[0]])), ids(_qmElencoAssorbi(D, c5, []).fuso)), 'a,b,c,d,e');
+    localStorage.setItem(D, JSON.stringify(c5.slice(1))); localStorage.setItem('qmbase:' + D, JSON.stringify(c5));
+    ok('DDT: quello eliminato davvero sparisce', ids(_qmElencoAssorbi(D, c5, []).fuso), 'b,c,d,e');
+    [[D, p1], ['qmbase:' + D, p2]].forEach(function (x) { if (x[1] == null) localStorage.removeItem(x[0]); else localStorage.setItem(x[0], x[1]); });
+    var T = function (g, m) { return new Date(2026, m - 1, g, 12).getTime(); };
+    var _g = globalThis.ddtNormFornGeneric; if (!_g) globalThis.ddtNormFornGeneric = function (x) { return x; };   // sta in ddt-shared.js
+    var R = _ddtDaRecuperare([{ id: '1', fornitore: 'SDM', numero_ddt: '10', totale_ordine: 5, data: '19/11/2025', ts: T(20, 11) }, { id: '2', fornitore: 'SDM', numero_ddt: '10', totale_ordine: 5, data: '19/11/2026', ts: T(20, 11) }, { id: '3', fornitore: 'MARR', numero_ddt: '7', totale_ordine: 9, data: '06/11/2026', ts: T(7, 11) }, { id: '4', fornitore: 'MARR', numero_ddt: '8', totale_ordine: 1, data: '01/12/2026', ts: T(2, 12) }], [{ id: '4', fornitore: 'MARR', numero_ddt: '8' }]);
+    if (!_g) delete globalThis.ddtNormFornGeneric;
+    ok('recupero DDT: solo i mancanti, il doppione una volta con la data giusta', R.manca.map(function (d) { return d.id; }).join() + ' ' + R.doppi, '3,2 1');
+    ok('recupero DDT: prima legge il cloud, poi chiede conferma', /_qmCloudLeggi\(DDT_KEY\)[^]*if\(!c\.ok\)[^]*cqConferma\([^]*ddtSave\(ddtGet\(\)\.concat/.test(String(ddtRecuperaFile)), true);
+  })();
+
   // I salvataggi di Compass passano tutti dalla fusione.
   ok('DDT: fusione',                                /_qmElencoSalva\(DDT_KEY/.test(String(ddtSave)), true);
   ok('ordini: fusione',                             /_qmElencoSalva\(ORD_KEY/.test(String(invOrdersSave)), true);

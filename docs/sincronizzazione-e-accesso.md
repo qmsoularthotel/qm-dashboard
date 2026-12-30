@@ -68,6 +68,24 @@ per contenuto.
 verifica che le tre copie coincidano e che nessuno dei tre file scriva questi elenchi con
 `kvSet`/`qmKvSet` diretto. 20 controlli in `test/controlli.js`, verificati con tre sabotaggi.
 
+### Memoria del browser piena: 12 DDT tolti dal cloud (30/12/2026)
+
+Nell'app Breakfast dicembre segnava +4500%: di novembre restava un DDT solo. Nel backup del 26/11 ce
+n'erano 12 (11 veri e un doppione), in quello del 05/12 più nessuno; negli altri elenchi confrontati non mancava nulla.
+Causa quasi certa (difetto riprodotto nei controlli, dispositivo mai individuato): `_qmElencoAssorbi`
+scriveva la **base** prima della copia locale, e l'errore della copia locale (memoria del browser piena, circa 5 MB per
+tutto il sito) era taciuto. Base avanti, copia indietro: al giro dopo i record nuovi sembravano
+**cancellati qui** e si toglievano dal cloud. Ora, identico in `app.js`, `breakfast.html` e `inventory.html`:
+- prima la copia locale (`_qmLocaleScrivi`), poi la base. Se la copia non entra, copia e base restano
+  insieme in memoria (`_qmMem`) e su disco resta la coppia di prima;
+- `_qmBasePerFusione`: senza copia locale leggibile la base non vale; per `qm_ddt` più di **3** record
+  spariti insieme sono un guasto e si tengono;
+- `ddtGet`/`ddtBkfGet` leggono con `_qmLocale`: un DDT inserito a memoria piena parte lo stesso.
+
+**Recupera da backup** (Spese Fornitori, `ddtRecupera` → `_ddtDaRecuperare`): si sceglie un
+`compass-archivio-*.json`, si vede l'elenco dei DDT mancanti e si rimettono dopo conferma. I doppioni
+(stesso fornitore, numero e totale) no. Quelli già presenti non cambiano.
+
 ### Consumo KV — il polling si ferma a scheda nascosta
 
 Il 31/08/2026 Cloudflare ha avvisato che l'account aveva consumato il **50% del tetto

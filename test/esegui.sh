@@ -549,6 +549,15 @@ for _f in breakfast.html inventory.html; do
     BKF_KO=1
   fi
 done
+# Le difese contro la memoria piena (30/12/2026) devono essere identiche nelle tre copie.
+_mem(){ for _x in _qmMemVale _qmLocaleScrivi _qmBaseLeggi _qmBaseScrivi _qmLocale _qmBasePerFusione; do sed -n "/^function $_x(/,/^}/p" "$1"; done; }
+for _f in breakfast.html inventory.html; do
+  if [ "$(_mem app.js)" != "$(_mem $_f)" ] || [ -z "$(_mem $_f)" ] || ! grep -qF "_qmTre(_qmBasePerFusione(key,loc,cloudVal),loc,cloudVal)" "$_f"; then
+    echo ""
+    echo "  ERRORE      le difese contro la memoria piena in $_f non sono identiche a quelle di app.js."
+    BKF_KO=1
+  fi
+done
 if grep -qE "kvSet\((DDT_KEY|ORD_KEY|movKey|'qm_inv_(moves|catalog)_|'qm_rev_sent')" app.js; then
   echo ""
   echo "  ERRORE      app.js scrive un elenco condiviso senza fondere col cloud (_qmElencoSalva)."
