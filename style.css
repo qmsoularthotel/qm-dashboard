@@ -2017,6 +2017,7 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .bfo-naz.ita{background:var(--accent);border-color:var(--accent);color:#fff;}
 .bfo-naz.dub{background:var(--amber-bg);border-color:var(--amber);color:var(--text);}
 .bfo-gia,.bfo-corr{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 14px;margin-bottom:12px;font-size:var(--fs-xs);color:var(--text-dim);}
+.bfo-gia{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border-light);}
 .bfo-corr{justify-content:space-between;background:var(--amber-bg);border:2px solid var(--amber);border-radius:6px;padding:10px 14px;color:var(--text);}
 .bfo-corr b{display:block;font-size:var(--fs-base);}
 .bfo-sem[hidden]{display:none;}

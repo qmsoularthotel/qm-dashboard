@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1437-20261231';
+const QM_APPJS_V='1438-20261231';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8686,8 +8686,9 @@ function _bfoRender(){
   // Niente interruttore «Oggi / Domani» (QM, 31/12/2026: «confondono»): il pannello è il foglio di
   // domani; correggere uno già stampato è un'azione a parte, con la fascia che dice quale giorno.
   const testa=_bfo.vista
-    ?`<div class="bfo-corr"><div><b>Stai correggendo il foglio ${_bfo.passato?'':'di OGGI, '}${d.toLocaleDateString('it-IT',{weekday:'long'})} ${g[2]}/${g[1]}/${g[0]}</b><span>${_bfo.foto?'Già stampato. Quando salvi, sostituisce quello in archivio.':'Non è ancora in archivio.'}</span></div><button class="btn-ghost" onclick="bfoVai('')">Torna al foglio di domani</button></div>`
-    :`<div class="bfo-gia"><span>È arrivata una last minute dopo la stampa di ieri?</span><button class="btn-ghost" onclick="bfoVai('oggi')">Correggi il foglio di oggi</button></div>`;
+    ?`<div class="bfo-corr"><div><b>Stai correggendo il foglio ${_bfo.passato?'':'di OGGI, '}${d.toLocaleDateString('it-IT',{weekday:'long'})} ${g[2]}/${g[1]}/${g[0]}</b><span>${_bfo.foto?'Già stampato. Quando salvi, sostituisce quello in archivio.':'Non è ancora in archivio.'}</span></div><button class="btn-ghost" onclick="bfoVai('')">Torna al foglio di domani</button></div>`:'';
+  // In fondo, sotto «Stampa» (QM, 31/12/2026); premendolo si risale alla fascia.
+  const gia=_bfo.vista?'':`<div class="bfo-gia"><span>È arrivata una last minute dopo la stampa di ieri?</span><button class="btn-ghost" onclick="bfoCorreggi(_bsheetIso(new Date()))">Correggi il foglio di oggi</button></div>`;
   const piede=_bfo.vista
     ?`<span>In ambra le camere diverse dal foglio stampato. Salvando si aggiorna anche l'app Breakfast.</span>`
     :`<span>Stampando, il foglio va in archivio. ITA è una stima dai nomi: tocca ITA o NO per correggere una camera. Se lo ristampi, resta l'ultima versione. Si conserva 12 mesi e si consulta anche dall'app Breakfast.</span>`;
@@ -8696,7 +8697,7 @@ function _bfoRender(){
     +`<div class="kpi-grid bfo-kpi">${k('Ospiti','bfoOsp','blue','in casa quella mattina')}${k('BB','bfoBb','green','colazioni')}${k('RO','bfoRo','amber','senza colazione')}`
     +`<div class="kpi-card"><div class="kpi-label">ITA</div><input class="bfo-ita" inputmode="numeric" aria-label="Ospiti italiani" value="${_esc(_bfo.ita)}" oninput="bfoIta(this)"><div class="kpi-sub" id="bfoItaSub"></div></div>${k('NO ITA','bfoNoIta','','calcolato')}</div>`
     +`<div class="bfo-lista">${tab(0,_bfo.righe.length)}</div>`
-    +`<div class="bfo-piede">${piede}<button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button>${salva}</div>`;
+    +`<div class="bfo-piede">${piede}<button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button>${salva}</div>`+gia;
   _bfoNazMostra();
 }
 // Semaforo (27/12/2026, QM: «come faccio a sapere che si è aggiornato?»). Verde solo se il dato

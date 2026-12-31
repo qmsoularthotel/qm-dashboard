@@ -228,8 +228,8 @@ computer) e si riprova riaprendo la vista. «Consulta» e «Ristampa» ridisegna
 `_bfoStampaHtml`. Si conservano **12 mesi** oltre a quello in corso (QM: ci sono i
 cognomi): `_bfoArchPulisci`, una volta al mese dopo una stampa, mai dalla copia di sviluppo. Nell'app
 Breakfast la scheda **Foglio** lo mostra in sola lettura (`docs/app-standalone.md`).
-**Correggere un foglio già stampato** (31/12/2026: last minute arrivata la sera, a foglio stampato). In cima
-«Correggi il foglio di oggi» (`bfoVai`) e «Correggi» nell'archivio (`bfoCorreggi`). L'interruttore «Oggi / Domani» è
+**Correggere un foglio già stampato** (31/12/2026: last minute arrivata la sera, a foglio stampato). In fondo al pannello
+«Correggi il foglio di oggi» e «Correggi» nell'archivio (`bfoCorreggi`). L'interruttore «Oggi / Domani» è
 durato un giorno (QM: «confondono»): il pannello è sempre domani, la correzione ha la fascia ambra e dopo il
 salvataggio torna a domani. L'archivio si apre sul mese di oggi. **Oggi** si rifà
 dalle Prenotazioni ricaricate e si confronta con l'archivio (`_bfoConfronta`): camere diverse in ambra; chi non è più
