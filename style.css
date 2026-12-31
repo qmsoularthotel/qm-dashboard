@@ -1425,7 +1425,7 @@ td:has(> input:not(:placeholder-shown)) > .hkp-num-cella{display:none;}
    senza bordino oro né loghi; fascia grigio chiaro (quella blu era «troppo invasiva, stanca»). Colonne a misura fissa, così restano in riga da una scheda all'altra. */
 .ms-alb{margin-top:26px;background:var(--surface);border:1px solid var(--border-light);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);}
 .ms-alb-t{display:flex;align-items:baseline;gap:11px;padding:10px 16px;background:var(--surface2);border-bottom:1px solid var(--border-light);color:var(--text);}
-.ms-alb-t b{font-size:var(--fs-md,16px);font-weight:700;}
+.ms-alb-t b{font-size:var(--fs-base);font-weight:700;}
 .ms-alb-s{font-size:var(--fs-xs);color:var(--text-dim);}
 .ms-alb .ms-tab{table-layout:fixed;}
 .ms-alb .ms-tab th:nth-child(1){width:27%;}
@@ -2016,7 +2016,9 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .bfo-naz{min-width:38px;border:1px solid var(--border-light);border-radius:4px;background:var(--surface);color:var(--text-dim);font-size:var(--fs-xxs);font-weight:600;font-family:inherit;padding:3px 4px;cursor:pointer;}
 .bfo-naz.ita{background:var(--accent);border-color:var(--accent);color:#fff;}
 .bfo-naz.dub{background:var(--amber-bg);border-color:var(--amber);color:var(--text);}
-.bfo-giorno{margin-bottom:12px;}
+.bfo-gia,.bfo-corr{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 14px;margin-bottom:12px;font-size:var(--fs-xs);color:var(--text-dim);}
+.bfo-corr{justify-content:space-between;background:var(--amber-bg);border:2px solid var(--amber);border-radius:6px;padding:10px 14px;color:var(--text);}
+.bfo-corr b{display:block;font-size:var(--fs-base);}
 .bfo-sem[hidden]{display:none;}
 .bkf-table.bfo-tab .bfo-diverso td{background:var(--amber-bg);}
 .bfo-tab .bfo-libera td{color:var(--text-dim);}

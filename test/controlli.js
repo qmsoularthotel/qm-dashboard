@@ -3804,6 +3804,7 @@ sez('Inventario: rettifiche nell\'analisi');
       ok('foglio corretto: niente di cambiato, niente da segnalare', (k => k.cambiato + ' ' + k.avvisi.length)(_bfoConfronta([R1('201', 'ROSSI', '2', '29/12')], {}, { ita: '', righe: ST.righe.slice(0, 1) })), 'false 0');
       ok('foglio corretto: il foglio di oggi si calcola con la regola di domani', _bfoRighe(L, _bfoIeri('2026-12-28')).giorno + ' ' + _bfoIeri('2027-01-01'), '2026-12-28 2026-12-31');
       ok('foglio corretto: le correzioni di prima si leggono ancora, giorno per giorno', JSON.stringify([_bfoGiorniSalvati('{"giorno":"2026-12-28","ita":"3","corr":{}}'), _bfoGiorniSalvati('{"giorni":{"a":1}}'), _bfoGiorniSalvati('rotto')]), '[{"2026-12-28":{"ita":"3","corr":{}}},{"a":1},{}]');
+      ok('foglio corretto: niente interruttore Oggi/Domani, e dopo il salvataggio si torna a domani', !/bia5-seg/.test(String(_bfoRender)) && /Stai correggendo il foglio/.test(String(_bfoRender)) && /if\(_bfo===f\)bfoVai\(''\)/.test(String(_bfoChiudi)), true);
       ok('foglio corretto: un cloud in ritardo non fa perdere il foglio appena scritto', /_bfoArchFondi\(.*_bfoDelMese\(_bfoScritti,mese\)\)/.test(String(_bfoArchLeggi)) && /Object\.assign\(_bfoScritti,miei\)/.test(String(_bfoArchInvia)), true);
     }
     ok('archivio fogli: se il cloud non risponde non si scrive', /if\(!cloud\|\|!await kvSet/.test(String(_bfoArchInvia)) && /if\(!r\.ok\)return null/.test(String(_bfoArchLeggi)), true);

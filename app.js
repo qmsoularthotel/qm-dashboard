@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1435-20261231';
+const QM_APPJS_V='1437-20261231';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -8683,12 +8683,16 @@ function _bfoRender(){
   };
   const tab=(da,a)=>`<table class="bkf-table bfo-tab"><thead><tr><th>Camera</th><th>Tipologia</th><th>Ospiti</th><th>Check-out</th><th>Nome</th><th>ITA</th><th>Booking</th><th>BB</th><th></th></tr></thead><tbody>${_bfo.righe.slice(da,a).map((r,i)=>riga(r,da+i)).join('')}</tbody></table>`;
   const k=(l,id,c,sub)=>`<div class="kpi-card ${c}"><div class="kpi-label">${l}</div><div class="kpi-value" id="${id}"></div><div class="kpi-sub">${sub}</div></div>`;
-  const seg=(x,l)=>`<button class="${_bfo.vista===x?'on':''}" onclick="bfoVai('${x}')">${l}</button>`;
+  // Niente interruttore «Oggi / Domani» (QM, 31/12/2026: «confondono»): il pannello è il foglio di
+  // domani; correggere uno già stampato è un'azione a parte, con la fascia che dice quale giorno.
+  const testa=_bfo.vista
+    ?`<div class="bfo-corr"><div><b>Stai correggendo il foglio ${_bfo.passato?'':'di OGGI, '}${d.toLocaleDateString('it-IT',{weekday:'long'})} ${g[2]}/${g[1]}/${g[0]}</b><span>${_bfo.foto?'Già stampato. Quando salvi, sostituisce quello in archivio.':'Non è ancora in archivio.'}</span></div><button class="btn-ghost" onclick="bfoVai('')">Torna al foglio di domani</button></div>`
+    :`<div class="bfo-gia"><span>È arrivata una last minute dopo la stampa di ieri?</span><button class="btn-ghost" onclick="bfoVai('oggi')">Correggi il foglio di oggi</button></div>`;
   const piede=_bfo.vista
-    ?`<span>«Salva in archivio» sostituisce il foglio di quel giorno, anche nell'app Breakfast, senza ristampare. In ambra le camere diverse dal foglio stampato.</span>`
+    ?`<span>In ambra le camere diverse dal foglio stampato. Salvando si aggiorna anche l'app Breakfast.</span>`
     :`<span>Stampando, il foglio va in archivio. ITA è una stima dai nomi: tocca ITA o NO per correggere una camera. Se lo ristampi, resta l'ultima versione. Si conserva 12 mesi e si consulta anche dall'app Breakfast.</span>`;
-  const salva=_bfo.vista?'<button class="btn-ghost" onclick="bfoStampa()">Salva e ristampa</button><button class="btn-primary" onclick="bfoSalvaArchivio()">Salva in archivio</button>':'<button class="btn-primary" onclick="bfoStampa()">Stampa</button>';
-  box.innerHTML=`<div class="bia5-seg bfo-giorno">${seg('oggi','Oggi')}${seg('','Domani')}${_bfo.passato?seg(_bfo.vista,g[2]+'/'+g[1]):''}</div>`+'<div class="bfo-sem" id="bfoSem"></div>'+(_bfo.avvisi.length?`<div class="bfo-avvisi">${_bfo.avvisi.map(a=>`<div>${_esc(a)}</div>`).join('')}</div>`:'')
+  const salva=_bfo.vista?'<button class="btn-ghost" onclick="bfoStampa()">Salva e ristampa</button><button class="btn-primary" onclick="bfoSalvaArchivio()">Salva la correzione</button>':'<button class="btn-primary" onclick="bfoStampa()">Stampa</button>';
+  box.innerHTML=testa+'<div class="bfo-sem" id="bfoSem"></div>'+(_bfo.avvisi.length?`<div class="bfo-avvisi">${_bfo.avvisi.map(a=>`<div>${_esc(a)}</div>`).join('')}</div>`:'')
     +`<div class="kpi-grid bfo-kpi">${k('Ospiti','bfoOsp','blue','in casa quella mattina')}${k('BB','bfoBb','green','colazioni')}${k('RO','bfoRo','amber','senza colazione')}`
     +`<div class="kpi-card"><div class="kpi-label">ITA</div><input class="bfo-ita" inputmode="numeric" aria-label="Ospiti italiani" value="${_esc(_bfo.ita)}" oninput="bfoIta(this)"><div class="kpi-sub" id="bfoItaSub"></div></div>${k('NO ITA','bfoNoIta','','calcolato')}</div>`
     +`<div class="bfo-lista">${tab(0,_bfo.righe.length)}</div>`
@@ -8846,8 +8850,8 @@ async function _bfoChiudi(stampa){
   if(ok)_bfoArchPulisci().catch(()=>{});
   _bfoArchMese=f.giorno.slice(0,7);bfoArchMostra();
   if(!f.vista)return;
-  if(_bfo===f)bfoApri();
-  cqAvviso(ok?'Foglio corretto in archivio':'Non ancora in archivio',ok?'Il foglio di quel giorno è stato sostituito, anche nell\'app Breakfast.':'Il cloud non ha risposto. Il foglio corretto è salvo su questo computer e si riprova riaprendo il Breakfast Sheet.');
+  if(_bfo===f)bfoVai('');   // finita la correzione si torna al foglio di domani
+  cqAvviso(ok?'Foglio corretto in archivio':'Non ancora in archivio',ok?'Il foglio del '+f.giorno.split('-').reverse().join('/')+' è stato sostituito, anche nell\'app Breakfast. Ora vedi di nuovo il foglio di domani.':'Il cloud non ha risposto. Il foglio corretto è salvo su questo computer e si riprova riaprendo il Breakfast Sheet.');
 }
 function _bfoFinestra(html,stampa){
   const w=window.open('','_blank');
@@ -8926,7 +8930,7 @@ async function _bfoArchPulisci(){
 }
 async function bfoArchMostra(){
   const box=document.getElementById('bfoArch');if(!box)return;
-  if(!_bfoArchMese)_bfoArchMese=_bfoDomani(_bsheetIso(new Date())).slice(0,7);
+  if(!_bfoArchMese)_bfoArchMese=_bsheetIso(new Date()).slice(0,7);
   const mese=_bfoArchMese,[a,m]=mese.split('-');
   const t=document.getElementById('bfoArchMese');if(t)t.textContent=new Date(+a,+m-1,1,12).toLocaleDateString('it-IT',{month:'long',year:'numeric'});
   if(Object.keys(_bfoAttesa()).length)await _bfoArchInvia();
