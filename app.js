@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1434-20261230';
+const QM_APPJS_V='1435-20261231';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2471,7 +2471,7 @@ function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();doc
   // Tornando in Overview dopo un caricamento fatto da un'altra vista: tutto, non solo il turno.
   if(id==='overview'){try{ovAggiornaTutto();}catch(e){}}
   if(id==='hkpsheet'){_hkpNCentra.sa=true;setTimeout(()=>hkpNRender('sa'),50);}
-  if(id==='bkfsheet'){bkfRenderChart();bfoApri();bfoArchMostra();}
+  if(id==='bkfsheet'){bkfRenderChart();bfoVai('');bfoArchMostra();}
   if(id==='bkfsheetar')setTimeout(bkfRenderChartAR,50);
   if(id==='miniapp')setTimeout(miniappRender,50);
   // Dispositivi abilitati e copia di sicurezza vivono nella vista Sicurezza (06/09/2026):
@@ -8463,6 +8463,7 @@ function _bfoCognome(n){
   if(p.length-k>=2){const k2=fine(k);if(k2<p.length)k=k2;}
   return p.slice(0,k).join(' ');
 }
+function _bfoIeri(iso){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()-1);return _bsheetIso(d);}
 function _bfoDomani(oggiIso){const d=new Date(oggiIso+'T12:00:00');d.setDate(d.getDate()+1);return _bsheetIso(d);}
 // Dal caricamento alle 32 righe del foglio. Quello che non ci sta si dice, non si perde.
 function _bfoRighe(pren,oggiIso){
@@ -8497,7 +8498,50 @@ function _bfoFreschezza(ts,adesso){
   if(d.toDateString()!==adesso.toDateString())return'Le Prenotazioni sono di un altro giorno: ricarica il PDF.';
   return'';
 }
-function _bfoSalva(){try{localStorage.setItem(BFO_KEY,JSON.stringify({giorno:_bfo.giorno,ita:_bfo.itaMano?_bfo.ita:'',corr:_bfo.corr}));}catch(e){}}
+// Correzioni per giorno {giorni:{iso:{ita,corr}}}: oggi e domani convivono (31/12/2026). Prima
+// c'era un giorno solo, {giorno,ita,corr}: si legge ancora. Pura.
+function _bfoGiorniSalvati(testo){
+  let s=null;try{s=JSON.parse(testo||'null');}catch(e){}
+  if(!s)return{};
+  return s.giorni||(s.giorno?{[s.giorno]:{ita:s.ita||'',corr:s.corr||{}}}:{});
+}
+function _bfoSalva(){
+  if(_bfo.passato)return;   // un giorno passato si corregge e si salva subito in archivio
+  try{
+    const g=_bfoGiorniSalvati(localStorage.getItem(BFO_KEY)),oggi=_bsheetIso(new Date());
+    Object.keys(g).forEach(k=>{if(k<oggi)delete g[k];});
+    g[_bfo.giorno]={ita:_bfo.itaMano?_bfo.ita:'',corr:_bfo.corr};
+    localStorage.setItem(BFO_KEY,JSON.stringify({giorni:g}));
+  }catch(e){}
+}
+// ── Correggere un foglio già stampato (31/12/2026) ──
+// Caso vero: una last minute arrivata la sera, a foglio stampato. Il foglio di OGGI si rifà dalle
+// Prenotazioni e si confronta con quello in archivio. Chi nel PDF non c'è più NON si toglie da
+// solo: col filtro «Presenti» può essere solo uscito; se però lo stesso ospite è in un'altra
+// camera si è spostato, e contarlo due volte sarebbe sbagliato. Pura.
+const BFO_CAMPI=['ospiti','out','nome','booking','bb'];
+function _bfoConfronta(righe,corr,foto){
+  const stampato={},avvisi=[],nuove=Object.assign({},corr);let cambiato=false;
+  if(!foto)return{stampato:null,avvisi,corr:nuove,cambiato};
+  _bfoDaFoto('',foto).righe.forEach(x=>{stampato[x.camera]=x.pms;});
+  righe.forEach(r=>{
+    const a=stampato[r.camera];
+    if(!a||!(a.nome||+a.ospiti>0)||r.pms)return;
+    const la=righe.find(x=>x.camera!==r.camera&&x.pms&&a.nome&&x.pms.nome===a.nome&&x.pms.out===a.out&&(stampato[x.camera]||{}).nome!==a.nome);
+    if(la){avvisi.push('Camera '+r.camera+': '+a.nome+' ora è nella '+la.camera);return;}
+    if(!nuove[r.camera])nuove[r.camera]={di:'',v:Object.assign({},a)};
+    avvisi.push('Camera '+r.camera+': '+(a.nome||a.ospiti+' ospiti')+' non è nelle Prenotazioni, resta come nel foglio stampato. Se non c\'era, svuota la riga');
+  });
+  righe.forEach(r=>{const v=_bfoValori(r,nuove),a=stampato[r.camera]||{};if(v.nome!==(a.nome||'')||(+v.ospiti||0)!==(+a.ospiti||0))cambiato=true;});
+  return{stampato,avvisi,corr:nuove,cambiato};
+}
+// Cosa è cambiato in una camera rispetto al foglio in archivio ('' = niente).
+function _bfoDiverso(v,stampato,camera){
+  if(!stampato)return'';
+  const a=stampato[camera]||{};
+  if(BFO_CAMPI.every(k=>String(v[k]||'')===String(a[k]||'')))return'';
+  return a.nome||+a.ospiti>0?'stampato: '+BFO_CAMPI.map(k=>a[k]).join(' · '):'non era nel foglio stampato';
+}
 // ── ITA dai nomi (27/12/2026, QM: «in automatico, senza pulsante») ──
 // Gli italiani si riconoscono dal cognome, come ha sempre fatto il QM: lo fa l'AI, su cognome e
 // nome. Partono SOLO i nomi (in ordine alfabetico, senza camera né date) e una volta sola per
@@ -8547,7 +8591,7 @@ async function _bfoNazChiedi(nomi){
   return _bfoNazRisposta(testo,nomi);
 }
 async function _bfoNazCerca(){
-  if(!_bfo||_bfoNazCorso)return;
+  if(!_bfo||_bfo.passato||_bfoNazCorso)return;
   const naz=_bfoNazLeggi(),nomi=[...new Set(_bfo.righe.map(r=>_bfoNazNome(r,_bfo.corr)))].filter(n=>n&&!naz[n]).sort();
   _bfoNazErr=false;
   if(nomi.length){
@@ -8565,13 +8609,13 @@ function _bfoNazMostra(){
   _bfo.righe.forEach((r,i)=>{
     const b=document.getElementById('bfoNaz'+i);if(!b)return;
     const nome=_bfoNazNome(r,_bfo.corr),x=naz[nome];
-    b.hidden=!nome;b.textContent=x?(x.v==='I'?'ITA':'NO')+(x.d?'?':''):'…';
+    b.hidden=!nome||_bfo.passato;b.textContent=x?(x.v==='I'?'ITA':'NO')+(x.d?'?':''):'…';
     b.className='bfo-naz'+(x?(x.v==='I'?' ita':'')+(x.d?' dub':''):'');
   });
   if(!_bfo.itaMano)_bfo.ita=n==null?'':String(n);
   const el=document.querySelector('.bfo-ita');if(el&&!_bfo.itaMano&&document.activeElement!==el)el.value=_bfo.ita;
   const s=document.getElementById('bfoItaSub');
-  if(s)s.textContent=_bfo.itaMano?'scritto da te'+(n==null?'':' · dai nomi '+n):_bfoNazCorso?'riconosco i nomi…':n!=null?'calcolato dai nomi':_bfoNazErr?'nomi non riconosciuti: Rileggi o scrivilo':'manca qualche nome';
+  if(s)s.textContent=_bfo.passato?'nel foglio, da correggere a mano':_bfo.itaMano?'scritto da te'+(n==null?'':' · dai nomi '+n):_bfoNazCorso?'riconosco i nomi…':n!=null?'calcolato dai nomi':_bfoNazErr?'nomi non riconosciuti: Rileggi o scrivilo':'manca qualche nome';
   _bfoNumeri();
 }
 // Un tocco sull'etichetta: ITA ↔ NO, e resta per tutto il soggiorno.
@@ -8580,39 +8624,75 @@ function bfoNaz(i){
   const x=naz[n];naz[n]={v:x&&x.v==='I'?'N':'I',d:false,t:Date.now()};
   _bfoNazScrivi(naz,Date.now());_bfoNazMostra();
 }
+// '' = domani, 'oggi', oppure la data di un foglio passato (si corregge a mano dall'archivio:
+// le Prenotazioni di quel giorno non ci sono più).
+let _bfoVista='',_bfoGiro=0;
+function bfoVai(g){_bfoVista=g;return bfoApri();}
+function bfoCorreggi(g){
+  const oggi=_bsheetIso(new Date());
+  bfoVai(g>oggi?'':g===oggi?'oggi':g);
+  const t=document.getElementById('bfoTitolo');if(t)t.scrollIntoView({block:'center'});
+}
 async function bfoApri(){
   const box=document.getElementById('bfoCorpo');if(!box)return;
-  const ult=await _prenLeggiUltimo(),adesso=new Date();
-  const r=_bfoRighe(ult&&ult.righe,_bsheetIso(adesso));
-  let s=null;try{s=JSON.parse(localStorage.getItem(BFO_KEY)||'null');}catch(e){}
-  if(!s||s.giorno!==r.giorno)s={ita:'',corr:{}};
-  const f=_bfoFreschezza(ult&&ult.ts,adesso);
-  _bfo={pren:ult&&ult.righe,giorno:r.giorno,righe:r.righe,avvisi:(f?[f]:[]).concat(r.avvisi),ts:ult&&ult.ts,ita:s.ita||'',itaMano:!!s.ita,corr:s.corr||{}};
+  const giro=++_bfoGiro,vista=_bfoVista,adesso=new Date(),oggi=_bsheetIso(adesso),passato=!!vista&&vista!=='oggi';
+  const giorno=!vista?_bfoDomani(oggi):passato?vista:oggi;
+  const ult=passato?null:await _prenLeggiUltimo();
+  let foto=null,cloud=null;
+  if(vista){cloud=await _bfoArchLeggi(giorno.slice(0,7));foto=_bfoArchFondi(cloud||{},_bfoAttesa())[giorno]||null;}
+  if(giro!==_bfoGiro)return;   // nel frattempo si è scelto un altro giorno
+  if(passato){
+    if(!foto){_bfoVista='';cqAvviso('Foglio non disponibile','L\'archivio non ha risposto: riprova fra poco.');return bfoApri();}
+    const d=_bfoDaFoto(giorno,foto);
+    _bfo={giorno,righe:d.righe,avvisi:[],ts:null,ita:d.ita||'',itaMano:true,corr:{},vista,passato,foto,stampato:_bfoConfronta(d.righe,{},foto).stampato};
+    _bfoRender();return;
+  }
+  const r=_bfoRighe(ult&&ult.righe,_bfoIeri(giorno));
+  let sal=null;try{sal=_bfoGiorniSalvati(localStorage.getItem(BFO_KEY))[giorno];}catch(e){}
+  const s=sal||{ita:'',corr:(foto&&foto.corr)||{}};
+  const c=_bfoConfronta(r.righe,s.corr||{},foto),f=_bfoFreschezza(ult&&ult.ts,adesso),av=(f?[f]:[]).concat(r.avvisi,c.avvisi);
+  if(vista&&!foto)av.unshift(cloud?'Il foglio di oggi non risulta stampato da Compass: niente da confrontare.':'Archivio non raggiungibile: non posso confrontare con il foglio stampato.');
+  // Il numero ITA scritto a mano per il foglio di prima non vale più se gli ospiti sono cambiati.
+  let ita=s.ita||'';if(ita&&foto&&c.cambiato&&ita===foto.ita){ita='';av.push('ITA ricalcolato dai nomi: gli ospiti sono cambiati rispetto al foglio stampato');}
+  _bfo={pren:ult&&ult.righe,giorno,righe:r.righe,avvisi:av,ts:ult&&ult.ts,ita,itaMano:!!ita,corr:c.corr,vista,passato,foto,stampato:c.stampato};
   _bfoRender();
   _bfoNazCerca();
 }
-function _bfoNota(r,v){
-  const p=r.pms||{},cam=['ospiti','out','nome','booking','bb'].filter(k=>v[k]!==(p[k]||''));
-  if(cam.length)return r.pms?'PMS '+cam.map(k=>p[k]).join(' · '):'aggiunta da te';
+function _bfoNota(r,v,stampato){
+  const p=r.pms||{},cam=BFO_CAMPI.filter(k=>v[k]!==(p[k]||'')),d=_bfoDiverso(v,stampato,r.camera);
+  if(d)return d;
+  if(cam.length)return r.pms?'PMS '+cam.map(k=>p[k]).join(' · '):stampato?'dal foglio stampato':'aggiunta da te';
   return r.pms?(v.bb==='0'?'RO':''):'libera';
 }
+// La previsione del foglio aperto. Per oggi, se il PDF non arriva a tutti i giorni, resta quella stampata.
+function _bfoPrevFoglio(){
+  if(_bfo.passato)return Object.assign({},_bfo.foto.prev,{mancano:0});
+  const p=_bfoPrevisione(_bfo.pren,_bfoIeri(_bfo.giorno),bkfGroups);
+  return p.mancano&&_bfo.foto&&_bfo.foto.prev&&(_bfo.foto.prev.mancano||0)<p.mancano?_bfo.foto.prev:p;
+}
+function _bfoClasse(r,v){return(r.pms||v.nome?'':'bfo-libera')+(_bfoDiverso(v,_bfo.stampato,r.camera)?' bfo-diverso':'');}
 function _bfoRender(){
   const box=document.getElementById('bfoCorpo');if(!box||!_bfo)return;
   const g=_bfo.giorno.split('-'),d=new Date(_bfo.giorno+'T12:00:00');
-  const t=document.getElementById('bfoTitolo');if(t)t.textContent='Foglio di domani · colazione di '+PREN_GG[d.getDay()]+' '+g[2]+'/'+g[1]+'/'+g[0];
+  const t=document.getElementById('bfoTitolo');if(t)t.textContent=(_bfo.passato?'Foglio in archivio':_bfo.vista?'Foglio di oggi':'Foglio di domani')+' · colazione di '+PREN_GG[d.getDay()]+' '+g[2]+'/'+g[1]+'/'+g[0];
   const q=document.getElementById('bfoQuando');if(q)q.textContent=_bfo.ts?'Prenotazioni: '+fmtUploadTs(_bfo.ts):'';
   const riga=(r,i)=>{
     const v=_bfoValori(r,_bfo.corr),p=r.pms||{};
     const inp=(k,w,num)=>`<input class="bfo-in ${w}${v[k]!==(p[k]||'')?' mod':''}" value="${_esc(v[k])}"${num?' inputmode="numeric"':''} aria-label="${k} ${r.camera}" onchange="bfoCambia(${i},'${k}',this)">`;
-    return`<tr class="${r.pms?'':'bfo-libera'}"><td><b>${r.camera}</b></td><td>${r.tipo}</td><td>${inp('ospiti','n',1)}</td><td>${inp('out','d')}</td><td>${inp('nome','t')}</td><td><button class="bfo-naz" id="bfoNaz${i}" onclick="bfoNaz(${i})" title="Tocca per cambiare" hidden></button></td><td>${inp('booking','n')}</td><td>${inp('bb','n',1)}</td><td class="bfo-nota" id="bfoNota${i}">${_esc(_bfoNota(r,v))}</td></tr>`;
+    return`<tr id="bfoRiga${i}" class="${_bfoClasse(r,v)}"><td><b>${r.camera}</b></td><td>${r.tipo}</td><td>${inp('ospiti','n',1)}</td><td>${inp('out','d')}</td><td>${inp('nome','t')}</td><td><button class="bfo-naz" id="bfoNaz${i}" onclick="bfoNaz(${i})" title="Tocca per cambiare" hidden></button></td><td>${inp('booking','n')}</td><td>${inp('bb','n',1)}</td><td class="bfo-nota" id="bfoNota${i}">${_esc(_bfoNota(r,v,_bfo.stampato))}</td></tr>`;
   };
   const tab=(da,a)=>`<table class="bkf-table bfo-tab"><thead><tr><th>Camera</th><th>Tipologia</th><th>Ospiti</th><th>Check-out</th><th>Nome</th><th>ITA</th><th>Booking</th><th>BB</th><th></th></tr></thead><tbody>${_bfo.righe.slice(da,a).map((r,i)=>riga(r,da+i)).join('')}</tbody></table>`;
   const k=(l,id,c,sub)=>`<div class="kpi-card ${c}"><div class="kpi-label">${l}</div><div class="kpi-value" id="${id}"></div><div class="kpi-sub">${sub}</div></div>`;
-  box.innerHTML='<div class="bfo-sem" id="bfoSem"></div>'+(_bfo.avvisi.length?`<div class="bfo-avvisi">${_bfo.avvisi.map(a=>`<div>${_esc(a)}</div>`).join('')}</div>`:'')
+  const seg=(x,l)=>`<button class="${_bfo.vista===x?'on':''}" onclick="bfoVai('${x}')">${l}</button>`;
+  const piede=_bfo.vista
+    ?`<span>«Salva in archivio» sostituisce il foglio di quel giorno, anche nell'app Breakfast, senza ristampare. In ambra le camere diverse dal foglio stampato.</span>`
+    :`<span>Stampando, il foglio va in archivio. ITA è una stima dai nomi: tocca ITA o NO per correggere una camera. Se lo ristampi, resta l'ultima versione. Si conserva 12 mesi e si consulta anche dall'app Breakfast.</span>`;
+  const salva=_bfo.vista?'<button class="btn-ghost" onclick="bfoStampa()">Salva e ristampa</button><button class="btn-primary" onclick="bfoSalvaArchivio()">Salva in archivio</button>':'<button class="btn-primary" onclick="bfoStampa()">Stampa</button>';
+  box.innerHTML=`<div class="bia5-seg bfo-giorno">${seg('oggi','Oggi')}${seg('','Domani')}${_bfo.passato?seg(_bfo.vista,g[2]+'/'+g[1]):''}</div>`+'<div class="bfo-sem" id="bfoSem"></div>'+(_bfo.avvisi.length?`<div class="bfo-avvisi">${_bfo.avvisi.map(a=>`<div>${_esc(a)}</div>`).join('')}</div>`:'')
     +`<div class="kpi-grid bfo-kpi">${k('Ospiti','bfoOsp','blue','in casa quella mattina')}${k('BB','bfoBb','green','colazioni')}${k('RO','bfoRo','amber','senza colazione')}`
     +`<div class="kpi-card"><div class="kpi-label">ITA</div><input class="bfo-ita" inputmode="numeric" aria-label="Ospiti italiani" value="${_esc(_bfo.ita)}" oninput="bfoIta(this)"><div class="kpi-sub" id="bfoItaSub"></div></div>${k('NO ITA','bfoNoIta','','calcolato')}</div>`
     +`<div class="bfo-lista">${tab(0,_bfo.righe.length)}</div>`
-    +`<div class="bfo-piede"><span>Stampando, il foglio va in archivio. ITA è una stima dai nomi: tocca ITA o NO per correggere una camera. Se lo ristampi, resta l'ultima versione. Si conserva 12 mesi e si consulta anche dall'app Breakfast.</span><button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button><button class="btn-primary" onclick="bfoStampa()">Stampa</button></div>`;
+    +`<div class="bfo-piede">${piede}<button class="btn-ghost" onclick="bfoAzzera()">Togli le correzioni</button><button class="btn-ghost" onclick="bfoApri()">Rileggi</button>${salva}</div>`;
   _bfoNazMostra();
 }
 // Semaforo (27/12/2026, QM: «come faccio a sapere che si è aggiornato?»). Verde solo se il dato
@@ -8629,7 +8709,8 @@ function _bfoSemaforo(tsPren,mancano,noIta,adesso){
 }
 function _bfoSemaforoMostra(){
   const el=document.getElementById('bfoSem');if(!el)return;
-  const o=new Date(),s=_bfoSemaforo(_bfo.ts,_bfoPrevisione(_bfo.pren,_bsheetIso(o),bkfGroups).mancano,_bfoTotali(_bfo.righe,_bfo.corr,_bfo.ita).noIta,o),ok=s.every(x=>x.ok);
+  el.hidden=_bfo.passato;if(_bfo.passato)return;   // un giorno passato non dipende più dalle Prenotazioni
+  const o=new Date(),s=_bfoSemaforo(_bfo.ts,_bfoPrevFoglio().mancano,_bfoTotali(_bfo.righe,_bfo.corr,_bfo.ita).noIta,o),ok=s.every(x=>x.ok);
   el.className='bfo-sem'+(ok?' ok':'');
   el.innerHTML=`<b>${ok?'Pronto da stampare':'Non ancora pronto'}</b>`+s.map(x=>`<span><i class="${x.ok?'ok':''}"></i>${x.n}: ${x.t}</span>`).join('');
 }
@@ -8647,7 +8728,8 @@ function bfoCambia(i,k,el){
   const diversi={};Object.keys(v).forEach(x=>{if(v[x]!==(p[x]||''))diversi[x]=v[x];});
   if(Object.keys(diversi).length)_bfo.corr[r.camera]={di:p.nome||'',v:diversi};else delete _bfo.corr[r.camera];
   el.classList.toggle('mod',v[k]!==(p[k]||''));
-  const n=document.getElementById('bfoNota'+i);if(n)n.textContent=_bfoNota(r,v);
+  const n=document.getElementById('bfoNota'+i);if(n)n.textContent=_bfoNota(r,v,_bfo.stampato);
+  const tr=document.getElementById('bfoRiga'+i);if(tr)tr.className=_bfoClasse(r,v);
   _bfoSalva();_bfoNazMostra();if(k==='nome'||k==='ospiti')_bfoNazCerca();
 }
 // ── Stampa del foglio da Compass (27/12/2026, QM: «senza aprire il foglio») ──
@@ -8750,15 +8832,22 @@ function _bfoPrimaDiStampare(f,prev){
   if(prev.mancano)m.push('Previsione: mancano '+prev.mancano+' giorni su '+prev.righe.length+', scarica le Prenotazioni da oggi a 7 giorni dopo');
   return m;
 }
-async function bfoStampa(){
+function bfoStampa(){return _bfoChiudi(true);}
+function bfoSalvaArchivio(){return _bfoChiudi(false);}
+async function _bfoChiudi(stampa){
   if(!_bfo)return;
-  const oggi=_bsheetIso(new Date());
-  if(_bfoDomani(oggi)!==_bfo.giorno){await bfoApri();cqAvviso('Il giorno è cambiato','Il foglio è stato riletto per la colazione di domani: controllalo e ristampa.');return;}
-  const prev=_bfoPrevisione(_bfo.pren,oggi,bkfGroups),m=_bfoPrimaDiStampare(_bfo,prev);
-  if(m.length&&!await cqConferma('Prima di stampare',m.join('. ')+'.',{ok:'Stampa lo stesso'}))return;
-  if(!_bfoFinestra(_bfoStampaHtml(_bfo,prev),true))return;
-  if(await _bfoArchivia(_bfo.giorno,_bfoFoto(_bfo,prev,Date.now())))_bfoArchPulisci().catch(()=>{});
-  _bfoArchMese=_bfo.giorno.slice(0,7);bfoArchMostra();
+  const f=_bfo,oggi=_bsheetIso(new Date());
+  if(!f.passato&&f.giorno!==(f.vista?oggi:_bfoDomani(oggi))){await bfoApri();cqAvviso('Il giorno è cambiato','Il foglio è stato riletto: controllalo e riprova.');return;}
+  const prev=_bfoPrevFoglio(),m=_bfoPrimaDiStampare(f,prev);
+  if(m.length&&!await cqConferma(stampa?'Prima di stampare':'Prima di salvare',m.join('. ')+'.',{ok:stampa?'Stampa lo stesso':'Salva lo stesso'}))return;
+  if(stampa&&!_bfoFinestra(_bfoStampaHtml(f,prev),true))return;
+  const foto=_bfoFoto(f,prev,Date.now());if(f.vista&&f.foto)foto.corretto=true;
+  const ok=await _bfoArchivia(f.giorno,foto);
+  if(ok)_bfoArchPulisci().catch(()=>{});
+  _bfoArchMese=f.giorno.slice(0,7);bfoArchMostra();
+  if(!f.vista)return;
+  if(_bfo===f)bfoApri();
+  cqAvviso(ok?'Foglio corretto in archivio':'Non ancora in archivio',ok?'Il foglio di quel giorno è stato sostituito, anche nell\'app Breakfast.':'Il cloud non ha risposto. Il foglio corretto è salvo su questo computer e si riprova riaprendo il Breakfast Sheet.');
 }
 function _bfoFinestra(html,stampa){
   const w=window.open('','_blank');
@@ -8774,8 +8863,12 @@ function _bfoFinestra(html,stampa){
 // resta in attesa su questo computer e si riprova riaprendo il Breakfast Sheet.
 const BFO_ARCH='qm_bkf_fogli_', BFO_ATTESA='bfo_fogli_attesa';
 let _bfoArchMese=null,_bfoArchFogli={};
+// Il cloud può dare per un minuto il mese di prima: i fogli appena scritti da qui si rimettono
+// sopra, altrimenti correggere oggi e subito dopo stampare domani farebbe perdere il primo.
+const _bfoScritti={};
+function _bfoDelMese(fogli,mese){const x={};Object.keys(fogli).forEach(g=>{if(g.slice(0,7)===mese)x[g]=fogli[g];});return x;}
 function _bfoFoto(f,prev,ts){
-  return{ts,ita:f.ita||'',prev,righe:f.righe.map(r=>{const v=_bfoValori(r,f.corr);return[r.camera,r.tipo,v.ospiti,v.out,v.nome,v.booking,v.bb];})};
+  return{ts,ita:f.ita||'',prev,corr:f.passato?{}:f.corr||{},righe:f.righe.map(r=>{const v=_bfoValori(r,f.corr);return[r.camera,r.tipo,v.ospiti,v.out,v.nome,v.booking,v.bb];})};
 }
 function _bfoDaFoto(giorno,x){
   return{giorno,ita:x.ita,corr:{},righe:x.righe.map(([camera,tipo,ospiti,out,nome,booking,bb])=>({camera,tipo,pms:{ospiti,out,nome,booking,bb}}))};
@@ -8793,7 +8886,7 @@ async function _bfoArchLeggi(mese){
     const r=await fetch(PROXY+'/kv/get?key='+encodeURIComponent(BFO_ARCH+mese),{cache:'no-store'});
     if(!r.ok)return null;
     const j=await r.json();
-    return j&&j.value?JSON.parse(j.value):{};
+    return _bfoArchFondi(j&&j.value?JSON.parse(j.value):{},_bfoDelMese(_bfoScritti,mese));
   }catch(e){return null;}
 }
 async function _bfoArchivia(giorno,foto){
@@ -8806,6 +8899,7 @@ async function _bfoArchInvia(){
     const miei={};Object.keys(a).forEach(g=>{if(g.slice(0,7)===mese)miei[g]=a[g];});
     const cloud=await _bfoArchLeggi(mese);
     if(!cloud||!await kvSet(BFO_ARCH+mese,JSON.stringify(_bfoArchFondi(cloud,miei)))){tutto=false;continue;}
+    Object.assign(_bfoScritti,miei);
     const ora=_bfoAttesa();Object.keys(miei).forEach(g=>{if(ora[g]&&ora[g].ts===miei[g].ts)delete ora[g];});_bfoAttesaSalva(ora);
   }
   return tutto;
@@ -8849,7 +8943,7 @@ function _bfoArchTabella(fogli){
   if(!gg.length)return'<div class="bfo-vuoto">Nessun foglio stampato in questo mese.</div>';
   return`<table class="inv5-tab"><thead><tr><th>Colazione del</th><th>Ospiti</th><th>BB</th><th>RO</th><th>ITA</th><th>Stampato</th><th></th></tr></thead><tbody>${gg.map(g=>{
     const f=_bfoDaFoto(g,fogli[g]),t=_bfoTotali(f.righe,{},f.ita),p=g.split('-'),d=new Date(g+'T12:00:00');
-    return`<tr><td><b>${PREN_GG[d.getDay()]} ${p[2]}/${p[1]}/${p[0]}</b></td><td>${t.ospiti}</td><td>${t.bb}</td><td>${t.ro}</td><td>${t.noIta==null?'—':t.ita}</td><td>${fmtUploadTs(fogli[g].ts)}</td><td class="r"><button class="miniapp-btn" onclick="bfoArchApri('${g}',false)">Consulta</button> <button class="miniapp-btn" onclick="bfoArchApri('${g}',true)">Ristampa</button></td></tr>`;}).join('')}</tbody></table>`;
+    return`<tr><td><b>${PREN_GG[d.getDay()]} ${p[2]}/${p[1]}/${p[0]}</b></td><td>${t.ospiti}</td><td>${t.bb}</td><td>${t.ro}</td><td>${t.noIta==null?'—':t.ita}</td><td>${fogli[g].corretto?'corretto ':''}${fmtUploadTs(fogli[g].ts)}</td><td class="r"><button class="miniapp-btn" onclick="bfoCorreggi('${g}')">Correggi</button> <button class="miniapp-btn" onclick="bfoArchApri('${g}',false)">Consulta</button> <button class="miniapp-btn" onclick="bfoArchApri('${g}',true)">Ristampa</button></td></tr>`;}).join('')}</tbody></table>`;
 }
 function bfoArchApri(g,stampa){const x=_bfoArchFogli[g];if(x)_bfoFinestra(_bfoStampaHtml(_bfoDaFoto(g,x),x.prev),stampa);}
 function bfoArchSposta(n){
@@ -8859,7 +8953,9 @@ function bfoArchSposta(n){
 async function bfoAzzera(){
   if(!Object.keys(_bfo.corr).length)return;
   if(!await cqConferma('Togli le correzioni','Tornano i valori letti dalle Prenotazioni. Le scelte ITA e NO restano.'))return;
-  _bfo.corr={};_bfoSalva();_bfoRender();_bfoNazCerca();
+  _bfo.corr={};_bfoSalva();
+  if(_bfo.vista){bfoApri();return;}   // le camere tenute dal foglio stampato si rimettono
+  _bfoRender();_bfoNazCerca();
 }
 const CAP_CAMERE=33;
 // §§ REPORT PULIZIE — PUL (handlePulFile, pulParseText, renderPulData, renderPulDay, updateKpiFromPulizie)

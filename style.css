@@ -2016,6 +2016,9 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .bfo-naz{min-width:38px;border:1px solid var(--border-light);border-radius:4px;background:var(--surface);color:var(--text-dim);font-size:var(--fs-xxs);font-weight:600;font-family:inherit;padding:3px 4px;cursor:pointer;}
 .bfo-naz.ita{background:var(--accent);border-color:var(--accent);color:#fff;}
 .bfo-naz.dub{background:var(--amber-bg);border-color:var(--amber);color:var(--text);}
+.bfo-giorno{margin-bottom:12px;}
+.bfo-sem[hidden]{display:none;}
+.bkf-table.bfo-tab .bfo-diverso td{background:var(--amber-bg);}
 .bfo-tab .bfo-libera td{color:var(--text-dim);}
 .bkf-table.bfo-tab .bfo-nota{font-size:var(--fs-xxs);color:var(--text-dim);}
 .bfo-avvisi{border-left:4px solid var(--amber);background:var(--amber-bg);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:var(--fs-xs);color:var(--text);line-height:1.6;}

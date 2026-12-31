@@ -586,7 +586,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-30.14';
+const QM_APP_BUILD='2026-12-31.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1536,7 +1536,7 @@ function fgRender(){
   if(!x){el.innerHTML=err||'<div class="no-data">Nessun foglio ancora stampato da Compass.</div>';return;}
   const g=_fgGiorni(),i=g.indexOf(_fgGiorno),p=_fgGiorno.split('-'),d=new Date(_fgGiorno+'T12:00:00');
   const s=(el.clientWidth-28)/FG_W*_fgZoom,t=new Date(x.ts);
-  el.innerHTML=err+`<div class="fg-nav"><button onclick="fgSposta(-1)" aria-label="Foglio precedente">‹</button><div><b>Colazione di ${['dom','lun','mar','mer','gio','ven','sab'][d.getDay()]} ${p[2]}/${p[1]}/${p[0]}</b><small>stampato il ${t.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})} alle ${t.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button onclick="fgSposta(1)" aria-label="Foglio successivo"${i>=g.length-1?' disabled':''}>›</button></div>`
+  el.innerHTML=err+`<div class="fg-nav"><button onclick="fgSposta(-1)" aria-label="Foglio precedente">‹</button><div><b>Colazione di ${['dom','lun','mar','mer','gio','ven','sab'][d.getDay()]} ${p[2]}/${p[1]}/${p[0]}</b><small>${x.corretto?'corretto':'stampato'} il ${t.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'})} alle ${t.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}</small></div><button onclick="fgSposta(1)" aria-label="Foglio successivo"${i>=g.length-1?' disabled':''}>›</button></div>`
     +`<button class="fg-zoom" onclick="fgZoom()">${_fgZoom===1?'Ingrandisci':'Pagina intera'}</button>`
     +`<div class="fg-box"><div style="width:${FG_W*s}px;height:${FG_H*s}px;"><iframe sandbox="" title="Foglio colazioni" scrolling="no" style="width:${FG_W}px;height:${FG_H}px;transform:scale(${s});"></iframe></div></div>`;
   el.querySelector('iframe').srcdoc=_bfoStampaHtml(_bfoDaFoto(_fgGiorno,x),x.prev).replace('body{margin:0;','body{margin:0;padding-top:12px;overflow:hidden;');

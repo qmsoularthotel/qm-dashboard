@@ -3793,6 +3793,19 @@ sez('Inventario: rettifiche nell\'analisi');
     ok('archivio fogli: la ristampa è identica alla stampa, correzioni comprese', _bfoStampaHtml(FD, JSON.parse(JSON.stringify(FT.prev))) === H, true);
     const FU = _bfoArchFondi({ '2026-12-27': { ts: 1 }, '2026-12-28': { ts: 9 }, '2026-12-29': { ts: 2 } }, { '2026-12-28': { ts: 5 }, '2026-12-29': { ts: 7 } });
     ok('archivio fogli: gli altri giorni restano e vince la stampa più recente', Object.keys(FU).sort().map(k => FU[k].ts).join(), '1,9,7');
+    // Foglio già stampato da correggere (31/12/2026): last minute, uscita, cambio camera, correzione a mano.
+    {
+      const R1 = (camera, nome, ospiti, out) => ({ camera, tipo: 'DELUXE', pms: nome ? { ospiti, out, nome, booking: 'NO', bb: ospiti } : null });
+      const ST = { ita: '2', righe: [['201', 'S', '2', '29/12', 'ROSSI', 'NO', '2'], ['203', 'S', '1', '28/12', 'VERDI', 'NO', '1'], ['204', 'S', '2', '30/12', 'BLU', 'NO', '2'], ['205', 'S', '', '', '', '', ''], ['206', 'S', '', '', '', '', '']] };
+      const NU = [R1('201', 'ROSSI', '2', '29/12'), R1('203'), R1('204'), R1('205', 'BLU', '2', '30/12'), R1('206', 'LAST', '2', '28/12')];
+      const K = _bfoConfronta(NU, {}, ST), T = _bfoTotali(NU, K.corr, '');
+      ok('foglio corretto: la last minute entra, chi è uscito resta, chi ha cambiato camera non si conta due volte', T.ospiti + ' ' + Object.keys(K.corr).join() + ' ' + K.avvisi.length + ' ' + K.cambiato, '7 203 2 true');
+      ok('foglio corretto: le differenze dal foglio stampato si dicono', NU.map(x => _bfoDiverso(_bfoValori(x, K.corr), K.stampato, x.camera).slice(0, 8)).join('|'), '||stampato|non era |non era ');
+      ok('foglio corretto: niente di cambiato, niente da segnalare', (k => k.cambiato + ' ' + k.avvisi.length)(_bfoConfronta([R1('201', 'ROSSI', '2', '29/12')], {}, { ita: '', righe: ST.righe.slice(0, 1) })), 'false 0');
+      ok('foglio corretto: il foglio di oggi si calcola con la regola di domani', _bfoRighe(L, _bfoIeri('2026-12-28')).giorno + ' ' + _bfoIeri('2027-01-01'), '2026-12-28 2026-12-31');
+      ok('foglio corretto: le correzioni di prima si leggono ancora, giorno per giorno', JSON.stringify([_bfoGiorniSalvati('{"giorno":"2026-12-28","ita":"3","corr":{}}'), _bfoGiorniSalvati('{"giorni":{"a":1}}'), _bfoGiorniSalvati('rotto')]), '[{"2026-12-28":{"ita":"3","corr":{}}},{"a":1},{}]');
+      ok('foglio corretto: un cloud in ritardo non fa perdere il foglio appena scritto', /_bfoArchFondi\(.*_bfoDelMese\(_bfoScritti,mese\)\)/.test(String(_bfoArchLeggi)) && /Object\.assign\(_bfoScritti,miei\)/.test(String(_bfoArchInvia)), true);
+    }
     ok('archivio fogli: se il cloud non risponde non si scrive', /if\(!cloud\|\|!await kvSet/.test(String(_bfoArchInvia)) && /if\(!r\.ok\)return null/.test(String(_bfoArchLeggi)), true);
     ok('archivio fogli: si tengono 12 mesi oltre a quello in corso', _bfoMesiScaduti('2026-12-27').filter((x, i) => i === 0 || i === 11).join() + ' ' + _bfoMesiScaduti('2027-01-31')[0], '2025-11,2024-12 2025-12');
     const _pr = n => [leggi('app.js'), leggi('breakfast.html')].map(t => { const a = t.indexOf('\nfunction ' + n + '('); if (a < 0) return ''; const r = t.slice(a + 1, t.indexOf('\n', a + 1)); return /\}$/.test(r) ? r : t.slice(a + 1, t.indexOf('\n}\n', a) + 2); });

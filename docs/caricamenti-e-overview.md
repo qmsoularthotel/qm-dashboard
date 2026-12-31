@@ -228,6 +228,14 @@ computer) e si riprova riaprendo la vista. «Consulta» e «Ristampa» ridisegna
 `_bfoStampaHtml`. Si conservano **12 mesi** oltre a quello in corso (QM: ci sono i
 cognomi): `_bfoArchPulisci`, una volta al mese dopo una stampa, mai dalla copia di sviluppo. Nell'app
 Breakfast la scheda **Foglio** lo mostra in sola lettura (`docs/app-standalone.md`).
+**Correggere un foglio già stampato** (31/12/2026: last minute arrivata la sera, a foglio stampato). In cima
+«Oggi / Domani» (`bfoVai`; si riparte sempre da Domani) e «Correggi» nell'archivio (`bfoCorreggi`). **Oggi** si rifà
+dalle Prenotazioni ricaricate e si confronta con l'archivio (`_bfoConfronta`): camere diverse in ambra; chi non è più
+nel PDF resta com'era stampato, con avviso (può essere solo uscito), tranne se lo stesso ospite è in un'altra
+camera. Un ITA scritto a mano uguale a quello stampato cade se gli ospiti sono cambiati. Un **giorno passato** si
+corregge solo a mano (`passato`), partendo dalla foto. «Salva in archivio» sostituisce senza stampare e segna
+`corretto`. Le correzioni ora sono per giorno (`{giorni:{…}}`) e anche nella foto (`corr`). `_bfoScritti`
+rimette i fogli appena scritti sopra una lettura del cloud in ritardo.
 **Niente script Google per gli ospiti** (QM, 27/12/2026: basta la stampa); la previsione continua ad
 andare al foglio Google come prima (`_bsheetRighe`, 8 giorni). I gruppi restano senza struttura.
 
