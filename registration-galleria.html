@@ -158,8 +158,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 </head>
 <body>
 
-<!-- Stessa schermata di manutenzione delle altre app: la accende l'interruttore della scheda
-     «Registration Cards – Galleria» nel Pannello di Controllo di Compass (bg_rc_status). -->
+<!-- Link spento dal Pannello App di Compass (bg_rc_status): la schermata compare SOLO a chi apre
+     la pagina dal link. Dentro Compass OPS le schede restano attive (QM, 01/01/2027). -->
 <div id="qm-maintenance-screen" style="display:none;position:fixed;inset:0;z-index:99999;background:#1A2E55;align-items:center;justify-content:center;flex-direction:column;gap:18px;padding:20px;box-sizing:border-box;text-align:center;">
   <img src="img/compass-stella-chiara.png" alt="Compass" width="90" height="90" style="flex-shrink:0;width:90px;height:90px;object-fit:contain;transform:rotate(22deg);">
   <div>
@@ -168,8 +168,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   </div>
   <div style="width:70px;border-top:1px solid rgba(255,255,255,.15);margin:8px 0;"></div>
   <div>
-    <div style="font-size:19px;font-weight:600;color:#fff;">Applicazione in aggiornamento</div>
-    <div style="font-size:14px;color:rgba(255,255,255,.6);margin-top:18px;line-height:1.6;">Torna operativa a breve.<br>Contatta il Quality Manager per info.</div>
+    <div style="font-size:19px;font-weight:600;color:#fff;">Le Registration Cards ora si fanno da Compass OPS</div>
+    <div style="font-size:14px;color:rgba(255,255,255,.6);margin-top:18px;line-height:1.6;">Le trovi nel menu, alla voce «Registration Cards».<br>Questo collegamento non è più in uso.</div>
+    <button type="button" onclick="rcApriOps()" style="margin-top:22px;padding:11px 24px;border:none;border-radius:8px;background:#c9952f;color:#1A2E55;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;">Apri Compass OPS</button>
   </div>
 </div>
 
@@ -226,7 +227,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 // confronta l'ETag del proprio file (cambia solo se cambia il contenuto: nessun numero di
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina — che risponde
 // alla domanda che l'ETag non sa porsi: sto gia' eseguendo una copia vecchia?
-const QM_APP_BUILD='2026-12-29.2';
+const QM_APP_BUILD='2027-01-01.3';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
   try{ if(sessionStorage.getItem('qm_ricaricata'))return; sessionStorage.setItem('qm_ricaricata','1'); }catch(e){}
@@ -258,7 +259,7 @@ async function qmCheckVersione(){
 }
 // ── INTERRUTTORE E ULTIMO UTILIZZO (23/11/2026, il QM) ──
 // L'interruttore della scheda nel Pannello di Compass scrive bg_rc_status ({attiva:false}
-// = spenta). Qui si legge col codice della Galleria del PC; sul PC del QM col lasciapassare
+// = LINK spento: dal 01/01/2027 dentro Compass OPS le schede restano attive). Qui si legge col codice della Galleria del PC; sul PC del QM col lasciapassare
 // di Compass (si LEGGE soltanto). Se la rete o il cloud non rispondono l'app RESTA UTILIZZABILE
 // (scelta del QM) purche' il PC abbia un codice valido (vedi ACCESSO RISERVATO sopra, 10/12/2026):
 // si spegne quando il cloud dice «spenta». Con l'anteprima di una scheda aperta si aspetta il giro dopo.
@@ -299,6 +300,18 @@ function rcAbilita(){
   try{localStorage.setItem('bg_pass',c);}catch(e){}
   location.reload();
 }
+// Dentro Compass OPS = riquadro di una pagina dello stesso sito. Non basta ?dentro=1: scritto a
+// mano nel link riaprirebbe la pagina spenta.
+function _rcDentroOps(){try{return window.top!==window.self&&/\/compass-ops(\.html)?$/.test(window.top.location.pathname);}catch(e){return false;}}
+// Pura: il link e' spento? v = valore di bg_rc_status, dentro = siamo in Compass OPS.
+function _rcLinkSpento(v,dentro){
+  if(dentro||!v)return false;
+  try{return JSON.parse(v).attiva===false;}catch(e){return false;}
+}
+function rcApriOps(){
+  try{localStorage.setItem('bg_sezione','registration');}catch(e){}   // OPS si apre gia' sulla voce giusta
+  location.href='compass-ops.html';
+}
 async function rcControllaStato(){
   const pass=_rcPass();
   if(!pass){rcMostraAttivazione('Questo computer non è ancora abilitato.');return;}
@@ -309,8 +322,7 @@ async function rcControllaStato(){
     if(r.status===401){rcMostraAttivazione('Il codice di questo computer non è valido.');return;}
     if(!r.ok)return;
     const j=await r.json();
-    spenta=false;
-    try{spenta=!!(j&&j.value&&JSON.parse(j.value).attiva===false);}catch(e){}
+    spenta=_rcLinkSpento(j&&j.value,_rcDentroOps());
   }catch(e){return;}
   const mo=document.getElementById('modalOverlay');
   if(spenta&&mo&&mo.classList.contains('open'))return;

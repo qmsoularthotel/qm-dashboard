@@ -113,8 +113,8 @@ uguale. In Compass Ops c'è il gruppo **Gestione Check-in** (era «Ricevimento»
 tornando le schede caricate restano. Con `?dentro=1` la pagina toglie splash e intestazione
 (`html.rc-dentro`), e `_qmRicarica` tiene il parametro quando si aggiorna da sola. È la
 stessa pagina dello stesso sito: il PDF si legge e si stampa nel riquadro (la stampa parte
-dal riquadro e stampa solo le schede), i dati degli ospiti non passano da Compass Ops. Anche
-l'interruttore del Pannello App vale lì dentro. Controlli in `test/galleria.js`.
+dal riquadro e stampa solo le schede), i dati degli ospiti non passano da Compass Ops. **Dal
+01/01/2027 l'interruttore del Pannello App non vale lì dentro**: spegne solo il link. Controlli in `test/galleria.js`.
 
 ### Card identica a quella di Compass (03/12/2026, QM)
 La card che si stampa e si vede in anteprima è la **copia meccanica** di quella di Compass (`cardHTML`,
@@ -665,7 +665,8 @@ aperta aspetta il giro dopo.
 
 | Caso | Cosa fa la Registration |
 |---|---|
-| cloud dice «spenta» | schermata di manutenzione |
+| cloud dice «spenta», aperta dal link | «Le Registration Cards ora si fanno da Compass OPS», col pulsante che lo apre su quella voce |
+| cloud dice «spenta», dentro Compass OPS | normale |
 | cloud dice «accesa» o non dice niente | normale |
 | PC senza codice della Galleria | normale (non chiede niente): **lì l'interruttore non arriva** |
 | rete o cloud che non rispondono | normale (**scelta del QM**: le schede si stampano anche con internet instabile) |
@@ -678,6 +679,15 @@ la chiave la scrivono i PC della Galleria. Una scrittura per PDF o stampa: consu
 Funzioni: nella pagina `rcControllaStato`, `rcSegnaUso`, `_rcPass`; in Compass `miniappLoadRc`,
 `miniappRenderRc`, `miniappToggleRc` (se il cloud non risponde l'interruttore torna com'era e lo
 dice), `_miniappRcStato`. Nessuna modifica al Worker: `permessoGalleria` apre già tutte le `bg_*`.
+
+### L'interruttore spegne solo il link (01/01/2027)
+
+Richiesta del QM: i colleghi devono poter lavorare solo da Compass OPS, a link disabilitato. Prima
+la pagina nel riquadro di OPS leggeva lo stesso interruttore e si spegneva anche lei. Ora decide
+`_rcLinkSpento(valore, dentro)`; `_rcDentroOps` guarda se la pagina sta davvero nel riquadro di
+`compass-ops.html` (`?dentro=1` scritto a mano non basta). Per fermare le schede anche in OPS resta
+l'interruttore di Compass OPS. Nel Pannello App il link spento è verde, «Solo da Compass OPS»: è
+una scelta, non finisce in «Da guardare». Il controllo del codice (assente, scaduto, 401) non cambia.
 
 ## Registration Galleria: accesso riservato (10/12/2026)
 

@@ -446,7 +446,7 @@ sez('Biancheria: la distinta si stampa solo se tutto e\' in regola');
     ok('riquadro: pulsante spento se non in regola', /id="bia-stampa" onclick="biaPrintDistinta\(\)" disabled/.test(hb), true);
     ok('riquadro: dice cosa manca', /Consegne non registrate/.test(hb) && /biaVaiA\('sa','consegna','12\/11\/2026'\)/.test(hb), true);
     // 22/11/2026, il QM: "specificare i mesi, non solo i giorni"
-    ok('riquadro: la data dice anche il mese', />giovedì 12 novembre<\/a>/.test(hb), true);
+    ok('riquadro: la data dice anche il mese', />giovedì 12 novembre(?: 2026)?<\/a>/.test(hb), true);
     ok('il testo dell\'avviso dice anche il mese', /giovedì 12 novembre/.test(_biaDistBlocchi('sa', '14/11/2026')[0].testo), true);
     ok('anno diverso: si scrive anche l\'anno', _biaGgMese(new Date(new Date().getFullYear() - 1, 11, 30)).slice(-4), String(new Date().getFullYear() - 1));
     ok('anno corrente: niente anno', /\d{4}$/.test(_biaGgMese(new Date(new Date().getFullYear(), 0, 5))), false);
@@ -458,7 +458,7 @@ sez('Biancheria: la distinta si stampa solo se tutto e\' in regola');
     _biaOggi = function () { return new Date(2026, 10, 12); };
     scena(tutti.slice(0, 6), [g07, g10, g12]);
     hb = _biaPannelloDistinta(_biaOggi());
-    ok('riquadro: un giorno non ancora arrivato non si apre', /venerdì 13 novembre \(non ancora arrivato\)/.test(hb), true);
+    ok('riquadro: un giorno non ancora arrivato non si apre', /venerdì 13 novembre(?: 2026)? \(non ancora arrivato\)/.test(hb), true);
     _biaOggi = function () { return new Date(2026, 10, 13); };
 
     // la pagina: la distinta ha il suo riquadro, PRIMA della consegna, e la consegna non stampa piu'
@@ -563,7 +563,16 @@ sez('Pannello App: la Registration Galleria con interruttore e ultimo utilizzo')
 // 23/11/2026, il QM: «inseriscimela nel pannello app, attivarla e disattivarla da remoto».
 (function () {
   var t = function (h) { return String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); };
-  ok('spenta: lo dice', t(_miniappRcStato(false, null, true)), 'Spenta da remoto sui PC della Galleria');
+  ok('link spento: lo dice', t(_miniappRcStato(false, null, true)), 'Solo da Compass OPS link spento · nessun utilizzo registrato');
+  ok('link spento: non conta come app spenta', MS_APPS.filter(function (a) { return a.k === 'rc'; })[0].on(), true);
+  // 01/01/2027, il QM: l'interruttore spegne il link, mai le schede dentro Compass OPS.
+  var pag = leggi('registration-galleria.html');
+  var spento = eval('(' + (pag.match(/function _rcLinkSpento\([\s\S]*?\n\}/) || ['function(){}'])[0] + ')');
+  ok('link spento: chi apre dal link si ferma', spento('{"attiva":false}', false), true);
+  ok('link spento: dentro Compass OPS si lavora', spento('{"attiva":false}', true), false);
+  ok('link acceso o mai toccato: aperto', [spento('{"attiva":true}', false), spento(null, false), spento('rotto', false)].join(), 'false,false,false');
+  ok('la pagina usa davvero quella regola', /spenta=_rcLinkSpento\(j&&j\.value,_rcDentroOps\(\)\)/.test(pag), true);
+  ok('?dentro=1 scritto a mano non basta', /function _rcDentroOps\(\)\{[^\n]*window\.top!==window\.self/.test(pag), true);
   ok('accesa, mai usata', t(_miniappRcStato(true, null, true)), 'Attiva nessun utilizzo registrato');
   var ts = new Date(); ts.setHours(10, 5, 0, 0);
   ok('ultima stampa', t(_miniappRcStato(true, { ts: ts.getTime(), cosa: 'stampa', n: 3 }, true)), 'Attiva ultimo utilizzo oggi alle 10:05 · stampa di 3 schede');
@@ -5212,7 +5221,9 @@ ok('loadWeekData archivia e poi mostra la settimana in corso', /turniArchivia\(d
   if (passata.getFullYear() === o.getFullYear())
     ok('una data passata dell\'anno in corso resta nell\'anno', _annoPlausibile(passata).getFullYear(), o.getFullYear());
   var annoPrima = new Date(o); annoPrima.setFullYear(o.getFullYear() - 1); annoPrima.setDate(annoPrima.getDate() - 3);
-  ok('un anno prima letto per sbaglio torna all\'anno in corso', _annoPlausibile(annoPrima).getFullYear(), o.getFullYear());
+  // Un anno esatto in più: nei primi tre giorni di gennaio «tre giorni fa» è ancora l'anno scorso.
+  var attesoAnno = annoPrima.getFullYear() + 1;
+  ok('un anno prima letto per sbaglio torna all\'anno giusto', _annoPlausibile(annoPrima).getFullYear(), attesoAnno);
 })();
 ok('l\'archivio conta dal 2026, anche gennaio',     Object.keys(turniRipuliArchivio({ '2026-01-12': { giorni: [{ data: '2026-01-12', shifts: { 'Perez L.': 'AC' } }] }, '2025-12-29': { giorni: [{ data: '2025-12-29', shifts: { 'Perez L.': 'AC' } }] } })).join(), '2026-01-12');
 
@@ -6389,13 +6400,13 @@ sez('Crea Turnazione: bozza, richieste, copia, Excel');
     const bar=_tcArchBarra(ar,new Set(['2026-11-30']));
     // 05/12/2026: il planning caricato di una settimana in bozza si vede comunque, e la settimana
     // a cavallo del mese (30/11–06/12) sta sia in Novembre sia in Dicembre.
-    ok('barra: anche la settimana gia\' in bozza',      /Novembre <span class="tc-chip-n">1</.test(bar), true);
-    ok('barra: a cavallo del mese, anche nel secondo',  /Dicembre <span class="tc-chip-n">1</.test(bar), true);
+    ok('barra: anche la settimana gia\' in bozza',      /Novembre(?: 2026)? <span class="tc-chip-n">1</.test(bar), true);
+    ok('barra: a cavallo del mese, anche nel secondo',  /Dicembre(?: 2026)? <span class="tc-chip-n">1</.test(bar), true);
     _tcArchMese='2026-12';
     ok('barra: Dicembre aperto mostra il 30/11',        /tcApriArch\('2026-11-30'\)/.test(_tcArchBarra(ar,new Set())), true);
     _tcArchMese=null;
     ok('tcRender non scarta l\'archivio di una settimana in bozza', /bozze\.has\(_tcArch\)/.test(String(tcRender)), false);
-    ok('barra: un pulsante per mese',                  /tc-chip-mese[^>]*>Giugno <span class="tc-chip-n">1</.test(bar), true);
+    ok('barra: un pulsante per mese',                  /tc-chip-mese[^>]*>Giugno(?: 2026)? <span class="tc-chip-n">1</.test(bar), true);
     ok('barra: mesi chiusi, settimane nascoste',       /tc-chip-arch/.test(bar), false);
     _tcArchMese='2026-06';
     ok('barra: mese aperto, le sue settimane',         /tcApriArch\('2026-06-01'\)/.test(_tcArchBarra(ar,new Set())) && !/tcApriArch\('2026-11-30'\)/.test(_tcArchBarra(ar,new Set())), true);

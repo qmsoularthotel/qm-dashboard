@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1438-20261231';
+const QM_APPJS_V='1440-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3259,6 +3259,7 @@ function miniappToggleGalleria(){
 // quindi le chiavi sono bg_* (bg_rc_status, bg_rc_ultimo). Senza codice, o senza rete, l'app
 // resta accesa (scelta del QM). Limite accettato, come bg_app_status: chi ha il codice della
 // Galleria potrebbe riscrivere l'interruttore a mano.
+// Dal 01/01/2027 (QM) l'interruttore spegne SOLO il link: dentro Compass OPS le schede restano attive.
 // bg_rc_ultimo è scritto dai PC della Galleria: se ne leggono SOLO numeri e una parola fra due.
 let _rcAttiva=true,_rcUso=null;
 async function miniappLoadRc(){
@@ -3271,12 +3272,13 @@ async function miniappLoadRc(){
 // Pura: la riga di stato della scheda (i controlli la provano con dati inventati).
 function _miniappRcStato(attiva,uso,raggiungibile){
   if(!raggiungibile)return _miniappStatusHTML('amber','Dati non raggiungibili','');
-  if(!attiva)return _miniappStatusHTML('red','Spenta da remoto','sui PC della Galleria');
+  // Link spento: e' una scelta, non un guasto — dentro Compass OPS le schede vanno (01/01/2027).
+  const st=attiva?'Attiva':'Solo da Compass OPS',pre=attiva?'':'link spento · ';
   const ts=uso&&Number(uso.ts);
-  if(!ts||!isFinite(ts))return _miniappStatusHTML('green','Attiva','nessun utilizzo registrato');
+  if(!ts||!isFinite(ts))return _miniappStatusHTML('green',st,pre+'nessun utilizzo registrato');
   const n=Math.max(0,parseInt(uso.n,10)||0);
   const cosa=uso.cosa==='stampa'?'stampa di '+n+(n===1?' scheda':' schede'):'PDF letto, '+n+(n===1?' ospite':' ospiti');
-  return _miniappStatusHTML('green','Attiva','ultimo utilizzo '+_qmQuandoAgg(ts)+' · '+cosa);
+  return _miniappStatusHTML('green',st,pre+'ultimo utilizzo '+_qmQuandoAgg(ts)+' · '+cosa);
 }
 function miniappRenderRc(raggiungibile){
   try{_msRiepilogo();}catch(e){}
@@ -3723,7 +3725,7 @@ const MS_APPS=[   // stesso ordine della tabella, per albergo
   {k:'hkb',nome:'Housekeeping Boutique',on:()=>_appStatus.hkb!==false},
   {k:'bg',nome:'Compass OPS',on:()=>_bgAppAttiva!==false},
   {k:'hkg',nome:'Housekeeping Galleria',on:()=>_appStatus.hkg!==false},
-  {k:'rc',nome:'Registration Cards',on:()=>_rcAttiva!==false},
+  {k:'rc',nome:'Registration Cards',on:()=>true},   // l'interruttore spegne solo il link: in Compass OPS resta accesa
   {k:'dvr',nome:'DVR & Compliance',on:()=>_appStatus.dvr!==false},
   {k:'inv',nome:'Inventari Detersivi',on:()=>_appStatus.inv!==false}];
 function _msLeggiStato(el){

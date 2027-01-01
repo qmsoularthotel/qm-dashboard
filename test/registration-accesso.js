@@ -54,7 +54,8 @@ function ok(nome, got, atteso) {
   ok('codice rifiutato dal Worker (401): chiusa', (await apri(futuro, '401')).velo, true);
   ok('codice valido: aperta', (await apri(futuro, 'ok')).velo, false);
   ok('codice valido ma rete assente: resta utilizzabile', (await apri(futuro, 'rete')).velo, false);
-  ok('codice valido, interruttore spento: manutenzione', (await apri(futuro, 'spenta')).manut, true);
+  ok('codice valido, link spento: rimando a Compass OPS', (await apri(futuro, 'spenta')).manut, true);
+  ok('link spento: ?dentro=1 scritto a mano non lo riapre', (await apri(futuro, 'spenta', '?dentro=1')).manut, true);
 
   // la schermata accetta solo un codice della Galleria
   {
