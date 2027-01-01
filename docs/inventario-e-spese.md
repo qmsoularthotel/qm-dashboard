@@ -245,6 +245,16 @@ coperti BB fino a oggi, lo stesso «€/cop.» della tabella Analisi. Se mancano
 **Tabella dell'app Breakfast** (30/12/2026): il «vs …» sta **sotto** la percentuale (`.an-vs`), prima era accanto
 senza andare a capo e sul telefono le colonne si accavallavano.
 
+### Originale del documento — «Vedi originale» (01/01/2027, QM: «di tutti i fornitori, anche Raimondo»)
+
+Foto e PDF caricati da Compass, Breakfast e Inventario si conservano su R2 (`documenti/`, rotte `/documenti/*` del Worker); nel record
+di `qm_ddt` c'è solo `orig`. Tutto in `ddt-shared.js` (`ddtOrig…`); ogni pagina ha la sua `ddtOrigSegna(id,k)`.
+- L'originale parte **dopo** il salvataggio del documento: se non arriva, i dati sono salvi e lo si dice («Allega originale»).
+- Foto ridotta a 2200 px JPG; PDF com'è (max 20 MB). «Allega originale» vale anche per i documenti vecchi.
+- Eliminando un DDT il file **resta**: se il DDT si recupera dal backup ritrova l'originale. Non c'è una rotta per cancellare.
+- Raimondo è il fornitore **LANA.POLI**: in Gestione Biancheria → Fatturazione «Vedi fattura» apre quella del mese e della struttura.
+- Spazio usato (brani + copie notturne + documenti) nello Stato del sistema, ambra da 8 GB.
+
 ### Modifica di un DDT già inserito — su Compass e su `breakfast.html`
 
 Prima si poteva modificare un DDT già salvato **solo** su `breakfast.html` (`ddtBkfOpenEditModal`). Su Compass c'era solo "🗑 Elimina DDT" nella riga di dettaglio della lista (`ddtRenderList`), niente modifica: per correggere un prezzo bisognava cancellare e ricaricare da capo.

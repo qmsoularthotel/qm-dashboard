@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1464-20270101';
+const QM_APPJS_V='1466-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6556,7 +6556,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2027-01-01b';
+const WORKER_VERSIONE_ATTESA='2027-01-01c';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -6936,9 +6936,16 @@ function _sicDispositivi(registro,io,scadePass,ora,noti){
   return{righe,scad};
 }
 const _SIS_P=c=>'<span class="sis-p" style="background:'+_QM_SIC_COL[c]+'"></span>';
+// Lo spazio file gratuito è 10 GB: brani, copie notturne e originali dei documenti (01/01/2027). Pura.
+function _sisSpazio(s){
+  if(!s)return{col:'amber',t:'Non letto',sotto:'il Worker non risponde'};
+  const gb=s.byte/1e9,n=Number(s.documenti)||0;
+  return{col:gb>=8?'amber':'green',t:gb.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' GB su 10 gratuiti',sotto:gb>=8?'quasi pieno: oltre 10 GB si paga':n===1?'1 documento originale conservato':n+' documenti originali conservati'};
+}
 async function sisRenderControlli(){
   const el=document.getElementById('sisControlli');if(!el)return;
-  let b=null,reg={};
+  let b=null,reg={},sp=null;
+  try{const r=await fetch(PROXY+'/documenti/spazio',{cache:'no-store'});const j=r.ok?await r.json():null;sp=j&&j.ok?j:null;}catch(e){}
   try{const r=await fetch(PROXY+'/kv/get?key=qm_backup_ultimo',{cache:'no-store'});if(r.ok){const j=await r.json();b=j&&j.value?JSON.parse(j.value):null;}}catch(e){}
   try{reg=_qmLeggiRegistroAgg(await kvGet(QM_AGG_KEY));}catch(e){}
   let car=[];
@@ -6950,6 +6957,7 @@ async function sisRenderControlli(){
   el.innerHTML=
     tab('Caricamenti di oggi',car.map(x=>`<tr><td>${_SIS_P(x.col)}<b>${x.nome}</b></td><td class="sis-m">${x.dove}</td><td class="r ${x.col==='green'?'':'sis-'+x.col}">${x.quando}</td></tr>`).join(''))
    +tab('Copia di stanotte su Drive',`<tr><td colspan="3">${_SIS_P(cp.col)}<b>${_esc(cp.titolo)}</b></td></tr>`+cp.righe.map(x=>`<tr><td colspan="3" class="sis-sub ${x.col==='green'?'':'sis-'+x.col}">${_esc(x.t)}</td></tr>`).join(''))
+   +tab('Spazio file su Cloudflare',(s=>`<tr><td>${_SIS_P(s.col)}<b>${s.t}</b></td><td class="r ${s.col==='green'?'sis-m':'sis-amber'}">${s.sotto}</td></tr>`)(_sisSpazio(sp)))
    +tab('Ultima modifica dei dati',mod.map(x=>`<tr><td>${_SIS_P(x.col)}<b>${x.nome}</b></td><td class="sis-m">${_esc(x.chi||'')}</td><td class="r ${x.col==='green'?'':'sis-'+x.col}">${x.quando}</td></tr>`).join(''));
 }
 async function sicRenderDispositivi(){
@@ -16300,6 +16308,7 @@ function ddtRenderList(){
             <tbody>${artRows}</tbody>
           </table>
           <div style="padding:8px 12px;text-align:right;display:flex;gap:8px;justify-content:flex-end;">
+            ${ddtOrigHtml(d)}
             <button onclick="event.stopPropagation();ddtOpenEditModal('${d.id}')" style="font-size:var(--fs-xxs);padding:5px 14px;border-radius:8px;background:var(--accent-bg);border:1px solid var(--accent);color:var(--accent);cursor:pointer;font-weight:600;">✏️ Modifica</button>
             <button onclick="event.stopPropagation();ddtDelete('${d.id}')" style="font-size:var(--fs-xxs);padding:5px 14px;border-radius:8px;background:#fff0f0;border:1px solid #fca5a5;color:#b91c1c;cursor:pointer;font-weight:600;">🗑 Elimina DDT</button>
           </div>
@@ -16407,7 +16416,7 @@ async function ddtHandleFileSelect(input){
     if(forn)parsed.fornitore=forn;
     const reparto=DDT_FORNITORI[forn]?.reparto||DDT_FORNITORI[parsed.fornitore]?.reparto||'bkf';
     const _anno=ddtAnnoGiusto(parsed.data);
-    _ddtParsedData={...parsed,data:_anno.data,hotel,reparto};
+    _ddtParsedData={...parsed,data:_anno.data,hotel,reparto,_file:file};
     if(status)status.style.display='none';
     ddtShowParsedResult(_ddtParsedData);
     if(_anno.nota)cqAvviso('Anno del documento corretto',_anno.nota);
@@ -16484,7 +16493,7 @@ async function ddtConfirmSave(){
     if(!await cqConferma('Documento già caricato?',doppio.fornitore+' n° '+doppio.numero_ddt+' c\'è già, con data '+(doppio.data||'mancante')+'. Salvarlo lo stesso?',{ok:'Salva lo stesso'}))return;
     if(_ddtParsedData!==d)return;   // nel frattempo la maschera è stata chiusa o salvata
   }
-  const arr=ddtGet();
+  const arr=ddtGet(),nuovoId=Date.now()+'_'+Math.random().toString(36).slice(2,6),originale=_ddtEditingId?null:_ddtParsedData._file;
   if(_ddtEditingId){
     const idx=arr.findIndex(d=>d.id===_ddtEditingId);
     if(idx>=0){
@@ -16496,7 +16505,7 @@ async function ddtConfirmSave(){
         totale_ordine:_ddtParsedData.totale_ordine||0};
     }
   }else{
-    arr.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,6),ts:Date.now(),
+    arr.push({id:nuovoId,ts:Date.now(),
       data:_ddtParsedData.data||'',fornitore:_ddtParsedData.fornitore||'',
       reparto:_ddtParsedData.reparto||'bkf',hotel:_ddtParsedData.hotel||'sa',
       numero_ddt:_ddtParsedData.numero_ddt||'',
@@ -16506,6 +16515,12 @@ async function ddtConfirmSave(){
   ddtSave(arr);
   ddtCloseModal();
   ddtRenderList();ddtRenderSpese();
+  if(originale)ddtOrigManda(nuovoId,originale);
+}
+// Collega l'originale al documento (ddt-shared.js). false = nel frattempo il documento è stato eliminato.
+function ddtOrigSegna(id,k){
+  const arr=ddtGet();if(!arr.some(d=>String(d.id)===id))return false;
+  ddtSave(arr.map(d=>String(d.id)===id?{...d,orig:k}:d));
 }
 // ── RECUPERO DA UN BACKUP (30/12/2026: 12 DDT di novembre spariti) ──
 // I DDT del backup che qui non ci sono. Lo stesso documento letto due volte (fornitore, numero e
@@ -19867,6 +19882,7 @@ function biaRenderFatturazione(){
       const m=_biaMese(_biaHotel,_biaMeseSel);
       h+=`<div class="panel" style="margin-bottom:16px;"><div class="panel-header"><span class="panel-title">Riscontro fatturazioni — ${esc(BIA_HOTELS[_biaHotel])}</span>
         <select onchange="biaSetMese(this.value)" style="margin-left:auto;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:var(--fs-xs);font-family:inherit;background:var(--surface);color:var(--text);">${mesi.map(y=>`<option value="${y}"${y===_biaMeseSel?' selected':''}>Fattura ${_biaMeseNome(_biaMeseDopo(y))}</option>`).join('')}</select>
+        ${_biaFattureOrig(_biaHotel,_biaMeseDopo(_biaMeseSel)).map((d,i,a)=>`<button onclick="ddtOrigVedi('','${d.orig}')" title="La fattura caricata in Spese Fornitori" style="margin-left:8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:var(--fs-xxs);font-weight:700;color:var(--accent);cursor:pointer;font-family:inherit;">Vedi fattura${a.length>1?' '+(i+1):''}</button>`).join('')}
         <button onclick="biaPrintMese()" title="Stampa i totali del mese" style="margin-left:8px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:var(--fs-xxs);font-weight:700;color:var(--accent);cursor:pointer;font-family:inherit;">Stampa</button>
       </div><div class="panel-body" style="padding:0;overflow-x:auto;"><div id="bia-nota-fattura" style="padding:10px 14px;font-size:var(--fs-xs);color:var(--text);line-height:1.6;border-bottom:1px solid var(--border);">${esc(_biaNotaFattura(_biaMeseSel))}</div>${_biaTabellaMese(m,false,_biaHotel)}
         <div style="padding:10px 14px;font-size:var(--fs-xxs);color:var(--text-dim);line-height:1.6;">${_biaNoteMese(m).map(x=>esc(x)).join('<br>')}<br>Le consegne contano nel mese della loro data. In rosso le voci fatturate più di quanto risulta.</div>
@@ -20097,6 +20113,10 @@ async function biaSetFattura(i,val){
 function _biaMeseDopo(ym){
   const[a,mm]=String(ym).split('-').map(Number);if(!a||!mm)return'';
   return mm===12?(a+1)+'-01':a+'-'+String(mm+1).padStart(2,'0');
+}
+// Le fatture di Raimondo (LANA.POLI) di quel mese e struttura con l'originale conservato (01/01/2027).
+function _biaFattureOrig(h,ymFatt){
+  return ddtGet().filter(d=>d&&/^documenti\/[A-Za-z0-9_-]+\.(jpg|pdf)$/.test(d.orig||'')&&ddtNormForn(d.fornitore)==='LANA.POLI'&&d.hotel===h&&ddtYM(d.data)===ymFatt);
 }
 function _biaNotaFattura(ym){
   const dopo=_biaMeseDopo(ym);if(!dopo)return'';

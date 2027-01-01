@@ -483,6 +483,9 @@ legame rispondono 503 «spazio non attivo» invece di rompersi.
 - `POST /musica/ascolto {id,nome,s,titolo,vol}` e `GET /musica/ascolto` (01/01/2027): quali PC suonano. Un oggetto vuoto per PC
   `ascolto/<id>`, dati nei metadati, l'ora è quella di R2; dopo 7 giorni di silenzio si cancella alla lettura.
 
+- `/documenti/carica?id=`, `/documenti/file?k=`, `/documenti/spazio` (01/01/2027): originali di DDT e fatture nello stesso secchio,
+  vedi `docs/inventario-e-spese.md`.
+
 Nessuna scrittura su KV. R2 gratuito: 10 GB, 1 milione di scritture e 10 milioni di letture al mese.
 Il lettore è descritto in `docs/interfaccia.md`, «Musica lobby». (Il 05/12 la rotta leggeva la
 compilation di Suno: tolta.)

@@ -360,7 +360,7 @@ function bkIco(n){
   return '<svg class="bk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 }
 </script>
-<script src="ddt-shared.js?v=5"></script>
+<script src="ddt-shared.js?v=6"></script>
 <script>
 const PROXY='https://anthropic-proxy.qm-d82.workers.dev';
 
@@ -586,7 +586,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2027-01-01.8';
+const QM_APP_BUILD='2027-01-01.10';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -2398,7 +2398,8 @@ function ddtBkfRenderList(){
             </tr></thead>
             <tbody>${artRows}</tbody>
           </table>
-          <div style="padding:10px 14px;border-top:1px solid var(--border);text-align:right;display:flex;gap:8px;justify-content:flex-end;">
+          <div style="padding:10px 14px;border-top:1px solid var(--border);text-align:right;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
+            ${ddtOrigHtml(d)}
             <button onclick="ddtBkfOpenEditModal('${d.id}')" style="font-size:12px;padding:6px 14px;border-radius:8px;background:var(--accent-bg,#eef4ff);border:1px solid var(--accent);color:var(--accent);cursor:pointer;font-weight:600;">${bkIco('modifica')} Modifica</button>
             <button onclick="ddtBkfDelete('${d.id}')" style="font-size:12px;padding:6px 14px;border-radius:8px;background:#fff0f0;border:1px solid #fca5a5;color:#b91c1c;cursor:pointer;font-weight:600;">${bkIco('elimina')} Elimina DDT</button>
           </div>
@@ -2509,7 +2510,7 @@ async function ddtBkfHandleFile(input){
     }catch(e){throw new Error('JSON non riconosciuto — AI ha risposto: '+text.slice(0,120));}
     parsed.fornitore=fornNorm||ddtNormForn(parsed.fornitore)||parsed.fornitore||'';
     const _anno=ddtAnnoGiusto(parsed.data);
-    _ddtParsedData={...parsed,data:_anno.data,hotel,reparto:'bkf'};
+    _ddtParsedData={...parsed,data:_anno.data,hotel,reparto:'bkf',_file:file};
     if(status)status.style.display='none';
     ddtBkfShowParsed(_ddtParsedData);
     if(_anno.nota)cqAvviso('Anno del documento corretto',_anno.nota);
@@ -2586,7 +2587,7 @@ async function ddtBkfConfirmSave(){
     if(!await cqConferma('Documento già caricato?',doppio.fornitore+' n° '+doppio.numero_ddt+' c\'è già, con data '+(doppio.data||'mancante')+'. Salvarlo lo stesso?',{ok:'Salva lo stesso'}))return;
     if(_ddtParsedData!==d)return;   // nel frattempo la maschera è stata chiusa o salvata
   }
-  const arr=ddtBkfGet();
+  const arr=ddtBkfGet(),nuovoId=Date.now()+'_'+Math.random().toString(36).slice(2,6),originale=_ddtEditingId?null:_ddtParsedData._file;
   if(_ddtEditingId){
     const idx=arr.findIndex(d=>d.id===_ddtEditingId);
     if(idx!==-1){
@@ -2597,7 +2598,7 @@ async function ddtBkfConfirmSave(){
         totale_ordine:_ddtParsedData.totale_ordine||0};
     }
   }else{
-    arr.push({id:Date.now()+'_'+Math.random().toString(36).slice(2,6),ts:Date.now(),
+    arr.push({id:nuovoId,ts:Date.now(),
       data:_ddtParsedData.data||'',fornitore:fornFinal,
       reparto:'bkf',hotel:_ddtParsedData.hotel||'sa',
       numero_ddt:_ddtParsedData.numero_ddt||'',
@@ -2608,6 +2609,12 @@ async function ddtBkfConfirmSave(){
   ddtBkfCloseModal();
   ddtBkfRenderSpese();
   ddtBkfRenderList();
+  if(originale)ddtOrigManda(nuovoId,originale);
+}
+// Collega l'originale al documento (ddt-shared.js).
+function ddtOrigSegna(id,k){
+  const arr=ddtBkfGet();if(!arr.some(d=>String(d.id)===id))return false;
+  ddtBkfSave(arr.map(d=>String(d.id)===id?{...d,orig:k}:d));
 }
 async function ddtBkfDelete(id){
   if(!await cqConferma('Eliminare questo DDT?','I dati del documento andranno persi.',{ok:'Elimina'}))return;

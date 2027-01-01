@@ -842,7 +842,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2027-01-01.7';
+const QM_APP_BUILD='2027-01-01.9';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1688,7 +1688,7 @@ function initHWScanner() {
   if (!navigator.onLine) updateOnlineStatus();
 })();
 </script>
-<script src="ddt-shared.js?v=5"></script>
+<script src="ddt-shared.js?v=6"></script>
 <script>
 'use strict';
 // ── DDT E FATTURE (20/12/2026, QM) ────────────────────────────────────────────
@@ -1829,6 +1829,7 @@ function invDdtRenderLista() {
           <table class="ddt-tab"><thead><tr><th>Articolo</th><th class="r">Qtà</th><th class="r">P.Unit</th><th class="r">Totale</th></tr></thead>
           <tbody>${righe || '<tr><td colspan="4">Nessuna riga.</td></tr>'}</tbody></table>
           <div class="ddt-doc-az">
+            ${ddtOrigHtml(d, 'ddt-az')}
             <button class="ddt-az" onclick="invDdtApriModifica('${id}')">Modifica</button>
             <button class="ddt-az del" onclick="invDdtElimina('${id}')">Elimina</button>
           </div></div>` : ''}
@@ -1925,7 +1926,7 @@ async function invDdtLeggiFile(input) {
       descrizione: a && a.descrizione != null ? String(a.descrizione) : '',
       qta: num(a && a.qta), unita: a && a.unita != null ? String(a.unita) : '',
       prezzo_unit: num(a && a.prezzo_unit), totale: num(a && a.totale) })),
-    totale_ordine: num(parsed.totale_ordine) || 0,
+    totale_ordine: num(parsed.totale_ordine) || 0, _file: file,
   };
   invDdtRenderVerifica();
 }
@@ -2027,6 +2028,16 @@ async function invDdtSalva() {
   invDdtChiudi();
   invDdtRender();
   showToast('Documento salvato');
+  if (!idMod && d._file) ddtOrigManda(nuovoId, d._file);
+}
+// Collega l'originale al documento (ddt-shared.js).
+function ddtOrigSegna(id, k) {
+  return invDdtCambia(arr => {
+    const i = arr.findIndex(x => String(x.id) === id);
+    if (i < 0) return null;
+    arr[i] = { ...arr[i], orig: k };
+    return arr;
+  });
 }
 async function invDdtElimina(idDaElenco) {
   const id = idDaElenco || _invDdtIdModifica; if (!id) return;

@@ -18,7 +18,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2027-01-01b';
+const WORKER_VERSIONE = '2027-01-01c';
 
 export default {
   // Copia notturna dell'archivio su R2 (09/12/2026, QM): scatta dal Cron Trigger di Cloudflare,
@@ -618,6 +618,47 @@ export default {
       return json({ ok: false, error: 'Richiesta non valida' }, 404);
     }
 
+    // ── ORIGINALI DEI DOCUMENTI DEI FORNITORI (01/01/2027, QM) ──
+    // Foto e PDF di DDT e fatture, stesso secchio R2 dei brani, prefisso documenti/. Il collegamento
+    // (`orig`) sta nel record di qm_ddt. Nessuna rotta per cancellare: un DDT eliminato per sbaglio e
+    // recuperato dal backup ritrova il suo originale. Solo col lasciapassare di Compass.
+    //   POST /documenti/carica?id=   corpo = JPG o PDF  →  {k}
+    //   GET  /documenti/file?k=      il file
+    //   GET  /documenti/spazio       {byte, n, documenti}  tutto il secchio
+    if (url.pathname.startsWith('/documenti/')) {
+      if (!(await verificaPass(env, request.headers.get('X-QM-Pass') || ''))) return json({ ok: false, error: 'Accesso non autorizzato' }, 401);
+      if (!env.MUSICA) return json({ ok: false, error: 'Lo spazio R2 non è attivo su Cloudflare.' }, 503);
+      if (url.pathname === '/documenti/carica' && request.method === 'POST') {
+        const dim = Number(request.headers.get('Content-Length') || 0);
+        if (!(dim > 0) || dim > DOCUMENTI_MAX) return json({ ok: false, error: 'Documento troppo grande o vuoto' }, 413);
+        const buf = await request.arrayBuffer();
+        const tipo = documentoTipo(new Uint8Array(buf, 0, Math.min(5, buf.byteLength)));
+        if (buf.byteLength !== dim || !tipo) return json({ ok: false, error: 'Non è un JPG o un PDF' }, 415);
+        const k = documentoChiave(url.searchParams.get('id'), tipo, Date.now());
+        if (!k) return json({ ok: false, error: 'Richiesta non valida' }, 400);
+        await env.MUSICA.put(k, buf, { httpMetadata: { contentType: tipo === 'pdf' ? 'application/pdf' : 'image/jpeg' } });
+        return json({ ok: true, k });
+      }
+      if (url.pathname === '/documenti/file' && request.method === 'GET') {
+        const k = url.searchParams.get('k') || '';
+        if (!documentoValido(k)) return json({ ok: false, error: 'Documento non valido' }, 400);
+        const o = await env.MUSICA.get(k);
+        if (!o) return json({ ok: false, error: 'Documento non trovato' }, 404);
+        return new Response(o.body, { headers: { ...corsHeaders, 'Content-Type': /\.pdf$/.test(k) ? 'application/pdf' : 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=86400' } });
+      }
+      if (url.pathname === '/documenti/spazio' && request.method === 'GET') {
+        let byte = 0, n = 0, documenti = 0, cursor;
+        for (let giro = 0; giro < 30; giro++) {
+          const l = await env.MUSICA.list({ limit: 1000, cursor });
+          l.objects.forEach(o => { byte += o.size; n++; if (o.key.startsWith('documenti/')) documenti++; });
+          if (!l.truncated) break;
+          cursor = l.cursor;
+        }
+        return json({ ok: true, byte, n, documenti });
+      }
+      return json({ ok: false, error: 'Richiesta non valida' }, 404);
+    }
+
     if (url.pathname === '/consumo') {
       const passC = request.headers.get('X-QM-Pass') || url.searchParams.get('pass') || '';
       if (String(env.QM_AUTH_OBBLIGATORIA || '').toLowerCase() === 'si' && !(await verificaPass(env, passC)))
@@ -705,6 +746,18 @@ function musicaFormato(b) {
   return '';
 }
 
+// Originali dei documenti (01/01/2027). Pure.
+const DOCUMENTI_MAX = 20 * 1024 * 1024;
+function documentoTipo(b) {
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'jpg';
+  if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2D) return 'pdf';
+  return '';
+}
+function documentoChiave(id, tipo, ora) {
+  const i = String(id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  return i && tipo ? 'documenti/' + i + '-' + Number(ora).toString(36) + '.' + tipo : '';
+}
+function documentoValido(k) { return /^documenti\/[A-Za-z0-9_-]{1,60}\.(jpg|pdf)$/.test(String(k || '')); }
 // Il segnale di un PC che suona (01/01/2027): solo campi noti e corti, null se non valido. Puro.
 const MUSICA_ASCOLTO_MAX = 7 * 24 * 3600 * 1000;   // un PC che non si sente da una settimana sparisce
 function musicaAscoltoPulito(d) {

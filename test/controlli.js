@@ -7801,3 +7801,28 @@ sez('Musica lobby: PC che suonano (01/01/2027)');
   ok('Worker: id o stato non validi = rifiutato', musicaAscoltoPulito({ id: '../catalogo', s: 'suona' }) === null && musicaAscoltoPulito({ id: 'prova123', s: 'x' }) === null, true);
   ok('da localhost non si manda niente', /_musLocale\(\)/.test(String(_musSegnala)), true);
 })();
+
+sez('Originali dei documenti dei fornitori (01/01/2027)');
+(function () {
+  ok('Worker: riconosce JPG e PDF dal contenuto', documentoTipo([0xFF, 0xD8, 0xFF, 0, 0]) + documentoTipo([0x25, 0x50, 0x44, 0x46, 0x2D]), 'jpgpdf');
+  ok('Worker: il resto è rifiutato (HTML)', documentoTipo([0x3C, 0x68, 0x74, 0x6D, 0x6C]), '');
+  var k = documentoChiave('../17_ab/c', 'pdf', 1e12);
+  ok('Worker: la chiave resta in documenti/', documentoValido(k) && k.indexOf('documenti/17_abc-') === 0, true);
+  ok('Worker: non si leggono brani o copie', documentoValido('backup/ultimo.json') || documentoValido('documenti/../backup/a.jpg'), false);
+  var sh = leggi('ddt-shared.js'), pezzo = sh.slice(sh.indexOf('const DDT_ORIG_LATO'), sh.indexOf('function ddtOrigAllega')).replace(/\b(const|let) /g, 'var ').replace(/async function[\s\S]*?\n}\n/g, '');
+  var F = eval('(function(){' + pezzo + ';return {h:ddtOrigHtml,s:_ddtOrigStato};})()');
+  ok('con l\'originale: «Vedi originale»', /Vedi originale/.test(F.h({ id: '17_ab', orig: 'documenti/17_ab-x1.pdf' })), true);
+  ok('senza: «Allega originale»', /Allega originale/.test(F.h({ id: '17_ab' })), true);
+  ok('chiave strana: mai nella pagina', /alert/.test(F.h({ id: '17_ab', orig: "documenti/');alert(1)//.pdf" })), false);
+  F.s['17_ab'] = 'carico'; ok('mentre carica lo dice', /Conservo/.test(F.h({ id: '17_ab' })), true);
+  [['Compass', String(ddtConfirmSave)], ['Breakfast', leggi('breakfast.html')], ['Inventario', leggi('inventory.html')]].forEach(function (x) {
+    ok(x[0] + ': prima salva il documento, poi manda l\'originale', /(ddtSave\(arr\)|ddtBkfSave\(arr\)|invDdtCambia\()[\s\S]*ddtOrigManda\(nuovoId/.test(x[1]), true);
+  });
+  ok('spazio: verde e ambra da 8 GB', _sisSpazio({ byte: 328e6, documenti: 1 }).t + _sisSpazio({ byte: 328e6 }).col + _sisSpazio({ byte: 81e8 }).col, '0,33 GB su 10 gratuitigreenamber');
+  var g = ddtGet, nf = globalThis.ddtNormFornGeneric;
+  try {
+    if (!nf) globalThis.ddtNormFornGeneric = function (x) { return x; };
+    ddtGet = function () { return [{ fornitore: 'LANA.POLI', hotel: 'sa', data: '01/12/2026', orig: 'documenti/a-1.pdf' }, { fornitore: 'LANA.POLI', hotel: 'bh', data: '01/12/2026', orig: 'documenti/b-1.pdf' }, { fornitore: 'SDM', hotel: 'sa', data: '01/12/2026', orig: 'documenti/c-1.pdf' }, { fornitore: 'LANA.POLI', hotel: 'sa', data: '01/12/2026' }]; };
+    ok('Fatturazione: solo la fattura di Raimondo di quella struttura e mese', _biaFattureOrig('sa', '2026-12').map(function (d) { return d.orig; }).join() + _biaFattureOrig('sa', '2026-11').length, 'documenti/a-1.pdf0');
+  } finally { ddtGet = g; if (!nf) delete globalThis.ddtNormFornGeneric; }
+})();
