@@ -488,7 +488,7 @@ hanno un filo un po' più scuro (`--card-br` #d3dae4) e un'ombra a due strati ti
 
 Il QM l'ha rinominata «Compass OPS» (prima «Compass Ops – Galleria»): titolo della scheda del
 browser, splash, schermata di abilitazione, firma in fondo e scheda nel Pannello di Controllo.
-Il logo **«Compass QM» nella colonna del menu resta** (richiesta esplicita del QM). Le chiavi `bg_*` restano.
+Il logo dal 01/01/2027 è **«Compass OPS»** (QM; prima restava «Compass QM»), stesso stile, in menu, apertura, manutenzione e schermata del codice. Le chiavi `bg_*` restano.
 
 **Nuovo indirizzo (24/11/2026, QM: «oltre la biancheria c'è tanto altro»)**: il file è ora
 `compass-ops.html` (era `biancheria-galleria.html`). Il **vecchio indirizzo resta**: è una

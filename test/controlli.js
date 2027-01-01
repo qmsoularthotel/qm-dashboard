@@ -572,6 +572,8 @@ sez('Pannello App: la Registration Galleria con interruttore e ultimo utilizzo')
   ok('link spento: dentro Compass OPS si lavora', spento('{"attiva":false}', true), false);
   ok('link acceso o mai toccato: aperto', [spento('{"attiva":true}', false), spento(null, false), spento('rotto', false)].join(), 'false,false,false');
   ok('la pagina usa davvero quella regola', /spenta=_rcLinkSpento\(j&&j\.value,_rcDentroOps\(\)\)/.test(pag), true);
+  // 01/01/2027, il QM: il logo di Compass OPS dice OPS, ovunque compaia.
+  ok('logo di Compass OPS: mai «QM»', (leggi('compass-ops.html').match(/Compass <span[^>]*>(QM|OPS)</g) || []).map(function (x) { return x.slice(-4, -1); }).join(), 'OPS,OPS,OPS,OPS,OPS');
   ok('?dentro=1 scritto a mano non basta', /function _rcDentroOps\(\)\{[^\n]*window\.top!==window\.self/.test(pag), true);
   ok('accesa, mai usata', t(_miniappRcStato(true, null, true)), 'Attiva nessun utilizzo registrato');
   var ts = new Date(); ts.setHours(10, 5, 0, 0);
