@@ -537,7 +537,7 @@ fi
 # inventory.html: se una delle tre copie cambia da sola, telefono e Compass fondono in
 # modo diverso e un DDT o un movimento puo' sparire di nuovo.
 _tre(){ sed -n '/^function _qmTre(/,/^}/p' "$1"; }
-for _f in breakfast.html inventory.html; do
+for _f in breakfast.html inventory.html controllo-mattino.html; do
   if [ "$(_tre app.js)" != "$(_tre $_f)" ] || [ -z "$(_tre $_f)" ]; then
     echo ""
     echo "  ERRORE      _qmTre in $_f non e' identica a quella di app.js."

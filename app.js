@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1449-20270101';
+const QM_APPJS_V='1451-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3297,12 +3297,19 @@ async function miniappToggleRc(){
   const ok=await kvSetMano('bg_rc_status',JSON.stringify({attiva:_rcAttiva})).catch(()=>false);
   if(ok===false){_rcAttiva=!_rcAttiva;miniappRenderRc(true);cqAvviso('Interruttore non salvato','Il cloud non ha risposto: la Registration Galleria è rimasta come prima. Riprova fra poco.');}
 }
-function miniappToggleApp(key){
-  const on=_appStatus[key]!==false;
-  _appStatus[key]=!on;
-  const json=JSON.stringify(_appStatus);
-  try{localStorage.setItem('qm_app_status',json);}catch(e){}
-  kvSetMano('qm_app_status',json).catch(()=>{});
+async function miniappToggleApp(key){
+  const on=_appStatus[key]!==false,metti=v=>{_appStatus[key]=v;miniappRenderToggles();};
+  metti(!on);
+  // Un solo dato per tutti gli interruttori: si rilegge e si cambia SOLO questo, altrimenti un PC aperto
+  // da ore rimetteva com'erano gli altri (01/01/2027).
+  let ok=false;
+  try{
+    const r=await fetch(PROXY+'/kv/get?key=qm_app_status',{cache:'no-store'});if(!r.ok)throw 0;
+    const j=await r.json(),st=Object.assign(j&&j.value?JSON.parse(j.value):{},{[key]:!on}),json=JSON.stringify(st);
+    ok=await kvSetMano('qm_app_status',json);
+    if(ok){_appStatus=st;_appStatusLetto=true;try{localStorage.setItem('qm_app_status',json);}catch(e){}}
+  }catch(e){}
+  if(!ok){metti(on);cqAvviso('Interruttore non salvato','Il cloud non ha risposto: l\'app è rimasta come prima. Riprova fra poco.');return;}
   if(key==='hkb'||key==='hkg'){try{_hkbPubblica();}catch(e){}}   // le app Boutique e Galleria leggono l'interruttore da pub_hkb
   miniappRenderToggles();
 }
@@ -6353,11 +6360,13 @@ async function ovMarkRoomPronta(room,valore){
   const d=new Date();
   const key='qm_cm_'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   let state=null;
+  // Senza aver letto il giro non si scrive: la copia di questo PC può essere vecchia e cancellerebbe le
+  // camere controllate dal telefono (01/01/2027).
   try{
     const r=await fetch(PROXY+'/kv/get?key='+encodeURIComponent(key),{cache:'no-store'});
-    if(r.ok){const j=await r.json();if(j&&j.value)state=JSON.parse(j.value);}
-  }catch(e){}
-  if(!state){try{const s=localStorage.getItem(key);if(s)state=JSON.parse(s);}catch(e){}}
+    if(!r.ok)throw 0;
+    const j=await r.json();if(j&&j.value)state=JSON.parse(j.value);
+  }catch(e){cqAvviso('Camera non segnata','Il cloud non ha risposto: riprova fra poco.');return;}
   if(!state)state={};
   if(!state[room]){
     // Stessa forma di _defaultRoom() in controllo-mattino.html — se la camera non è
@@ -6376,7 +6385,7 @@ async function ovMarkRoomPronta(room,valore){
   state[room].prontaVerificata=true;
   state[room].ts=Date.now();
   try{localStorage.setItem(key,JSON.stringify(state));}catch(e){}
-  kvSet(key,JSON.stringify(state)).catch(()=>{});
+  kvSetMano(key,JSON.stringify(state)).catch(()=>{});
   if(_ovReadinessGiorno)renderOvRoomReadiness(_ovReadinessGiorno,state);
 }
 
@@ -7541,7 +7550,10 @@ const LS={
           if(QM_ELENCHI_CONDIVISI.hasOwnProperty('qm_'+k)){
             const vuoto=QM_ELENCHI_CONDIVISI['qm_'+k];
             let cv=null;try{cv=JSON.parse(json.value);}catch(e){}
-            const dopo=k==='rev_sent'?(f=>{REV_SENT=f;}):k==='bkf_intolleranze'?(()=>{try{bkfBookingRender();}catch(e){}}):null;
+            const dopo=k==='rev_sent'?(f=>{REV_SENT=f;}):k==='bkf_intolleranze'?(()=>{try{bkfBookingRender();}catch(e){}}):k==='bkfGroups'||k==='bkfNotes'?_bkfOpsDopo:null;
+            // Prima volta dopo l'aggiornamento (nessuna base): vale il cloud, come si e' sempre fatto per
+            // questi tre; unirli farebbe tornare gruppi gia' eliminati da un altro PC.
+            if(cv!=null&&/^(bkfGroups|bkfNotes|spese_cat_override)$/.test(k)&&_qmBaseLeggi('qm_'+k)==null)_qmLocaleScrivi('qm_'+k,json.value);
             const r=_qmElencoAssorbi('qm_'+k,cv,vuoto,dopo);
             if(r.diverso&&cv!=null)_qmElencoSalva('qm_'+k,vuoto,dopo,true);
           }else localStorage.setItem('qm_'+k,json.value);
@@ -11301,11 +11313,16 @@ function bkfLoadOps(){
   bkfRenderGroups();
   bkfRenderNotes();
 }
+function _bkfOpsDopo(){
+  try{bkfGroups=_qmLocale('qm_bkfGroups',[])||[];bkfGroups.sort((a,b)=>String(a.arrivo||'').localeCompare(String(b.arrivo||'')));bkfNotes=_qmLocale('qm_bkfNotes',{})||{};bkfRenderGroups();}catch(e){}
+  try{const a=document.activeElement;if(!(a&&a.closest&&a.closest('#bkfNotesListAR')))bkfRenderNotes();}catch(e){}   // non sotto le dita
+}
 function bkfSaveOps(){
   try{localStorage.setItem('qm_bkfGroups',JSON.stringify(bkfGroups));}catch(e){}
   try{localStorage.setItem('qm_bkfNotes',JSON.stringify(bkfNotes));}catch(e){}
-  try{kvSetMano('qm_bkfGroups',JSON.stringify(bkfGroups)).catch(()=>{});}catch(e){}
-  try{kvSetMano('qm_bkfNotes',JSON.stringify(bkfNotes)).catch(()=>{});}catch(e){}
+  // Si fondono col cloud: un altro PC può averne aggiunti nel frattempo (01/01/2027).
+  _qmElencoSalva('qm_bkfGroups',[],_bkfOpsDopo);
+  _qmElencoSalva('qm_bkfNotes',{},_bkfOpsDopo);
 }
 function bkfAddGroup(){
   const today=new Date();
@@ -15515,7 +15532,7 @@ function speseCatSetOverride(desc,catId){
   _speseCatOverride[k]=catId;
   const json=JSON.stringify(_speseCatOverride);
   try{localStorage.setItem(SPESE_CAT_OVERRIDE_KEY,json);}catch(e){}
-  kvSetMano(SPESE_CAT_OVERRIDE_KEY,json).catch(()=>{});
+  _qmElencoSalva(SPESE_CAT_OVERRIDE_KEY,{},()=>{speseCatLoadOverride();try{if(document.getElementById('view-spese')?.classList.contains('active'))ddtRenderSpese();}catch(e){}});   // si fonde: un altro PC può averne cambiate
 }
 function speseCatMoveProduct(desc,newCatId){
   if(!newCatId)return;
@@ -21810,7 +21827,7 @@ async function _qmElencoAggiorna(key,vuoto,dopo){
   if(r.diverso&&c.val!=null)_qmElencoSalva(key,vuoto,dopo,true);
   return r.cambiato;
 }
-const QM_ELENCHI_CONDIVISI={qm_ddt:[],qm_inv_moves_sa:[],qm_inv_moves_ar:[],qm_inv_catalog_sa:{},qm_inv_catalog_ar:{},qm_inv_orders:[],qm_rev_sent:{},qm_hk_fatte:[],qm_hk_mese:{},qm_agenda:[],qm_bkf_intolleranze:[],qm_turni_bozze:[]};
+const QM_ELENCHI_CONDIVISI={qm_ddt:[],qm_inv_moves_sa:[],qm_inv_moves_ar:[],qm_inv_catalog_sa:{},qm_inv_catalog_ar:{},qm_inv_orders:[],qm_rev_sent:{},qm_hk_fatte:[],qm_hk_mese:{},qm_agenda:[],qm_bkf_intolleranze:[],qm_turni_bozze:[],qm_bkfGroups:[],qm_bkfNotes:{},qm_spese_cat_override:{}};
 
 // ── Salvataggio sicuro degli archivi a elenchi ──────────────────────────────
 // DVR, Consumo Biancheria e Reso Biancheria hanno tutti la stessa forma: un oggetto le cui

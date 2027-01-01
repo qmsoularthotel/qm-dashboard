@@ -291,6 +291,17 @@ del cloud del 10/12, con l'orologio a oggi e al 10/12. Nessun errore JavaScript.
 - **Telefono, schermate più larghe del bordo**: Inventario, Preferenze Turnazione (`.tp-invito-fum.sotto`),
   pagine «in costruzione» di Compass OPS.
 
+Secondo giro, stesso giorno: dati scritti per intero da più postazioni (circa 260 pulsanti premuti in automatico
+nelle 36 viste, nessun errore JavaScript).
+- **App Culligan**: il telefono salvava tutto il giro con la copia letta all'apertura, cancellando la camera segnata
+  «pronta» da Compass o il lavoro di un secondo telefono. Ora `_persist` rilegge, fonde (`_cmFondi`, camera per
+  camera e poi campo per campo) e scrive; senza lettura non scrive e riprova dopo 20 secondi.
+- **App Culligan aperta dalla sera prima**: il giro di ieri finiva nel giorno di oggi. La chiave è `_cmGiorno`, non
+  quella del momento; tornando sull'app in un giorno nuovo si ricarica.
+- **Camera «pronta» da Overview**: se la lettura falliva scriveva la copia di quel PC. Ora si ferma e lo dice.
+- **Interruttori del Pannello App** (`qm_app_status`, un dato solo): un PC aperto da ore rimetteva gli altri com'erano.
+- **Gruppi e note colazione, categorie spese**: ora fra i `QM_ELENCHI_CONDIVISI`. Senza base vale il cloud.
+
 ### Ricerca difetti del 05/12/2026 (settimana 29/11–05/12, lavoro dal Mac dell'hotel)
 
 | Controllo | Esito |

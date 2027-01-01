@@ -692,7 +692,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2027-01-01.2';
+const QM_APP_BUILD='2027-01-01.4';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -898,31 +898,123 @@ function _pianoSt(room) {
 }
 
 // ── PERSISTENZA ──────────────────────
-async function _load() {
-  // 1. KV cloud — source of truth condivisa tra tutti i dispositivi
-  try {
-    const r=await fetch(PROXY+'/kv/get?key='+encodeURIComponent(_todayKey()));
-    if(r.ok){
-      const j=await r.json();
-      if(j?.value){
-        _state=JSON.parse(j.value);
-        try{localStorage.setItem(_todayKey(),j.value);}catch(e){}
-        return;
-      }
+// Il giro lo toccano il telefono e Compass (camera «pronta» da Overview), o due telefoni (01/01/2027).
+// Prima si salvava il giro INTERO con la copia letta all'apertura: quello che nel frattempo era
+// cambiato altrove spariva. Ora si rilegge, si fonde camera per camera e si scrive. `_cmGiorno` e' il
+// giorno del giro aperto: un'app lasciata aperta la notte non salva il giro di ieri nel giorno di oggi.
+// _qmTre e' copiata identica da app.js (controllo in test/esegui.sh).
+function _qmTre(base,loc,cloud){
+  const isArr=Array.isArray(loc)||Array.isArray(cloud)||Array.isArray(base);
+  const chiave=(r,i)=>(r&&typeof r==='object'&&r.id!=null)?'i:'+r.id:'j:'+JSON.stringify(r);
+  const mappa=x=>{const m=new Map();if(x==null)return m;
+    if(isArr)(Array.isArray(x)?x:[]).forEach(r=>m.set(chiave(r),r));
+    else if(typeof x==='object')Object.keys(x).forEach(k=>m.set(k,x[k]));return m;};
+  const B=mappa(base),L=mappa(loc),C=mappa(cloud),senzaBase=base==null;
+  const ug=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const out=new Map();
+  const tutte=new Set([...L.keys(),...C.keys()]);
+  tutte.forEach(k=>{
+    const inB=B.has(k),inL=L.has(k),inC=C.has(k);
+    if(inL&&inC){
+      const cambL=!inB||!ug(L.get(k),B.get(k)),cambC=inB&&!ug(C.get(k),B.get(k));
+      out.set(k,(cambC&&!cambL)?C.get(k):L.get(k));
+    }else if(inL){                                     // manca nel cloud
+      if(senzaBase||!inB||!ug(L.get(k),B.get(k)))out.set(k,L.get(k));
+    }else{                                             // manca in locale
+      if(senzaBase||!inB)out.set(k,C.get(k));
     }
-  }catch(e){}
-  // 2. Fallback: localStorage locale
-  try{const r=localStorage.getItem(_todayKey());if(r)_state=JSON.parse(r);}catch(e){}
+  });
+  if(isArr){                                          // ordine: quello locale, poi i nuovi
+    const r=[];const visti=new Set();
+    (Array.isArray(loc)?loc:[]).forEach(x=>{const k=chiave(x);if(out.has(k)&&!visti.has(k)){visti.add(k);r.push(out.get(k));}});
+    (Array.isArray(cloud)?cloud:[]).forEach(x=>{const k=chiave(x);if(out.has(k)&&!visti.has(k)){visti.add(k);r.push(out.get(k));}});
+    return r;
+  }
+  const o={};out.forEach((v,k)=>{o[k]=v;});return o;
+}
+function _cmFondi(base,loc,cloud){
+  const r=_qmTre(base,loc,cloud);
+  Object.keys(r).forEach(k=>{
+    const l=loc&&loc[k],c=cloud&&cloud[k];
+    if(l&&c)r[k]=_qmTre((base&&base[k])||_defaultRoom(),l,c);   // stessa camera toccata da due parti: campo per campo
+  });
+  return r;
+}
+let _cmGiorno=_todayKey(),_cmBase=null,_cmCoda=Promise.resolve(),_cmTimer=null;
+const _cmCopia=x=>JSON.parse(JSON.stringify(x));
+function _cmBaseSalva(b){_cmBase=b;try{localStorage.setItem('cmbase:'+_cmGiorno,JSON.stringify(b));}catch(e){}}
+// Lancia se il cloud non risponde; null = per quel giorno non c'e' ancora niente.
+async function _cmLeggi(giorno){
+  const r=await fetch(PROXY+'/kv/get?key='+encodeURIComponent(giorno),{cache:'no-store'});
+  if(!r.ok)throw new Error('cloud');
+  const j=await r.json();return j&&j.value?JSON.parse(j.value):null;
+}
+async function _load() {
+  let loc=null,base=null;
+  try{const r=localStorage.getItem(_cmGiorno);if(r)loc=JSON.parse(r);}catch(e){}
+  try{const b=localStorage.getItem('cmbase:'+_cmGiorno);if(b)base=JSON.parse(b);}catch(e){}
+  try{Object.keys(localStorage).forEach(k=>{if(k.startsWith('cmbase:')&&k!=='cmbase:'+_cmGiorno)localStorage.removeItem(k);});}catch(e){}
+  let cloud;
+  try{cloud=await _cmLeggi(_cmGiorno);}catch(e){_state=loc||{};_cmBase=base;return;}   // senza rete: la copia di qui
+  if(cloud){
+    // Con la base si sa cosa di qui non era ancora partito: si rimanda su. Senza, vale il cloud.
+    _state=loc&&base?_cmFondi(base,loc,cloud):cloud;
+    const manca=JSON.stringify(_state)!==JSON.stringify(cloud);
+    _cmBaseSalva(_cmCopia(cloud));
+    try{localStorage.setItem(_cmGiorno,JSON.stringify(_state));}catch(e){}
+    if(manca)_persist();
+    return;
+  }
   // Il giro c'e' qui ma sul cloud no: e' esattamente cio' che ha prodotto il difetto del
   // 01/09 (le scritture non partivano e restavano solo sul telefono). Si ripubblica, cosi'
-  // il giro gia' fatto ricompare sul PC senza doverlo rifare. Solo quando il cloud e'
-  // VUOTO per quella giornata: se ha gia' qualcosa e' piu' aggiornato di questa copia e
-  // non va sovrascritto.
-  if(Object.keys(_state||{}).length)_persist();
+  // il giro gia' fatto ricompare sul PC senza doverlo rifare.
+  _state=loc||{};
+  if(Object.keys(_state).length)_persist();
 }
-function _persist() {
-  try { localStorage.setItem(_todayKey(),JSON.stringify(_state)); } catch(e){}
-  qmKvSet(_todayKey(),JSON.stringify(_state)).catch(()=>{});
+function _persist(azzera){
+  const giorno=_cmGiorno,loc=_cmCopia(_state);
+  try{localStorage.setItem(giorno,JSON.stringify(_state));}catch(e){}
+  clearTimeout(_cmTimer);
+  _cmCoda=_cmCoda.then(()=>_cmInvia(giorno,loc,azzera)).catch(()=>false);
+  return _cmCoda;
+}
+async function _cmInvia(giorno,loc,azzera){
+  const riprova=()=>{clearTimeout(_cmTimer);_cmTimer=setTimeout(()=>_persist(azzera),20000);return false;};
+  let cloud;
+  // Senza aver letto il cloud non si scrive: il giro resta sul telefono, lo si dice e si riprova.
+  try{cloud=await _cmLeggi(giorno);}catch(e){_qmScrittureFallite++;qmAvvisoScrittura();return riprova();}
+  const fuso=azzera||!cloud?loc:_cmFondi(_cmBase,loc,cloud);
+  if(!cloud||JSON.stringify(fuso)!==JSON.stringify(cloud)){
+    delete _qmKvUltimo[giorno];   // scelta fatta a mano: si scrive sempre (kvSetMano in app.js)
+    if(!await qmKvSet(giorno,JSON.stringify(fuso)).catch(()=>false))return riprova();
+  }else if(_qmScrittureFallite){_qmScrittureFallite=0;qmAvvisoScrittura();}
+  _cmApplica(loc,fuso,fuso);
+  return true;
+}
+// Mette a schermo cio' che e' cambiato altrove. La camera aperta non si tocca sotto le dita: la sua
+// base resta quella di prima, cosi' al salvataggio si fonde anche lei.
+function _cmApplica(prima,fuso,base){
+  const s=x=>JSON.stringify(x===undefined?null:x),nb=_cmCopia(base),ap=_roomSnapshotRoom;let nuovo=false;
+  new Set([...Object.keys(prima),...Object.keys(fuso)]).forEach(k=>{
+    if(s(fuso[k])===s(prima[k]))return;
+    if(k===ap){if(_cmBase&&_cmBase[k])nb[k]=_cmBase[k];else delete nb[k];return;}
+    if(s(_state[k])!==s(prima[k]))return;                // toccata qui nel frattempo
+    if(fuso[k]===undefined)delete _state[k];else _state[k]=_cmCopia(fuso[k]);
+    nuovo=true;
+  });
+  _cmBaseSalva(nb);
+  try{localStorage.setItem(_cmGiorno,JSON.stringify(_state));}catch(e){}
+  if(!nuovo)return;
+  if(document.getElementById('s-home').classList.contains('active'))_renderHome();
+  else if(document.getElementById('s-redeliver').classList.contains('active')&&!_readySheetRoom)_renderRedeliver();
+}
+// Tornando sull'app: giorno nuovo = si riparte da capo; stesso giorno = si leggono le novita', senza scrivere.
+let _cmRilettoTs=0;
+function _cmRisveglio(){
+  if(_todayKey()!==_cmGiorno){if(!_roomSnapshotRoom)location.reload();return;}
+  if(Date.now()-_cmRilettoTs<30000)return;
+  _cmRilettoTs=Date.now();
+  _cmCoda=_cmCoda.then(async()=>{const c=await _cmLeggi(_cmGiorno);if(!c)return;const loc=_cmCopia(_state);_cmApplica(loc,_cmFondi(_cmBase,loc,c),c);}).catch(()=>{});
 }
 function _defaultRoom() {
   const checks={};
@@ -1509,7 +1601,7 @@ function cancelReadySheet(room){
 }
 async function resetDay(){
   if(!await cqConferma('Azzerare tutti i controlli di oggi?','I controlli già registrati verranno cancellati.',{ok:'Azzera'}))return;
-  _state={};_persist();_loadPiano().then(()=>goHome());
+  _state={};_persist(true);_loadPiano().then(()=>goHome());
 }
 
 // ── STAMPA A4 ────────────────────────
@@ -1611,6 +1703,11 @@ _requestWakeLock();
 // ── INIT ──────────────────────────────
 // _load() è async: aspetta KV prima di caricare il piano e renderizzare
 _load().then(() => Promise.all([_loadPiano(), _loadArriviBooking()])).then(() => _renderHome());
+_cmRilettoTs=Date.now();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')_cmRisveglio();});
+window.addEventListener('pageshow',e=>{if(e&&e.persisted)_cmRisveglio();});
+window.addEventListener('focus',_cmRisveglio);
+setInterval(()=>{if(document.visibilityState==='visible'&&_todayKey()!==_cmGiorno)_cmRisveglio();},60000);
 
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js')

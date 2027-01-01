@@ -7630,7 +7630,7 @@ sez('Una scelta fatta a mano si scrive sempre');
   ok('scelta a mano: si scrive anche se uguale all\'ultima', kvSetMano(K, 'A') + ' ' + partite.join(), 'scritta A');
   kvSet = vera; delete _kvUltimo[K];
   [[miniappToggleRich, 'Richieste'], [miniappToggleGalleria, 'Compass OPS'], [miniappToggleRc, 'Registration'], [miniappToggleApp, 'app'], [miniappToggleTurnazione, 'turnazione'],
-   [miniappSaveBkfBannerToKV, 'avvisi Breakfast'], [_qmSalvaArchivio, 'archivi'], [_hkpNScrivi, 'Operativa HKP'], [speseCatSetOverride, 'categorie spese'], [bkfSaveOps, 'gruppi']].forEach(function (x) {
+   [miniappSaveBkfBannerToKV, 'avvisi Breakfast'], [_qmSalvaArchivio, 'archivi'], [_hkpNScrivi, 'Operativa HKP'], [ovMarkRoomPronta, 'camera pronta']].forEach(function (x) {
     var s = String(x[0]); ok('a mano: ' + x[1], /kvSetMano\(/.test(s) && !/kvSet\(/.test(s), true);
   });
   ok('elenchi condivisi: a mano sempre, nei giri no', /\(giro\?kvSet:kvSetMano\)\(key/.test(String(_qmElencoSalva)) && /_qmElencoSalva\(key,vuoto,dopo,true\)/.test(String(_qmElencoAggiorna)), true);
@@ -7654,4 +7654,25 @@ sez('DDT già caricato: si avvisa');
   ok('senza numero non si indovina', c({ fornitore: 'SDM', numero_ddt: '', data: '03/09/2026', totale_ordine: 163.42 }), '');
   ok('senza data si avvisa', c({ fornitore: 'SDM', numero_ddt: '10240', data: '' }), 'a');
   ok('avviso nelle tre maschere, mai in modifica', /_ddtEditingId\?null:ddtDoppio\(/.test(String(ddtConfirmSave)) && /_ddtEditingId\?null:ddtDoppio\(/.test(leggi('breakfast.html')) && /ddtDoppio\(invDdtTutti\(\), rec, invDdtNorm\)/.test(leggi('inventory.html')), true);
+})();
+
+// Dati scritti per intero da più postazioni (01/01/2027, secondo giro «altri bug»).
+sez('Più postazioni sullo stesso dato: niente si sovrascrive');
+(function () {
+  var t = leggi('controllo-mattino.html'), i = t.indexOf('function _cmFondi('), D = { visited: false, bottiglia: 'consumata', checks: { a: true }, pronta: null };
+  var F = new Function('_qmTre', '_defaultRoom', t.slice(i, t.indexOf('\n}\n', i) + 2) + ';return _cmFondi;')(_qmTre, function () { return JSON.parse(JSON.stringify(D)); });
+  var c = function (x) { return Object.assign(JSON.parse(JSON.stringify(D)), x); }, B = { 'Art 1': c({}), 'Art 2': c({}) };
+  var r = F(B, { 'Art 1': c({ visited: true }), 'Art 2': c({}) }, { 'Art 1': c({ pronta: true }), 'Art 2': c({ pronta: true }), 'Art 3': c({}) });
+  ok('Culligan: la camera segnata da Compass resta', r['Art 2'].pronta, true);
+  ok('Culligan: stessa camera da due parti, restano tutte e due', r['Art 1'].visited + ' ' + r['Art 1'].pronta, 'true true');
+  ok('Culligan: camera aggiunta altrove', !!r['Art 3'], true);
+  ok('Culligan: mai vista prima, non vince quella vuota', F({}, { 'Art 4': c({}) }, { 'Art 4': c({ pronta: true }) })['Art 4'].pronta, true);
+  ok('Culligan: giro azzerato altrove', Object.keys(F(B, B, {})).length, 0);
+  ok('Culligan: si salva nel giorno del giro aperto, non in quello di adesso', /const giorno=_cmGiorno/.test(t) && !/qmKvSet\(_todayKey\(\)/.test(t), true);
+  ok('Culligan: giorno nuovo, si riparte', /if\(_todayKey\(\)!==_cmGiorno\)\{if\(!_roomSnapshotRoom\)location\.reload\(\)/.test(t), true);
+  var m = String(ovMarkRoomPronta);
+  ok('camera pronta da Overview: senza lettura non si scrive', /if\s*\(!r\.ok\)\s*throw/.test(m) && !/localStorage\.getItem/.test(m), true);
+  ok('interruttori delle app: si rilegge e si cambia solo quello', /kv\/get\?key=qm_app_status/.test(String(miniappToggleApp)) && /\[key\]:\s*!on/.test(String(miniappToggleApp)), true);
+  ok('gruppi, note e categorie: fusione', /_qmElencoSalva\('qm_bkfGroups'/.test(String(bkfSaveOps)) && /_qmElencoSalva\('qm_bkfNotes'/.test(String(bkfSaveOps)) && /_qmElencoSalva\(SPESE_CAT_OVERRIDE_KEY/.test(String(speseCatSetOverride)), true);
+  ok('…e sono fra gli elenchi condivisi', ['qm_bkfGroups', 'qm_bkfNotes', 'qm_spese_cat_override'].every(function (k) { return QM_ELENCHI_CONDIVISI.hasOwnProperty(k); }), true);
 })();
