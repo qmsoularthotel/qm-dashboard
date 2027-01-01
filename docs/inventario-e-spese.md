@@ -4,6 +4,14 @@
 
 ## Inventario Detersivi — Ordini
 
+### Aggiorna giacenza, reso visibile (23/12/2026, QM: «in modo che non mi dimentico come si fa»)
+
+Si poteva già fare cliccando il numero «In magazzino» della Stock, ma niente lo diceva. Ora: pulsante
+**«Aggiorna giacenza»** in alto (`invGiacenzaVai`, porta alla tabella `#invGiacenze`), riga di spiegazione
+sopra la tabella (`.inv5-aiuto`), ogni numero è un pulsante con la matita (`.inv5-stock`), e la finestra
+(`invEditQty`) dice che il numero scritto **sostituisce** quello attuale. Resta un movimento `init`.
+`_invQtaLetta`: «1,5» prima diventava 1 senza avviso. Controlli: «giacenza detersivi: …».
+
 ### Registra scarico dalla scheda Stock (23/12/2026, QM: «mi viene scomodo aprire lo scanner»)
 
 Pulsante **«Registra scarico»** in alto nella Stock (`invScaricoApri`): la scheda diventa una tabella con
