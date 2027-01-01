@@ -842,7 +842,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2027-01-01.4';
+const QM_APP_BUILD='2027-01-01.7';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1045,12 +1045,13 @@ async function _qmCloudLeggi(key){
   }catch(e){return{ok:false};}
 }
 const _qmElencoCoda={};
-function _qmElencoSalva(key,vuoto,dopo){
+function _qmElencoSalva(key,vuoto,dopo,giro){
   const p=(_qmElencoCoda[key]||Promise.resolve()).then(async()=>{
     const c=await _qmCloudLeggi(key);
     if(!c.ok){_qmScrittureFallite++;qmAvvisoScrittura();return false;}
     const r=_qmElencoAssorbi(key,c.val,vuoto,dopo);
     if(!r.diverso)return true;
+    if(!giro)delete _qmKvUltimo[key];   // vedi kvSetMano in app.js: il cloud ha altro, si scrive
     const ok=await qmKvSet(key,JSON.stringify(r.fuso)).catch(()=>false);
     if(ok)_qmBaseScrivi(key,r.fuso);
     return ok;
@@ -1061,7 +1062,7 @@ function _qmElencoSalva(key,vuoto,dopo){
 async function _qmElencoAggiorna(key,vuoto,dopo){
   const c=await _qmCloudLeggi(key);if(!c.ok)return false;
   const r=_qmElencoAssorbi(key,c.val,vuoto,dopo);
-  if(r.diverso&&c.val!=null)_qmElencoSalva(key,vuoto,dopo);
+  if(r.diverso&&c.val!=null)_qmElencoSalva(key,vuoto,dopo,true);
   return r.cambiato;
 }
 
@@ -1687,7 +1688,7 @@ function initHWScanner() {
   if (!navigator.onLine) updateOnlineStatus();
 })();
 </script>
-<script src="ddt-shared.js?v=4"></script>
+<script src="ddt-shared.js?v=5"></script>
 <script>
 'use strict';
 // ── DDT E FATTURE (20/12/2026, QM) ────────────────────────────────────────────
@@ -2006,7 +2007,7 @@ async function invDdtSalva() {
   if (!idMod) {
     // Stesso fornitore e stesso numero già caricato (da qui, da Compass o da Breakfast):
     // contarlo due volte gonfierebbe la spesa del mese.
-    const doppio = rec.numero_ddt && invDdtTutti().find(x => invDdtNorm(x.fornitore) === rec.fornitore && String(x.numero_ddt || '').trim() === rec.numero_ddt.trim());
+    const doppio = ddtDoppio(invDdtTutti(), rec, invDdtNorm);
     if (doppio && !await cqConferma('Documento già caricato?', rec.fornitore + ' n° ' + rec.numero_ddt + ' c\'è già (' + (doppio.data || 's.d.') + '). Salvarlo lo stesso?', { ok: 'Salva lo stesso' })) return;
   }
   const nuovoId = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
@@ -2047,6 +2048,7 @@ function invDdtCambia(fn) {
     const arr = fn((Array.isArray(c.val) ? c.val : []).slice());
     if (!arr) { _invDdtDati = Array.isArray(c.val) ? c.val : []; return false; }
     let ok = false;
+    delete _qmKvUltimo[INV_DDT_KEY];   // scelta fatta a mano: si scrive sempre (kvSetMano in app.js)
     try { ok = await qmKvSet(INV_DDT_KEY, JSON.stringify(arr)); } catch (e) { ok = false; }
     if (!ok) { cqAvviso('Non salvato', 'Il documento non è arrivato sul cloud: riprova tra poco.'); return false; }
     _invDdtDati = arr; _invDdtLetto = true;

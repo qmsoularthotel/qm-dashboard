@@ -277,6 +277,20 @@ sono stati rifatti anche con l'orologio spostato. Trovati e corretti:
 Già a posto (29-30/12/2026): `_pianoAnni`, `_bkfParseShortDate`, `_annoSettimana`. Una data senza anno
 non prende MAI l'anno corrente e basta: o il più vicino a un riferimento, o non prima dell'arrivo.
 
+### Ricerca difetti del 01/01/2027 («altri bug»)
+
+Rilette le modifiche dal 27/12; aperte tutte le viste di Compass (computer e telefono) e le app con la copia
+del cloud del 10/12, con l'orologio a oggi e al 10/12. Nessun errore JavaScript. Trovati e corretti:
+- **Scrittura saltata per sbaglio**: `kvSet` salta ciò che è uguale all'ultima scrittura di quella pagina, anche
+  se intanto un'altra postazione aveva cambiato il dato. Rimettere il valore di prima (eliminare un DDT
+  aggiunto altrove, riaccendere un interruttore) non scriveva niente e diceva «salvato». Le scelte fatte a mano
+  passano da **`kvSetMano`**; `_qmElencoSalva(…,giro=true)` e `kvSet` restano per i giri automatici (consumo).
+  Un interruttore o un salvataggio nuovo fatto da una persona usa `kvSetMano`.
+- **DDT doppio senza avviso** in Compass e Breakfast: `ddtDoppio` in `ddt-shared.js`, ora in tutte e tre le
+  maschere (stesso fornitore e numero, e stesso anno o stesso totale: la numerazione riparte ogni anno).
+- **Telefono, schermate più larghe del bordo**: Inventario, Preferenze Turnazione (`.tp-invito-fum.sotto`),
+  pagine «in costruzione» di Compass OPS.
+
 ### Ricerca difetti del 05/12/2026 (settimana 29/11–05/12, lavoro dal Mac dell'hotel)
 
 | Controllo | Esito |

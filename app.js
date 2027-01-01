@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1446-20270101';
+const QM_APPJS_V='1449-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1430,7 +1430,7 @@ async function _hkpNScrivi(p,sk,ck){
   // Quello che vede questa postazione: il cloud aggiornato + le caselle cambiate nel frattempo.
   _hkpNdata[ck]=_hkpNUnisci(unito,_hkpNdirty[ck]);
   try{localStorage.setItem(sk,JSON.stringify(_hkpNdata[ck]));}catch(e){}
-  const ok=await kvSet(sk,JSON.stringify(unito));
+  const ok=await kvSetMano(sk,JSON.stringify(unito));
   if(ok)Object.keys(cambi).forEach(k=>{if(_hkpNdirty[ck]&&_hkpNdirty[ck][k]===cambi[k])delete _hkpNdirty[ck][k];});
   return ok;
 }
@@ -3168,7 +3168,7 @@ async function miniappToggleRich(){
   const nuova=!_richAttiva;
   if(nuova&&!(await cqConferma('Accendere le Richieste di turno?','Da adesso i colleghi che aprono la pagina possono mandare richieste vere, che vanno nel foglio. Ricordati di chiudere il vecchio modulo Google con il messaggio che rimanda qui.',{ok:'Accendi'})))return;
   const prima=_richAttiva;_richAttiva=nuova;miniappRenderRich();
-  const ok=await kvSet('qm_rich_status',JSON.stringify({attiva:nuova})).catch(()=>false);
+  const ok=await kvSetMano('qm_rich_status',JSON.stringify({attiva:nuova})).catch(()=>false);
   if(ok===false){_richAttiva=prima;miniappRenderRich();cqAvviso('Non salvato','L\'interruttore non è arrivato al cloud: riprova.');}
 }
 // ── Tocchi «Camere pronte» nell'app Housekeeping Galleria (25/12/2026, QM: «metti interruttore sul mio
@@ -3250,7 +3250,7 @@ function miniappRenderGalleria(){
 }
 function miniappToggleGalleria(){
   _bgAppAttiva=!_bgAppAttiva;
-  kvSet('bg_app_status',JSON.stringify({attiva:_bgAppAttiva})).catch(()=>{});
+  kvSetMano('bg_app_status',JSON.stringify({attiva:_bgAppAttiva})).catch(()=>{});
   miniappRenderGalleria();
 }
 // Registration Cards – Galleria (23/11/2026, il QM: «inseriscimela nel pannello app, attivarla
@@ -3294,7 +3294,7 @@ function miniappRenderRc(raggiungibile){
 async function miniappToggleRc(){
   _rcAttiva=!_rcAttiva;
   miniappRenderRc(true);
-  const ok=await kvSet('bg_rc_status',JSON.stringify({attiva:_rcAttiva})).catch(()=>false);
+  const ok=await kvSetMano('bg_rc_status',JSON.stringify({attiva:_rcAttiva})).catch(()=>false);
   if(ok===false){_rcAttiva=!_rcAttiva;miniappRenderRc(true);cqAvviso('Interruttore non salvato','Il cloud non ha risposto: la Registration Galleria è rimasta come prima. Riprova fra poco.');}
 }
 function miniappToggleApp(key){
@@ -3302,7 +3302,7 @@ function miniappToggleApp(key){
   _appStatus[key]=!on;
   const json=JSON.stringify(_appStatus);
   try{localStorage.setItem('qm_app_status',json);}catch(e){}
-  kvSet('qm_app_status',json).catch(()=>{});
+  kvSetMano('qm_app_status',json).catch(()=>{});
   if(key==='hkb'||key==='hkg'){try{_hkbPubblica();}catch(e){}}   // le app Boutique e Galleria leggono l'interruttore da pub_hkb
   miniappRenderToggles();
 }
@@ -3534,7 +3534,7 @@ function miniappSaveBkfBannerToKV(){
   _bkfBannerModificato=false;_bkfBannerSalvatoAlle=Date.now();
   const json=JSON.stringify(_bkfBannerPerCloud(_bkfBanner));
   try{localStorage.setItem(BKF_BANNER_KEY,json);}catch(e){}
-  kvSet(BKF_BANNER_KEY,json).catch(()=>{});
+  kvSetMano(BKF_BANNER_KEY,json).catch(()=>{});
 }
 // Le caselle a schermo nello stato: prima di ogni ridisegno, altrimenti un testo o una
 // data scritti e non ancora salvati sparirebbero accendendo un interruttore.
@@ -3829,7 +3829,7 @@ function miniappRenderGtToggle(){
 }
 function miniappToggleTurnazione(){
   _gtGalleriaAccesa=!_gtGalleriaAccesa;
-  kvSet('qm_bg_turnazione',JSON.stringify({attiva:_gtGalleriaAccesa})).catch(()=>{});
+  kvSetMano('qm_bg_turnazione',JSON.stringify({attiva:_gtGalleriaAccesa})).catch(()=>{});
   miniappRenderGtToggle();
 }
 let pianoNavIdx=null; // indice giorno selezionato nel pannello overview
@@ -4886,7 +4886,7 @@ function _hkMeseRegistra(piano,oggi){
   });
   if(!cambiato)return false;
   try{localStorage.setItem(HK_MESE_KEY,JSON.stringify(mese));}catch(e){}
-  _qmElencoSalva(HK_MESE_KEY,{},null);
+  _qmElencoSalva(HK_MESE_KEY,{},null,true);
   return true;
 }
 // San Liborio dall'Operativa HKP (QM, 29/11/2026): quanti giorni del mese qualcuno ci è ANDATO.
@@ -7460,6 +7460,11 @@ async function kvSetSeDiverso(key,value){
   }
   return kvSet(key,v);
 }
+// Una scelta fatta a mano si scrive SEMPRE (01/01/2027). kvSet salta ciò che è uguale all'ultima
+// scrittura di QUESTO computer, ma nel frattempo un'altra postazione può averlo cambiato: tornando al
+// valore di prima la scrittura non partiva e lo schermo diceva «salvato» (un DDT eliminato tornava, un
+// interruttore restava com'era). Per i giri automatici resta kvSet, che tiene basso il consumo.
+function kvSetMano(key,value){delete _kvUltimo[key];return kvSet(key,value);}
 async function kvSet(key,value,retries=3){
   const v=typeof value==='string'?value:JSON.stringify(value);
   if(_kvUltimo[key]===v)return true;   // già scritto identico: non si consuma una scrittura
@@ -7498,6 +7503,7 @@ const LS={
   // Cancella da entrambi
   del:(k)=>{
     try{localStorage.removeItem('qm_'+k);}catch(e){}
+    delete _kvUltimo['qm_'+k];
     fetch(PROXY+'/kv/delete?key=qm_'+encodeURIComponent(k)).catch(()=>{});
   },
   // Carica tutti i dati dal cloud e aggiorna localStorage (chiamata all'avvio)
@@ -7537,7 +7543,7 @@ const LS={
             let cv=null;try{cv=JSON.parse(json.value);}catch(e){}
             const dopo=k==='rev_sent'?(f=>{REV_SENT=f;}):k==='bkf_intolleranze'?(()=>{try{bkfBookingRender();}catch(e){}}):null;
             const r=_qmElencoAssorbi('qm_'+k,cv,vuoto,dopo);
-            if(r.diverso&&cv!=null)_qmElencoSalva('qm_'+k,vuoto,dopo);
+            if(r.diverso&&cv!=null)_qmElencoSalva('qm_'+k,vuoto,dopo,true);
           }else localStorage.setItem('qm_'+k,json.value);
           // Per weekData/arriviData: aggiorna timestamp visivo se cloud ha _ts
           if(k==='weekData'||k==='arriviData'){
@@ -11298,8 +11304,8 @@ function bkfLoadOps(){
 function bkfSaveOps(){
   try{localStorage.setItem('qm_bkfGroups',JSON.stringify(bkfGroups));}catch(e){}
   try{localStorage.setItem('qm_bkfNotes',JSON.stringify(bkfNotes));}catch(e){}
-  try{kvSet('qm_bkfGroups',JSON.stringify(bkfGroups)).catch(()=>{});}catch(e){}
-  try{kvSet('qm_bkfNotes',JSON.stringify(bkfNotes)).catch(()=>{});}catch(e){}
+  try{kvSetMano('qm_bkfGroups',JSON.stringify(bkfGroups)).catch(()=>{});}catch(e){}
+  try{kvSetMano('qm_bkfNotes',JSON.stringify(bkfNotes)).catch(()=>{});}catch(e){}
 }
 function bkfAddGroup(){
   const today=new Date();
@@ -14397,6 +14403,7 @@ function _tpPosaInvito(){
   if(!r.width)return;
   const f=document.createElement('div');f.className='tp-invito-fum';
   f.innerHTML='Clicca su un giorno per vedere le richieste<small>della settimana evidenziata</small>';
+  if(r.right+170>innerWidth){f.classList.add('sotto');box.appendChild(f);return;}   // telefono: sotto il calendario
   f.style.top=(r.top-b.top+r.height/2)+'px';f.style.left=(r.right-b.left+14)+'px';
   box.appendChild(f);
 }
@@ -15508,7 +15515,7 @@ function speseCatSetOverride(desc,catId){
   _speseCatOverride[k]=catId;
   const json=JSON.stringify(_speseCatOverride);
   try{localStorage.setItem(SPESE_CAT_OVERRIDE_KEY,json);}catch(e){}
-  kvSet(SPESE_CAT_OVERRIDE_KEY,json).catch(()=>{});
+  kvSetMano(SPESE_CAT_OVERRIDE_KEY,json).catch(()=>{});
 }
 function speseCatMoveProduct(desc,newCatId){
   if(!newCatId)return;
@@ -16435,8 +16442,15 @@ function ddtShowParsedResult(d){
 function ddtRemoveArticolo(i){if(!_ddtParsedData)return;_ddtParsedData.articoli.splice(i,1);ddtRecalcTotaleOrdine(_ddtParsedData);ddtShowParsedResult(_ddtParsedData);}
 function ddtAddArticolo(){if(!_ddtParsedData)return;(_ddtParsedData.articoli=_ddtParsedData.articoli||[]).push({descrizione:'',qta:null,unita:'',prezzo_unit:null,totale:null});ddtShowParsedResult(_ddtParsedData);}
 
-function ddtConfirmSave(){
+async function ddtConfirmSave(){
   if(!_ddtParsedData)return;
+  // Stesso documento già caricato: contarlo due volte gonfia la spesa (01/01/2027).
+  const doppio=_ddtEditingId?null:ddtDoppio(ddtGet(),_ddtParsedData,ddtNormForn);
+  if(doppio){
+    const d=_ddtParsedData;
+    if(!await cqConferma('Documento già caricato?',doppio.fornitore+' n° '+doppio.numero_ddt+' c\'è già, con data '+(doppio.data||'mancante')+'. Salvarlo lo stesso?',{ok:'Salva lo stesso'}))return;
+    if(_ddtParsedData!==d)return;   // nel frattempo la maschera è stata chiusa o salvata
+  }
   const arr=ddtGet();
   if(_ddtEditingId){
     const idx=arr.findIndex(d=>d.id===_ddtEditingId);
@@ -21775,13 +21789,13 @@ async function _qmCloudLeggi(key){
 // Salva: rilegge, fonde, scrive. Una scrittura per volta per chiave. Senza aver letto il
 // cloud NON scrive: il dato resta qui e lo dice la fascia rossa, come ogni scrittura persa.
 const _qmElencoCoda={};
-function _qmElencoSalva(key,vuoto,dopo){
+function _qmElencoSalva(key,vuoto,dopo,giro){
   const p=(_qmElencoCoda[key]||Promise.resolve()).then(async()=>{
     const c=await _qmCloudLeggi(key);
     if(!c.ok){_kvNonRiuscita(key);return false;}
     const r=_qmElencoAssorbi(key,c.val,vuoto,dopo);
     if(!r.diverso)return true;                    // il cloud ha gia' esattamente questo
-    const ok=await kvSet(key,JSON.stringify(r.fuso));
+    const ok=await(giro?kvSet:kvSetMano)(key,JSON.stringify(r.fuso));
     if(ok)_qmBaseScrivi(key,r.fuso);
     return ok;
   });
@@ -21793,7 +21807,7 @@ function _qmElencoSalva(key,vuoto,dopo){
 async function _qmElencoAggiorna(key,vuoto,dopo){
   const c=await _qmCloudLeggi(key);if(!c.ok)return false;
   const r=_qmElencoAssorbi(key,c.val,vuoto,dopo);
-  if(r.diverso&&c.val!=null)_qmElencoSalva(key,vuoto,dopo);
+  if(r.diverso&&c.val!=null)_qmElencoSalva(key,vuoto,dopo,true);
   return r.cambiato;
 }
 const QM_ELENCHI_CONDIVISI={qm_ddt:[],qm_inv_moves_sa:[],qm_inv_moves_ar:[],qm_inv_catalog_sa:{},qm_inv_catalog_ar:{},qm_inv_orders:[],qm_rev_sent:{},qm_hk_fatte:[],qm_hk_mese:{},qm_agenda:[],qm_bkf_intolleranze:[],qm_turni_bozze:[]};
@@ -21895,7 +21909,7 @@ async function _qmSalvaArchivio(key,locale){
   if(!letto&&!_qmArchivioLetto[key]){try{setSyncStatus('error');}catch(e){}return locale;}
   try{localStorage.setItem(key,JSON.stringify(finale));}catch(e){}
   try{setSyncStatus('syncing');}catch(e){}
-  const ok=await kvSet(key,JSON.stringify(finale));
+  const ok=await kvSetMano(key,JSON.stringify(finale));
   try{setSyncStatus(ok?'ok':'error');}catch(e){}
   return finale;
 }
@@ -22309,7 +22323,7 @@ async function qmHkpRecuperaEsegui(){
       const j=await r.json();const cloud=j&&j.value?JSON.parse(j.value):{};
       const manc=_qmHkpMancanti(x.manc,cloud);   // solo quelle ancora vuote adesso
       const unito=Object.assign({},cloud,manc);
-      if(await kvSet(x.k,JSON.stringify(unito))){
+      if(await kvSetMano(x.k,JSON.stringify(unito))){
         fatte+=Object.keys(manc).length;
         try{localStorage.setItem(x.k,JSON.stringify(unito));}catch(e){}
         try{const mm=x.k.match(/^qm_hkpN_([a-z]+)_(\d{4}-\d{2})$/);if(mm)_hkpNdata[mm[1]+'_'+mm[2]]=_hkpNUnisci(unito,_hkpNdirty[mm[1]+'_'+mm[2]]);}catch(e){}

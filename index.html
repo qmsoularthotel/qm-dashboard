@@ -6,11 +6,11 @@
 <script src="auguri.js?v=16"></script>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=441">
+<link rel="stylesheet" href="style.css?v=444">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='927-20270101';
+  const V='930-20270101';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -1575,7 +1575,7 @@
       </div>
       <!-- ── INVENTARIO ── -->
       <div class="view" id="view-inventario">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px;">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:4px;">
           <div style="display:flex;gap:6px;">
             <button class="rev-filter-btn inv-wh-btn active" id="invWh-sa" onclick="invSetWh('sa',this)">SoulArt Hotel</button>
             <button class="rev-filter-btn inv-wh-btn" id="invWh-ar" onclick="invSetWh('ar',this)">Art Resort</button>
@@ -1586,7 +1586,7 @@
           </div>
         </div>
         <!-- Tabs: stock / movimenti / analisi -->
-        <div style="display:flex;gap:0;margin-bottom:12px;border-bottom:1px solid var(--border-light);">
+        <div style="display:flex;gap:0;overflow-x:auto;margin-bottom:12px;border-bottom:1px solid var(--border-light);">
           <div style="padding:7px 14px;font-size:var(--fs-xxs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;border-bottom:2px solid var(--accent);color:var(--accent);" id="invTab-stock" onclick="invSetTab('stock')">Stock</div>
           <div style="padding:7px 14px;font-size:var(--fs-xxs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;border-bottom:2px solid transparent;color:var(--text-dim);" id="invTab-moves" onclick="invSetTab('moves')">Movimenti</div>
           <div style="padding:7px 14px;font-size:var(--fs-xxs);font-weight:700;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;border-bottom:2px solid transparent;color:var(--text-dim);" id="invTab-analysis" onclick="invSetTab('analysis')">Analisi</div>
@@ -1750,8 +1750,8 @@
     <div id="arriviModalBody"></div>
   </div>
 </div>
-<script src="ddt-shared.js?v=4"></script>
-<script src="app.js?v=1446-20270101"></script>
+<script src="ddt-shared.js?v=5"></script>
+<script src="app.js?v=1449-20270101"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.

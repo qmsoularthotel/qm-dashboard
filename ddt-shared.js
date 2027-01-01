@@ -42,3 +42,16 @@ function ddtAnnoGiusto(data,oggi){
   if(!a||a===a0)return{data:scrivi(a0),nota:''};
   return{data:scrivi(a),nota:'Sul documento era stato letto '+scrivi(a0)+': ho messo '+scrivi(a)+'. Se non è giusto, correggi la data prima di salvare.'};
 }
+// Documento già caricato (01/01/2027: il n° 10240 di SDM contato due volte). Stesso fornitore e stesso
+// numero; i fornitori però ricominciano a numerare ogni anno, quindi serve anche lo stesso anno oppure lo
+// stesso totale (l'anno può essere stato letto male). Una data che manca non esclude. Pura.
+function ddtDoppio(tutti,d,norm){
+  const num=s=>String(s==null?'':s).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^0+/,''),forn=s=>String(norm(s)||'').trim().toLowerCase();
+  const anno=s=>(String(s||'').match(/(\d{4})\s*$/)||[])[1]||'',n=num(d.numero_ddt),f=forn(d.fornitore),a=anno(d.data);
+  if(!n||!f)return null;
+  return(tutti||[]).find(x=>{
+    if(!x||num(x.numero_ddt)!==n||forn(x.fornitore)!==f)return false;
+    const b=anno(x.data);
+    return !a||!b||a===b||(+d.totale_ordine>0&&Math.abs((+x.totale_ordine||0)-d.totale_ordine)<.005);
+  })||null;
+}

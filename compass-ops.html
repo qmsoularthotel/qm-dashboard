@@ -10,7 +10,7 @@
 <link rel="icon" href="img/compass-ops-favicon.svg" type="image/svg+xml">
 <!-- Stesso foglio di stile di Compass: menu, barra in alto, pannelli e schede sono quelli
      (25/09/2026). Il numero si allinea da solo con strumenti/versione.sh. -->
-<link rel="stylesheet" href="style.css?v=441">
+<link rel="stylesheet" href="style.css?v=444">
 <style>
 /* Solo cio' che style.css di Compass non ha: il resto viene da li'. */
 :root{--shadow:0 1px 4px rgba(0,0,0,.08);}
@@ -46,7 +46,7 @@
 
 /* CONTEGGIO BIANCHERIA — modulo in costruzione (16/11/2026): testo al centro e la rosa dei
    venti di Compass come sfondo della pagina, molto sbiadita (5%), inclinata di 22° come altrove. */
-.gb-cantiere{position:relative;min-height:calc(100vh - 120px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;}
+.gb-cantiere{position:relative;overflow-x:clip;min-height:calc(100vh - 120px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;}
 .gb-cantiere>*{position:relative;z-index:1;}
 .gb-cantiere::before{content:'';position:absolute;left:50%;top:50%;width:640px;height:640px;max-width:140%;
   background:url('img/compass-stella.png') no-repeat center/contain;
@@ -388,12 +388,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2027-01-01.4';
+const QM_APP_BUILD='2027-01-01.7';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='227-20270101';
+const OPS_V='230-20270101';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -4560,6 +4560,7 @@ function _gtPosaInvito(){
   if(!r.width)return;
   const f=document.createElement('div');f.className='tp-invito-fum';
   f.innerHTML='Clicca su un giorno per vedere le richieste<small>della settimana evidenziata</small>';
+  if(r.right+170>innerWidth){f.classList.add('sotto');box.appendChild(f);return;}   // telefono: sotto il calendario
   f.style.top=(r.top-b.top+r.height/2)+'px';f.style.left=(r.right-b.left+14)+'px';
   box.appendChild(f);
 }

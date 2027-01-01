@@ -584,7 +584,7 @@ sez('Pannello App: la Registration Galleria con interruttore e ultimo utilizzo')
   ok('un testo estraneo nell\'ultimo utilizzo non entra', /<img|onerror|<b>/.test(h), false);
   ok('cloud irraggiungibile: lo dice', t(_miniappRcStato(true, null, false)), 'Dati non raggiungibili');
   ok('il Pannello la carica', /miniappLoadRc\(\)/.test(String(miniappRender)), true);
-  ok('l\'interruttore scrive la chiave della Galleria', /kvSet\('bg_rc_status'/.test(String(miniappToggleRc)), true);
+  ok('l\'interruttore scrive la chiave della Galleria', /kvSetMano\('bg_rc_status'/.test(String(miniappToggleRc)), true);
 })();
 
 sez('Sicurezza: il pallino del menu');
@@ -5296,7 +5296,7 @@ ok('il cloud tiene le caselle degli altri',          JSON.stringify(_hkpNUnisci(
 ok('una casella svuotata qui si svuota anche lì',   JSON.stringify(_hkpNUnisci({ 'camere:1_21': 'MA' }, { 'camere:1_21': '' })), '{}');
 ok('hkpNSave non scrive più il mese intero alla cieca', /kvSet\(sk,json\)/.test(String(hkpNSave)), false);
 ok('senza aver letto il cloud non si scrive',      /catch\(e\)\{[\s\S]{0,120}setTimeout[\s\S]{0,120}return false;/.test(String(_hkpNScrivi)), true);
-ok('si scrive cloud + cambi di qui',               /_hkpNUnisci\(cloud,cambi\)[\s\S]*kvSet\(sk,JSON\.stringify\(unito\)\)/.test(String(_hkpNScrivi)), true);
+ok('si scrive cloud + cambi di qui',               /_hkpNUnisci\(cloud,cambi\)[\s\S]*kvSetMano\(sk,JSON\.stringify\(unito\)\)/.test(String(_hkpNScrivi)), true);
 ok('recupero: solo le caselle vuote sul cloud',    JSON.stringify(_qmHkpMancanti({ a: 'MA', b: 'RO', c: '' }, { a: 'AN' })), JSON.stringify({ b: 'RO' }));
 
 sez('Pannello di Controllo: Da sistemare e scheda Compass OPS (21/11/2026)');
@@ -5323,7 +5323,7 @@ sez('Pannello di Controllo: Da sistemare e scheda Compass OPS (21/11/2026)');
   var ops = _miniappOpsRighe({ consumi: [{ hotel: 'ar', data: '20/11/2026' }, { hotel: 'sb', data: '19/11/2026' }] }, { ts: +new Date(2026, 10, 21, 11, 30), chi: 'resident' }, sab);
   ok('Compass OPS: Art Resort aggiornato, Santa Brigida in arancio', /ms-ops-r">[^]*?Art Resort[^]*?ieri \(20\/11\)/.test(ops) && /ms-ops-amber"><span class="ms-ops-k">Consumi Santa Brigida[^]*?manca ieri/.test(ops), true);
   ok('Compass OPS: interruttore della Turnazione',   /miniappToggleTurnazione\(\)/.test(ops), true);
-  ok('l\'interruttore scrive una chiave qm_, non bg_', /kvSet\('qm_bg_turnazione'/.test(String(miniappToggleTurnazione)), true);
+  ok('l\'interruttore scrive una chiave qm_, non bg_', /kvSetMano\('qm_bg_turnazione'/.test(String(miniappToggleTurnazione)), true);
   ok('Da sistemare sta in Agenda, non in Applicazioni', /id==='agenda'\)\{try\{agLoad\(\);\}catch\(e\)\{\}try\{miniappRenderDaSistemare\(\)/.test(String(setView)) && !/miniappRenderDaSistemare/.test(String(miniappRender)) && !/miniappRenderSalute/.test(String(miniappRender)), true);
   ok('Stato del sistema ha la sua vista',              /if\(id==='sistema'\)\{try\{miniappRenderSalute\(\)/.test(String(setView)), true);
 })();
@@ -7617,4 +7617,41 @@ sez('Cambio d\'anno (01/01/2027)');
   ok('Spese Fornitori: frecce dell\'anno', ind + ' ' + _ddtMonth, '2026-01 2027-01');
   ddtRenderSpese = ps; ddtRenderList = pl; _ddtMonth = pm;
   ok('Spese Fornitori: i mesi sono quelli dell\'anno aperto, non di oggi', /(const|var) curYear=\+mon\.slice\(0,4\)/.test(String(ddtRenderSpese)) && /\$\{annoNav\}\$\{monthRow\}/.test(String(ddtRenderSpese)), true);
+})();
+
+// ── Altri difetti (01/01/2027) ──
+// Rimettere il valore di prima dopo che un'altra postazione l'aveva cambiato non scriveva niente.
+sez('Una scelta fatta a mano si scrive sempre');
+(function () {
+  var vera = kvSet, partite = [], K = 'qm_prova_mano';
+  kvSet = function (k, v) { if (_kvUltimo[k] === v) return 'saltata'; _kvUltimo[k] = v; partite.push(v); return 'scritta'; };
+  _kvUltimo[K] = 'A';
+  ok('giro automatico: uguale all\'ultima, non si riscrive', kvSet(K, 'A'), 'saltata');
+  ok('scelta a mano: si scrive anche se uguale all\'ultima', kvSetMano(K, 'A') + ' ' + partite.join(), 'scritta A');
+  kvSet = vera; delete _kvUltimo[K];
+  [[miniappToggleRich, 'Richieste'], [miniappToggleGalleria, 'Compass OPS'], [miniappToggleRc, 'Registration'], [miniappToggleApp, 'app'], [miniappToggleTurnazione, 'turnazione'],
+   [miniappSaveBkfBannerToKV, 'avvisi Breakfast'], [_qmSalvaArchivio, 'archivi'], [_hkpNScrivi, 'Operativa HKP'], [speseCatSetOverride, 'categorie spese'], [bkfSaveOps, 'gruppi']].forEach(function (x) {
+    var s = String(x[0]); ok('a mano: ' + x[1], /kvSetMano\(/.test(s) && !/kvSet\(/.test(s), true);
+  });
+  ok('elenchi condivisi: a mano sempre, nei giri no', /\(giro\?kvSet:kvSetMano\)\(key/.test(String(_qmElencoSalva)) && /_qmElencoSalva\(key,vuoto,dopo,true\)/.test(String(_qmElencoAggiorna)), true);
+  ok('cancellando una chiave si dimentica l\'ultima scrittura', /delete _kvUltimo\['qm_'\+k\]/.test(String(LS.del)), true);
+  ['breakfast.html', 'inventory.html'].forEach(function (f) {
+    var t = leggi(f);
+    ok(f + ': come Compass', /if\(!giro\)delete _qmKvUltimo\[key\];/.test(t) && /_qmElencoSalva\(key,vuoto,dopo,true\)/.test(t), true);
+  });
+  ok('Inventario: DDT salvati a mano', /delete _qmKvUltimo\[INV_DDT_KEY\]/.test(leggi('inventory.html')), true);
+})();
+
+sez('DDT già caricato: si avvisa');
+(function () {
+  var sh = leggi('ddt-shared.js'), k = sh.indexOf('function ddtDoppio'), F = eval('(' + sh.slice(k, sh.indexOf('\n}\n', k) + 2) + ')');
+  var n = function (s) { return /sdm/i.test(s) ? 'SDM' : s; }, T = [{ id: 'a', fornitore: 'SDM', numero_ddt: '10240', data: '03/09/2026', totale_ordine: 163.42 }];
+  var c = function (d) { var x = F(T, d, n); return x ? x.id : ''; };
+  ok('stesso fornitore e numero, scritti diversi', c({ fornitore: 'S.D.M. sdm srl', numero_ddt: ' 010240 ', data: '03/09/2026', totale_ordine: 1 }), 'a');
+  ok('il caso vero: anno letto male, stesso totale', c({ fornitore: 'SDM', numero_ddt: '10240', data: '03/09/2025', totale_ordine: 163.42 }), 'a');
+  ok('stesso numero un altro anno e altro totale: è un altro documento', c({ fornitore: 'SDM', numero_ddt: '10240', data: '03/09/2027', totale_ordine: 50 }), '');
+  ok('altro fornitore', c({ fornitore: 'MARR', numero_ddt: '10240', data: '03/09/2026', totale_ordine: 163.42 }), '');
+  ok('senza numero non si indovina', c({ fornitore: 'SDM', numero_ddt: '', data: '03/09/2026', totale_ordine: 163.42 }), '');
+  ok('senza data si avvisa', c({ fornitore: 'SDM', numero_ddt: '10240', data: '' }), 'a');
+  ok('avviso nelle tre maschere, mai in modifica', /_ddtEditingId\?null:ddtDoppio\(/.test(String(ddtConfirmSave)) && /_ddtEditingId\?null:ddtDoppio\(/.test(leggi('breakfast.html')) && /ddtDoppio\(invDdtTutti\(\), rec, invDdtNorm\)/.test(leggi('inventory.html')), true);
 })();

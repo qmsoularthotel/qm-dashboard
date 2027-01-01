@@ -360,7 +360,7 @@ function bkIco(n){
   return '<svg class="bk-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 }
 </script>
-<script src="ddt-shared.js?v=4"></script>
+<script src="ddt-shared.js?v=5"></script>
 <script>
 const PROXY='https://anthropic-proxy.qm-d82.workers.dev';
 
@@ -586,7 +586,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2027-01-01.5';
+const QM_APP_BUILD='2027-01-01.8';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -1734,12 +1734,13 @@ async function _qmCloudLeggi(key){
   }catch(e){return{ok:false};}
 }
 const _qmElencoCoda={};
-function _qmElencoSalva(key,vuoto,dopo){
+function _qmElencoSalva(key,vuoto,dopo,giro){
   const p=(_qmElencoCoda[key]||Promise.resolve()).then(async()=>{
     const c=await _qmCloudLeggi(key);
     if(!c.ok){_qmScrittureFallite++;qmAvvisoScrittura();return false;}
     const r=_qmElencoAssorbi(key,c.val,vuoto,dopo);
     if(!r.diverso)return true;
+    if(!giro)delete _qmKvUltimo[key];   // vedi kvSetMano in app.js: il cloud ha altro, si scrive
     const ok=await qmKvSet(key,JSON.stringify(r.fuso)).catch(()=>false);
     if(ok)_qmBaseScrivi(key,r.fuso);
     return ok;
@@ -1750,7 +1751,7 @@ function _qmElencoSalva(key,vuoto,dopo){
 async function _qmElencoAggiorna(key,vuoto,dopo){
   const c=await _qmCloudLeggi(key);if(!c.ok)return false;
   const r=_qmElencoAssorbi(key,c.val,vuoto,dopo);
-  if(r.diverso&&c.val!=null)_qmElencoSalva(key,vuoto,dopo);
+  if(r.diverso&&c.val!=null)_qmElencoSalva(key,vuoto,dopo,true);
   return r.cambiato;
 }
 
@@ -2574,10 +2575,17 @@ function ddtBkfShowParsed(d){
 function ddtBkfRemoveArt(i){if(!_ddtParsedData)return;_ddtParsedData.articoli.splice(i,1);ddtRecalcTotaleOrdine(_ddtParsedData);ddtBkfShowParsed(_ddtParsedData);}
 function ddtBkfAddArt(){if(!_ddtParsedData)return;(_ddtParsedData.articoli=_ddtParsedData.articoli||[]).push({descrizione:'',qta:null,unita:'',prezzo_unit:null,totale:null});ddtBkfShowParsed(_ddtParsedData);}
 
-function ddtBkfConfirmSave(){
+async function ddtBkfConfirmSave(){
   if(!_ddtParsedData)return;
   const fornFinal=ddtNormForn(_ddtParsedData.fornitore)||_ddtParsedData.fornitore||'';
   if(!Object.keys(DDT_BKF).includes(fornFinal)){cqAvviso('Manca il fornitore','Scegli SDM, MARR, SAIMA, Cozzolino o Valgarda prima di salvare.');return;}
+  // Stesso documento già caricato: contarlo due volte gonfia la spesa (01/01/2027).
+  const doppio=_ddtEditingId?null:ddtDoppio(ddtBkfGet(),_ddtParsedData,ddtNormForn);
+  if(doppio){
+    const d=_ddtParsedData;
+    if(!await cqConferma('Documento già caricato?',doppio.fornitore+' n° '+doppio.numero_ddt+' c\'è già, con data '+(doppio.data||'mancante')+'. Salvarlo lo stesso?',{ok:'Salva lo stesso'}))return;
+    if(_ddtParsedData!==d)return;   // nel frattempo la maschera è stata chiusa o salvata
+  }
   const arr=ddtBkfGet();
   if(_ddtEditingId){
     const idx=arr.findIndex(d=>d.id===_ddtEditingId);
