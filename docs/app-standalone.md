@@ -876,7 +876,10 @@ dopodomani solo i numeri). Differenze:
   non più pronta (`hkgPronta`). `hkgTipo`/`hkgPronta` sono in **tre copie identiche** (app, OPS, Worker).
   I tocchi restano sul telefono (`hkg_mie`) finché non arrivano; un tocco che dopo 90 s il cloud non ha
   si rimanda (due telefoni insieme). Con un Worker senza `/hkg/camere` l'app non fa toccare niente.
-- **Compass OPS › Camere pronte** (`bgSezione('camere')`, `_gbCam*`): mosaico per piano, sola lettura, ogni
+- **Compass OPS › Overview** (`bgSezione('camere')`, `_gbCam*`; fino al 31/12/2026 la voce era «Camere pronte»): dal 01/01/2027 (QM)
+  prima voce del menu, in alto occupazione, arrivi, partenze e fermate della Galleria dal Piano di oggi, sotto le camere pronte.
+  **Ancora spenta**, stesso interruttore dei tocchi. Stessi riquadri bassi (`.ov-numeri`) e stessa
+  testata dell'Overview di Compass, data sotto il titolo e ora di lato (`_gbCamTestata`, solo a pagina accesa); mosaico per piano, sola lettura, ogni
   30 s. Verde pronta, **rossa partenza con arrivo** non pronta (QM), ambra già libera da controllare, grigie le altre.
   Dentro ogni piano si raggruppa per categoria (`GB_CAM_CAT`), camere vuote in fondo (`_gbCamVuote`: elenco noto
   `GB_CAM_TUTTE` + altri giorni del Piano) e fuori dai conti.
