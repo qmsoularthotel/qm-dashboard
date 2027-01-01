@@ -6,7 +6,7 @@
 <script src="auguri.js?v=16"></script>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=451">
+<link rel="stylesheet" href="style.css?v=453">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
@@ -431,39 +431,39 @@
       <!-- KPI chips — visible only on overview -->
       <div class="topbar-kpis" id="topbar-kpis">
         <div class="topbar-kpi-chip clickable" onclick="openArriviModal()" title="Arrivi">
-          <img src="img/icons/partenze.png" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;">
+          <img src="img/icons/partenze.png" alt="">
           <div>
             <div class="topbar-kpi-val" id="kpi-arrivi" style="color:var(--green);">—</div>
             <div class="topbar-kpi-lbl">Arrivi</div>
           </div>
         </div>
         <div class="topbar-kpi-chip" title="Partenze">
-          <img src="img/icons/arrivi.png" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;">
+          <img src="img/icons/arrivi.png" alt="">
           <div>
             <div class="topbar-kpi-val" id="kpi-partenze" style="color:var(--red);">—</div>
             <div class="topbar-kpi-lbl">Partenze</div>
           </div>
         </div>
         <div class="topbar-kpi-chip" title="Fermate">
-          <img src="img/icons/fermata.png" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;">
+          <img src="img/icons/fermata.png" alt="">
           <div>
             <div class="topbar-kpi-val" id="kpi-fermate" style="color:var(--blue);">—</div>
             <div class="topbar-kpi-lbl">Fermate</div>
           </div>
         </div>
         <div class="topbar-kpi-chip clickable" onclick="toggleOccupazionePreview(event)" title="Occupazione">
-          <img src="img/icons/percento.png" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;">
+          <img src="img/icons/percento.png" alt="">
           <div>
             <div class="topbar-kpi-val" id="kpi-occ-val" style="color:#7A5FBF;">—</div>
             <div class="topbar-kpi-lbl">Occupazione</div>
           </div>
         </div>
         <!-- Booking.com chip — visibile solo se ci sono arrivi Booking -->
-        <div class="topbar-kpi-chip clickable" id="kpi-booking-chip" onclick="openArriviModal('booking')" title="Arrivi Booking.com" style="display:none;background:var(--accent-bg);border:1px solid #B8CEEE;">
-          <img src="img/icons/booking.png" style="width:28px;height:28px;object-fit:contain;flex-shrink:0;">
+        <div class="topbar-kpi-chip clickable" id="kpi-booking-chip" onclick="openArriviModal('booking')" title="Arrivi Booking.com" style="display:none;">
+          <img src="img/icons/booking.png" alt="">
           <div>
             <div class="topbar-kpi-val" id="kpi-booking-val" style="color:var(--accent);">—</div>
-            <div class="topbar-kpi-lbl" style="color:var(--accent);">Booking.com</div>
+            <div class="topbar-kpi-lbl">Booking.com</div>
           </div>
         </div>
         <!-- hidden fields updated by JS -->

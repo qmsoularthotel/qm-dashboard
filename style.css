@@ -165,10 +165,18 @@ body.dark .panel{box-shadow:none;}
 .page-title{font-size:17px;font-weight:600;color:var(--text);letter-spacing:-.02em;line-height:1.2;}
 .breadcrumb{font-size:var(--fs-xxs);color:var(--text-dim);letter-spacing:.03em;}
 .topbar-right{margin-left:auto;display:flex;align-items:center;gap:14px;}
-.topbar-kpis{display:none;flex:1;justify-content:center;align-items:center;gap:6px;overflow:visible;}
-.topbar-kpi-chip{display:flex;align-items:center;gap:7px;padding:6px 14px;background:var(--surface2);border:1px solid var(--border-light);border-radius:20px;cursor:default;flex-shrink:0;transition:border-color .15s,box-shadow .15s;}
+/* I numeri del giorno (01/01/2027, QM: «questa parte superiore non mi piace, dà problemi»): una striscia sola
+   a caselle, non cinque pillole. Il titolo e la data non vanno mai a capo: se lo spazio manca spariscono
+   prima le icone, poi la freccia, poi la striscia va sotto a tutta larghezza. */
+.topbar-kpis{display:none;margin:0 auto;align-items:stretch;border:1px solid var(--border-light);border-radius:10px;background:var(--surface);overflow:hidden;flex-shrink:0;}
+.topbar-kpi-chip{display:flex;align-items:center;gap:9px;padding:7px 16px;border-left:1px solid var(--border-light);cursor:default;transition:background .15s;}
+.topbar-kpi-chip:first-child{border-left:none;}
+.topbar-kpi-chip img{width:26px;height:26px;object-fit:contain;flex-shrink:0;}
 .topbar-kpi-chip.clickable{cursor:pointer;}
-.topbar-kpi-chip.clickable:hover{border-color:var(--gold);box-shadow:0 2px 8px rgba(201,149,47,.18);}
+.topbar-kpi-chip.clickable:hover{background:var(--accent-bg);}
+@media(max-width:1480px){.topbar-kpi-chip{padding:7px 12px;text-align:center;justify-content:center;}.topbar-kpi-chip img{display:none;}}
+@media(min-width:769px){.topbar-title-wrap,.topbar-right{flex-shrink:0;white-space:nowrap;}}
+@media(max-width:1180px){.topbar{flex-wrap:wrap;}.topbar-kpis{order:10;flex:1 0 100%;}.topbar-kpi-chip{flex:1;}}
 .topbar-kpi-val{font-size:20px;font-weight:700;color:var(--text);line-height:1;font-variant-numeric:tabular-nums;}
 .topbar-kpi-lbl{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;margin-top:2px;}
 .datetime-chip{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--text-muted);}
@@ -721,10 +729,9 @@ select.form-input option{background:var(--surface2);color:var(--text);}
   .topbar{padding:8px 12px;gap:8px;flex-wrap:wrap;}
   .page-title{font-size:15px;}
   .breadcrumb{display:none;}
-  .topbar-kpis{overflow-x:auto;justify-content:flex-start;flex-basis:100%;flex-wrap:nowrap;order:10;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-top:1px solid var(--border-light);padding:6px 0 0;}
-  .topbar-kpis::-webkit-scrollbar{display:none;}
-  .topbar-kpi-chip{padding:5px 9px;}
+  .topbar-kpi-chip{padding:6px 2px;min-width:0;}
   .topbar-kpi-val{font-size:17px;}
+  .topbar-kpi-lbl{font-size:9px;letter-spacing:0;}
   .topbar-right .datetime-chip .date-txt{display:none;}
   .kpi-grid{grid-template-columns:1fr 1fr;}
   /* Card KPI a due colonne su 375px: ~150px per card. Con padding 20px e valore a 30px
@@ -880,6 +887,8 @@ body.dark .panel{box-shadow:0 2px 8px rgba(0,0,0,.22);}
 
 /* ── COMPASS QM — topbar logo ── */
 .topbar-spark{height:36px;width:auto;flex-shrink:0;}
+@media(max-width:1300px) and (min-width:769px){.topbar-spark{display:none;}}
+@media(max-width:480px){.topbar-spark{display:none;}}
 
 /* ── COMPASS QM — logo area navy DS ── */
 .sidebar .logo{background:#1c3a5e;border-bottom-color:rgba(255,255,255,.14);}

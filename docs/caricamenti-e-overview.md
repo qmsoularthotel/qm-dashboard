@@ -40,6 +40,9 @@ Riappaiono i 3 slot e gli handler di upload, mai rimossi.
 
 ### Topbar KPI Chips
 
+Dal 01/01/2027 una striscia sola a caselle (QM: «dà problemi»: a 1.240 px il titolo andava a capo e la data usciva).
+Icone solo oltre 1480 px di finestra, rosa dei venti oltre 1300, sotto 1180 la striscia va a capo a tutta larghezza.
+
 4 chip sempre visibili nel topbar quando si è nella view `overview` (nascosti nelle altre viste). IIFE all'avvio garantisce visibilità:
 
 ```js
