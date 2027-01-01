@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1461-20270101';
+const QM_APPJS_V='1462-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6556,7 +6556,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2027-01-01a';
+const WORKER_VERSIONE_ATTESA='2027-01-01b';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -24552,6 +24552,7 @@ function _musEtichetta(i){const b=_musBrani&&_musBrani[i];return b?b.titolo:'';}
 // Aggiorna solo i pezzi che cambiano: niente ridisegno della lista.
 function _musAggiorna(){
   try{_musStatoApp();}catch(e){}
+  try{_musSegnala();}catch(e){}
   const suona=_musSuona&&!_musBloccata,pr=_musPref();
   const mini=document.getElementById('musMini');
   if(mini){
@@ -24721,6 +24722,7 @@ function musGestioneRender(){
       <div class="mus-corpo" id="musGCorpo"></div>
     </div>
     <div class="mus-g-lato">
+      <div class="panel"><div class="panel-header"><span class="panel-title">PC che suonano</span></div><div class="panel-body" id="musPc"></div></div>
       <div class="panel"><div class="panel-header"><span class="panel-title">Impostazioni di questo PC</span></div><div class="panel-body mus-g-imp">
       <div class="mus-imp-r"><span>Dissolvenza fra i brani</span><select class="form-input mus-sel" onchange="musDissolvenza(this.value)">${[[0,'Nessuna'],[3,'3 secondi'],[6,'6 secondi'],[10,'10 secondi']].map(x=>`<option value="${x[0]}"${pr.xf===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
       <div class="mus-imp-r"><label class="mus-imp-chk"><input type="checkbox"${o.on?' checked':''} onchange="musOrari('on',this.checked)"> Orari automatici</label><span>dalle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.da)}" onchange="musOrari('da',this.value)"><span>alle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.a)}" onchange="musOrari('a',this.value)"></div>
@@ -24730,7 +24732,7 @@ function musGestioneRender(){
       <div class="panel"><div class="panel-header"><span class="panel-title">Diario del lettore</span></div><div class="panel-body"><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></div></div>
     </div>
   </div>`;
-  _musCopK='';_musCorpo();_musCodaMostra();
+  _musCopK='';_musCorpo();_musCodaMostra();_musPcMostra();_musPcLeggi();
 }
 // Titoli inventati in inglese per la compilation (06/12/2026, QM: stile Suno «nu-disco lounge
 // house, 118 BPM, voce femminile soprano»). Il pulsante «Titoli nuovi» li dà a tutti i brani
@@ -24866,6 +24868,76 @@ async function _musCatalogo(op){
   let r=null;try{r=await fetch(PROXY+'/musica/catalogo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(op)});}catch(e){r=null;}
   let j=null;if(r){try{j=await r.json();}catch(e){j=null;}}
   return r&&r.ok&&j&&j.ok?j:null;
+}
+// ── Quali PC stanno suonando (01/01/2027, QM: «posso sapere se i pc in albergo ora stanno suonando») ──
+// Chi suona manda un segnale al Worker quando parte, va in pausa, cambia volume, e ogni 10 minuti
+// mentre suona (R2, mai KV: non tocca le 1.000 scritture). Lo si legge nella pagina Musica lobby.
+const MUS_PC_LOC='cq_musica_pc',MUS_SEG_LOC='cq_musica_segnale',MUS_SEG_OGNI=600000,MUS_SEG_MUTO=900000;
+let _musSegMio=null,_musSegTimer=null,_musSegNo=0,_musPcDati=null,_musPcErr=false,_musPcTs=0;
+const _musSegDal=Date.now();
+function _musLocale(){const h=location.hostname;return location.protocol==='file:'||/^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(h);}
+function _musPcId(){
+  let id='';try{id=localStorage.getItem(MUS_PC_LOC)||'';}catch(e){}
+  if(!/^[a-z0-9]{6,24}$/.test(id)){id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{localStorage.setItem(MUS_PC_LOC,id);}catch(e){}}
+  return id;
+}
+function _musSegStato(){return _musBloccata?'bloccata':_musSuona?'suona':'pausa';}
+// Serve un segnale? mio = l'ultimo di questa scheda, disco = l'ultimo di questo PC {s,t,vol}. Una scheda
+// ferma non dice «pausa» se a suonare è un'altra scheda dello stesso PC. Pura.
+function _musSegServe(st,vol,mio,disco,ora){
+  if(st==='suona')return !mio||mio.s!=='suona'||mio.vol!==vol||ora-mio.t>=MUS_SEG_OGNI;
+  if(st==='bloccata')return !mio||mio.s!=='bloccata';
+  if(mio)return mio.s!=='pausa';
+  return !!(disco&&disco.s&&disco.s!=='pausa'&&ora-disco.t>MUS_SEG_MUTO);
+}
+function _musSegServeOra(){
+  let disco=null;try{disco=JSON.parse(localStorage.getItem(MUS_SEG_LOC)||'null');}catch(e){}
+  return _musSegServe(_musSegStato(),_musPref().vol,_musSegMio,disco,Date.now());
+}
+// Aspetta 3 secondi: un cambio di brano o il cursore del volume trascinato fanno un segnale solo.
+function _musSegnala(){
+  if(_musSegTimer||_musLocale()||Date.now()-_musSegDal<20000||Date.now()-_musSegNo<60000||!_musSegServeOra())return;
+  _musSegTimer=setTimeout(async()=>{
+    if(_musSegServeOra())await _musSegManda();
+    _musSegTimer=null;
+  },3000);
+}
+async function _musSegManda(){
+  const s={s:_musSegStato(),vol:_musPref().vol,t:Date.now()};
+  let r=null;try{r=await fetch(PROXY+'/musica/ascolto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:_musPcId(),nome:qmNomeDispositivo(),s:s.s,vol:s.vol,titolo:_musEtichetta(_musIdx)})});}catch(e){r=null;}
+  if(!r||!r.ok){_musSegNo=Date.now();return false;}   // si riprova fra un minuto
+  _musSegMio=s;try{localStorage.setItem(MUS_SEG_LOC,JSON.stringify(s));}catch(e){}
+  return true;
+}
+function _musPcOra(t,ora){
+  const d=new Date(t),o=new Date(ora),h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return d.toDateString()===o.toDateString()?'dalle '+h:'dal '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()+', '+h;
+}
+// Le righe del riquadro: prima chi suona. Pura.
+function _musPcHtml(pc,ora,mioId){
+  if(!pc||!pc.length)return '<div class="mus-imp-n">Nessun segnale ancora: ogni PC compare qui la prima volta che suona con la versione nuova di Compass.</div>';
+  const st=p=>p.s==='pausa'?2:ora-p.t>MUS_SEG_MUTO?3:p.s==='bloccata'?1:0;
+  return pc.slice().sort((a,b)=>st(a)-st(b)||String(a.nome).localeCompare(String(b.nome),'it')).map(p=>{
+    const x=st(p),vol='volume '+(Number(p.vol)||0)+'%';
+    const t=x===0?'In ascolto · '+vol+(Number(p.vol)?'':' (muto)'):x===1?'Ferma: serve un tocco su ▶':x===2?'In pausa '+_musPcOra(p.t,ora):'Nessun segnale '+_musPcOra(p.t,ora);
+    const h=new Date(p.t),sub=x===0&&p.titolo?'«'+p.titolo+'» alle '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'):x===3?'PC spento, Compass chiuso o rete assente':'';
+    return `<div class="mus-pc"><span class="mus-pc-p" style="background:${x===0?(Number(p.vol)?'var(--green)':'var(--amber)'):x===2?'var(--text-dim)':'var(--amber)'}"></span><div><b>${_esc(p.nome||'PC senza nome')}</b>${p.id===mioId?' <span class="mus-pc-s">(questo)</span>':''}<div>${t}</div>${sub?'<div class="mus-pc-s">'+_esc(sub)+'</div>':''}</div></div>`;
+  }).join('');
+}
+function _musPcMostra(){
+  const b=document.getElementById('musPc');if(!b)return;
+  b.innerHTML=_musPcErr?'<div class="mus-imp-n">Stato dei PC non raggiungibile: riprovo fra un minuto.</div>':_musPcDati?_musPcHtml(_musPcDati.pc,_musPcDati.ora,_musPcId()):'<div class="mus-imp-n">Carico…</div>';
+}
+// Si legge solo con la pagina Musica lobby davanti, una volta al minuto.
+async function _musPcLeggi(){
+  _musPcTs=Date.now();
+  let j=null;try{const r=await fetch(PROXY+'/musica/ascolto');j=r.ok?await r.json():null;}catch(e){j=null;}
+  _musPcErr=!(j&&j.ok&&Array.isArray(j.pc));if(!_musPcErr)_musPcDati=j;
+  _musPcMostra();
+}
+function _musPcGiro(){
+  _musSegnala();
+  if(_musGestioneVista()&&document.visibilityState==='visible'&&Date.now()-_musPcTs>=60000)_musPcLeggi();
 }
 function _musSonoFile(e){try{return Array.prototype.indexOf.call((e.dataTransfer&&e.dataTransfer.types)||[],'Files')>=0;}catch(x){return false;}}
 // ── Copertine ──
@@ -25324,7 +25396,7 @@ try{
   document.addEventListener('dragleave',e=>{if(_musGestioneVista()&&!e.relatedTarget){const b=document.querySelector('.mus-g-brani');if(b)b.classList.remove('mus-sopra');}});
   document.addEventListener('drop',e=>{if(!_musGestioneVista()||!_musSonoFile(e))return;const b=document.querySelector('.mus-g-brani');if(b)b.classList.remove('mus-sopra');musRilascia(e);});
   // Orari automatici: un controllo ogni 20 secondi (il primo dopo la ripresa).
-  setTimeout(_musOrariGiro,4000);setInterval(_musOrariGiro,20000);setInterval(_musMescGiro,20000);
+  setTimeout(_musOrariGiro,4000);setInterval(_musOrariGiro,20000);setInterval(_musMescGiro,20000);setInterval(_musPcGiro,20000);
 }catch(e){}
 // §§ DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026)
 // Il portale della Regione Campania (Sinfonia Turismo Smart) non accetta il .txt del PMS: la

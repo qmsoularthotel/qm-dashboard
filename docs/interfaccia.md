@@ -438,6 +438,10 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   PC lo rileggono ogni 10 minuti mentre suonano (`_musMescGiro`) e all'apertura; il brano in corso non si interrompe. Il catalogo non
   si tocca: spegnendo si torna all'ordine messo a mano. Il ⤮ del singolo PC, se acceso, vince. La finestra di ascolto mostra i
   brani nell'ordine in cui suonano; la pagina di gestione nell'ordine del catalogo.
+- **PC che suonano** (01/01/2027, QM): riquadro nella pagina Musica lobby. Chi suona manda `POST /musica/ascolto` quando parte, va
+  in pausa o cambia volume, e ogni 10 minuti (`_musSegnala`, `_musSegServe`); oltre 15 minuti di silenzio = «Nessun segnale». Una
+  scheda ferma non dice «pausa» se suona un'altra scheda dello stesso PC. Il titolo è quello dell'ultimo segnale, perciò ha l'ora.
+  Da localhost non si manda niente. Si legge ogni minuto, solo con la pagina davanti. Non si sa se le casse sono spente.
 - **Animazioni leggere** (01/01/2027, QM: musica a scatti su un solo Mac): onde e barra usano solo `transform` (prima `height`/`width`,
   pagina ricalcolata a ogni fotogramma) e la barra non arrotonda più all'1%. Il brano è tutto in memoria (blob): gli scatti dell'audio non
   vengono dalla rete. Quel Mac suonava su un dispositivo Bluetooth che era anche microfono, con la memoria quasi piena.

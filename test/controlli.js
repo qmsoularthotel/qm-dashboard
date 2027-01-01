@@ -7779,3 +7779,25 @@ sez('Musica lobby: mescola da solo (01/01/2027)');
   } finally { _musBrani = S.b; _musIdx = S.i; _musOrdine = S.o; _musPrepara = S.p; musCarica = S.c; _musMesc = S.m; _musPref = S.pr; _musNota = S.n; try { localStorage.removeItem(MUS_GIRO_LOC); } catch (e) {} }
   ok('nella pagina: interruttore e «Mescola adesso»', /musMescola\(this\.checked\)/.test(String(musGestioneRender)) && /musMescolaOra\(\)/.test(String(musGestioneRender)), true);
 })();
+
+sez('Musica lobby: PC che suonano (01/01/2027)');
+(function () {
+  var M = 60000, T = new Date(2027, 0, 1, 14, 20).getTime(), s = _musSegServe;
+  ok('parte: un segnale', s('suona', 60, null, null, T), true);
+  ok('mentre suona: non prima di 10 minuti', s('suona', 60, { s: 'suona', vol: 60, t: T }, null, T + 9 * M), false);
+  ok('mentre suona: dopo 10 minuti sì', s('suona', 60, { s: 'suona', vol: 60, t: T }, null, T + 10 * M), true);
+  ok('volume cambiato: un segnale', s('suona', 30, { s: 'suona', vol: 60, t: T }, null, T + M), true);
+  ok('pausa: un segnale solo', s('pausa', 60, { s: 'suona', vol: 60, t: T }, null, T) + '|' + s('pausa', 60, { s: 'pausa', vol: 60, t: T }, null, T + 99 * M), 'true|false');
+  ok('mai suonato: nessun segnale', s('pausa', 60, null, null, T), false);
+  ok('scheda ferma: zitta se ne suona un\'altra', s('pausa', 60, null, { s: 'suona', t: T }, T + 9 * M), false);
+  ok('riaperto dopo essersi spento: dice pausa', s('pausa', 60, null, { s: 'suona', t: T }, T + 60 * M), true);
+  var h = function (p, d) { return _musPcHtml([Object.assign({ id: 'prova123', nome: 'Reception', s: 'suona', vol: 60, titolo: 'Brano <b>', t: T }, p)], T + d * M, ''); };
+  ok('in ascolto col volume', /In ascolto · volume 60%/.test(h({}, 11)), true);
+  ok('titolo protetto', /Brano <b>/.test(h({}, 1)), false);
+  ok('oltre 15 minuti: nessun segnale, non «in ascolto»', /Nessun segnale dalle 14:20/.test(h({}, 16)) && !/In ascolto/.test(h({}, 16)), true);
+  ok('in pausa resta in pausa', /In pausa dalle 14:20/.test(h({ s: 'pausa' }, 120)), true);
+  ok('altro giorno: con la data e l\'anno', /dal 01\/01\/2027, 14:20/.test(h({ s: 'pausa' }, 1440)), true);
+  ok('Worker: segnale pulito', JSON.stringify(musicaAscoltoPulito({ id: 'prova123', nome: ' Reception\u0007', s: 'suona', titolo: 'A', vol: 400, x: 1 })), '{"id":"prova123","nome":"Reception","s":"suona","titolo":"A","vol":100}');
+  ok('Worker: id o stato non validi = rifiutato', musicaAscoltoPulito({ id: '../catalogo', s: 'suona' }) === null && musicaAscoltoPulito({ id: 'prova123', s: 'x' }) === null, true);
+  ok('da localhost non si manda niente', /_musLocale\(\)/.test(String(_musSegnala)), true);
+})();

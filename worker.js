@@ -18,7 +18,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2027-01-01a';
+const WORKER_VERSIONE = '2027-01-01b';
 
 export default {
   // Copia notturna dell'archivio su R2 (09/12/2026, QM): scatta dal Cron Trigger di Cloudflare,
@@ -503,6 +503,10 @@ export default {
     //   GET  /musica/copertina?k=        il JPG della copertina
     //   POST /musica/copertina?k=        corpo = JPG (fatto da Compass, al massimo 1 MB)
     //   POST /musica/copertina-via {k}
+    // Dal 01/01/2027 quali PC stanno suonando: un oggettino R2 per PC (mai un elenco da rileggere e
+    // riscrivere), i dati nei metadati. Nessuna scrittura KV.
+    //   POST /musica/ascolto    {id, nome, s:'suona'|'pausa'|'bloccata', titolo, vol}
+    //   GET  /musica/ascolto    {ora, pc:[{id, nome, s, titolo, vol, t}]}
     if (url.pathname === '/musica' || url.pathname.startsWith('/musica/')) {
       const passM = request.headers.get('X-QM-Pass') || '';
       if (!(await verificaPass(env, passM))) return json({ ok: false, error: 'Accesso non autorizzato' }, 401);
@@ -511,6 +515,27 @@ export default {
         const cat = await musicaCatalogo(env);
         const brani = musicaOrdina(await musicaElenco(env, cat), cat.ordine);
         return json({ ok: true, brani, ordine: cat.ordine });
+      }
+      if (url.pathname === '/musica/ascolto' && request.method === 'POST') {
+        let d = null;
+        try { d = await request.json(); } catch (e) {}
+        const a = musicaAscoltoPulito(d);
+        if (!a) return json({ ok: false, error: 'Richiesta non valida' }, 400);
+        await env.MUSICA.put('ascolto/' + a.id, '', { customMetadata: { d: encodeURIComponent(JSON.stringify(a)) } });
+        return json({ ok: true });
+      }
+      if (url.pathname === '/musica/ascolto' && request.method === 'GET') {
+        const l = await env.MUSICA.list({ prefix: 'ascolto/', include: ['customMetadata'], limit: 100 });
+        const ora = Date.now(), pc = [], vecchi = [];
+        l.objects.forEach(o => {
+          const t = new Date(o.uploaded).getTime();
+          if (ora - t > MUSICA_ASCOLTO_MAX) { vecchi.push(o.key); return; }
+          let a = null;
+          try { a = musicaAscoltoPulito(JSON.parse(decodeURIComponent((o.customMetadata || {}).d || ''))); } catch (e) {}
+          if (a) pc.push(Object.assign(a, { t }));
+        });
+        if (vecchi.length) await env.MUSICA.delete(vecchi);
+        return json({ ok: true, ora, pc });
       }
       if (url.pathname === '/musica/catalogo' && request.method === 'POST') {
         let op = null;
@@ -680,6 +705,13 @@ function musicaFormato(b) {
   return '';
 }
 
+// Il segnale di un PC che suona (01/01/2027): solo campi noti e corti, null se non valido. Puro.
+const MUSICA_ASCOLTO_MAX = 7 * 24 * 3600 * 1000;   // un PC che non si sente da una settimana sparisce
+function musicaAscoltoPulito(d) {
+  if (!d || !/^[a-z0-9]{6,24}$/.test(String(d.id || '')) || ['suona', 'pausa', 'bloccata'].indexOf(d.s) < 0) return null;
+  const c = (x, n) => String(x == null ? '' : x).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
+  return { id: String(d.id), nome: c(d.nome, 24), s: d.s, titolo: c(d.titolo, 80), vol: Math.max(0, Math.min(100, Math.round(Number(d.vol) || 0))) };
+}
 // Catalogo condiviso della musica (06/12/2026): {titoli:{k:titolo}, ordine:[k], cop:{k:ts}}.
 const MUSICA_COP_MAX = 1024 * 1024;
 function musicaChiaveCop(k) { return 'copertine/' + String(k).replace(/^brani\//, '') + '.jpg'; }

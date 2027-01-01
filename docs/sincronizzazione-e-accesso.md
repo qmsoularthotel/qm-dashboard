@@ -480,6 +480,9 @@ legame rispondono 503 «spazio non attivo» invece di rompersi.
   mai un elenco intero mandato dal PC. Copertine `copertine/<file>.jpg`: `GET/POST /musica/copertina?k=`
   (solo JPG fino a 1 MB, solo di un brano che c'è), `POST /musica/copertina-via {k}`.
   `GET /musica/brano?k=&testa=1` dà solo i primi 2 MB (per cercare la copertina dentro l'MP3).
+- `POST /musica/ascolto {id,nome,s,titolo,vol}` e `GET /musica/ascolto` (01/01/2027): quali PC suonano. Un oggetto vuoto per PC
+  `ascolto/<id>`, dati nei metadati, l'ora è quella di R2; dopo 7 giorni di silenzio si cancella alla lettura.
+
 Nessuna scrittura su KV. R2 gratuito: 10 GB, 1 milione di scritture e 10 milioni di letture al mese.
 Il lettore è descritto in `docs/interfaccia.md`, «Musica lobby». (Il 05/12 la rotta leggeva la
 compilation di Suno: tolta.)
