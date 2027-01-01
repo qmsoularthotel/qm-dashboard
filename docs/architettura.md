@@ -24,7 +24,6 @@ Claude API chiamata via proxy Cloudflare:
 3. Pull async da Cloudflare KV (cloud sync)
 4. Ripristina stato localStorage: turni settimanali, arrivi, recensioni, dati HKP, pulizie, pasti, DVR, preferenze turni
 5. Avvia timer: clock (10s), polling overview (60s, **fermo a scheda nascosta**) — il polling chiama anche `turniPrefLoad()`
-6. IIFE mostra `topbar-kpis` (display:flex) all'avvio
 
 ### Review Scoring Formula (Booking)
 

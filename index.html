@@ -6,11 +6,11 @@
 <script src="auguri.js?v=16"></script>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=453">
+<link rel="stylesheet" href="style.css?v=456">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='947-20270101';
+  const V='950-20270101';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -426,62 +426,8 @@
       </svg>
       <div class="topbar-title-wrap">
         <span class="page-title" id="pageTitle">Panoramica del giorno</span>
-        <span class="breadcrumb" id="breadcrumb">Operativo Quotidiano</span>
-      </div>
-      <!-- KPI chips — visible only on overview -->
-      <div class="topbar-kpis" id="topbar-kpis">
-        <div class="topbar-kpi-chip clickable" onclick="openArriviModal()" title="Arrivi">
-          <img src="img/icons/partenze.png" alt="">
-          <div>
-            <div class="topbar-kpi-val" id="kpi-arrivi" style="color:var(--green);">—</div>
-            <div class="topbar-kpi-lbl">Arrivi</div>
-          </div>
-        </div>
-        <div class="topbar-kpi-chip" title="Partenze">
-          <img src="img/icons/arrivi.png" alt="">
-          <div>
-            <div class="topbar-kpi-val" id="kpi-partenze" style="color:var(--red);">—</div>
-            <div class="topbar-kpi-lbl">Partenze</div>
-          </div>
-        </div>
-        <div class="topbar-kpi-chip" title="Fermate">
-          <img src="img/icons/fermata.png" alt="">
-          <div>
-            <div class="topbar-kpi-val" id="kpi-fermate" style="color:var(--blue);">—</div>
-            <div class="topbar-kpi-lbl">Fermate</div>
-          </div>
-        </div>
-        <div class="topbar-kpi-chip clickable" onclick="toggleOccupazionePreview(event)" title="Occupazione">
-          <img src="img/icons/percento.png" alt="">
-          <div>
-            <div class="topbar-kpi-val" id="kpi-occ-val" style="color:#7A5FBF;">—</div>
-            <div class="topbar-kpi-lbl">Occupazione</div>
-          </div>
-        </div>
-        <!-- Booking.com chip — visibile solo se ci sono arrivi Booking -->
-        <div class="topbar-kpi-chip clickable" id="kpi-booking-chip" onclick="openArriviModal('booking')" title="Arrivi Booking.com" style="display:none;">
-          <img src="img/icons/booking.png" alt="">
-          <div>
-            <div class="topbar-kpi-val" id="kpi-booking-val" style="color:var(--accent);">—</div>
-            <div class="topbar-kpi-lbl">Booking.com</div>
-          </div>
-        </div>
-        <!-- hidden fields updated by JS -->
-        <div style="display:none;">
-          <span id="kpi-arrivi-delta"></span><span id="kpi-arrivi-sub"></span>
-          <span id="kpi-partenze-delta"></span><span id="kpi-partenze-sub"></span>
-          <span id="kpi-fermate-delta"></span><span id="kpi-fermate-sub"></span>
-          <span id="kpi-occ-bar"></span><span id="kpi-occ-sub"></span>
-        </div>
-      </div>
-      <div class="topbar-right">
-        <div style="position:relative;">
-          <div class="datetime-chip" id="dateChip" onclick="toggleDatePopup(event)" title="Clicca per cambiare data">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            <span class="date-txt" id="todayDate"></span>
-            <span class="time-txt" id="liveTime"></span>
-          </div>
-          <div class="topbar-popup" id="datePopup" style="right:0;" onclick="event.stopPropagation()">
+        <div class="breadcrumb topbar-sotto"><span id="breadcrumb"></span><button class="topbar-data" id="dateChip" onclick="toggleDatePopup(event)" title="Clicca per cambiare data"><span id="todayDate"></span></button>
+          <div class="topbar-popup" id="datePopup" onclick="event.stopPropagation()">
             <label>Cambia data visualizzata</label>
             <input type="date" id="dateInput" style="margin-bottom:8px;">
             <button class="btn-primary" style="width:100%;font-size:11px;padding:5px;" onclick="saveDate()">Applica</button>
@@ -489,17 +435,26 @@
           </div>
         </div>
       </div>
-    </div>
-    <!-- Pannello occupazione espandibile sotto topbar -->
-    <div id="occ-panel" style="display:none;background:var(--surface);border-bottom:1px solid var(--border);padding:14px 20px;">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-        <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:8px;"><span class="ov-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg></span>Occupazione giornaliera</span>
-        <button onclick="toggleOccupazionePreview()" style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--text-dim);padding:0 4px;">✕</button>
-      </div>
-      <div id="occ-chart-body"></div>
+      <div class="topbar-right"><span class="topbar-ora" id="liveTime"></span></div>
     </div>
     <div class="content">
       <div class="view active" id="view-overview">
+        <!-- I numeri del giorno (01/01/2027, QM: versione C): riquadri in cima alla pagina, non più nella barra. -->
+        <div class="ov-numeri">
+          <div class="ov-num ov-num-occ clickable" onclick="toggleOccupazionePreview(event)" title="Apri l'occupazione dei prossimi giorni"><b id="kpi-occ-val">—</b><span>Occupazione</span><small id="kpi-occ-sub"></small><div class="ov-num-l"><i id="kpi-occ-bar"></i></div></div>
+          <div class="ov-num clickable" onclick="openArriviModal()" title="Apri gli arrivi"><b id="kpi-arrivi">—</b><span>Arrivi</span></div>
+          <div class="ov-num"><b id="kpi-partenze">—</b><span>Partenze</span></div>
+          <div class="ov-num"><b id="kpi-fermate">—</b><span>Fermate</span></div>
+          <div class="ov-num clickable" onclick="openArriviModal('booking')" title="Apri gli arrivi Booking.com" style="display:none;" id="kpi-booking-chip"><b id="kpi-booking-val">—</b><span>Booking.com</span></div>
+        </div>
+        <!-- Pannello occupazione espandibile sotto i numeri del giorno -->
+        <div id="occ-panel" class="ov-occ" style="display:none;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:8px;"><span class="ov-icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="8" width="3" height="10"/><rect x="17" y="5" width="3" height="13"/></svg></span>Occupazione giornaliera</span>
+            <button onclick="toggleOccupazionePreview()" style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--text-dim);padding:0 4px;">✕</button>
+          </div>
+          <div id="occ-chart-body"></div>
+        </div>
         <!-- Promemoria biancheria: compare solo il pomeriggio prima di un ritiro, e solo
              finché la distinta non è stata stampata. Sta qui e non nella pagina Biancheria
              perché è in Overview che si passa: se non lo si vede qui, non ci si pensa. -->
@@ -1751,7 +1706,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=6"></script>
-<script src="app.js?v=1466-20270101"></script>
+<script src="app.js?v=1469-20270101"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.

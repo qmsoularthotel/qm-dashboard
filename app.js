@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1466-20270101';
+const QM_APPJS_V='1469-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1268,7 +1268,7 @@ function resetTurni(){weekData=null;activeDay=0;ucSetState('turno','','Non caric
   try{kvSet('qm_weekData',null).catch(()=>{});}catch(e){}document.getElementById('loadedInfo').classList.remove('visible');document.getElementById('weekNavWrap').style.display='none';document.getElementById('btnReload').style.display='none';const ts=document.getElementById('turnoTs');if(ts){ts.textContent='';ts.classList.remove('visible');}updateStaffPanelHeader();_setStaffAreaHTML(`<div class="ov-empty"><div class="ov-empty-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="ov-empty-text">Nessun turno caricato</div><div class="ov-empty-sub">Carica uno screenshot o PDF del planning dalla sidebar</div></div>`);}
 // §§ NAVIGAZIONE VISTE (setView, pageTitles, toggleRecGroup)
 const pageTitles={agenda:'Agenda della settimana',sistema:'Stato del sistema',sicurezza:'Sicurezza e copie',musica:'Musica lobby',overview:'Panoramica del giorno',registrazione:'Registration Cards','room-division':'Bilanciamento Camere','recensioni-sa':'Recensioni SoulArt','recensioni-bh':'Recensioni Boutique','recensioni-sl':'Recensioni San Liborio','recensioni-pr':'Recensioni Principe','recensioni-ms':'Recensioni Mastrangelo','recensioni-ar':'Recensioni Art Resort','recensioni-sb':'Recensioni Santa Brigida','recensioni-exp-sa':'Expedia — SoulArt','recensioni-exp-bh':'Expedia — Boutique','recensioni-exp-ar':'Expedia — Art Resort','recensioni-exp-sb':'Expedia — Santa Brigida',hkpsheet:'Operativa HKP — SoulArt',bkfsheet:'Breakfast Sheet — SoulArt',bkfsheetar:'Breakfast Sheet — Galleria',dvr:'DVR','miniapp':'Applicazioni stand alone',inventario:'Inventari e Ordini',spese:'Spese Fornitori','turni-pref':'Richieste','turni-crea':'Nuovo turno (prova)','controllo-mattino':'Distribuzione Culligan',turnazione:'Turnazione Corrente','resi-biancheria':'Resi Biancheria',biancheria:'Consumi e consegne Biancheria','conteggio-biancheria':'Conteggi Biancheria',giacenza:'Giacenze Biancheria',previsionali:'Previsionali Biancheria','fatturazione-biancheria':'Fatturazione Biancheria',istat:'ISTAT JS'};
-const breadcrumbs={agenda:'Agenda personale',istat:'Operativo Quotidiano',sistema:'Pannello di Controllo',musica:'Pannello di Controllo · Applicazioni',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'Operativo Quotidiano',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
+const breadcrumbs={agenda:'Agenda personale',istat:'Operativo Quotidiano',sistema:'Pannello di Controllo',musica:'Pannello di Controllo · Applicazioni',sicurezza:'Pannello di Controllo',miniapp:'Pannello di Controllo',overview:'',registrazione:'Operativo Quotidiano','room-division':'Housekeeping',hkpsheet:'Housekeeping',bkfsheet:'Breakfast Sheet',bkfsheetar:'Breakfast Sheet','recensioni-sa':'Qualità · Recensioni','recensioni-bh':'Qualità · Recensioni','recensioni-sl':'Qualità · Recensioni','recensioni-pr':'Qualità · Recensioni','recensioni-ms':'Qualità · Recensioni','recensioni-ar':'Qualità · Recensioni','recensioni-sb':'Qualità · Recensioni','recensioni-exp-sa':'Qualità · Expedia','recensioni-exp-bh':'Qualità · Expedia','recensioni-exp-ar':'Qualità · Expedia','recensioni-exp-sb':'Qualità · Expedia',dvr:'Fascicolo Dipendenti','turni-pref':'Reception',turnazione:'Reception','turni-crea':'Reception','resi-biancheria':'Housekeeping',biancheria:'Housekeeping','conteggio-biancheria':'Housekeeping',giacenza:'Housekeeping'};
 // §§ HKP OPERATIVE — Google Sheets (hkpLoad, hkpRenderAll, hkpRenderContent, hkpTab, hkpSave, hkpRestore)
 // Operativa HKP: solo SoulArt. Art Resort è stato rimosso (17/08/2026) — non più
 // necessario, quindi via anche la scelta della struttura dal menu.
@@ -2446,7 +2446,7 @@ function toggleBkfGroup(){
   document.getElementById('bkfGroupToggle').classList.toggle('open',bkfGroupOpen);
   document.getElementById('bkfGroupItems').classList.toggle('open',bkfGroupOpen);
 }
-function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+id).classList.add('active');document.getElementById('pageTitle').textContent=pageTitles[id]||id;const bc=document.getElementById('breadcrumb');if(bc)bc.textContent=breadcrumbs[id]||'';const kpis=document.getElementById('topbar-kpis');if(kpis)kpis.style.display=id==='overview'?'flex':'none';if(navEl){document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));navEl.classList.add('active');}
+function setView(id,navEl){try{_tcAnticipa();}catch(e){}closeMobileSidebar();document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+id).classList.add('active');document.getElementById('pageTitle').textContent=pageTitles[id]||id;const bc=document.getElementById('breadcrumb');if(bc)bc.textContent=breadcrumbs[id]||'';if(navEl){document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));navEl.classList.add('active');}
   if(id==='room-division'&&pianoData&&pianoData.giorni){try{renderRoomDivision(pianoNavIdx!==null?pianoNavIdx:Math.max(0,pianoGetGiornoIdx()));}catch(e){}}
   if(id==='bkfsheet'||id==='bkfsheetar'){if(!bkfGroupOpen){bkfGroupOpen=true;document.getElementById('bkfGroupToggle').classList.add('open');document.getElementById('bkfGroupItems').classList.add('open');}}
   if(id.startsWith('recensioni-')&&!id.startsWith('recensioni-exp-')){if(!recGroupOpen){recGroupOpen=true;document.getElementById('recGroupToggle').classList.add('open');document.getElementById('recGroupItems').classList.add('open');}}
@@ -7677,8 +7677,6 @@ function toggleOccupazionePreview(e){
 // §§ OVERVIEW — AVVIO DELLA TOPBAR (KPI, pannello staff)
 // Il meteo (open-meteo.com, riquadro «11°C Napoli» in alto) è stato tolto il 29/11/2026, QM: «dà solo
 // problemi». Per recuperarlo: git log -S fetchMeteo.
-// Mostra KPI topbar se overview è la view iniziale
-(function(){const k=document.getElementById('topbar-kpis');if(k)k.style.display='flex';})();
 try{updateStaffPanelHeader();}catch(e){}
 try{cmLoadPianoStats();}catch(e){}
 // §§ SIDEBAR — OROLOGIO & DATA (toggleDatePopup, saveDate, updateDateDisplay)
@@ -7712,8 +7710,8 @@ function resetDate(){
 function updateDateDisplay(){
   const d=customDate||new Date();
   const days=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
-  const months=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
-  document.getElementById('todayDate').textContent=days[d.getDay()]+' '+d.getDate()+' '+months[d.getMonth()];
+  const months=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+  document.getElementById('todayDate').textContent=days[d.getDay()]+' '+d.getDate()+' '+months[d.getMonth()]+' '+d.getFullYear();
   try{if(!weekData)updateStaffPanelHeader(d);}catch(e){}
   try{refreshOverviewForDate(d);}catch(e){}
 }
@@ -9210,7 +9208,7 @@ function updateKpiFromPulizie(d){
   const occSub=document.getElementById('kpi-occ-sub');
   if(occEl){occEl.textContent=occPct+'%';}
   if(occBar){occBar.style.width=occPct+'%';}
-  if(occSub){occSub.textContent=occEstimata+' / '+CAP_CAMERE+' camere occupate';}
+  if(occSub){occSub.textContent=occEstimata+' / '+CAP_CAMERE+' camere';}
 }
 function resetPulizie(){
   pulData=null;pulActiveDay=0;

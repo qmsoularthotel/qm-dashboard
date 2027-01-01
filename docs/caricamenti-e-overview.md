@@ -36,22 +36,18 @@ Riappaiono i 3 slot e gli handler di upload, mai rimossi.
 
 ---
 
-## Overview — Topbar KPI & Pannello Occupazione
+## Overview — Numeri del giorno & Pannello Occupazione
 
-### Topbar KPI Chips
+### Numeri del giorno
 
-Dal 01/01/2027 una striscia sola a caselle (QM: «dà problemi»: a 1.240 px il titolo andava a capo e la data usciva).
-Icone solo oltre 1480 px di finestra, rosa dei venti oltre 1300, sotto 1180 la striscia va a capo a tutta larghezza.
-
-4 chip sempre visibili nel topbar quando si è nella view `overview` (nascosti nelle altre viste). IIFE all'avvio garantisce visibilità:
-
-```js
-(function(){ const k=document.getElementById('topbar-kpis'); if(k) k.style.display='flex'; })();
-```
+Dal 01/01/2027 (QM) stanno in cinque riquadri in cima alla pagina (`.ov-numeri` dentro `#view-overview`), non più nella barra: lì a
+1.240 px il titolo andava a capo e la data usciva. Provate e scartate: la striscia a caselle («non mi piace») e la testata blu («troppo
+pesante, e andrebbe in tutte le pagine»). Nella barra, in tutte le pagine: titolo, sotto la data (si clicca), a destra solo l'ora.
+Booking.com compare solo se ci sono arrivi.
 
 ### Pannello Occupazione
 
-Cliccando il chip occupazione si apre `#occ-panel`. Barre orizzontali per struttura, percentuale `%` **fuori** dalla barra (non dentro — altrimenti illeggibile su sfondo grigio). Colori: verde `≥80%`, ambra `50-79%`, rosso `<50%`.
+Cliccando il riquadro Occupazione si apre `#occ-panel`. Barre orizzontali per struttura, percentuale `%` **fuori** dalla barra (non dentro — altrimenti illeggibile su sfondo grigio). Colori: verde `≥80%`, ambra `50-79%`, rosso `<50%`.
 
 ---
 

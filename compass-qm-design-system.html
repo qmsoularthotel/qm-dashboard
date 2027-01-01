@@ -147,9 +147,9 @@ body{background:var(--bg);}
   </section>
 
   <!-- ══════════════ ICONE ══════════════ -->
-  <div style="display:flex;margin:0 0 10px"><div class="topbar-kpis" style="display:flex;margin:0"><div class="topbar-kpi-chip"><div><div class="topbar-kpi-val" style="color:var(--green)">16</div><div class="topbar-kpi-lbl">Arrivi</div></div></div><div class="topbar-kpi-chip"><div><div class="topbar-kpi-val" style="color:var(--red)">18</div><div class="topbar-kpi-lbl">Partenze</div></div></div><div class="topbar-kpi-chip"><div><div class="topbar-kpi-val" style="color:var(--blue)">15</div><div class="topbar-kpi-lbl">Fermate</div></div></div></div></div>
-  <code class="ds-code">.topbar-kpis › .topbar-kpi-chip(.clickable) › img · .topbar-kpi-val · .topbar-kpi-lbl — striscia sola; icone solo oltre 1480 px, sotto 1180 px a tutta larghezza</code>
-  <p class="ds-intro" style="margin:0 0 14px"><b>Topbar di Compass:</b> a destra solo data e ora (<code>.datetime-chip</code>). Il riquadro del meteo (<code>.weather-chip</code>, previsioni di Napoli) è stato tolto il 29/11/2026 su richiesta del QM: non va rimesso.</p>
+  <div class="ov-numeri"><div class="ov-num ov-num-occ"><b>94%</b><span>Occupazione</span><small>31 / 33 camere</small><div class="ov-num-l"><i style="width:94%"></i></div></div><div class="ov-num clickable"><b>16</b><span>Arrivi</span></div><div class="ov-num"><b>18</b><span>Partenze</span></div></div>
+  <code class="ds-code">.ov-numeri › .ov-num(.ov-num-occ · .clickable) › b · span · small · .ov-num-l › i — i numeri del giorno, in cima all'Overview</code>
+  <p class="ds-intro" style="margin:0 0 14px"><b>Topbar di Compass:</b> sotto il titolo la data, che si clicca per cambiarla (<code>.topbar-data</code>); a destra solo l'ora (<code>.topbar-ora</code>). Il riquadro del meteo (<code>.weather-chip</code>, previsioni di Napoli) è stato tolto il 29/11/2026 su richiesta del QM: non va rimesso.</p>
   <section class="ds-sez" id="icone">
     <h2>Icone — badge navy/oro</h2>
     <p class="ds-intro">Cerchio navy <code>--accent</code>, anello oro <code>--gold</code>, icona SVG bianca inline. Tre misure, stesso linguaggio: niente emoji e niente immagini nuove. La rosa dei venti (<code>img/compass-stella.png</code>) si usa grande, inclinata di <strong>22°</strong> e molto trasparente come filigrana.</p>

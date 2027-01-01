@@ -7826,3 +7826,12 @@ sez('Originali dei documenti dei fornitori (01/01/2027)');
     ok('Fatturazione: solo la fattura di Raimondo di quella struttura e mese', _biaFattureOrig('sa', '2026-12').map(function (d) { return d.orig; }).join() + _biaFattureOrig('sa', '2026-11').length, 'documenti/a-1.pdf0');
   } finally { ddtGet = g; if (!nf) delete globalThis.ddtNormFornGeneric; }
 })();
+
+sez('Overview: numeri del giorno nella pagina, data sotto il titolo (01/01/2027)');
+(function () {
+  var h = leggi('index.html'), iB = h.indexOf('<div class="topbar">'), iC = h.indexOf('<div class="content">'), iV = h.indexOf('id="view-overview"'), iT = h.indexOf('id="staffPanelTitle"');
+  var barra = h.slice(iB, iC), ov = h.slice(iV, iT);
+  ok('nella barra non ci sono più i numeri', /id="kpi-/.test(barra), false);
+  ok('i cinque numeri stanno in cima all\'Overview, prima del turno', ['kpi-occ-val', 'kpi-arrivi', 'kpi-partenze', 'kpi-fermate', 'kpi-booking-val', 'kpi-booking-chip', 'kpi-occ-bar'].filter(function (k) { return ov.indexOf('id="' + k + '"') < 0; }).join(), '');
+  ok('la data sta sotto il titolo e si clicca, a destra solo l\'ora', /id="pageTitle"[\s\S]*id="todayDate"[\s\S]*class="topbar-right"><span class="topbar-ora" id="liveTime"><\/span><\/div>/.test(barra) && /toggleDatePopup/.test(barra), true);
+})();
