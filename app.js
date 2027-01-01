@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1443-20270101';
+const QM_APPJS_V='1444-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6733,7 +6733,7 @@ function _sisScrittureHtml(voci,tot){
     Object.keys(v.c||{}).forEach(c=>x.c.set(c,(x.c.get(c)||0)+(Number(v.c[c])||0)));
   });
   const l=Object.values(per).sort((a,b)=>b.n-a.n||b.t-a.t);
-  const riga=x=>`<tr><td><b>${_esc(x.nome)}</b><div class="sis-sub" style="padding-left:0;">${[...x.c].sort((a,b)=>b[1]-a[1]).map(([c,n])=>_esc(c)+' '+n).join(' · ')}</div></td><td class="r sis-sub">${x.t?_qmQuandoAgg(x.t):''}</td><td class="r"><b>${x.n}</b></td></tr>`;
+  const riga=x=>`<tr><td><b>${_esc(x.nome)}</b><div class="sis-sub" style="padding-left:0!important;">${[...x.c].sort((a,b)=>b[1]-a[1]).map(([c,n])=>_esc(c)+' '+n).join(' · ')}</div></td><td class="r sis-sub">${x.t?_qmQuandoAgg(x.t):''}</td><td class="r"><b>${x.n}</b></td></tr>`;
   const tab=r=>`<div class="inv5-tw"><table class="inv5-tab sis-tab"><thead><tr><th>Dato</th><th class="r">Ultima</th><th class="r">Scritture</th></tr></thead><tbody>${r.map(riga).join('')}</tbody></table></div>`;
   const manca=(Number(tot)||0)-somma;
   return `<div style="margin-top:14px;"><div class="inv5-gl">Chi ha scritto oggi</div>
