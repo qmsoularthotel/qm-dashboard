@@ -18,7 +18,7 @@
 // Versione di questo file. Il Worker si pubblica a mano (copia-incolla su Cloudflare):
 // senza un numero dichiarato dal Worker stesso non c'è modo di sapere se quello in
 // produzione contiene davvero l'ultima correzione. Lo restituisce /versione.
-const WORKER_VERSIONE = '2026-12-25a';
+const WORKER_VERSIONE = '2027-01-01a';
 
 export default {
   // Copia notturna dell'archivio su R2 (09/12/2026, QM): scatta dal Cron Trigger di Cloudflare,
@@ -113,7 +113,7 @@ export default {
       if (spenta && ['apri', 'imposta-resident', 'dati', 'rinnova', 'storico', 'presenze', 'presenze-salva', 'bozze', 'bozze-salva'].includes(az))
         return json({ ok: false, spenta: true, error: 'La Gestione Turnazione è spenta dal Quality Manager' }, 423);
       // Ultimo accesso col PIN, per la scheda Compass OPS del Pannello: una scrittura per PIN.
-      const segnaAccesso = chi => env.QM_STORAGE.put('qm_pin_ultimo', JSON.stringify({ ts: ora, chi }));
+      const segnaAccesso = chi => kvPut(env, 'qm_pin_ultimo', JSON.stringify({ ts: ora, chi }), 'Accesso col PIN');
 
       if (az === 'stato')
         return json({ ok: true, resident: !!res, qm: !!suo, spenta, bloccatoFino: tent.fino > ora ? tent.fino : 0 });
@@ -214,7 +214,7 @@ export default {
         } else return json({ ok: false, error: 'Parte non valida' }, 400);
         const testo = JSON.stringify(pr);
         if (testo.length > 5000000) return json({ ok: false, error: 'Troppi dati: togli un foglio vecchio' }, 413);
-        await env.QM_STORAGE.put('qm_presenze_cascione', testo);
+        await kvPut(env, 'qm_presenze_cascione', testo, 'Compass OPS');
         return json({ ok: true });
       }
       // Crea Turnazione in Compass OPS (04/12/2026, QM): la bozza dei turni (qm_turni_bozze) dietro
@@ -243,7 +243,7 @@ export default {
         }
         const testo = JSON.stringify(lista);
         if (testo.length > 5000000) return json({ ok: false, error: 'Troppi dati nella bozza' }, 413);
-        if (testo !== JSON.stringify(el || [])) await env.QM_STORAGE.put('qm_turni_bozze', testo);
+        if (testo !== JSON.stringify(el || [])) await kvPut(env, 'qm_turni_bozze', testo, 'Compass OPS');
         return json({ ok: true, bozze: lista });
       }
       return json({ ok: false, error: 'Azione sconosciuta' }, 400);
@@ -320,7 +320,7 @@ export default {
       const r = hkgApplica(st.camere, corpo.camere, gal, Date.now());
       if (r.cambiate) {
         if ((st.n || 0) >= HKG_MAX_SCRITTURE) return json({ ok: false, error: 'Troppe modifiche per oggi' }, 429);
-        try { await env.QM_STORAGE.put('hkg_camere', JSON.stringify({ giorno: oggi, n: (st.n || 0) + 1, camere: r.camere }), { expirationTtl: 172800 }); }
+        try { await kvPut(env, 'hkg_camere', JSON.stringify({ giorno: oggi, n: (st.n || 0) + 1, camere: r.camere }), 'Housekeeping Galleria', { expirationTtl: 172800 }); }
         catch (e) { return json({ ok: false, error: 'Non salvato: riprova' }, 503); }
       }
       return json({ ok: true, giorno: oggi, camere: r.camere, rifiutate: r.rifiutate });
@@ -398,6 +398,18 @@ export default {
       }
       return json({ ok: true, chiavi, complete: false });
     }
+    // Chi ha scritto oggi, dato per dato (01/01/2027, QM). Sola lettura: una operazione di elenco.
+    if (url.pathname === '/kv/scritture') {
+      const giorno = new Date().toISOString().slice(0, 10), voci = [];
+      let cursore = undefined;
+      for (let i = 0; i < 20; i++) {
+        const p = await env.QM_STORAGE.list({ limit: 1000, cursor: cursore });
+        (p.keys || []).forEach(k => { const m = k.metadata; if (m && m.g === giorno && m.n > 0) voci.push({ k: k.name, n: m.n, t: m.t || 0, c: m.c || {} }); });
+        if (p.list_complete || !p.cursor) break;
+        cursore = p.cursor;
+      }
+      return json({ ok: true, giorno, voci });
+    }
     if (url.pathname === '/kv/get') {
       const key = url.searchParams.get('key');
       if (!key) return new Response('missing key', { status: 400, headers: corsHeaders });
@@ -405,7 +417,7 @@ export default {
     }
     if (url.pathname === '/kv/set') {
       const body = await request.json();
-      await env.QM_STORAGE.put(body.key, body.value);
+      await kvPut(env, body.key, body.value, body.da);
       return json({ ok: true });
     }
     if (url.pathname === '/kv/delete') {
@@ -809,6 +821,31 @@ function hkgApplica(prima, tocchi, gal, ora) {
     camere[c] = { p, t, ts }; cambiate++;
   });
   return { camere, cambiate, rifiutate };
+}
+// ── CHI HA SCRITTO OGGI (01/01/2027, QM) ──
+// Cloudflare dice quante scritture, non di quale dato. Il conto sta nei `metadata` della chiave
+// stessa, cioè dentro la scrittura che si sta già facendo: NESSUNA scrittura in più, una lettura.
+// Il giorno è quello di Cloudflare (UTC), come il contatore del tetto. `_kvConta` tiene l'ultimo
+// conto in memoria: a scritture ravvicinate la lettura può essere indietro. Se il conto non riesce
+// si scrive lo stesso, senza: non deve mai fermare un salvataggio.
+const _kvConta = new Map();
+function kvContaNuovo(a, b, giorno, chi, ora) {
+  const buono = x => x && x.g === giorno && x.n > 0 ? x : null;
+  const A = buono(a), B = buono(b), p = A && B ? (B.n > A.n ? B : A) : (A || B || { n: 0, c: {} });
+  const c = Object.assign({}, p.c);
+  let nome = String(chi || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 24) || 'non indicato';
+  if (!Object.prototype.hasOwnProperty.call(c, nome) && Object.keys(c).length >= 6) nome = 'altri';
+  c[nome] = (Object.prototype.hasOwnProperty.call(c, nome) ? c[nome] : 0) + 1;
+  return { g: giorno, n: p.n + 1, t: ora, c };
+}
+async function kvPut(env, chiave, valore, chi, opzioni) {
+  let m = null;
+  try {
+    const x = await env.QM_STORAGE.getWithMetadata(chiave);
+    m = kvContaNuovo(x && x.metadata, _kvConta.get(chiave), new Date().toISOString().slice(0, 10), chi, Date.now());
+    _kvConta.set(chiave, m);
+  } catch (e) { m = null; }
+  return env.QM_STORAGE.put(chiave, valore, m ? Object.assign({}, opzioni, { metadata: m }) : opzioni);
 }
 function permessoGalleria(percorso, chiave) {
   if (percorso !== '/kv/get' && percorso !== '/kv/set') return false;

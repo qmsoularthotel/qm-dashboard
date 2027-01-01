@@ -968,6 +968,26 @@ ok('una voce senza giorni viene scartata', Object.keys(turniRipuliArchivio({ x: 
   ok('registro uguale in altro ordine: non si riscrive', _qmStessoDato({ a: 1, b: { x: 2 } }, { b: { x: 2 }, a: 1 }), true);
   ok('registro diverso: si riscrive', _qmStessoDato({ a: 1 }, { a: 2 }), false);
   ok('l\'ordine di un elenco conta', _qmStessoDato([1, 2], [2, 1]), false);
+  // Chi ha scritto oggi: il conto del Worker e la tabella
+  var G = '2027-01-02', m1 = kvContaNuovo(null, null, G, 'Casa', 5), m2 = kvContaNuovo(m1, null, G, 'App Breakfast', 6);
+  ok('conto: seconda scrittura del giorno', JSON.stringify(m2), '{"g":"2027-01-02","n":2,"t":6,"c":{"Casa":1,"App Breakfast":1}}');
+  ok('conto: giorno nuovo, si riparte', kvContaNuovo(m2, null, '2027-01-03', 'Casa', 7).n, 1);
+  ok('conto: lettura indietro, vale la memoria', kvContaNuovo(m1, m2, G, 'Casa', 7).n, 3);
+  var mm = null; for (var i = 0; i < 40; i++) mm = kvContaNuovo(mm, null, G, 'Postazione dal nome molto lungo ' + i + 'x'.repeat(i), 1);
+  for (i = 0; i < 9; i++) mm = kvContaNuovo(mm, null, G, i + ' nome', 1);
+  ok('conto: sta nei 1.024 byte dei metadata', JSON.stringify(mm).length < 400 && Object.keys(mm.c).length <= 7 && mm.n === 49, true);
+  var messo = null, finto = function (gm) { return { QM_STORAGE: { getWithMetadata: gm, put: function (k, v, o) { messo = [k, v, o]; } } }; };
+  var put = eval('(' + String(kvPut).replace(/\basync /, '').replace(/\bawait /g, '') + ')');
+  put(finto(function () { return { metadata: null }; }), 'qm_x', 'v', 'Casa', { expirationTtl: 9 });
+  ok('kvPut: scrive valore, scadenza e conto', messo[1] + messo[2].expirationTtl + messo[2].metadata.n, 'v91');
+  put(finto(function () { throw new Error('x'); }), 'qm_y', 'v', 'Casa');
+  ok('kvPut: se il conto non riesce si scrive lo stesso', messo[0] + messo[1], 'qm_yv');
+  ok('Worker: ogni salvataggio passa dal conto', /kvPut\(env, body\.key, body\.value, body\.da\)/.test(String(_workerFetch.fetch)), true);
+  ok('il codice della Galleria non legge l\'elenco', permessoGalleria('/kv/scritture', 'bg_x'), false);
+  var ht = _sisScrittureHtml([{ k: 'qm_piano', n: 3, t: 1, c: { '<img src=x>': 3 } }, { k: 'qm_bkf_room_info', n: 4, t: 1, c: { Casa: 4 } }, { k: 'qm_bkf_room_info_date', n: 2, t: 1, c: { Casa: 2 } }], 100);
+  ok('elenco: dati con lo stesso nome sommati, il più scritto prima', /Colazioni per camera<\/b>[^]*Casa 6[^]*<b>6<\/b>[^]*Piano settimanale/.test(ht), true);
+  ok('elenco: i nomi dal cloud non diventano codice', /<img/.test(ht), false);
+  ok('elenco: dice quante non si conoscono', /altre 91 scritture/.test(ht), true);
   // app Breakfast: la vera funzione della pagina, con dati inventati
   var pag = leggi('breakfast.html'), pezzo = function (n) { return (pag.match(new RegExp('function ' + n + '\\([\\s\\S]*?\\n\\}')) || [''])[0]; };
   var prova = new Function('hist', 'bkfData', 'var _bkfHistory=hist;function _bkfOggiKey(){return "' + bkfHistOggi() + '";}function _bkfChiaveGiorno(d){return d.k;}' + pezzo('bkfAggiornaHistoryInMemoria') + ';bkfAggiornaHistoryInMemoria();return _bkfHistory;');

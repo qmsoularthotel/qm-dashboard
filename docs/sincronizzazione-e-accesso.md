@@ -644,7 +644,19 @@ un'app Breakfast: 24 scritture in 40 secondi accelerati, dopo la correzione 6. L
   differenza (`_qmStessoDato`).
 
 Queste chiavi non firmano più «Ultimo salvataggio altrove» (`QM_AGG_DERIVATE`). Il contatore di
-Cloudflare **non dice quale chiave** consuma: la ripartizione delle 697 non è nota.
+Cloudflare **non dice quale chiave** consuma: la ripartizione delle 697 non è nota (da qui l'elenco
+sotto).
+
+#### Chi ha scritto oggi (01/01/2027)
+
+Nello Stato del sistema, sotto la barra: dato per dato, quante scritture, da chi e quando. Il conto
+(`{g:giorno UTC, n, t, c:{nome:quante}}`) sta nei **metadata della chiave**, dentro la scrittura che
+si fa già (`kvPut` nel Worker): nessuna scrittura in più, una lettura per scrittura. `GET
+/kv/scritture` lo legge con una operazione di elenco (tetto 1.000 al giorno, solo aprendo la vista).
+Chi scrive si dichiara col campo `da` del corpo di `/kv/set`: nome della postazione in Compass, nome
+fisso nelle app; senza, «non indicato». Una chiave cancellata perde il suo conto, e due scritture
+contemporanee da reti diverse possono contare uno: la differenza dal totale di Cloudflare si dice.
+Una app nuova che scrive deve mettere `da`; nel Worker si usa `kvPut`, non `QM_STORAGE.put`.
 
 ### Errori del programma — `_qmSegnaErrore()`
 

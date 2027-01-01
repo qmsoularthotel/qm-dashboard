@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1441-20270101';
+const QM_APPJS_V='1443-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6536,7 +6536,7 @@ async function qmEsportaArchivio(btn){
 // codice e server possono divergere: fino a oggi se ne accorgeva solo test/esegui.sh, cioe'
 // nessuno mentre lavora. Un controllo in esegui.sh verifica che questa costante combaci con
 // WORKER_VERSIONE in worker.js, altrimenti direbbe "da ripubblicare" per sempre.
-const WORKER_VERSIONE_ATTESA='2026-12-25a';
+const WORKER_VERSIONE_ATTESA='2027-01-01a';
 // ── ERRORI DEL PROGRAMMA — raccolti qui, perche' la console non la apre nessuno ──────
 // Quando qualcosa va storto nel codice, il messaggio finisce nella console del browser: il
 // QM non la apre (giustamente) e quindi un guasto puo' restare invisibile finche' non si
@@ -6720,6 +6720,27 @@ function _qmSicVerdettoHtml(s){
 // deve arrivare prima dei dettagli. Quindi: un verdetto grande, il consumo con una barra
 // (l'unico numero che vale la pena guardare ogni giorno) e il resto in piccolo, che si legge
 // solo quando qualcosa non torna.
+// ── Chi ha scritto oggi (01/01/2027, QM) ──
+// Il conto lo tiene il Worker dentro ogni scrittura (kvPut), senza consumarne altre. Chiavi con lo
+// stesso nome leggibile si sommano. I nomi arrivano dal cloud: sempre _esc. `tot` = contatore di
+// Cloudflare: la differenza si dice, non si nasconde.
+function _sisScrittureHtml(voci,tot){
+  const per={};let somma=0;
+  (Array.isArray(voci)?voci:[]).forEach(v=>{
+    const n=Number(v&&v.n)||0;if(!n)return;somma+=n;
+    const nome=_kvNomeDato(v.k),x=per[nome]=per[nome]||{nome,n:0,t:0,c:new Map()};
+    x.n+=n;x.t=Math.max(x.t,Number(v.t)||0);
+    Object.keys(v.c||{}).forEach(c=>x.c.set(c,(x.c.get(c)||0)+(Number(v.c[c])||0)));
+  });
+  const l=Object.values(per).sort((a,b)=>b.n-a.n||b.t-a.t);
+  const riga=x=>`<tr><td><b>${_esc(x.nome)}</b><div class="sis-sub" style="padding-left:0;">${[...x.c].sort((a,b)=>b[1]-a[1]).map(([c,n])=>_esc(c)+' '+n).join(' · ')}</div></td><td class="r sis-sub">${x.t?_qmQuandoAgg(x.t):''}</td><td class="r"><b>${x.n}</b></td></tr>`;
+  const tab=r=>`<div class="inv5-tw"><table class="inv5-tab sis-tab"><thead><tr><th>Dato</th><th class="r">Ultima</th><th class="r">Scritture</th></tr></thead><tbody>${r.map(riga).join('')}</tbody></table></div>`;
+  const manca=(Number(tot)||0)-somma;
+  return `<div style="margin-top:14px;"><div class="inv5-gl">Chi ha scritto oggi</div>
+    ${l.length?tab(l.slice(0,8)):'<div class="inv5-nota">Ancora nessuna scrittura contata oggi.</div>'}
+    ${l.length>8?`<details style="margin-top:6px;font-size:12px;"><summary style="cursor:pointer;color:var(--text-muted);">Altri ${l.length-8} dati</summary>${tab(l.slice(8))}</details>`:''}
+    ${manca>20?`<div class="inv5-nota">Di altre ${manca} scritture non si conosce il dato: sono precedenti a questo elenco o sfuggite al conto.</div>`:''}</div>`;
+}
 async function qmRenderStatoSistema(){
   const el=document.getElementById('qmStatoSistema');
   if(!el)return;
@@ -6783,6 +6804,11 @@ async function qmRenderStatoSistema(){
           <div style="height:7px;border-radius:4px;background:var(--surface2);overflow:hidden;margin-top:6px;">
             <div style="height:100%;width:${perc}%;background:${col};border-radius:4px;"></div>
           </div></div>`;
+        try{
+          const rs=await fetch(PROXY+'/kv/scritture',{cache:'no-store'});
+          const s=rs.ok?await rs.json():null;
+          if(s&&s.ok&&Array.isArray(s.voci))html+=_sisScrittureHtml(s.voci,w);
+        }catch(e){}
       }
     }
   }catch(e){}
@@ -7166,7 +7192,14 @@ const KV_NOMI_DATI={
   qm_inv_orders:'Ordini inventario', qm_app_status:'Pannello applicazioni',
   qm_rev_calib:'Calibrazione recensioni', qm_rev_sent:'Recensioni — risposte inviate',
   qm_bkf_monthly_history:'Archivio colazioni', qm_bia_distinte:'Distinte biancheria stampate',
-  qm_turni_storico:'Archivio turni', qm_spese_cat_override:'Categorie spese'
+  qm_turni_storico:'Archivio turni', qm_spese_cat_override:'Categorie spese',
+  qm_ultimo_agg:'Registro delle postazioni', qm_bkf_room_info:'Colazioni per camera',
+  qm_bkf_room_info_date:'Colazioni per camera', qm_bkf_room_ambiguous:'Colazioni per camera',
+  qm_bkfGroups:'Gruppi colazione', qm_bkfNotes:'Note colazione', qm_bkf_intolleranze:'Intolleranze',
+  qm_hk_mese:'Registro camere del mese', qm_hk_fatte:'Bilanciamento camere', qm_agenda:'Agenda',
+  qm_bia_previsti:'Consumi previsti biancheria', pub_hkb:'Dati app Housekeeping',
+  hkg_camere:'Camere pronte Galleria', qm_turni_bozze:'Nuovo turno', qm_pren_ultimo:'Prenotazioni',
+  bg_rc_ultimo:'Registration Galleria', qm_pin_ultimo:'Accessi col PIN'
 };
 function _kvNomeDato(key){
   if(KV_NOMI_DATI[key])return KV_NOMI_DATI[key];
@@ -7174,8 +7207,9 @@ function _kvNomeDato(key){
   if(/^qm_rev_/.test(key))return'Recensioni Booking';
   if(/^qm_inv_/.test(key))return'Inventario detersivi';
   if(/^qm_cm_/.test(key))return'Distribuzione Culligan';
-  if(/^qm_hkp_/.test(key))return'Operativa HKP';
+  if(/^qm_hkp(N)?_/.test(key))return'Operativa HKP';
   if(/^qm_ts_/.test(key))return'Data di caricamento';
+  if(/^bg_/.test(key))return'Galleria · '+key.slice(3).replace(/_/g,' ');
   return String(key||'').replace(/^qm_/,'');
 }
 function _kvChiaveFallite(){
@@ -7399,7 +7433,7 @@ async function _qmSegnaAggiornamento(key){
     Object.keys(post).map(function(n){return{n:n,v:post[n]};}).sort(function(a,b){return b.v.ts-a.v.ts;})
       .slice(0,QM_AGG_POSTAZIONI_MAX).forEach(function(x){tenute[x.n]=x.v;});
     fetch(PROXY+'/kv/set',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({key:QM_AGG_KEY,value:JSON.stringify({postazioni:tenute})})}).catch(()=>{});
+      body:JSON.stringify({key:QM_AGG_KEY,value:JSON.stringify({postazioni:tenute}),da:_qmNomePostazione()})}).catch(()=>{});
   }catch(e){}
 }
 async function kvGet(key){
@@ -7433,7 +7467,7 @@ async function kvSet(key,value,retries=3){
   let ultimoStato=0;                   // 0 = la richiesta non e' nemmeno partita
   for(let i=0;i<retries;i++){
     try{
-      const res=await fetch(PROXY+'/kv/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value})});
+      const res=await fetch(PROXY+'/kv/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value,da:_qmNomePostazione()})});
       if(res.ok){_kvRiuscita(key);try{_qmSegnaAggiornamento(key);}catch(e){}return true;}
       ultimoStato=res.status;
     }catch(e){ultimoStato=0;}

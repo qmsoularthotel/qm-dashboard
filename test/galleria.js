@@ -1206,7 +1206,7 @@ sez('Camere pronte della Galleria (25/12/2026)');
   ok('il giorno è quello di Roma', hkgOggi(new Date('2026-12-25T23:30:00Z')), '2026-12-26');
   var f = String(_workerFetch.fetch), pz = f.slice(f.indexOf("'/hkg/camere'"), f.indexOf("startsWith('/kv/')"));
   ok('Worker: giorno diverso, Piano mancante, tetto di scritture', /corpo\.giorno !== oggi\)[^\n]*409/.test(pz) && /if \(!gal\)[^\n]*409/.test(pz) && />= HKG_MAX_SCRITTURE\)[^\n]*429/.test(pz), true);
-  ok('Worker: scrive solo la chiave hkg_camere, e pub_hkb resta di sola lettura', (pz.match(/\.put\('([^']+)'/g) || []).join() + '|' + chiavePubblica('hkg_camere') + permessoGalleria('/kv/set', 'hkg_camere'), ".put('hkg_camere'|falsefalse");
+  ok('Worker: scrive solo la chiave hkg_camere, e pub_hkb resta di sola lettura', (pz.match(/\.put\(|kvPut\(env, [^,]+/g) || []).join() + '|' + chiavePubblica('hkg_camere') + permessoGalleria('/kv/set', 'hkg_camere'), "kvPut(env, 'hkg_camere'|falsefalse");
   // App: il più recente fra cloud e telefono; si tocca solo oggi e solo col Worker aggiornato.
   var V = new Function(hg.slice(hg.indexOf('function hkgVale('), hg.indexOf('\n', hg.indexOf('function hkgVale('))) + ';return hkgVale;')();
   ok('app: vale il più recente', [V({ ts: 5 }, { ts: 9, m: 1 }).m, V({ ts: 9 }, { ts: 5, m: 1 }).m, V(undefined, undefined)].join(), '1,,');
