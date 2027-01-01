@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1459-20270101';
+const QM_APPJS_V='1461-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -6478,7 +6478,7 @@ const QM_BACKUP_FISSE=['qm_bkf_intolleranze','qm_rich_status','qm_presenze_casci
   'qm_rev_sent','qm_rev_calib',
   'qm_tp_seen_until','qm_app_status','qm_customDate',
   // Bilanciamento: spostamenti segnati come fatti nel PMS e partenze del mese (27/09/2026).
-  'qm_hk_fatte','qm_hk_mese','qm_agenda','qm_turni_bozze',
+  'qm_hk_fatte','qm_hk_mese','qm_agenda','qm_turni_bozze','qm_musica_mescola',
   // Consumi previsti per l'app Housekeeper (12/12/2026): si ricalcolano, ma così il backup dice cosa vedeva l'app.
   'qm_bia_previsti',
 ];
@@ -7218,7 +7218,7 @@ const KV_NOMI_DATI={
   qm_bkfGroups:'Gruppi colazione', qm_bkfNotes:'Note colazione', qm_bkf_intolleranze:'Intolleranze',
   qm_hk_mese:'Registro camere del mese', qm_hk_fatte:'Bilanciamento camere', qm_agenda:'Agenda',
   qm_bia_previsti:'Consumi previsti biancheria', pub_hkb:'Dati app Housekeeping',
-  hkg_camere:'Camere pronte Galleria', qm_turni_bozze:'Nuovo turno', qm_pren_ultimo:'Prenotazioni',
+  hkg_camere:'Camere pronte Galleria', qm_turni_bozze:'Nuovo turno', qm_musica_mescola:'Musica lobby', qm_pren_ultimo:'Prenotazioni',
   bg_rc_ultimo:'Registration Galleria', qm_pin_ultimo:'Accessi col PIN'
 };
 function _kvNomeDato(key){
@@ -24002,6 +24002,78 @@ function _musFaiOrdine(n,da,mescola,caso){
   for(let i=resto.length-1;i>0;i--){const j=Math.floor(caso()*(i+1));const t=resto[i];resto[i]=resto[j];resto[j]=t;}
   return da>=0&&da<n?[da].concat(resto):resto;
 }
+// ── Mescola da solo (01/01/2027, QM: «evitare che la riproduzione sia sempre uguale, i colleghi non
+// usano lo shuffle») ── Un interruttore nella pagina «Musica lobby», valido per TUTTI i PC (sul cloud,
+// qm_musica_mescola {on,seme}): l'ordine cambia ogni giorno, a ogni giro completo e a ogni nuovo avvio. L'ordine messo a mano resta
+// nel catalogo: spegnendo si torna a quello. L'ordine si CALCOLA (stesso giorno, giro e seme = stesso
+// ordine), così un ricaricamento della pagina non lo cambia a metà e non si risentono brani appena passati.
+const MUS_MESC_KEY='qm_musica_mescola',MUS_MESC_LOC='cq_musica_mescola',MUS_GIRO_LOC='cq_musica_giro';
+let _musMescTs=0,_musMescK='';
+function _musMescPulito(t){let p=null;try{p=typeof t==='string'?JSON.parse(t||'null'):t;}catch(e){}return {on:!!(p&&p.on),seme:Number(p&&p.seme)||0};}
+function _musMesc(){let t='';try{t=localStorage.getItem(MUS_MESC_LOC)||'';}catch(e){}return _musMescPulito(t);}
+function _musMescAttivo(){return _musMesc().on&&!_musPref().caso;}
+// Dal cloud; se non risponde resta quello che si sapeva.
+async function _musMescLeggi(){
+  _musMescTs=Date.now();
+  const v=await kvGet(MUS_MESC_KEY);
+  if(v!==null)try{localStorage.setItem(MUS_MESC_LOC,JSON.stringify(_musMescPulito(v)));}catch(e){}
+}
+function _musGiornoIso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// Posti dell'elenco mescolati: dipende solo da chiavi e seme; `prima` (il brano in corso) va in testa. Pura.
+function _musOrdineAuto(chiavi,seme,prima){
+  const p=(chiavi||[]).map((k,i)=>({i,k,h:_musRng(_musHash(seme+'|'+k))()}));
+  p.sort((a,b)=>(b.k===prima)-(a.k===prima)||a.h-b.h||(a.k<b.k?-1:1));
+  return p.map(x=>x.i);
+}
+// Il giro in corso su questo PC: {g giorno, s seme, n numero, p brano con cui è cominciato}. Pura.
+function _musGiroDa(st,giorno,seme,inCorso){
+  if(st&&st.g===giorno&&Number(st.s)===seme)return {g:giorno,s:seme,n:Number(st.n)||0,p:String(st.p||'')};
+  return {g:giorno,s:seme,n:0,p:inCorso||''};
+}
+function _musGiroLeggi(){
+  let st=null;try{st=JSON.parse(localStorage.getItem(MUS_GIRO_LOC)||'null');}catch(e){}
+  const b=_musIdx>=0&&_musBrani?_musBrani[_musIdx]:null;
+  return _musGiroDa(st,_musGiornoIso(new Date()),_musMesc().seme,b?b.k:'');
+}
+function _musGiroScrivi(g){try{localStorage.setItem(MUS_GIRO_LOC,JSON.stringify(g));}catch(e){}}
+function _musGiroNuovo(prima){const g=_musGiroLeggi();g.n++;g.p=prima||'';_musGiroScrivi(g);}
+// L'ordine di ascolto di adesso: casuale di questo PC, mescolato da solo, oppure in fila.
+function _musNuovoOrdine(da){
+  const n=_musBrani?_musBrani.length:0,m=_musMesc();
+  _musMescK=m.on+'|'+m.seme+'|'+_musGiornoIso(new Date());
+  if(!_musMescAttivo())return _musFaiOrdine(n,da,_musPref().caso,Math.random);
+  const g=_musGiroLeggi();_musGiroScrivi(g);
+  return _musOrdineAuto(_musBrani.map(b=>b.k),g.g+'|'+g.s+'|'+g.n,g.p);
+}
+function _musMescRifai(){
+  if(!_musBrani)return;
+  _musOrdine=_musNuovoOrdine(_musIdx);
+  if(_musAperta()||_musGestioneVista())_musCorpo();else _musAggiorna();
+  if(_musSuona)_musPreparaProssimo();
+}
+// Ogni 20 secondi: giorno nuovo, o interruttore cambiato da un altro PC (il cloud si rilegge ogni
+// 10 minuti e solo mentre suona). Il brano in corso non si tocca: cambia quello che viene dopo.
+async function _musMescGiro(){
+  if(!_musBrani||!_musSuona||_musIncrocio)return;
+  if(Date.now()-_musMescTs>600000)await _musMescLeggi();
+  const m=_musMesc();
+  if(_musMescK!==m.on+'|'+m.seme+'|'+_musGiornoIso(new Date())){_musNota(m.on?'brani mescolati':'brani nell\'ordine dell\'elenco');_musMescRifai();}
+}
+async function _musMescSalva(m){
+  const prima=_musMesc();
+  try{localStorage.setItem(MUS_MESC_LOC,JSON.stringify(m));}catch(e){}
+  _musMescTs=Date.now();_musMescRifai();
+  if(await kvSetMano(MUS_MESC_KEY,JSON.stringify(m)))return true;
+  try{localStorage.setItem(MUS_MESC_LOC,JSON.stringify(prima));}catch(e){}
+  _musMescRifai();cqAvviso('Scelta non salvata','Non è arrivata al cloud: riprova fra poco.');return false;
+}
+function musMescola(on){return _musMescSalva({on:!!on,seme:on?Date.now():_musMesc().seme});}
+async function musMescolaOra(){if(await _musMescSalva({on:true,seme:Date.now()}))_musNota('mescolati adesso');}
+function _musMescMostra(){
+  const m=_musMesc(),c=document.getElementById('musMescOn'),b=document.getElementById('musMescOra'),t=document.getElementById('musMescTxt');
+  if(c)c.checked=m.on;if(b)b.style.display=m.on?'':'none';
+  if(t)t.textContent=m.on?'Acceso su tutti i PC: l\'ordine cambia ogni giorno e a ogni giro. L\'elenco qui sotto resta com\'è, e si torna a quello spegnendo.':'Spento: i PC suonano i brani nell\'ordine dell\'elenco qui sotto.';
+}
 // Il brano dopo (o prima) di `idx` nell'ordine; in fondo si ricomincia. Puro.
 function _musVicino(ordine,idx,passo){
   if(!ordine.length)return -1;
@@ -24070,7 +24142,8 @@ async function musCarica(forza){
       // L'elenco è cambiato mentre suonava: il brano in corso resta, col suo nuovo posto.
       _musIdx=prima?_musBrani.findIndex(b=>b.k===prima):_musIdx;
       if(_musIdx>=_musBrani.length)_musIdx=-1;
-      _musOrdine=_musFaiOrdine(_musBrani.length,_musIdx,_musPref().caso,Math.random);
+      await _musMescLeggi();
+      _musOrdine=_musNuovoOrdine(_musIdx);
     }
   })();
   await _musCaricando;_musCaricando=null;
@@ -24125,6 +24198,12 @@ async function _musPrepara(n,i){
   return true;
 }
 function _musPreparaProssimo(){
+  // Mescola da solo: sull'ultimo brano si prepara già il giro dopo, in un ordine nuovo (e si rilegge l'elenco).
+  if(_musMescAttivo()&&_musPref().ripeti==='tutti'&&_musOrdine.length>1&&_musOrdine.indexOf(_musIdx)===_musOrdine.length-1){
+    _musGiroNuovo(_musBrani[_musIdx].k);_musOrdine=_musNuovoOrdine(_musIdx);_musNota('giro finito: brani mescolati di nuovo');
+    if(_musAperta())_musCorpo();
+    setTimeout(()=>musCarica(true).then(()=>{if(_musSuona&&!_musIncrocio)_musPreparaProssimo();}),0);
+  }
   const j=_musVicino(_musOrdine,_musIdx,1);
   if(j<0||j===_musIdx)return;
   _musPrepara(1-_musCur,j);
@@ -24284,7 +24363,7 @@ function musOrari(campo,v){
 async function musSuona(i,pos){
   if(!_musBrani||!_musBrani[i])return;
   const pr=_musPref();
-  if(_musOrdine.length!==_musBrani.length||_musOrdine.indexOf(i)<0)_musOrdine=_musFaiOrdine(_musBrani.length,i,pr.caso,Math.random);
+  if(_musOrdine.length!==_musBrani.length||_musOrdine.indexOf(i)<0)_musOrdine=_musNuovoOrdine(i);
   const mio=++_musGiro;
   _musFermaSfuma();
   _musL.forEach(l=>{if(l)l.a.pause();});_musVolumiPieni();
@@ -24347,7 +24426,8 @@ async function musPlayPausa(){
     await _musPlay(l);_musSalvaOra();_musAggiorna();_musPreparaProssimo();return;
   }
   if(_musIdx>=0){musSuona(_musIdx);return;}
-  const pr=_musPref();_musOrdine=_musFaiOrdine(_musBrani.length,-1,pr.caso,Math.random);musSuona(_musOrdine[0]);
+  if(_musMescAttivo())_musGiroNuovo('');   // ogni avvio da fermo comincia con brani diversi
+  _musOrdine=_musNuovoOrdine(-1);musSuona(_musOrdine[0]);
 }
 function musAvanti(passo){
   if(!_musBrani||!_musBrani.length)return;
@@ -24355,8 +24435,8 @@ function musAvanti(passo){
 }
 function musCasuale(){
   const pr=_musPref();pr.caso=!pr.caso;_musSalvaPref(pr);
-  if(_musBrani){_musOrdine=_musFaiOrdine(_musBrani.length,_musIdx,pr.caso,Math.random);_musPreparaProssimo();}
-  _musAggiorna();
+  if(_musBrani){_musOrdine=_musNuovoOrdine(_musIdx);_musPreparaProssimo();}
+  if(_musAperta())_musCorpo();else _musAggiorna();
 }
 // Dopo un ricaricamento: lo stesso brano, dallo stesso secondo.
 async function _musRiprendi(){
@@ -24499,7 +24579,7 @@ function _musAggiorna(){
   document.querySelectorAll('.mus-riga[data-i]').forEach(r=>{
     const i=+r.dataset.i,on=i===_musIdx;r.classList.toggle('on',on);
     const n=r.querySelector('.mus-n');if(!n)return;
-    const h=_musNumeroHtml(i,on,suona);if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h;}
+    const h=_musNumeroHtml(r.dataset.p?+r.dataset.p:i,on,suona);if(n.dataset.h!==h){n.dataset.h=h;n.innerHTML=h;}
   });
   _musTempoOra();_musCopAggiorna();_musMedia();
 }
@@ -24572,16 +24652,18 @@ function _musCorpo(){
     if(b){g.innerHTML=_musSchedaHtml(b);_musModImg();}
     else g.innerHTML=_musListaHtml(true);
   }
-  _musMiniature();_musAggiorna();
+  _musMescMostra();_musMiniature();_musAggiorna();
 }
 // gest=true: la lista della pagina del Pannello (presa per spostare, ✎ e ×); false: quella
 // della finestra, solo per ascoltare.
 function _musListaHtml(gest){
   if(!_musBrani)return `<div class="panel-body mus-vuoto">${_musErr?_esc(_musErr)+` <button class="btn-ghost" onclick="musCarica(true)">Riprova</button>`:'Carico i brani…'}</div>`;
   if(!_musBrani.length)return `<div class="panel-body mus-vuoto">${gest?'Nessun brano ancora: trascina qui la cartella con gli MP3 o M4A scaricati da Suno, oppure «Aggiungi brani».':'Nessun brano ancora: si caricano dal Pannello di Controllo, «Musica lobby».'}</div>`;
-  return `<div class="mus-lista">${_musBrani.map((b,i)=>gest
+  // La finestra di ascolto, coi brani mescolati, li mostra nell'ordine in cui suonano.
+  const fila=!gest&&_musMescAttivo()&&_musOrdine.length===_musBrani.length?_musOrdine:_musBrani.map((b,i)=>i);
+  return `<div class="mus-lista">${fila.map((i,p)=>[_musBrani[i],i,p]).map(([b,i,p])=>gest
     ?`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" draggable="true" onclick="musSuona(${i})" ondragstart="musTrascinaInizio(event,${i})" ondragover="musTrascinaSopra(event)" ondrop="musTrascinaLascia(event,${i})" ondragend="musTrascinaFine()"><span class="mus-presa" title="Trascina per spostare il brano">⋮⋮</span><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span><button class="mus-via mus-via-mod" onclick="event.stopPropagation();musScarica(${i})" title="Scarica il brano">⤓</button><button class="mus-via mus-via-mod" onclick="event.stopPropagation();musModifica(${i})" title="Titolo e copertina">✎</button><button class="mus-via" onclick="event.stopPropagation();musElimina(${i})" title="Elimina il brano">×</button></div>`
-    :`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" onclick="musSuona(${i})"><span class="mus-n">${i+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span></div>`).join('')}</div>`;
+    :`<div class="mus-riga${i===_musIdx?' on':''}" data-i="${i}" data-p="${p}" onclick="musSuona(${i})"><span class="mus-n">${p+1}</span><span class="mus-tn"${b.cop?` data-k="${_esc(b.k)}"`:''}>${b.cop?'':'♪'}</span><span class="mus-tit">${_esc(b.titolo)}</span><span class="mus-d">${_musTempo(b.durata)}</span></div>`).join('')}</div>`;
 }
 // Scarica un brano sul PC (16/12/2026, QM): dalla memoria del browser se c'è, altrimenti dal
 // Worker, senza metterlo in memoria (non deve scalzare i brani pronti per la lobby).
@@ -24634,6 +24716,7 @@ function musGestioneRender(){
     <div class="panel mus-g-brani">
       <div class="panel-header"><span class="panel-title">Brani della compilation</span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="btn-ghost" onclick="musRinominaNuovi()" title="Titolo e copertina solo ai brani che hanno ancora il nome del file">Rinomina i nuovi</button><button class="btn-ghost" onclick="musTitoliNuovi()" title="Dà a tutti i brani un titolo inventato in inglese">Rinomina tutti</button></div>
       <div class="mus-g-nota">Trascina qui la cartella degli MP3 per caricarli: titolo e copertina nuovi arrivano da soli, i brani già presenti non cambiano · ⋮⋮ per cambiare l'ordine · ✎ titolo e copertina · × elimina</div>
+      <div class="mus-mesc"><label class="mus-imp-chk"><input type="checkbox" id="musMescOn" onchange="musMescola(this.checked)"> <b>Mescola da solo</b></label><span class="mus-mesc-t" id="musMescTxt"></span><button class="btn-ghost" id="musMescOra" onclick="musMescolaOra()" title="Un ordine nuovo da adesso, su tutti i PC">Mescola adesso</button></div>
       <div class="mus-coda" id="musCoda" style="display:none"></div>
       <div class="mus-corpo" id="musGCorpo"></div>
     </div>
@@ -24773,7 +24856,7 @@ async function _musSposta(k,prima){
   const cur=_musIdx>=0&&_musBrani[_musIdx]?_musBrani[_musIdx].k:'',ord=_musOrdine.map(i=>vecchie[i]);
   _musBrani=nuove.map(x=>perK[x]);
   _musIdx=cur?nuove.indexOf(cur):-1;
-  _musOrdine=_musPref().caso?ord.map(x=>nuove.indexOf(x)).filter(i=>i>=0):_musFaiOrdine(nuove.length,_musIdx,false,Math.random);
+  _musOrdine=_musPref().caso?ord.map(x=>nuove.indexOf(x)).filter(i=>i>=0):_musNuovoOrdine(_musIdx);
   _musSalvaElencoLoc();_musCorpo();_musPreparaProssimo();
   const b=perK[k];_musNota('spostato «'+(b?b.titolo:k)+'»');
   const j=await _musCatalogo({op:'sposta',k,prima});
@@ -25241,7 +25324,7 @@ try{
   document.addEventListener('dragleave',e=>{if(_musGestioneVista()&&!e.relatedTarget){const b=document.querySelector('.mus-g-brani');if(b)b.classList.remove('mus-sopra');}});
   document.addEventListener('drop',e=>{if(!_musGestioneVista()||!_musSonoFile(e))return;const b=document.querySelector('.mus-g-brani');if(b)b.classList.remove('mus-sopra');musRilascia(e);});
   // Orari automatici: un controllo ogni 20 secondi (il primo dopo la ripresa).
-  setTimeout(_musOrariGiro,4000);setInterval(_musOrariGiro,20000);
+  setTimeout(_musOrariGiro,4000);setInterval(_musOrariGiro,20000);setInterval(_musMescGiro,20000);
 }catch(e){}
 // §§ DICHIARAZIONE ISTAT — modello C/59 dai PDF «Registrazioni» di Hotel in Cloud (18/12/2026)
 // Il portale della Regione Campania (Sinfonia Turismo Smart) non accetta il .txt del PMS: la

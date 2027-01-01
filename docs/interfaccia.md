@@ -431,6 +431,13 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
 - **Tasti multimediali / Centro di Controllo**: Media Session (`_musMedia`) con titolo e copertina.
 - **Ricerca**: `_musFiltra` nasconde le righe senza ridisegnare (la casella sta fuori da `#musCorpo`).
 - **Finestra, versione B** (06/12/2026 sera, QM «ridisegna la finestra», scelta fra tre proposte): testata blu `.mus-testa` col brano in ascolto (copertina, «Ora in lobby», tempi ai due lati della barra oro, play tondo oro, icone casuale/ripeti, volume), sotto la riga di ricerca con conteggio e «＋ Aggiungi brani».
+- **Mescola da solo** (01/01/2027, QM: «evitare che la riproduzione sia sempre uguale, i colleghi non usano lo shuffle»):
+  interruttore nella pagina Musica lobby, sopra l'elenco, valido per **tutti i PC** (`qm_musica_mescola` sul cloud, `{on,seme}`;
+  copia in `cq_musica_mescola`). Ordine nuovo ogni giorno, a ogni giro completo e a ogni avvio da fermo; «Mescola adesso» cambia il
+  seme. L'ordine si calcola (`_musOrdineAuto`, `cq_musica_giro` tiene il giro), quindi ricaricare la pagina non lo cambia. Gli altri
+  PC lo rileggono ogni 10 minuti mentre suonano (`_musMescGiro`) e all'apertura; il brano in corso non si interrompe. Il catalogo non
+  si tocca: spegnendo si torna all'ordine messo a mano. Il ⤮ del singolo PC, se acceso, vince. La finestra di ascolto mostra i
+  brani nell'ordine in cui suonano; la pagina di gestione nell'ordine del catalogo.
 - **Animazioni leggere** (01/01/2027, QM: musica a scatti su un solo Mac): onde e barra usano solo `transform` (prima `height`/`width`,
   pagina ricalcolata a ogni fotogramma) e la barra non arrotonda più all'1%. Il brano è tutto in memoria (blob): gli scatti dell'audio non
   vengono dalla rete. Quel Mac suonava su un dispositivo Bluetooth che era anche microfono, con la memoria quasi piena.

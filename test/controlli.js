@@ -6941,7 +6941,7 @@ ok('Applicazioni: stato della musica (brani, in ascolto)', (function () { var d 
 ok('barra laterale spenta: etichetta e invito a premere play', /id="musMiniLab"/.test(_musMiniHtml()) && /id="musMiniSub">Premi play per avviare/.test(_musMiniHtml()), true);
 ok('barra laterale: ⏮ ▶ ⏭ a sinistra sotto il titolo', /class="mus-mini-com"><span class="mus-mini-tasti"><button[^>]*musAvanti\(-1\)[^>]*>⏮<\/button><button[^>]*id="musMiniPP"[^>]*>▶<\/button><button[^>]*musAvanti\(1\)/.test(_musMiniHtml()), true);
 ok('elenco: onde al posto del numero nel brano in corso', [/mus-onde mus-riga-onde on/.test(_musNumeroHtml(1, true, true)), /mus-riga-onde"/.test(_musNumeroHtml(1, true, false)), _musNumeroHtml(4, false, true)].join(), 'true,true,5');
-ok('elenco: le onde seguono play e pausa senza ridisegnare', /_musNumeroHtml\(i,on,suona\)/.test(String(_musAggiorna)), true);
+ok('elenco: le onde seguono play e pausa senza ridisegnare', /_musNumeroHtml\(r\.dataset\.p\?\+r\.dataset\.p:i,on,suona\)/.test(String(_musAggiorna)), true);
 ok('Applicazioni: lo stato segue la musica', /_musStatoApp\(\)/.test(String(_musAggiorna)), true);
 ok('pagina: aprendola si disegna e carica i brani', /id==='musica'\)\{try\{musGestioneRender\(\);musCarica\(\);/.test(String(setView)), true);
 ok('elenco caricato: si ridisegna anche la pagina del Pannello', (function () { var h = String(musCarica); return /_musGestioneVista\(\)/.test(h); })(), true);
@@ -7750,4 +7750,32 @@ sez('Musica lobby: barra che scorre e animazioni leggere (01/01/2027)');
     _musTempoOra();
   } finally { document.getElementById = g0; _musL[_musCur] = L; _musBrani = B; _musIdx = I; }
   ok('la barra non salta di un punto intero alla volta', mb.style.transform, 'scaleX(0.1550)');
+})();
+
+sez('Musica lobby: mescola da solo (01/01/2027)');
+(function () {
+  var K = []; for (var i = 0; i < 30; i++) K.push('brani/prova-' + i + '-100.mp3');
+  var o = function (s, p) { return _musOrdineAuto(K, s, p); }, a = o('2027-01-01|5|0');
+  ok('ci sono tutti, una volta sola', a.slice().sort(function (x, y) { return x - y; }).join() === K.map(function (k, i) { return i; }).join(), true);
+  ok('stesso giorno e giro: stesso ordine (ricaricare non cambia)', o('2027-01-01|5|0').join() === a.join(), true);
+  ok('altro giorno, altro giro, altro seme: ordine diverso', [o('2027-01-02|5|0'), o('2027-01-01|5|1'), o('2027-01-01|6|0')].every(function (x) { return x.join() !== a.join() && x[0] + '|' + x[1] !== a[0] + '|' + a[1]; }), true);
+  ok('il brano in corso va in testa', o('2027-01-01|5|1', K[7])[0], 7);
+  var g = _musGiroDa({ g: '2027-01-01', s: 5, n: 3, p: 'x' }, '2027-01-02', 5, 'y');
+  ok('giorno nuovo: giro da capo dal brano in corso', g.n + g.p, '0y');
+  var S = { b: _musBrani, i: _musIdx, o: _musOrdine, p: _musPrepara, c: musCarica, m: _musMesc, pr: _musPref, n: _musNota }, chiesto = -1;
+  try {
+    _musBrani = K.map(function (k) { return { k: k, titolo: k, durata: 1 }; }); _musPrepara = function (n, j) { chiesto = j; }; musCarica = function () { return { then: function () {} }; };
+    _musNota = function () {}; _musMesc = function () { return { on: true, seme: 5 }; };
+    _musPref = function () { return { caso: false, ripeti: 'tutti' }; };
+    _musIdx = -1; _musOrdine = _musNuovoOrdine(-1); var primo = _musOrdine.join(); _musIdx = _musOrdine[29]; var ult = _musIdx;
+    _musPreparaProssimo();
+    ok('ultimo brano: il giro dopo è in un altro ordine e non lo ripete', _musOrdine.join() !== primo && _musOrdine[0] === ult && chiesto === _musOrdine[1] && chiesto !== ult, true);
+    ok('la finestra mostra i brani nell\'ordine in cui suonano', _musListaHtml(false).match(/data-i="(\d+)"/)[1], String(ult));
+    ok('la pagina di gestione resta nell\'ordine del catalogo', _musListaHtml(true).match(/data-i="(\d+)"/)[1], '0');
+    _musPref = function () { return { caso: false, ripeti: 'no' }; }; _musIdx = _musOrdine[29]; var q = _musOrdine.join(); _musPreparaProssimo();
+    ok('con Ripeti spento in fondo ci si ferma', _musOrdine.join() === q, true);
+    _musMesc = function () { return { on: false, seme: 5 }; };
+    ok('spento: si torna all\'ordine dell\'elenco', _musNuovoOrdine(3).slice(0, 4).join(), '0,1,2,3');
+  } finally { _musBrani = S.b; _musIdx = S.i; _musOrdine = S.o; _musPrepara = S.p; musCarica = S.c; _musMesc = S.m; _musPref = S.pr; _musNota = S.n; try { localStorage.removeItem(MUS_GIRO_LOC); } catch (e) {} }
+  ok('nella pagina: interruttore e «Mescola adesso»', /musMescola\(this\.checked\)/.test(String(musGestioneRender)) && /musMescolaOra\(\)/.test(String(musGestioneRender)), true);
 })();

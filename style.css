@@ -1946,6 +1946,9 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-mod-msg{font-size:var(--fs-xs);color:var(--accent);min-height:1em;}
 .mus-mod-msg.err{color:var(--red);}
 .mus-mod-fondo{margin-top:8px;}
+/* «Mescola da solo» (01/01/2027): riga sopra l'elenco della pagina Musica lobby */
+.mus-mesc{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-light);font-size:var(--fs-xs);color:var(--text);}
+.mus-mesc-t{flex:1;min-width:220px;color:var(--text-muted);line-height:1.45;}
 .mus-imp-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:var(--fs-xs);color:var(--text);}
 .mus-sel,.mus-ora-in{padding:4px 8px;font-size:var(--fs-xs);}
 .mus-imp-chk{display:flex;align-items:center;gap:6px;cursor:pointer;}
