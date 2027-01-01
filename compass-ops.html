@@ -388,12 +388,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2027-01-01.10';
+const QM_APP_BUILD='2027-01-01.12';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='233-20270101';
+const OPS_V='235-20270101';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -5219,9 +5219,9 @@ const GTU_DOPO={'Vatiero R.':'Perez L.'};
 const GTU_GRUPPI_ALTRI=[['Matarese A.','Cavaliere L.','Sarnataro A.','Anushka','Roberta','Ditta'],
   ['Amorese S.','Battaglia A.','Extra BKF','Ferace C.','Panagodage S.'],['Basile G.']];
 const GTU_ORDINE_ALTRI=GTU_GRUPPI_ALTRI.flat();
-function _gtuGruppoAltri(n){const i=GTU_GRUPPI_ALTRI.findIndex(g=>g.indexOf(n)>=0);return i<0?GTU_GRUPPI_ALTRI.length:i;}
+function _gtuGruppoAltri(n){const i=GTU_GRUPPI_ALTRI.findIndex(g=>g.indexOf(n)>=0);return i<0?(_gtuTExtraNostra(n)?0:GTU_GRUPPI_ALTRI.length):i;}
 function gtuOrdinaAltri(nomi){
-  const pos=n=>{const i=GTU_ORDINE_ALTRI.indexOf(n);return i<0?999:i;};
+  const pos=n=>{const i=GTU_ORDINE_ALTRI.indexOf(n);return i<0?(_gtuTExtraNostra(n)?GTU_ORDINE_ALTRI.indexOf('Ditta')-.5:999):i;};
   return nomi.slice().sort((a,b)=>pos(a)-pos(b)||a.localeCompare(b));
 }
 // Linea più spessa fra Maddaloni/Presta e il resto del ricevimento (QM, 19/11/2026).
@@ -5429,8 +5429,12 @@ function _gtuTEscluso(nome){
 // planning è scritto "Extra …" è della ditta e si chiama "Ditta …". Fanno eccezione Roberta
 // e Anushka, interne: "Extra Rob…" e "Extra Anu…" diventano sempre "Roberta" e "Anushka".
 // Gli "Extra" della reception (Extra Night, Extra Angelica…) non si toccano.
+// Gli extra numerati («EXTRA 1 A.», «EXTRA 2 R.», «EXTRA 3», e «Ditta 1 A.» gia' salvati cosi') sono
+// NOSTRI, lavorano al SoulArt, non della ditta (QM, 01/01/2027: in Overview non comparivano).
+function _gtuTExtraNostra(n){const s=String(n||'').trim().toLowerCase();return /^extra\b/.test(s)&&!Object.values(GTU_DEPTS).some(d=>d.members.some(m=>m.toLowerCase()===s));}
 function _gtuTNomeHK(nome){
   const n=String(nome||'').trim();
+  const num=n.match(/^(?:extra|ditta)\s*(\d{1,2}(?!\d).*)$/i);if(num)return'Extra '+num[1];
   // "Extra A" / "Extra R" (e "Ditta A" / "Ditta R" già scritti così) sono Anushka e Roberta,
   // interne, non la ditta (QM, 19/11/2026).
   if(/^(extra|ditta)\s+a\.?$/i.test(n))return'Anushka';
@@ -5472,6 +5476,12 @@ function _gtuSenzaEsclusi(data){
       if(!ditta.some(d=>e200(g.shifts[d]))){g.shifts.Ditta=g.shifts[n];ditta.push('Ditta');}
       g.shifts[n]='-';
     });
+  });
+  // «EXTRA LUCIA» col SOUL e mai con le 200: e' una nostra extra, non la ditta (01/01/2027). Si guarda la settimana.
+  const gg=((data&&data.giorni)||[]).filter(g=>g&&g.shifts),w={};
+  gg.forEach(g=>Object.keys(g.shifts).forEach(n=>{if(/^ditta\b/i.test(n)&&!GTU_DEPTS.hk.members.includes(n))(w[n]=w[n]||[]).push(String(g.shifts[n]||'').trim());}));
+  Object.keys(w).filter(n=>w[n].some(v=>/^soul\b/i.test(v))&&!w[n].some(v=>/^200\b/.test(v))).forEach(n=>{
+    const nn=n.replace(/^ditta\b/i,'Extra');gg.forEach(g=>{if(n in g.shifts){g.shifts[nn]=g.shifts[n];delete g.shifts[n];}});
   });
   return data;
 }
@@ -6996,7 +7006,8 @@ function _gtcPersoneIniziali(l,lun,wd){
   if(prec&&prec.persone&&prec.persone.length)return _gtcSistemaPersone(prec.persone.map(p=>({nome:p.nome,rep:p.rep})));
   const tutti={};
   ((wd&&wd.giorni)||[]).forEach(g=>Object.keys(g.shifts||{}).forEach(n=>{tutti[n]=1;}));
-  let nomi=Object.keys(tutti).filter(n=>!GTU_STAFF_CESSATI[n]);
+  // Gli extra numerati nella bozza hanno gia' le righe EXTRA A. / EXTRA R.: non si aggiungono da soli.
+  let nomi=Object.keys(tutti).filter(n=>!GTU_STAFF_CESSATI[n]&&!_gtuTExtraNostra(n));
   if(!nomi.length)nomi=GTC_ALL_STAFF.filter(n=>!GTU_STAFF_CESSATI[n]&&!/^extra\b/i.test(n));
   const fo=gtuOrdina(nomi.filter(n=>_gtcReparto(n)==='fo'));
   const altri=gtuOrdinaAltri(nomi.filter(n=>_gtcReparto(n)!=='fo'));
@@ -7182,7 +7193,7 @@ function _gtcArchivio(arch,wd){
     if(!iso||iso<GTC_ARCH_DAL||!g)return;
     const lun=_gtcLunedi(iso),p=(_gtcDa(iso).getDay()+6)%7,w=out[lun]||(out[lun]={});
     const sh=Object.assign({},g.esclusi||{},g.shifts||{});
-    Object.keys(sh).forEach(n=>{const nn=GTC_RINOMINA[n]||n;if(/^ditta\b/i.test(nn))return;(w[nn]=w[nn]||['','','','','','',''])[p]=String(sh[n]||'');});
+    Object.keys(sh).forEach(n=>{const nn=GTC_RINOMINA[n]||n;if(/^ditta\b/i.test(nn)||_gtuTExtraNostra(n))return;(w[nn]=w[nn]||['','','','','','',''])[p]=String(sh[n]||'');});
   };
   Object.keys(arch||{}).forEach(k=>{const v=arch[k];(v&&Array.isArray(v.giorni)?v.giorni:[]).forEach(g=>{if(g)metti(g.data,g);});});
   // il turno caricato ora vince sull'archivio per i suoi giorni

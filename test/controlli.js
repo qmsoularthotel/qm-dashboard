@@ -7715,3 +7715,23 @@ sez('Correzioni fatte da un altro PC su dati senza orario, e cambio d\'ora (01/0
 ok('Inventario: 1,5 vale uno e mezzo, testo e negativi no', [_invQtaLetta('1,5'), _invQtaLetta('1.5'), _invQtaLetta('0'), _invQtaLetta('-2'), _invQtaLetta(''), _invQtaLetta('3x')].join('|'), '1.5|1.5|0|||');
 ok('Inventario: la correzione usa quella lettura', /_invQtaLetta\(val\)/.test(String(invEditQty)), true);
 ok('distinte segnate: cloud non letto, non si scrive alla cieca', [_biaDistSegna, _gbDistSegna].every(function (f) { return /if\(!letto&&Object\.keys\(_\w+\)\.length>1\)return;[\s\S]*(kvSet|KvSet)\(/.test(String(f)); }), true);
+
+sez('Extra numerati: sono nostri, non della ditta (01/01/2027)');
+(function () {
+  ok('EXTRA 1 A., Ditta 2 R. e Ditta 3 sono Extra', [_turnoNomeHK('EXTRA 1 A.'), _turnoNomeHK('Ditta 2 R.'), _turnoNomeHK('Ditta 3'), _gtuTNomeHK('Ditta 1 A.')].join('|'), 'Extra 1 A.|Extra 2 R.|Extra 3|Extra 1 A.');
+  ok('la ditta resta la ditta', _turnoNomeHK('EXTRA') + ' ' + _turnoNomeHK('EXTRA 200'), 'Ditta Ditta 200');
+  [_turniSenzaEsclusi, _gtuSenzaEsclusi].forEach(function (F, i) {
+    var d = F({ giorni: [{ shifts: { 'Extra Lucia': 'SOUL N.', 'Extra Nora': '200', 'EXTRA': '200' } }, { shifts: { 'Extra Lucia': '', 'Extra Nora': 'SOUL' } }] }).giorni;
+    ok((i ? 'OPS' : 'Compass') + ': extra col SOUL nostra, chi fa le 200 della ditta', Object.keys(d[0].shifts).sort().join() + '|' + Object.keys(d[1].shifts).sort().join(), 'Ditta,Ditta Nora,Extra Lucia|Ditta Nora,Extra Lucia');
+  });
+  ok('in tabella dopo Roberta, nel gruppo housekeeping', turniOrdinaAltri(['Basile G.', 'Ditta', 'Extra 3', 'Extra BKF', 'Roberta', 'Extra 1 A.']).join() + ' ' + _turniGruppoAltri('Extra 3') + _turniGruppoAltri('Extra BKF'), 'Roberta,Extra 1 A.,Extra 3,Ditta,Extra BKF,Basile G. 01');
+  var box = { innerHTML: '' }, q0 = document.querySelectorAll, w0 = weekData, u0 = updateStaffPanelHeader, v0 = _turnoVista;
+  try {
+    document.querySelectorAll = function () { return [box]; }; updateStaffPanelHeader = function () {}; _turnoVista = null;
+    weekData = _turniSenzaEsclusi({ giorni: [{ label: 'Ven 1', date: '2027-01-01', shifts: { 'Matarese A.': 'SOUL', 'Ditta 1 A.': 'SOUL N', 'Ditta 2 R.': 'R', 'Ditta 3': '', 'Ditta': '200' } }] });
+    renderDay(0);
+    ok('Turno di oggi: l\'extra in turno si vede', /Extra 1/.test(box.innerHTML), true);
+    ok('Turno di oggi: chi non c\'e\' non e\' «non in servizio», la ditta no', /Extra 2|Extra 3|Ditta/.test(box.innerHTML), false);
+  } finally { document.querySelectorAll = q0; weekData = w0; updateStaffPanelHeader = u0; _turnoVista = v0; }
+  ok('Crea turnazione: gli extra numerati non raddoppiano EXTRA A. e R.', _tcPersoneIniziali([], '2027-01-04', { giorni: [{ shifts: { 'Extra 1 A.': 'SOUL', 'Anushka': 'SOUL', 'Matarese A.': 'SOUL' } }] }).some(function (p) { return /Extra 1/.test(p.nome); }), false);
+})();

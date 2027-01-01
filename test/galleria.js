@@ -1109,7 +1109,7 @@ sez('Galleria: Crea Turnazione identica a Compass, dietro il PIN (04/12/2026)');
     [/\b_turniDopoTesta\b/g, '_gtuDopoTesta'], [/\b_turniGruppoAltri\b/g, '_gtuGruppoAltri'], [/\bSTAFF_CESSATI\b/g, 'GTU_STAFF_CESSATI'], [/\bALL_STAFF\b/g, 'GTC_ALL_STAFF'],
     [/\bturniVoceStorico\b/g, 'gtuVoceStorico'], [/\b_annoPlausibile\b/g, '_gtuAnnoPlausibile'], [/\b_tpFmtDate\b/g, '_gtFmtDate'], [/\b_tpData\b/g, '_gtData'],
     [/\b_tpFresco\b/g, '_gtcFresco'], [/\b_tpLetteAlle\b/g, '_gtcLetteAlle'], [/\bturniPrefLoad\b/g, '_gtcPrefLoad'], [/\bweekData\b/g, '_gtcWd'], [/\b_agArch\b/g, '_gtcArchTurni'],
-    [/\b_turnoEscluso\b/g, '_gtcTurnoEscluso'], [/\b_qmVistaAttiva\b/g, '_gtcVista'], [/\b_qmOccupato\b/g, '_gtcOccupato'], [/turni-crea-content/g, 'gtc-content']];
+    [/\b_turnoExtraNostra\b/g, '_gtuTExtraNostra'], [/\b_turnoEscluso\b/g, '_gtcTurnoEscluso'], [/\b_qmVistaAttiva\b/g, '_gtcVista'], [/\b_qmOccupato\b/g, '_gtcOccupato'], [/turni-crea-content/g, 'gtc-content']];
   var avanti = function (x) { var t = String(x); R.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; };
   // Diverse di proposito: dove sta la bozza (memoria + Worker invece di localStorage + KV) e
   // l'ingresso della pagina (PIN). Tutto il resto è identico.

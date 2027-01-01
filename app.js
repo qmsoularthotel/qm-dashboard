@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1454-20270101';
+const QM_APPJS_V='1456-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -230,7 +230,7 @@ REGOLE:
 1. Per i dipendenti fissi: abbina il nome del planning al più simile in lista (es. "MADDALONI" → "Maddaloni M.", "De Rosa" → "De Rosa T.") e usa il nome della lista come chiave.
 2. Per l'Housekeeping: il personale cambia ogni settimana. Usa il nome ESATTAMENTE come scritto nel planning (es. "Extra Maria", "Rossi A."). Non tentare di abbinarlo a nessuna lista.
 3. Includi TUTTE le persone visibili nel planning senza saltarne nessuna, compresa Grasso (Amministrazione): il programma la tiene da parte da solo.
-4bis. Ogni riga è una persona: leggi i valori di una riga SOLO nella sua riga. Se una cella ha il trattino, scrivi "-" per QUELLA persona e non spostare i valori delle righe sotto o sopra. La riga "EXTRA" senza nome è la ditta esterna (camere 200): il valore "200" appartiene solo a lei.
+4bis. Ogni riga è una persona: leggi i valori di una riga SOLO nella sua riga. Se una cella ha il trattino, scrivi "-" per QUELLA persona e non spostare i valori delle righe sotto o sopra. La riga "EXTRA" senza nome e senza numero è la ditta esterna (camere 200): il valore "200" appartiene solo a lei.
 4. Celle con solo un trattino ("-") → metti esattamente "-" nel JSON, NON convertirlo in "R": il trattino indica una persona non pertinente quel giorno (es. non ancora in servizio quella settimana), diverso da un riposo vero. Celle con solo "." o completamente vuote → metti "R".
 5. "R" da solo → "R" (riposo). "P" è turno valido (presenza), NON è riposo.
 6. Qualsiasi altro valore ("P", "AC", "CG", "AG", "CC", "NC", "NG", "FERIE", "9-17", ecc.) → valore ESATTO della cella.
@@ -702,9 +702,9 @@ const TURNI_DOPO={'Vatiero R.':'Perez L.'};
 const TURNI_GRUPPI_ALTRI=[['Matarese A.','Cavaliere L.','Sarnataro A.','Anushka','Roberta','Ditta'],
   ['Amorese S.','Battaglia A.','Extra BKF','Ferace C.','Panagodage S.'],['Basile G.']];
 const TURNI_ORDINE_ALTRI=TURNI_GRUPPI_ALTRI.flat();
-function _turniGruppoAltri(n){const i=TURNI_GRUPPI_ALTRI.findIndex(g=>g.indexOf(n)>=0);return i<0?TURNI_GRUPPI_ALTRI.length:i;}
+function _turniGruppoAltri(n){const i=TURNI_GRUPPI_ALTRI.findIndex(g=>g.indexOf(n)>=0);return i<0?(_turnoExtraNostra(n)?0:TURNI_GRUPPI_ALTRI.length):i;}
 function turniOrdinaAltri(nomi){
-  const pos=n=>{const i=TURNI_ORDINE_ALTRI.indexOf(n);return i<0?999:i;};
+  const pos=n=>{const i=TURNI_ORDINE_ALTRI.indexOf(n);return i<0?(_turnoExtraNostra(n)?TURNI_ORDINE_ALTRI.indexOf('Ditta')-.5:999):i;};
   return nomi.slice().sort((a,b)=>pos(a)-pos(b)||a.localeCompare(b));
 }
 // Linea più spessa fra Maddaloni/Presta e il resto del ricevimento (QM, 19/11/2026).
@@ -915,8 +915,12 @@ function _turnoEscluso(nome){
 // planning è scritto "Extra …" è della ditta e si chiama "Ditta …". Fanno eccezione Roberta
 // e Anushka, interne: "Extra Rob…" e "Extra Anu…" diventano sempre "Roberta" e "Anushka".
 // Gli "Extra" della reception (Extra Night, Extra Angelica…) non si toccano.
+// Gli extra numerati («EXTRA 1 A.», «EXTRA 2 R.», «EXTRA 3», e «Ditta 1 A.» gia' salvati cosi') sono
+// NOSTRI, lavorano al SoulArt, non della ditta (QM, 01/01/2027: in Overview non comparivano).
+function _turnoExtraNostra(n){const s=String(n||'').trim().toLowerCase();return /^extra\b/.test(s)&&!Object.values(DEPTS).some(d=>d.members.some(m=>m.toLowerCase()===s));}
 function _turnoNomeHK(nome){
   const n=String(nome||'').trim();
+  const num=n.match(/^(?:extra|ditta)\s*(\d{1,2}(?!\d).*)$/i);if(num)return'Extra '+num[1];
   // "Extra A" / "Extra R" (e "Ditta A" / "Ditta R" già scritti così) sono Anushka e Roberta,
   // interne, non la ditta (QM, 19/11/2026).
   if(/^(extra|ditta)\s+a\.?$/i.test(n))return'Anushka';
@@ -958,6 +962,12 @@ function _turniSenzaEsclusi(data){
       if(!ditta.some(d=>e200(g.shifts[d]))){g.shifts.Ditta=g.shifts[n];ditta.push('Ditta');}
       g.shifts[n]='-';
     });
+  });
+  // «EXTRA LUCIA» col SOUL e mai con le 200: e' una nostra extra, non la ditta (01/01/2027). Si guarda la settimana.
+  const gg=((data&&data.giorni)||[]).filter(g=>g&&g.shifts),w={};
+  gg.forEach(g=>Object.keys(g.shifts).forEach(n=>{if(/^ditta\b/i.test(n)&&!DEPTS.hk.members.includes(n))(w[n]=w[n]||[]).push(String(g.shifts[n]||'').trim());}));
+  Object.keys(w).filter(n=>w[n].some(v=>/^soul\b/i.test(v))&&!w[n].some(v=>/^200\b/.test(v))).forEach(n=>{
+    const nn=n.replace(/^ditta\b/i,'Extra');gg.forEach(g=>{if(n in g.shifts){g.shifts[nn]=g.shifts[n];delete g.shifts[n];}});
   });
   return data;
 }
@@ -1151,7 +1161,7 @@ function renderDay(idx){
   const nonServizio=[
     ...ALL_STAFF.filter(n=>shiftsKeys.has(n.toLowerCase())&&IS_REST(getShift(shifts,n))&&!IS_DASH(getShift(shifts,n))),
     ...extraNames.filter(n=>IS_REST(getShift(shifts,n))&&!IS_DASH(getShift(shifts,n)))
-  ].filter(n=>!_turnoExtraHK(n)&&!_turnoDitta(n));
+  ].filter(n=>!_turnoExtraHK(n)&&!_turnoExtraNostra(n)&&!_turnoDitta(n));
   // Motivo dell'assenza per differenziare la striscia "Non in servizio" — riposo è normale
   // (grigio), ferie è pianificato (ambra), malattia è l'unico che merita davvero attenzione (rosso)
   function _absenceReason(v){
@@ -23215,7 +23225,8 @@ function _tcPersoneIniziali(l,lun,wd){
   if(prec&&prec.persone&&prec.persone.length)return _tcSistemaPersone(prec.persone.map(p=>({nome:p.nome,rep:p.rep})));
   const tutti={};
   ((wd&&wd.giorni)||[]).forEach(g=>Object.keys(g.shifts||{}).forEach(n=>{tutti[n]=1;}));
-  let nomi=Object.keys(tutti).filter(n=>!STAFF_CESSATI[n]);
+  // Gli extra numerati nella bozza hanno gia' le righe EXTRA A. / EXTRA R.: non si aggiungono da soli.
+  let nomi=Object.keys(tutti).filter(n=>!STAFF_CESSATI[n]&&!_turnoExtraNostra(n));
   if(!nomi.length)nomi=ALL_STAFF.filter(n=>!STAFF_CESSATI[n]&&!/^extra\b/i.test(n));
   const fo=turniOrdina(nomi.filter(n=>_tcReparto(n)==='fo'));
   const altri=turniOrdinaAltri(nomi.filter(n=>_tcReparto(n)!=='fo'));
@@ -23401,7 +23412,7 @@ function _tcArchivio(arch,wd){
     if(!iso||iso<TC_ARCH_DAL||!g)return;
     const lun=_tcLunedi(iso),p=(_tcDa(iso).getDay()+6)%7,w=out[lun]||(out[lun]={});
     const sh=Object.assign({},g.esclusi||{},g.shifts||{});
-    Object.keys(sh).forEach(n=>{const nn=TC_RINOMINA[n]||n;if(/^ditta\b/i.test(nn))return;(w[nn]=w[nn]||['','','','','','',''])[p]=String(sh[n]||'');});
+    Object.keys(sh).forEach(n=>{const nn=TC_RINOMINA[n]||n;if(/^ditta\b/i.test(nn)||_turnoExtraNostra(n))return;(w[nn]=w[nn]||['','','','','','',''])[p]=String(sh[n]||'');});
   };
   Object.keys(arch||{}).forEach(k=>{const v=arch[k];(v&&Array.isArray(v.giorni)?v.giorni:[]).forEach(g=>{if(g)metti(g.data,g);});});
   // il turno caricato ora vince sull'archivio per i suoi giorni
