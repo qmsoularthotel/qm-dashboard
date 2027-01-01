@@ -32,6 +32,7 @@ Qui non è mai successo perché li tocca praticamente solo il QM da una postazio
 | Gli oggetti si scendono ricorsivamente — serve al DVR, annidato per società | `_qmFondiElenchi` |
 | Un array che **non** è fatto di record con `id` (le `tipologie`) è un'impostazione, non un registro: vince il locale e non si unisce | `_qmElencoRecord` |
 | Senza aver mai letto il cloud in quella sessione **non si scrive** | `_qmSalvaArchivio` |
+| Un dato non toccato qui lascia vincere il cloud (impronta `qmimp:`, 01/01/2027) | `_qmImpronte`, `_qmFermo`; in OPS `_grImpronte`, `_grFermo` |
 | Anche la lettura fonde: una scrittura non andata a buon fine non si butta via riaprendo | `_qmLeggiArchivio` |
 | Le eliminazioni lasciano l'id in `_rimossi` dentro l'archivio stesso, altrimenti la fusione le rimetterebbe dentro | `_qmSegnaRimosso` |
 | **L'id va segnato PRIMA di salvare l'elenco**, e la chiamata è facilissima da dimenticare: `resiDelRow` non ce l'aveva, e il cestino dei resi non cancellava nulla — la riga spariva per un istante e tornava al primo giro, senza nessun errore a schermo. Una sentinella in `test/controlli.js` controlla che ogni funzione di eliminazione la contenga | `resiDelRow`, `resiDelRitiro`, `dvrEmpDelete`, `dvrDelete`, e le due della biancheria |

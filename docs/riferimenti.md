@@ -302,6 +302,18 @@ nelle 36 viste, nessun errore JavaScript).
 - **Interruttori del Pannello App** (`qm_app_status`, un dato solo): un PC aperto da ore rimetteva gli altri com'erano.
 - **Gruppi e note colazione, categorie spese**: ora fra i `QM_ELENCHI_CONDIVISI`. Senza base vale il cloud.
 
+**Controllo totale (terzo giro, stesso giorno).**
+- *Dati senza orario di modifica* (dotazione, fatture, data d'inizio della biancheria, schede DVR, e gli stessi in
+  Compass OPS): due postazioni che li correggevano, vinceva sempre la copia di chi salvava per ultimo, anche vecchia.
+  Ora ogni browser tiene l'**impronta** di cosa c'era sul cloud (`qmimp:<chiave>`, `_qmImpronte` / `_grImpronte`):
+  cio' che qui non e' stato toccato lascia vincere il cloud. L'impronta si scrive **dopo** la copia locale e solo se
+  la copia e' entrata. Senza impronta, in lettura vale il cloud e in salvataggio vale quello scritto qui.
+- *Cambio d'ora*: «24 ore prima» non e' sempre «il giorno prima». Il giro Art Resort di lunedi' 29/03/2027 si sarebbe
+  fermato a sabato 27. Per i giorni si usa `new Date(anno,mese,giorno±1)`, per contarli `Math.round`, mai
+  `getTime()±86400000` ne' `Math.floor`/`ceil`.
+- *Piccoli*: «1,5» nella giacenza dell'Inventario valeva 1 (`_invQtaLetta`); una distinta segnata senza aver letto il
+  cloud non scrive piu' alla cieca (`_biaDistSegna`, `_gbDistSegna`).
+
 ### Ricerca difetti del 05/12/2026 (settimana 29/11–05/12, lavoro dal Mac dell'hotel)
 
 | Controllo | Esito |

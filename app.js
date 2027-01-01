@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1451-20270101';
+const QM_APPJS_V='1453-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2777,7 +2777,7 @@ function dvrRenderDipendenti(){
     const scadContrFmt=it.scadenzaContratto?new Date(it.scadenzaContratto).toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
     const _scadMs=it.scadenzaContratto?new Date(it.scadenzaContratto).setHours(0,0,0,0):null;
     const _now=new Date().setHours(0,0,0,0);
-    const _daysLeft=_scadMs!==null?Math.ceil((_scadMs-_now)/86400000):null;
+    const _daysLeft=_scadMs!==null?Math.round((_scadMs-_now)/86400000):null;
     const scadExpired=_daysLeft!==null&&_daysLeft<0;
     const scadSoon=_daysLeft!==null&&_daysLeft>=0&&_daysLeft<=30;
     const scadColor=scadExpired?'var(--red)':scadSoon?'var(--amber)':'var(--text-dim)';
@@ -3112,7 +3112,7 @@ function _miniappDvrConta(){
   let scaduti=0,inScadenza=0;
   try{DVR_SOC_KEYS.forEach(soc=>{(DVR_DATA[soc]?.dipendenti||[]).forEach(it=>{
     if(!it.scadenzaContratto)return;
-    const g=Math.ceil((new Date(it.scadenzaContratto).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/86400000);
+    const g=Math.round((new Date(it.scadenzaContratto).setHours(0,0,0,0)-new Date().setHours(0,0,0,0))/86400000);
     if(g<0)scaduti++;else if(g<=30)inScadenza++;});});}catch(e){}
   return{scaduti,inScadenza};
 }
@@ -7556,7 +7556,7 @@ const LS={
             if(cv!=null&&/^(bkfGroups|bkfNotes|spese_cat_override)$/.test(k)&&_qmBaseLeggi('qm_'+k)==null)_qmLocaleScrivi('qm_'+k,json.value);
             const r=_qmElencoAssorbi('qm_'+k,cv,vuoto,dopo);
             if(r.diverso&&cv!=null)_qmElencoSalva('qm_'+k,vuoto,dopo,true);
-          }else localStorage.setItem('qm_'+k,json.value);
+          }else{localStorage.setItem('qm_'+k,json.value);if(k==='dvr')_qmImpronteScrivi('qm_dvr',JSON.parse(json.value));}
           // Per weekData/arriviData: aggiorna timestamp visivo se cloud ha _ts
           if(k==='weekData'||k==='arriviData'){
             try{
@@ -13322,10 +13322,10 @@ function invRenderMoves(catalog,moves){
   const schede=mostra.map(k=>{
     const mm=sett[k],out=mm.filter(m=>m.type==='out'),inn=mm.filter(m=>m.type==='in'),cnt=mm.filter(m=>m.type==='init');
     const fine=k+6*86400000,oggiK=_invLunedi(Date.now()).getTime();
-    const tit=k===oggiK?'Questa settimana':k===oggiK-7*86400000?'La settimana scorsa':'Settimana '+periodo(k,fine);
+    const tit=k===oggiK?'Questa settimana':k===_invLunedi(oggiK-7*86400000).getTime()?'La settimana scorsa':'Settimana '+periodo(k,fine);
     const pezzi=out.reduce((x,m)=>x+(+m.qty||0),0);
     const sint=[out.length?`${out.length} uscit${out.length===1?'a':'e'}`:'',inn.length?`${inn.length} entrat${inn.length===1?'a':'e'}`:'',cnt.length?`${cnt.length} conteggi${cnt.length===1?'o':''}`:''].filter(Boolean).join(' · ');
-    return`<div class="inv6-sett"><div class="inv6-st"><div><b>${tit}</b><span>${k===oggiK||k===oggiK-7*86400000?periodo(k,fine)+' · ':''}${sint}</span></div></div>
+    return`<div class="inv6-sett"><div class="inv6-st"><div><b>${tit}</b><span>${k===oggiK||k===_invLunedi(oggiK-7*86400000).getTime()?periodo(k,fine)+' · ':''}${sint}</span></div></div>
       ${gruppo('↓','Usciti',out,m=>riga(m,'−'+(+m.qty)+un(m.barcode)))}
       ${gruppo('↑','Entrati',inn,m=>riga(m,'+'+(+m.qty)+un(m.barcode)))}
       ${gruppo('=','Conteggi',cnt,m=>{const d=delta[m.id];const ex=d==null?'<span class="inv6-dl">primo conteggio</span>':d===0?'<span class="inv6-dl">tornava</span>':`<span class="inv6-dl ${d<0?'meno':'piu'}">${d<0?'mancavano '+(-d):d+' in più'}</span>`;return riga(m,'contati '+(+m.qty)+un(m.barcode),ex);})}
@@ -13342,6 +13342,8 @@ async function invDeleteMove(id){
   _qmElencoSalva('qm_inv_moves_'+_invWh,[],_invRidisegna);
   invRender();
 }
+// «1,5» e «1.5» valgono uguale; testo, vuoto e negativi = null (parseFloat leggeva «1,5» come 1).
+function _invQtaLetta(v){const t=String(v==null?'':v).trim().replace(',','.');return /^\d+(\.\d+)?$/.test(t)?+t:null;}
 async function invEditQty(bc,currentQty){
   let catalog={};
   try{catalog=JSON.parse(localStorage.getItem('qm_inv_catalog_'+_invWh)||'{}');}catch(e){}
@@ -13349,8 +13351,8 @@ async function invEditQty(bc,currentQty){
   const val=await cqChiedi('Correggere la quantità in stock?','<strong>'+_esc(p.name)+'</strong>',
     {etichetta:'Nuova quantità',valore:currentQty});
   if(val===null)return;
-  const n=parseFloat(val);
-  if(isNaN(n)||n<0){cqAvviso('Quantità non valida');return;}
+  const n=_invQtaLetta(val);
+  if(n===null){cqAvviso('Quantità non valida','Scrivi un numero, zero compreso.');return;}
   let moves=[];
   try{moves=JSON.parse(localStorage.getItem('qm_inv_moves_'+_invWh)||'[]');}catch(e){}
   moves.push({id:Date.now()+'_'+Math.random().toString(36).slice(2),barcode:bc,type:'init',qty:n,ts:Date.now(),note:'Rettifica da dashboard'});
@@ -16948,7 +16950,7 @@ function _resiGiorniDaUltimoRitiro(h){
   const rif=rit.length?rit[0]:(date.length?date[0]:null);
   if(!rif)return null;
   const oggi=new Date();oggi.setHours(0,0,0,0);
-  return Math.floor((oggi-rif)/86400000);
+  return Math.round((oggi-rif)/86400000);
 }
 
 // Il form di inserimento è sempre visibile in cima alla vista: il bottone "+ Nuovo reso"
@@ -17652,12 +17654,14 @@ const _biaDistStampata=(hotel,data)=>!!_biaDist[_biaDistId(hotel,data)];
 // piccolo: qui si perdono promemoria invece che dati, ma il meccanismo e' identico.
 // Le date segnate sono solo aggiunte: l'unione non puo' che crescere.
 async function _biaDistSegna(hotel,data){
-  _biaDist[_biaDistId(hotel,data)]=Date.now();
+  _biaDist[_biaDistId(hotel,data)]=Date.now();let letto=false;
   try{
     const v=await kvGet(BIA_DIST_KEY);
-    if(v)_biaDistUnisci(JSON.parse(v)||{});
+    if(v){_biaDistUnisci(JSON.parse(v)||{});letto=true;}
   }catch(e){}
   try{localStorage.setItem(BIA_DIST_KEY,JSON.stringify(_biaDist));}catch(e){}
+  // Cloud non letto e qui c'e' gia' altro: non si scrive alla cieca (i numeri dati altrove sparirebbero).
+  if(!letto&&Object.keys(_biaDist).length>1)return;
   kvSet(BIA_DIST_KEY,JSON.stringify(_biaDist)).catch(()=>{});
 }
 // Aggiunge cio' che manca. Per i NUMERI delle distinte vince il cloud: un numero gia' dato e'
@@ -17722,7 +17726,7 @@ function _biaGiroCalPrec(d){
     x.setDate(x.getDate()-1);
     if(BIA_GIORNI_GIRO.includes(x.getDay()))return x;
   }
-  return new Date(d.getTime()-86400000);
+  return new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);   // mai «24 ore fa»: col cambio d'ora salta un giorno
 }
 function _biaGiornoGiro(d){return BIA_GIORNI_GIRO.includes(d.getDay());}
 // Primo giorno di calendario in cui Raimondo passa DOPO d: la data proposta per la distinta.
@@ -17762,7 +17766,7 @@ function _biaPeriodoTxt(per){
 // martedì/giovedì/sabato: se un giro salta, il successivo copre da solo il buco.
 function _biaPeriodo(hotel,dataGiro){
   const d=_biaParse(dataGiro);if(!d)return null;
-  const al=new Date(d.getTime()-86400000);
+  const al=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);   // mai «24 ore fa»: col cambio d'ora salta un giorno (01/01/2027)
   const prec=_biaGiri(hotel).filter(g=>{const gd=_biaParse(g.data);return gd&&gd<d;});
   let dal,fonte;
   if(prec.length){
@@ -18490,7 +18494,7 @@ function _biaContaAppello(h,c,fino){
   const oggiS=_biaFmt(_biaOggi());
   // Dopo il conteggio: consumi (d,T], giri (d,T], resi (d,T].
   const dopoG=[],dopoSenza=[],senzaPortato=[];
-  for(const x=new Date(d.getTime()+86400000);x<=T;x.setDate(x.getDate()+1))dopoG.push(_biaFmt(x));
+  for(const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);x<=T;x.setDate(x.getDate()+1))dopoG.push(_biaFmt(x));
   const consDopo=dopoG.map(ds=>{const k=_biaConsumi(h).find(z=>z.data===ds);if(!k&&ds!==oggiS)dopoSenza.push(ds);return k;}).filter(Boolean);
   const giriDopo=_biaGiri(h).filter(g=>{const x=_biaParse(g.data);return x&&x>d&&x<=T;});
   giriDopo.forEach(g=>{if(!_biaRegistrato(g))senzaPortato.push(g.data);});
@@ -21876,30 +21880,51 @@ function _qmTieniChiusure(prec,m,rimossi){
 // puo' toccare (Giacenza), una correzione scrive `mod`. Si guarda mod, se c'e', poi ts.
 const _qmQuando=x=>typeof x.mod==='number'?x.mod:x.ts;
 function _qmPiuRecente(r,l){const a=r&&_qmQuando(r),b=l&&_qmQuando(l);return(typeof a==='number'&&typeof b==='number'&&a>b)?'r':'l';}
-function _qmUnisciRecord(remoto,locale,rimossi){
+// IMPRONTA DEL CLOUD (01/01/2027): cosa c'era sul cloud l'ultima volta, record per record e campo per campo.
+// Quello che qui e' rimasto uguale all'impronta non e' stato toccato da questa postazione: se il cloud ora ha
+// altro, l'ha corretto un altro PC e vince il cloud. Prima, per dotazione, fatture, data d'inizio e scadenze DVR
+// (senza orario di modifica) vinceva sempre la copia di qui, anche vecchia: la correzione spariva. Si tengono
+// solo impronte corte, non una seconda copia: la memoria del browser e' gia' stata piena (30/12/2026).
+function _qmImpronta(x){const s=JSON.stringify(x)||'';let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return s.length+':'+(h>>>0).toString(36);}
+function _qmImpronte(v,p,out){
+  out=out||{};p=p||'';
+  Object.keys(v||{}).forEach(k=>{
+    const x=v[k],q=p+k;if(k==='_rimossi')return;
+    if(_qmElencoRecord(x))x.forEach(r=>{out[q+'#'+r.id]=_qmImpronta(r);});
+    else if(x&&typeof x==='object'&&!Array.isArray(x))_qmImpronte(x,q+'/',out);
+    else out[q]=_qmImpronta(x);
+  });
+  return out;
+}
+// Senza impronta (prima volta): `_mai`, e leggendo vale il cloud per i campi senza orario.
+function _qmImpronteLeggi(key){try{const s=localStorage.getItem('qmimp:'+key);if(s)return JSON.parse(s);}catch(e){}return{_mai:1};}
+function _qmImpronteScrivi(key,v){try{localStorage.setItem('qmimp:'+key,JSON.stringify(_qmImpronte(v)));}catch(e){try{localStorage.removeItem('qmimp:'+key);}catch(x){}}}
+const _qmFermo=(imp,q,l)=>!!imp&&(imp._mai?false:imp[q]===_qmImpronta(l));
+function _qmUnisciRecord(remoto,locale,rimossi,imp,p){
   const out=[],pos={};
   [].concat(remoto||[],locale||[]).forEach(m=>{
     if(!m||!m.id)return;
     if(rimossi&&rimossi.has(m.id))return;
     if(!(m.id in pos)){pos[m.id]=out.length;out.push(_qmTieniChiusure(null,m,rimossi));return;}
     const prec=out[pos[m.id]];
-    out[pos[m.id]]=_qmPiuRecente(prec,m)==='r'?_qmTieniChiusure(m,prec,rimossi):_qmTieniChiusure(prec,m,rimossi);
+    out[pos[m.id]]=_qmPiuRecente(prec,m)==='r'||_qmFermo(imp,p+m.id,m)?_qmTieniChiusure(m,prec,rimossi):_qmTieniChiusure(prec,m,rimossi);
   });
   return out;
 }
 // Fusione ricorsiva: gli elenchi di record si uniscono, gli oggetti si scendono (serve al
 // DVR, che è annidato per società), tutto il resto è un'impostazione e vince il locale.
-function _qmFondiElenchi(remoto,locale,rimossi){
+function _qmFondiElenchi(remoto,locale,rimossi,imp,p){
+  p=p||'';
   const ogg=v=>v&&typeof v==='object'&&!Array.isArray(v);
   const R=ogg(remoto)?remoto:{},L=ogg(locale)?locale:{};
   const out={};
   [...new Set([...Object.keys(R),...Object.keys(L)])].forEach(k=>{
     const r=R[k],l=L[k];
-    if(_qmElencoRecord(r)&&_qmElencoRecord(l))out[k]=_qmUnisciRecord(r,l,rimossi);
+    if(_qmElencoRecord(r)&&_qmElencoRecord(l))out[k]=_qmUnisciRecord(r,l,rimossi,imp,p+k+'#');
     else if(_qmElencoRecord(r)&&(l===undefined||l===null))out[k]=r;
     else if(_qmElencoRecord(l)&&(r===undefined||r===null))out[k]=l;
-    else if(ogg(r)&&ogg(l))out[k]=_qmFondiElenchi(r,l,rimossi);
-    else out[k]=(l!==undefined&&l!==null)?l:r;
+    else if(ogg(r)&&ogg(l))out[k]=_qmFondiElenchi(r,l,rimossi,imp,p+k+'/');
+    else out[k]=(l===undefined||l===null||(r!==undefined&&r!==null&&imp&&(imp._leggo||_qmFermo(imp,p+k,l))))?r:l;
   });
   return out;
 }
@@ -21916,7 +21941,7 @@ async function _qmSalvaArchivio(key,locale){
       const j=await r.json();
       const remoto=j&&j.value?JSON.parse(j.value):{};
       const rim=[...new Set([].concat((remoto&&remoto._rimossi)||[],(locale&&locale._rimossi)||[]))];
-      finale=_qmFondiElenchi(remoto,locale,new Set(rim));
+      finale=_qmFondiElenchi(remoto,locale,new Set(rim),_qmImpronteLeggi(key));
       if(rim.length)finale._rimossi=rim.slice(-300);
       letto=_qmArchivioLetto[key]=true;
     }
@@ -21924,9 +21949,10 @@ async function _qmSalvaArchivio(key,locale){
   // Senza aver mai letto il cloud in questa sessione non si scrive: sarebbe sovrascrivere
   // alla cieca, che è esattamente come sono spariti dati il 24 agosto.
   if(!letto&&!_qmArchivioLetto[key]){try{setSyncStatus('error');}catch(e){}return locale;}
-  try{localStorage.setItem(key,JSON.stringify(finale));}catch(e){}
+  let entrata=true;try{localStorage.setItem(key,JSON.stringify(finale));}catch(e){entrata=false;try{localStorage.removeItem('qmimp:'+key);}catch(x){}}
   try{setSyncStatus('syncing');}catch(e){}
   const ok=await kvSetMano(key,JSON.stringify(finale));
+  if(ok&&entrata)_qmImpronteScrivi(key,finale);
   try{setSyncStatus(ok?'ok':'error');}catch(e){}
   return finale;
 }
@@ -21947,9 +21973,13 @@ async function _qmLeggiArchivio(key,vuoto){
   try{const l=localStorage.getItem(key);if(l)locale=JSON.parse(l);}catch(e){}
   if(remoto===null&&locale===null)return Object.assign({},vuoto);
   if(remoto===null)return Object.assign({},vuoto,locale);
-  if(locale===null)return Object.assign({},vuoto,remoto);
+  const imp=_qmImpronteLeggi(key);if(imp._mai)imp._leggo=1;
+  // Prima la copia di qui, poi l'impronta: un'impronta nuova su una copia vecchia la farebbe sembrare toccata qui.
+  const tieni=v=>{try{localStorage.setItem(key,JSON.stringify(v));_qmImpronteScrivi(key,remoto);}catch(e){try{localStorage.removeItem('qmimp:'+key);}catch(x){}}return Object.assign({},vuoto,v);};
+  if(locale===null)return tieni(remoto);
   const rim=[...new Set([].concat(remoto._rimossi||[],locale._rimossi||[]))];
-  return Object.assign({},vuoto,_qmFondiElenchi(remoto,locale,new Set(rim)));
+  const fuso=_qmFondiElenchi(remoto,locale,new Set(rim),imp);if(rim.length)fuso._rimossi=rim.slice(-300);
+  return tieni(fuso);
 }
 
 // ── Il polling si ferma a scheda nascosta — `_qmPolling` ────────────────────

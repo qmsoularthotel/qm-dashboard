@@ -7676,3 +7676,37 @@ sez('Più postazioni sullo stesso dato: niente si sovrascrive');
   ok('gruppi, note e categorie: fusione', /_qmElencoSalva\('qm_bkfGroups'/.test(String(bkfSaveOps)) && /_qmElencoSalva\('qm_bkfNotes'/.test(String(bkfSaveOps)) && /_qmElencoSalva\(SPESE_CAT_OVERRIDE_KEY/.test(String(speseCatSetOverride)), true);
   ok('…e sono fra gli elenchi condivisi', ['qm_bkfGroups', 'qm_bkfNotes', 'qm_spese_cat_override'].every(function (k) { return QM_ELENCHI_CONDIVISI.hasOwnProperty(k); }), true);
 })();
+
+sez('Correzioni fatte da un altro PC su dati senza orario, e cambio d\'ora (01/01/2027)');
+(function () {
+  var c = function (x) { return JSON.parse(JSON.stringify(x)); };
+  var base = { dotazione: { sa: { Federa: 100, Viso: 50 } }, inizio: { sa: '01/09/2026' }, visite: [{ id: 'v1', nome: 'Prova Uno', scadenza: '2026-12-01' }, { id: 'v2', nome: 'Prova Due', scadenza: '2026-12-02' }] };
+  var cloud = c(base); cloud.dotazione.sa.Federa = 120; cloud.visite[0].scadenza = '2027-12-01';
+  var qui = c(base); qui.dotazione.sa.Viso = 60; qui.visite[1].scadenza = '2027-12-02';
+  [['Compass', _qmFondiElenchi, _qmImpronte], ['Galleria', _grFondiElenchi, _grImpronte]].forEach(function (x) {
+    var f = x[1](cloud, qui, new Set(), x[2](base)), n = x[0] + ': ';
+    ok(n + 'la correzione dell\'altro PC resta (campo)', f.dotazione.sa.Federa, 120);
+    ok(n + 'la correzione di qui resta (campo)', f.dotazione.sa.Viso, 60);
+    ok(n + 'la correzione dell\'altro PC resta (scheda senza orario)', f.visite[0].scadenza, '2027-12-01');
+    ok(n + 'la correzione di qui resta (scheda senza orario)', f.visite[1].scadenza, '2027-12-02');
+    ok(n + 'riportare un valore com\'era non si perde', x[1]({ a: { q: 5 } }, { a: { q: 3 } }, new Set(), x[2]({ a: { q: 5 } })).a.q, 3);
+    ok(n + 'prima lettura senza impronta: vale il cloud', x[1](cloud, qui, new Set(), { _mai: 1, _leggo: 1 }).dotazione.sa.Federa, 120);
+    ok(n + 'salvando senza impronta: vale quello scritto qui', x[1](cloud, qui, new Set(), { _mai: 1 }).dotazione.sa.Federa, 100);
+  });
+  var g = { consumi: [{ id: 'k', v: 1 }], giri: [], dotazione: { ar: { Federa: 10 } }, inizio: { ar: '01/09/2026' }, fatture: { 'ar|2026-12': { q: { Federa: 1, Viso: 1 } } } };
+  var gc = c(g); gc.dotazione.ar.Federa = 12; gc.inizio.ar = '02/09/2026'; gc.fatture['ar|2026-12'].q.Federa = 7; gc.consumi[0].v = 9;
+  var gq = c(g); gq.fatture['ar|2026-12'].q.Viso = 4;
+  var gf = _gbFondi(gc, gq, _grImpronte(_gbMigra(c(g))));
+  ok('Galleria biancheria: dotazione, inizio e consumo corretti altrove', [gf.dotazione.ar.Federa, gf.inizio.ar, gf.consumi[0].v].join(), '12,02/09/2026,9');
+  ok('Galleria biancheria: fattura, restano tutte e due le correzioni', gf.fatture['ar|2026-12'].q.Federa + ' ' + gf.fatture['ar|2026-12'].q.Viso, '7 4');
+  // Ora legale: il 28/03/2027 dura 23 ore, il 25/10/2026 ne dura 25.
+  var eraG = _gb; _gb = { consumi: [], giri: [{ id: 'z', hotel: 'ar', data: '26/03/2027', consegnato: {}, ricevuto: {}, ts: 1 }] };
+  ok('cambio d\'ora: il giro di lunedi\' 29 marzo arriva a domenica 28', _gbFmt(_gbPeriodo('ar', '29/03/2027').al), '28/03/2027');
+  _gb = eraG;
+  ok('cambio d\'ora: nessun «24 ore fa» sui giorni della biancheria', [_biaPeriodo, _biaGiroCalPrec, _gbPeriodo, _gbGiroCalPrec].some(function (f) { return /getTime\(\)[-+]86400000/.test(String(f)); }), false);
+  ok('cambio d\'ora: giorni dei resi arrotondati', /Math\.floor\(\(oggi-rif\)/.test(String(_resiGiorniDaUltimoRitiro) + String(_grGiorniDaUltimoRitiro)), false);
+})();
+
+ok('Inventario: 1,5 vale uno e mezzo, testo e negativi no', [_invQtaLetta('1,5'), _invQtaLetta('1.5'), _invQtaLetta('0'), _invQtaLetta('-2'), _invQtaLetta(''), _invQtaLetta('3x')].join('|'), '1.5|1.5|0|||');
+ok('Inventario: la correzione usa quella lettura', /_invQtaLetta\(val\)/.test(String(invEditQty)), true);
+ok('distinte segnate: cloud non letto, non si scrive alla cieca', [_biaDistSegna, _gbDistSegna].every(function (f) { return /if\(!letto&&Object\.keys\(_\w+\)\.length>1\)return;[\s\S]*(kvSet|KvSet)\(/.test(String(f)); }), true);

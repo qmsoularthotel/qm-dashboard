@@ -388,12 +388,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2027-01-01.7';
+const QM_APP_BUILD='2027-01-01.9';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='230-20270101';
+const OPS_V='232-20270101';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -731,7 +731,7 @@ function _gbMigra(o){
 }
 // Fusione come in Compass (_qmUnisciRecord / _qmFondiElenchi): elenchi uniti per id, a
 // parità di id vince questa postazione; un id eliminato di proposito non torna dentro.
-function _gbUnisci(remoto,locale,rimossi){
+function _gbUnisci(remoto,locale,rimossi,imp,p){
   const out=[],pos={};
   [].concat(remoto||[],locale||[]).forEach(m=>{
     if(!m||!m.id||(rimossi&&rimossi.has(m.id)))return;
@@ -740,15 +740,16 @@ function _gbUnisci(remoto,locale,rimossi){
     // correzione fatta sull'altro PC deve arrivare qui (24/09/2026, 620 → 20 asciugamani).
     const prec=out[pos[m.id]];
     const q=x=>typeof x.mod==='number'?x.mod:x.ts;
-    if(!(prec&&typeof q(prec)==='number'&&typeof q(m)==='number'&&q(prec)>q(m)))out[pos[m.id]]=m;
+    // …e quella del cloud se qui il record non è stato toccato (impronta, vedi _grImpronta).
+    if(!_grFermo(imp,p+m.id,m)&&!(prec&&typeof q(prec)==='number'&&typeof q(m)==='number'&&q(prec)>q(m)))out[pos[m.id]]=m;
   });
   return out;
 }
-function _gbFondi(remoto,locale){
+function _gbFondi(remoto,locale,imp){
   const R=_gbMigra(remoto),L=_gbMigra(locale);
   const rim=[...new Set([].concat(R._rimossi||[],L._rimossi||[]))];
   const s=new Set(rim);
-  const out={consumi:_gbUnisci(R.consumi,L.consumi,s),giri:_gbUnisci(R.giri,L.giri,s)};
+  const out={consumi:_gbUnisci(R.consumi,L.consumi,s,imp,'consumi#'),giri:_gbUnisci(R.giri,L.giri,s,imp,'giri#')};
   if(rim.length)out._rimossi=rim.slice(-300);
   // Quantita' in fattura: per struttura|mese e per voce, vince questa postazione (come
   // _qmFondiElenchi in Compass). Una casella svuotata e' '' e non sparisce, cosi' non torna.
@@ -756,25 +757,26 @@ function _gbFondi(remoto,locale){
     const f={};
     [...new Set([...Object.keys(R.fatture||{}),...Object.keys(L.fatture||{})])].forEach(k=>{
       const r=(R.fatture||{})[k]||{},l=(L.fatture||{})[k]||{};
-      f[k]={q:Object.assign({},r.q||{},l.q||{}),ts:Math.max(r.ts||0,l.ts||0)};
+      f[k]={q:_gbFondiOgg(r.q||{},l.q||{},imp,'fatture/'+k+'/q'),ts:Math.max(r.ts||0,l.ts||0)};
     });
     out.fatture=f;
   }
-  if(R.inizio||L.inizio)out.inizio=Object.assign({},R.inizio||{},L.inizio||{});   // per struttura, vince questa postazione
+  if(R.inizio||L.inizio)out.inizio=_gbFondiOgg(R.inizio||{},L.inizio||{},imp,'inizio');   // per struttura, vince questa postazione
   // Conteggio a scorrere (25/11/2026): i conteggi sono un elenco a record come consumi e giri;
   // la dotazione (contratto, letti allestiti) si fonde campo per campo, vince questa
   // postazione (come _qmFondiElenchi in Compass). Senza queste righe la prima fusione col
   // cloud li buttava via.
-  if(R.conte||L.conte)out.conte=_gbUnisci(R.conte,L.conte,s);
-  if(R.dotazione||L.dotazione)out.dotazione=_gbFondiOgg(R.dotazione,L.dotazione);
+  if(R.conte||L.conte)out.conte=_gbUnisci(R.conte,L.conte,s,imp,'conte#');
+  if(R.dotazione||L.dotazione)out.dotazione=_gbFondiOgg(R.dotazione,L.dotazione,imp,'dotazione');
   return out;
 }
-function _gbFondiOgg(r,l){
+function _gbFondiOgg(r,l,imp,p){
+  const qui=()=>l===undefined||l===null||(r!==undefined&&r!==null&&imp&&(imp._leggo||_grFermo(imp,p,l)))?r:l;
   const ogg=v=>v&&typeof v==='object'&&!Array.isArray(v);
-  if(!ogg(r))return ogg(l)?l:(l!==undefined&&l!==null?l:r);
-  if(!ogg(l))return l!==undefined&&l!==null?l:r;
+  if(!ogg(r))return ogg(l)?l:qui();
+  if(!ogg(l))return qui();
   const out={};
-  [...new Set([...Object.keys(r),...Object.keys(l)])].forEach(k=>{out[k]=_gbFondiOgg(r[k],l[k]);});
+  [...new Set([...Object.keys(r),...Object.keys(l)])].forEach(k=>{out[k]=_gbFondiOgg(r[k],l[k],imp,p+'/'+k);});
   return out;
 }
 function _gbSegnaRimosso(arch,id){
@@ -801,10 +803,12 @@ async function _gbLeggi(key,vuoto){
     if(r.ok){const j=await r.json();letto=true;_gbCloudLetto=true;if(j&&j.value)remoto=_gbJson(j.value);}
   }catch(e){}
   try{const l=localStorage.getItem(key);if(l){locale=_gbJson(l);_gbDistVecchie(locale);}}catch(e){}
-  const fuso=_gbFondi(remoto||vuoto,locale||{});
-  try{localStorage.setItem(key,JSON.stringify(fuso));}catch(e){}
+  const imp=_grImpronteLeggi(key);if(imp._mai)imp._leggo=1;
+  const fuso=_gbFondi(remoto||vuoto,locale||{},imp);
+  let entrata=true;try{localStorage.setItem(key,JSON.stringify(fuso));}catch(e){entrata=false;try{localStorage.removeItem('qmimp:'+key);}catch(x){}}
+  if(remoto&&entrata)_grImpronteScrivi(key,_gbMigra(remoto));   // dopo la copia di qui, mai prima
   if(letto&&JSON.stringify(fuso)!==JSON.stringify(_gbMigra(remoto||{}))){
-    _gbKvSet(key,JSON.stringify(fuso)).then(ok=>_gbEsito(ok));
+    _gbKvSet(key,JSON.stringify(fuso)).then(ok=>{if(ok&&entrata)_grImpronteScrivi(key,fuso);_gbEsito(ok);});
   }
   if(!letto)_gbEsito(false,'cloud non raggiungibile: si lavora sulla copia di questo computer');
   return fuso;
@@ -816,11 +820,12 @@ async function _gbScrivi(key,locale){
   let finale=locale,letto=false;
   try{
     const r=await _gbFetch('/kv/get?key='+encodeURIComponent(key));
-    if(r.ok){const j=await r.json();finale=_gbFondi(j&&j.value?_gbJson(j.value):{},locale);letto=_gbCloudLetto=true;}
+    if(r.ok){const j=await r.json();finale=_gbFondi(j&&j.value?_gbJson(j.value):{},locale,_grImpronteLeggi(key));letto=_gbCloudLetto=true;}
   }catch(e){}
   if(!letto&&!_gbCloudLetto){_gbEsito(false);return locale;}
-  try{localStorage.setItem(key,JSON.stringify(finale));}catch(e){}
-  _gbEsito(await _gbKvSet(key,JSON.stringify(finale)));
+  let entrata=true;try{localStorage.setItem(key,JSON.stringify(finale));}catch(e){entrata=false;try{localStorage.removeItem('qmimp:'+key);}catch(x){}}
+  const ok=await _gbKvSet(key,JSON.stringify(finale));if(ok&&entrata)_grImpronteScrivi(key,finale);
+  _gbEsito(ok);
   return finale;
 }
 // L'esito del salvataggio si vede sempre, in alto: un salvataggio che non arriva sul
@@ -1193,12 +1198,13 @@ const _gbDistStampata=(hotel,data)=>!!_gbDist[_gbDistId(hotel,data)];
 // piccolo: qui si perdono promemoria invece che dati, ma il meccanismo e' identico.
 // Le date segnate sono solo aggiunte: l'unione non puo' che crescere.
 async function _gbDistSegna(hotel,data){
-  _gbDist[_gbDistId(hotel,data)]=Date.now();
+  _gbDist[_gbDistId(hotel,data)]=Date.now();let letto=false;
   try{
     const v=await _gbKvGet(GB_DIST_KEY);
-    if(v){const remoto=_gbJson(v)||{};Object.keys(remoto).forEach(k=>{if(!_gbDist[k])_gbDist[k]=remoto[k];});}
+    if(v){const remoto=_gbJson(v)||{};Object.keys(remoto).forEach(k=>{if(!_gbDist[k])_gbDist[k]=remoto[k];});letto=true;}
   }catch(e){}
   try{localStorage.setItem(GB_DIST_KEY,JSON.stringify(_gbDist));}catch(e){}
+  if(!letto&&Object.keys(_gbDist).length>1)return;   // cloud non letto: non si scrive alla cieca
   _gbKvSet(GB_DIST_KEY,JSON.stringify(_gbDist)).catch(()=>{});
 }
 async function _gbDistCarica(){
@@ -1214,7 +1220,7 @@ function _gbGiroCalPrec(d,h){
     x.setDate(x.getDate()-1);
     if(_gbCal(h).includes(x.getDay()))return x;
   }
-  return new Date(d.getTime()-86400000);
+  return new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);   // mai «24 ore fa»: col cambio d'ora salta un giorno
 }
 function _gbGiornoGiro(d,h){return _gbCal(h).includes(d.getDay());}
 // Primo giorno di calendario in cui Raimondo passa DOPO d: la data proposta per la distinta.
@@ -1254,7 +1260,7 @@ function _gbPeriodoTxt(per){
 // martedì/giovedì/sabato: se un giro salta, il successivo copre da solo il buco.
 function _gbPeriodo(hotel,dataGiro){
   const d=_gbParse(dataGiro);if(!d)return null;
-  const al=new Date(d.getTime()-86400000);
+  const al=new Date(d.getFullYear(),d.getMonth(),d.getDate()-1);   // mai «24 ore fa»: col cambio d'ora salta un giorno (01/01/2027)
   const prec=_gbGiri(hotel).filter(g=>{const gd=_gbParse(g.data);return gd&&gd<d;});
   let dal,fonte;
   if(prec.length){
@@ -2824,28 +2830,49 @@ function _grTieniChiusure(prec,m,rimossi){
 }
 const _grQuando=x=>typeof x.mod==='number'?x.mod:x.ts;
 function _grPiuRecente(r,l){const a=r&&_grQuando(r),b=l&&_grQuando(l);return(typeof a==='number'&&typeof b==='number'&&a>b)?'r':'l';}
-function _grUnisciRecord(remoto,locale,rimossi){
+// IMPRONTA DEL CLOUD (01/01/2027): cosa c'era sul cloud l'ultima volta, record per record e campo per campo.
+// Quello che qui e' rimasto uguale all'impronta non e' stato toccato da questa postazione: se il cloud ora ha
+// altro, l'ha corretto un altro PC e vince il cloud. Prima, per dotazione, fatture, data d'inizio e scadenze DVR
+// (senza orario di modifica) vinceva sempre la copia di qui, anche vecchia: la correzione spariva. Si tengono
+// solo impronte corte, non una seconda copia: la memoria del browser e' gia' stata piena (30/12/2026).
+function _grImpronta(x){const s=JSON.stringify(x)||'';let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))|0;return s.length+':'+(h>>>0).toString(36);}
+function _grImpronte(v,p,out){
+  out=out||{};p=p||'';
+  Object.keys(v||{}).forEach(k=>{
+    const x=v[k],q=p+k;if(k==='_rimossi')return;
+    if(_grElencoRecord(x))x.forEach(r=>{out[q+'#'+r.id]=_grImpronta(r);});
+    else if(x&&typeof x==='object'&&!Array.isArray(x))_grImpronte(x,q+'/',out);
+    else out[q]=_grImpronta(x);
+  });
+  return out;
+}
+// Senza impronta (prima volta): `_mai`, e leggendo vale il cloud per i campi senza orario.
+function _grImpronteLeggi(key){try{const s=localStorage.getItem('qmimp:'+key);if(s)return JSON.parse(s);}catch(e){}return{_mai:1};}
+function _grImpronteScrivi(key,v){try{localStorage.setItem('qmimp:'+key,JSON.stringify(_grImpronte(v)));}catch(e){try{localStorage.removeItem('qmimp:'+key);}catch(x){}}}
+const _grFermo=(imp,q,l)=>!!imp&&(imp._mai?false:imp[q]===_grImpronta(l));
+function _grUnisciRecord(remoto,locale,rimossi,imp,p){
   const out=[],pos={};
   [].concat(remoto||[],locale||[]).forEach(m=>{
     if(!m||!m.id)return;
     if(rimossi&&rimossi.has(m.id))return;
     if(!(m.id in pos)){pos[m.id]=out.length;out.push(_grTieniChiusure(null,m,rimossi));return;}
     const prec=out[pos[m.id]];
-    out[pos[m.id]]=_grPiuRecente(prec,m)==='r'?_grTieniChiusure(m,prec,rimossi):_grTieniChiusure(prec,m,rimossi);
+    out[pos[m.id]]=_grPiuRecente(prec,m)==='r'||_grFermo(imp,p+m.id,m)?_grTieniChiusure(m,prec,rimossi):_grTieniChiusure(prec,m,rimossi);
   });
   return out;
 }
-function _grFondiElenchi(remoto,locale,rimossi){
+function _grFondiElenchi(remoto,locale,rimossi,imp,p){
+  p=p||'';
   const ogg=v=>v&&typeof v==='object'&&!Array.isArray(v);
   const R=ogg(remoto)?remoto:{},L=ogg(locale)?locale:{};
   const out={};
   [...new Set([...Object.keys(R),...Object.keys(L)])].forEach(k=>{
     const r=R[k],l=L[k];
-    if(_grElencoRecord(r)&&_grElencoRecord(l))out[k]=_grUnisciRecord(r,l,rimossi);
+    if(_grElencoRecord(r)&&_grElencoRecord(l))out[k]=_grUnisciRecord(r,l,rimossi,imp,p+k+'#');
     else if(_grElencoRecord(r)&&(l===undefined||l===null))out[k]=r;
     else if(_grElencoRecord(l)&&(r===undefined||r===null))out[k]=l;
-    else if(ogg(r)&&ogg(l))out[k]=_grFondiElenchi(r,l,rimossi);
-    else out[k]=(l!==undefined&&l!==null)?l:r;
+    else if(ogg(r)&&ogg(l))out[k]=_grFondiElenchi(r,l,rimossi,imp,p+k+'/');
+    else out[k]=(l===undefined||l===null||(r!==undefined&&r!==null&&imp&&(imp._leggo||_grFermo(imp,p+k,l))))?r:l;
   });
   return out;
 }
@@ -2860,7 +2887,7 @@ async function _grSalvaArchivio(key,locale){
       const j=await r.json();
       const remoto=j&&j.value?_gbJson(j.value):{};
       const rim=[...new Set([].concat((remoto&&remoto._rimossi)||[],(locale&&locale._rimossi)||[]))];
-      finale=_grFondiElenchi(remoto,locale,new Set(rim));
+      finale=_grFondiElenchi(remoto,locale,new Set(rim),_grImpronteLeggi(key));
       if(rim.length)finale._rimossi=rim.slice(-300);
       letto=_grArchivioLetto[key]=true;
     }
@@ -2868,8 +2895,9 @@ async function _grSalvaArchivio(key,locale){
   // Senza aver mai letto il cloud in questa sessione non si scrive: sarebbe sovrascrivere
   // alla cieca, che è esattamente come sono spariti dati il 24 agosto.
   if(!letto&&!_grArchivioLetto[key]){_gbEsito(false);return locale;}
-  try{localStorage.setItem(key,JSON.stringify(finale));}catch(e){}
+  let entrata=true;try{localStorage.setItem(key,JSON.stringify(finale));}catch(e){entrata=false;try{localStorage.removeItem('qmimp:'+key);}catch(x){}}
   const ok=await _gbKvSet(key,JSON.stringify(finale));
+  if(ok&&entrata)_grImpronteScrivi(key,finale);
   _gbEsito(ok);
   return finale;
 }
@@ -2887,9 +2915,13 @@ async function _grLeggiArchivio(key,vuoto){
   try{const l=localStorage.getItem(key);if(l)locale=_gbJson(l);}catch(e){}
   if(remoto===null&&locale===null)return Object.assign({},vuoto);
   if(remoto===null)return Object.assign({},vuoto,locale);
-  if(locale===null)return Object.assign({},vuoto,remoto);
+  const imp=_grImpronteLeggi(key);if(imp._mai)imp._leggo=1;
+  // Prima la copia di qui, poi l'impronta: un'impronta nuova su una copia vecchia la farebbe sembrare toccata qui.
+  const tieni=v=>{try{localStorage.setItem(key,JSON.stringify(v));_grImpronteScrivi(key,remoto);}catch(e){try{localStorage.removeItem('qmimp:'+key);}catch(x){}}return Object.assign({},vuoto,v);};
+  if(locale===null)return tieni(remoto);
   const rim=[...new Set([].concat(remoto._rimossi||[],locale._rimossi||[]))];
-  return Object.assign({},vuoto,_grFondiElenchi(remoto,locale,new Set(rim)));
+  const fuso=_grFondiElenchi(remoto,locale,new Set(rim),imp);if(rim.length)fuso._rimossi=rim.slice(-300);
+  return tieni(fuso);
 }
 
 const GR_ICON_STAMPA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="1"/><path d="M6 17v4h12v-4"/></svg>';
@@ -2959,7 +2991,7 @@ function _grGiorniDaUltimoRitiro(h){
   const rif=rit.length?rit[0]:(date.length?date[0]:null);
   if(!rif)return null;
   const oggi=new Date();oggi.setHours(0,0,0,0);
-  return Math.floor((oggi-rif)/86400000);
+  return Math.round((oggi-rif)/86400000);
 }
 
 // Il form di inserimento è sempre visibile in cima alla vista: il bottone "+ Nuovo reso"
@@ -6444,7 +6476,7 @@ function _gbContaAppello(h,c,fino){
   const oggiS=_gbFmt(_gbOggi());
   // Dopo il conteggio: consumi (d,T], giri (d,T], resi (d,T].
   const dopoG=[],dopoSenza=[],senzaPortato=[];
-  for(const x=new Date(d.getTime()+86400000);x<=T;x.setDate(x.getDate()+1))dopoG.push(_gbFmt(x));
+  for(const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);x<=T;x.setDate(x.getDate()+1))dopoG.push(_gbFmt(x));
   const consDopo=dopoG.map(ds=>{const k=_gbConsumi(h).find(z=>z.data===ds);if(!k&&ds!==oggiS)dopoSenza.push(ds);return k;}).filter(Boolean);
   const giriDopo=_gbGiri(h).filter(g=>{const x=_gbParse(g.data);return x&&x>d&&x<=T;});
   giriDopo.forEach(g=>{if(!_gbRegistrato(g))senzaPortato.push(g.data);});
