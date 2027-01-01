@@ -1186,10 +1186,10 @@ sez('Camere pronte della Galleria (25/12/2026)');
   ok('camere vuote: quelle note o di altri giorni del Piano, mai quelle di oggi', [vu.includes('005'), vu.includes('199'), vu.includes('102')].join(), 'true,true,false');
   var hc = _gbCamHtml({ gal: pg, camere: {}, vuote: ['106'] });
   ok('per piano, e dentro il piano per categoria', (hc.match(/panel-title">[^<]+|gb-cam-cat">[^<]+|gb-cam-n">\d+/g) || []).map(function (x) { return x.split('>')[1]; }).join('|'),
-    'Camere pronte|Camere 100|Partenze con arrivo · 1|102|Arrivi senza partenza · 1|104|Partenze senza arrivo · 1|101|Fermate · 1|103|Camere vuote · 1|106|Camere 300|Fermate · 1|301');
+    'Camere 100|Partenze con arrivo · 1|102|Arrivi senza partenza · 1|104|Partenze senza arrivo · 1|101|Fermate · 1|103|Camere vuote · 1|106|Camere 300|Fermate · 1|301');
   var hn = _gbCamHtml({ gal: gal, camere: { '101': { p: 1, t: 'p', ts: 1 } } });
   hn = _gbCamHtml({ gal: gal, camere: { '101': { p: 1, t: 'p', ts: 1 } }, vuote: ['001', '002'] });
-  ok('Overview: numeri del giorno (vuote nel totale) e sotto le camere pronte', (hn.match(/<b>[^<]+<\/b><span>[^<]+/g) || []).map(function (x) { return x.replace(/<[^>]*>/g, ' ').trim().replace(/ +/g, ' '); }).join('|') + '|' + (hn.match(/width:\d+%/) || [''])[0] + '|' + (hn.match(/<small>[^<]+/) || [''])[0], '63% Occupazione|3 Arrivi|2 Partenze|2 Fermate|1 / 6 Pronte|1 / 3 Arrivi pronti|2 Arrivi non pronti|2 Da controllare|width:63%|<small>5 / 8 camere');
+  ok('Overview: numeri del giorno (vuote nel totale), senza riassunto delle camere pronte (tolto dal QM)', (hn.match(/<b>[^<]+<\/b><span>[^<]+/g) || []).map(function (x) { return x.replace(/<[^>]*>/g, ' ').trim().replace(/ +/g, ' '); }).join('|') + '|' + (hn.match(/width:\d+%/) || [''])[0] + '|' + (hn.match(/<small>[^<]+/) || [''])[0], '63% Occupazione|3 Arrivi|2 Partenze|2 Fermate|width:63%|<small>5 / 8 camere');
   var pz = _gbPianoHtml([{ data: '31/12/2026', galleria: { cambi: ['101', '001'], partenze: ['102'], fermate: ['103', '104', '002'] } }, { data: '01/01/2027', galleria: { arrivi: ['101'], fermate: ['003'] } }], '2027-01-01');
   ok('Piano del giorno: Art Resort e Santa Brigida separati, partenze con e senza arrivo, arrivi fuori dal conto', (pz.match(/pw-sez-t">[^<]+|pw-g">[^<]+<span class="pw-d">[^<]+|pw-tv">\d+|title="\d+ \w+/g) || []).map(function (x) { return x.replace(/<[^>]*>/g, ' ').replace(/^[^>"]*[>"]+/, ''); }).join('|'),
     'Art Resort Galleria Umberto|Gio 31/12|2 partenze|2 fermate|4|Ven 1/1|0 partenze|0 fermate|0|Art Suite Santa Brigida|Gio 31/12|1 partenze|1 fermate|2|Ven 1/1|0 partenze|1 fermate|1');
@@ -1201,7 +1201,7 @@ sez('Camere pronte della Galleria (25/12/2026)');
     return [E['gb-giorno'], E['gb-ora'], E.breadcrumb].map(function (x) { return x.style.display === 'none' ? '-' : 'si'; }).join('');
   };
   ok('data e ora in testata solo nell\'Overview accesa, altrove la riga delle strutture', [tst('camere', true), tst('camere', false), tst('consumo', true)].join(), 'sisi-,--si,--si');
-  ok('le vuote non entrano nel conto delle pronte', /0 \/ 5</.test(hc) && /0 pronte su 4</.test(hc), true);
+  ok('le vuote non entrano nel conto delle pronte', /0 pronte su 4</.test(hc), true);
   var fi = _gbCamFinte(pg);
   ok('esempio: metà camere pronte con orario, e solo con ?camere=esempio', [Object.keys(fi).join('+'), _gbCamElenco(pg, fi).filter(function (x) { return x.pronta && x.ts > 0; }).length, _gbCamEsempio()].join(), '101+103+301,3,false');
   ok('partenza con arrivo pronta: verde, non più rossa', /gb-cam cambio/.test(_gbCamHtml({ gal: gal, camere: { '101': { p: 1, t: 'p', ts: 1 } } })), false);

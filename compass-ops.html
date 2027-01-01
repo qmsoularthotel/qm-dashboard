@@ -83,11 +83,9 @@
 .gb-cam-n{font-size:23px;font-weight:800;line-height:1.1;}
 .gb-cam-s{font-size:var(--fs-xs);font-weight:700;margin-top:3px;}
 .gb-cam-t{font-size:var(--fs-xxs);color:var(--text-dim);margin-top:2px;}
-.gb-cam-num{margin-bottom:0;}
 .gb-piano .pw-day{cursor:default;}
 .gb-piano .pw-day:not(.on):hover{border-color:var(--border-light);}
 @media(max-width:768px){.gb-piano .panel-body{padding:10px 8px;}}
-@media(max-width:768px){.gb-cam-num .ov-num{flex:1 0 calc(50% - 4px);}}
 .gb-cam-nota{font-size:var(--fs-xs);color:var(--text-dim);}
 .gb-cam-conta{margin-left:auto;font-size:var(--fs-xs);color:var(--text-dim);}
 
@@ -393,12 +391,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2027-01-01.33';
+const QM_APP_BUILD='2027-01-01.34';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='256-20270101';
+const OPS_V='257-20270101';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -5562,7 +5560,7 @@ function _gbPianoHtml(giorni,oggi){
 }
 function _gbCamHtml(d){
   const TXT={cambi:'Partenza con arrivo',partenze:'Partenza',arrivi:'Arrivo, camera già libera',fermate:'Fermata'};
-  const l=_gbCamElenco(d.gal,d.camere),arr=l.filter(x=>x.arrivo),n=(a,f)=>a.filter(f).length;
+  const l=_gbCamElenco(d.gal,d.camere),n=(a,f)=>a.filter(f).length;
   const ora=ts=>new Date(ts).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
   const vuota=c=>`<div class="gb-cam vuota"><div class="gb-cam-n">${_gcEsc(c)}</div><div class="gb-cam-s">Vuota</div><div class="gb-cam-t">Nessun ospite oggi</div></div>`;
   const card=x=>{const ctrl=!x.pronta&&x.t==='a';
@@ -5571,10 +5569,9 @@ function _gbCamHtml(d){
   // Occupate stanotte = chi arriva (con o senza partenza) + chi resta; il totale comprende le vuote.
   const k=(...a)=>a.reduce((s,x)=>s+((d.gal||{})[x]||[]).length,0);
   const tot=l.length+(d.vuote||[]).length,occ=k('cambi','arrivi','fermate'),q=tot?Math.round(occ/tot*100):0;
-  const num=(v,et,s)=>`<div class="ov-num" title="${s||et}"><b>${v}</b><span>${et}</span></div>`;
+  const num=(v,et)=>`<div class="ov-num"><b>${v}</b><span>${et}</span></div>`;
   return`<div class="ov-numeri"><div class="ov-num ov-num-occ" title="Camere occupate stanotte"><b>${q}%</b><span>Occupazione</span><small>${occ} / ${tot} camere</small><div class="ov-num-l"><i style="width:${q}%"></i></div></div>${num(k('cambi','arrivi'),'Arrivi')}${num(k('cambi','partenze'),'Partenze')}${num(k('fermate'),'Fermate')}</div>`
     +_gbPianoHtml(d.giorni,d.oggi)
-    +`<div class="panel" style="margin-bottom:12px;"><div class="panel-header"><span class="panel-title">Camere pronte</span><span class="gb-cam-conta">controllate dalle housekeeper</span></div><div class="panel-body"><div class="ov-numeri gb-cam-num">${num(n(l,x=>x.pronta)+' / '+l.length,'Pronte','Controllate dalle housekeeper')}${num(n(arr,x=>x.pronta)+' / '+arr.length,'Arrivi pronti','Si può consegnare la chiave')}${num(n(arr,x=>!x.pronta),'Arrivi non pronti','Camere di chi arriva oggi')}${num(n(l,x=>x.t==='a'&&!x.pronta),'Da controllare','Già libere, non ancora verificate')}</div></div></div>`
     +GB_CAM_GRUPPI.map(g=>{const q=l.filter(x=>g.ok(x.c)),v=(d.vuote||[]).filter(g.ok);if(!q.length&&!v.length)return'';const p=n(q,x=>x.pronta);
       return`<div class="panel" style="margin-bottom:12px;"><div class="panel-header"><span class="panel-title">${g.nome}</span><span class="gb-cam-conta">${p===1?'1 pronta':p+' pronte'} su ${q.length}</span></div><div class="panel-body">${GB_CAM_CAT.map(([k,et])=>{const r=k==='vuote'?v.map(vuota):q.filter(x=>x.k===k).map(card);
         return r.length?`<div class="gb-cam-cat">${et} · ${r.length}</div><div class="gb-cam-griglia">${r.join('')}</div>`:'';}).join('')}</div></div>`;}).join('');
