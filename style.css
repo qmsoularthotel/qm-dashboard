@@ -174,20 +174,22 @@ body.dark .panel{box-shadow:none;}
 .topbar-ora{font-size:17px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
 /* I numeri del giorno: riquadri in cima all'Overview, l'occupazione in evidenza (01/01/2027, QM: versione C).
    Il quinto, Booking.com, c'e' solo se ci sono arrivi: gli altri si allargano da soli. */
-.ov-numeri{display:flex;gap:12px;margin-bottom:14px;}
-.ov-num{flex:1 1 0;min-width:0;background:var(--surface);border:1px solid var(--border-light);border-radius:14px;padding:14px 16px;box-shadow:0 1px 4px rgba(0,0,0,.06);white-space:nowrap;transition:border-color .15s;}
-.ov-num b{display:block;font-size:28px;font-weight:700;color:var(--accent);line-height:1.1;font-variant-numeric:tabular-nums;}
-.ov-num span{font-size:13px;color:var(--text-muted);}
+/* Bassi, numero e scritta sulla stessa riga: «troppo grandi» (QM, 01/01/2027) */
+.ov-numeri{display:flex;gap:10px;margin-bottom:12px;}
+.ov-num{flex:1 1 0;min-width:0;background:var(--surface);border:1px solid var(--border-light);border-radius:10px;padding:8px 14px;box-shadow:0 1px 3px rgba(0,0,0,.05);white-space:nowrap;transition:border-color .15s;display:flex;align-items:baseline;gap:7px;}
+.ov-num b{font-size:19px;font-weight:700;color:var(--accent);line-height:1.1;font-variant-numeric:tabular-nums;}
+.ov-num span{font-size:12.5px;color:var(--text-muted);}
 .ov-num.clickable{cursor:pointer;}
 .ov-num.clickable:hover{border-color:var(--gold);}
-.ov-num-occ{flex-grow:1.6;background:#1c3a5e;border-color:#1c3a5e;}
+.ov-num-occ{flex-grow:2;background:#1c3a5e;border-color:#1c3a5e;position:relative;overflow:hidden;}
 .ov-num-occ b{color:#fff;}
 .ov-num-occ span,.ov-num-occ small{color:#b9c6d8;}
-.ov-num-occ small{float:right;font-size:13px;}
-.ov-num-l{height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:9px;overflow:hidden;}
-.ov-num-l i{display:block;height:5px;width:0;border-radius:3px;background:var(--gold);}
+.ov-num-occ small{margin-left:auto;font-size:12.5px;}
+.ov-num-l{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.18);}
+.ov-num-l i{display:block;height:3px;width:0;background:var(--gold);}
 .ov-occ{background:var(--surface);border:1px solid var(--border-light);border-radius:14px;padding:14px 20px;margin-bottom:14px;}
 body.dark .ov-num:not(.ov-num-occ) b{color:var(--text);}
+@media(max-width:1180px) and (min-width:769px){.ov-numeri{gap:8px;flex-wrap:wrap;}.ov-num{flex:1 1 auto;min-width:max-content;padding:8px 11px;gap:6px;}.ov-num-occ small{display:none;}}
 .topbar-popup{display:none;position:absolute;top:calc(100% + 8px);right:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;z-index:999;min-width:180px;box-shadow:0 4px 16px rgba(0,0,0,0.12);}
 .topbar-popup.open{display:block;}
 .topbar-popup label{font-size:var(--fs-xxs);color:var(--text-dim);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px;}
@@ -734,12 +736,11 @@ select.form-input option{background:var(--surface2);color:var(--text);}
   .page-title{font-size:15px;}
   #breadcrumb{display:none;}
   .ov-numeri{flex-wrap:wrap;gap:8px;}
-  .ov-num{padding:10px 3px;text-align:center;border-radius:12px;}
-  .ov-num b{font-size:21px;}
+  .ov-num{padding:6px 3px;flex-direction:column;align-items:center;gap:1px;}
+  .ov-num b{font-size:18px;}
   .ov-num span{font-size:11px;}
   .ov-num-occ span,.ov-num-occ small{font-size:12.5px;}
-  .ov-num-occ{flex:1 0 100%;padding:12px 14px;text-align:left;}
-  .ov-num-occ b{font-size:26px;}
+  .ov-num-occ{flex:1 0 100%;flex-direction:row;align-items:baseline;gap:7px;padding:8px 14px;}
   .kpi-grid{grid-template-columns:1fr 1fr;}
   /* Card KPI a due colonne su 375px: ~150px per card. Con padding 20px e valore a 30px
      "€ 100,00" andava a capo e l'etichetta finiva sotto l'icona (posizionata absolute

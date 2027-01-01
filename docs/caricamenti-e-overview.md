@@ -44,6 +44,7 @@ Dal 01/01/2027 (QM) stanno in cinque riquadri in cima alla pagina (`.ov-numeri` 
 1.240 px il titolo andava a capo e la data usciva. Provate e scartate: la striscia a caselle («non mi piace») e la testata blu («troppo
 pesante, e andrebbe in tutte le pagine»). Nella barra, in tutte le pagine: titolo, sotto la data (si clicca), a destra solo l'ora.
 Booking.com compare solo se ci sono arrivi.
+I riquadri sono bassi (circa 40 px), numero e scritta sulla stessa riga: alti 96 px erano «troppo grandi» (QM).
 
 ### Pannello Occupazione
 
