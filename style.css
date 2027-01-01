@@ -1909,17 +1909,39 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-riga:hover .mus-via{visibility:visible;}
 .mus-via:hover{color:var(--red);}
 .mus-pop.mus-sopra .mus-panel{outline:2px dashed var(--accent);outline-offset:-6px;}
-/* Pagina «Musica lobby» del Pannello di Controllo (06/12/2026): a sinistra i brani da
-   sistemare, a destra impostazioni di questo PC e diario. Su smartphone una colonna. */
-.mus-g{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start;}
-.mus-g-lato{display:flex;flex-direction:column;gap:16px;}
-.mus-g-brani{overflow:hidden;}
+/* Pagina «Musica lobby» del Pannello di Controllo (01/01/2027): composizione .inv5 — i PC nel riquadro
+   grande, a destra le scelte (.mus-set: testo a sinistra, comando a destra), sotto i brani. */
+.mus-set{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;}
+.mus-set b{display:block;font-size:13.5px;color:var(--text);}
+.mus-set span{font-size:12px;color:var(--text-muted);line-height:1.45;}
+.mus-set .mus-sel{width:auto;flex-shrink:0;}
+.mus-set-b{align-self:flex-start;margin:2px 0 4px;}
+.mus-set-t{border-top:1px solid var(--border-light);padding-top:14px;margin:12px 0 4px;}
+.mus-set-ore{justify-content:flex-start;gap:8px;padding-top:0;}
+.mus-set-ore .mus-ora-in{width:auto;}
+.mus-sw{position:relative;flex-shrink:0;width:36px;height:21px;cursor:pointer;}
+.mus-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+.mus-sw i{display:block;width:36px;height:21px;border-radius:11px;background:var(--border);transition:background .15s;pointer-events:none;}
+.mus-sw i::after{content:'';position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+.mus-sw input:checked+i{background:var(--green);}
+.mus-sw input:checked+i::after{left:17px;}
+.mus-sw input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px;}
+.mus-pc-n{font-size:13px;}
+.mus-pc-n.mus-pc-p{background:var(--surface2);border-color:var(--border);color:var(--text-muted);}
+.mus-g-brani{overflow:hidden;padding-bottom:0;}
 .mus-g-brani.mus-sopra{outline:2px dashed var(--accent);outline-offset:-6px;}
-.mus-g-nota{padding:8px 14px;font-size:var(--fs-xxs);color:var(--text-dim);border-bottom:1px solid var(--border-light);}
+.mus-g-testa{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 16px 12px;border-bottom:1px solid var(--border-light);}
+.mus-g-testa>.inv8-bott{flex-basis:100%;}
+.mus-g-testa .inv5-ll{padding:0;margin-bottom:2px;}
+.mus-g-brani .mus-coda{padding:0 16px;}
 .mus-g-brani .mus-lista{max-height:62vh;overflow-y:auto;}
-.mus-g-imp .mus-imp-r:first-child{margin-top:0;}
-.mus-g .mus-diario{max-height:320px;margin-top:0;font-size:var(--fs-xxs);color:var(--text-muted);}
-@media(max-width:900px){.mus-g{grid-template-columns:1fr;}}
+.mus-g-brani .mus-riga{padding:8px 16px;}
+.mus-g-brani .mus-riga:last-child{border-bottom:none;}
+.mus-g-brani .mus-via,.mus-g-brani .mus-presa{visibility:visible;opacity:.55;}
+.mus-g-brani .mus-riga:hover .mus-via,.mus-g-brani .mus-riga:hover .mus-presa{opacity:1;}
+.mus-g-diario{padding-bottom:14px;}
+.mus-g-diario summary{cursor:pointer;margin-bottom:0;}
+.mus-g-diario .mus-diario{max-height:320px;margin-top:8px;padding:0 16px;font-size:var(--fs-xxs);color:var(--text-muted);}
 /* Musica lobby, 06/12/2026 sera: copertine, scheda del brano, ricerca, spostamento, volume, impostazioni */
 .mus-cop{width:96px;height:96px;border-radius:8px;object-fit:cover;background:var(--accent);flex-shrink:0;cursor:pointer;border:1px solid var(--border-light);}
 .mus-modi .btn-ghost{padding:4px 10px;font-size:var(--fs-xs);}
@@ -1946,14 +1968,6 @@ body.dark .rc5-card{background:var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.3
 .mus-mod-msg{font-size:var(--fs-xs);color:var(--accent);min-height:1em;}
 .mus-mod-msg.err{color:var(--red);}
 .mus-mod-fondo{margin-top:8px;}
-/* PC che suonano (01/01/2027): una riga per PC nella pagina Musica lobby */
-.mus-pc{display:flex;align-items:flex-start;gap:10px;padding:8px 0;font-size:var(--fs-xs);color:var(--text);line-height:1.45;}
-.mus-pc+.mus-pc{border-top:1px solid var(--border-light);}
-.mus-pc-p{width:9px;height:9px;border-radius:50%;flex:none;margin-top:5px;}
-.mus-pc-s{font-size:var(--fs-xxs);color:var(--text-dim);}
-/* «Mescola da solo» (01/01/2027): riga sopra l'elenco della pagina Musica lobby */
-.mus-mesc{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border-light);font-size:var(--fs-xs);color:var(--text);}
-.mus-mesc-t{flex:1;min-width:220px;color:var(--text-muted);line-height:1.45;}
 .mus-imp-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:var(--fs-xs);color:var(--text);}
 .mus-sel,.mus-ora-in{padding:4px 8px;font-size:var(--fs-xs);}
 .mus-imp-chk{display:flex;align-items:center;gap:6px;cursor:pointer;}

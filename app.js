@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1462-20270101';
+const QM_APPJS_V='1464-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -24072,7 +24072,7 @@ async function musMescolaOra(){if(await _musMescSalva({on:true,seme:Date.now()})
 function _musMescMostra(){
   const m=_musMesc(),c=document.getElementById('musMescOn'),b=document.getElementById('musMescOra'),t=document.getElementById('musMescTxt');
   if(c)c.checked=m.on;if(b)b.style.display=m.on?'':'none';
-  if(t)t.textContent=m.on?'Acceso su tutti i PC: l\'ordine cambia ogni giorno e a ogni giro. L\'elenco qui sotto resta com\'è, e si torna a quello spegnendo.':'Spento: i PC suonano i brani nell\'ordine dell\'elenco qui sotto.';
+  if(t)t.textContent=m.on?'Ordine nuovo ogni giorno, a ogni giro e a ogni avvio.':'Spento: si suona nell\'ordine dell\'elenco.';
 }
 // Il brano dopo (o prima) di `idx` nell'ordine; in fondo si ricomincia. Puro.
 function _musVicino(ordine,idx,passo){
@@ -24713,25 +24713,28 @@ function _musGestioneVista(){const v=document.getElementById('view-musica');retu
 function musGestioneRender(){
   const box=document.getElementById('musGestione');if(!box)return;
   const pr=_musPref(),o=pr.orari;
-  box.innerHTML=`<div class="mus-g">
-    <div class="panel mus-g-brani">
-      <div class="panel-header"><span class="panel-title">Brani della compilation</span><label class="btn-ghost mus-aggiungi" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label><button class="btn-ghost" onclick="musRinominaNuovi()" title="Titolo e copertina solo ai brani che hanno ancora il nome del file">Rinomina i nuovi</button><button class="btn-ghost" onclick="musTitoliNuovi()" title="Dà a tutti i brani un titolo inventato in inglese">Rinomina tutti</button></div>
-      <div class="mus-g-nota">Trascina qui la cartella degli MP3 per caricarli: titolo e copertina nuovi arrivano da soli, i brani già presenti non cambiano · ⋮⋮ per cambiare l'ordine · ✎ titolo e copertina · × elimina</div>
-      <div class="mus-mesc"><label class="mus-imp-chk"><input type="checkbox" id="musMescOn" onchange="musMescola(this.checked)"> <b>Mescola da solo</b></label><span class="mus-mesc-t" id="musMescTxt"></span><button class="btn-ghost" id="musMescOra" onclick="musMescolaOra()" title="Un ordine nuovo da adesso, su tutti i PC">Mescola adesso</button></div>
-      <div class="mus-coda" id="musCoda" style="display:none"></div>
-      <div class="mus-corpo" id="musGCorpo"></div>
+  // Composizione delle Registration Cards (01/01/2027, QM: «bruttissimo, stile Compass»): i PC nel riquadro
+  // grande, le scelte a destra, sotto l'elenco a tutta larghezza.
+  const sw=(id,on,fa)=>`<label class="mus-sw"><input type="checkbox"${id?` id="${id}"`:''}${on?' checked':''} onchange="${fa}"><i></i></label>`;
+  box.innerHTML=`<div class="inv5-griglia">
+    <div class="inv5-grande"><div class="inv5-gl">In lobby adesso</div><div id="musPc"></div></div>
+    <div class="inv5-lato">
+      <div class="inv5-ll">Ordine dei brani · tutti i PC</div>
+      <div class="mus-set"><div><b>Mescola da solo</b><span id="musMescTxt"></span></div>${sw('musMescOn',false,'musMescola(this.checked)')}</div>
+      <button class="inv8-sec mus-set-b" id="musMescOra" onclick="musMescolaOra()" title="Un ordine nuovo da adesso, su tutti i PC">Mescola adesso</button>
+      <div class="inv5-ll mus-set-t">Solo questo PC</div>
+      <div class="mus-set"><div><b>Dissolvenza fra i brani</b></div><select class="form-input mus-sel" onchange="musDissolvenza(this.value)">${[[0,'Nessuna'],[3,'3 secondi'],[6,'6 secondi'],[10,'10 secondi']].map(x=>`<option value="${x[0]}"${pr.xf===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
+      <div class="mus-set"><div><b>Orari automatici</b><span>Parte e si spegne da sola, sfumando, con Compass aperto.</span></div>${sw('',o.on,"musOrari('on',this.checked)")}</div>
+      <div class="mus-set mus-set-ore"><span>dalle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.da)}" onchange="musOrari('da',this.value)"><span>alle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.a)}" onchange="musOrari('a',this.value)"></div>
     </div>
-    <div class="mus-g-lato">
-      <div class="panel"><div class="panel-header"><span class="panel-title">PC che suonano</span></div><div class="panel-body" id="musPc"></div></div>
-      <div class="panel"><div class="panel-header"><span class="panel-title">Impostazioni di questo PC</span></div><div class="panel-body mus-g-imp">
-      <div class="mus-imp-r"><span>Dissolvenza fra i brani</span><select class="form-input mus-sel" onchange="musDissolvenza(this.value)">${[[0,'Nessuna'],[3,'3 secondi'],[6,'6 secondi'],[10,'10 secondi']].map(x=>`<option value="${x[0]}"${pr.xf===x[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
-      <div class="mus-imp-r"><label class="mus-imp-chk"><input type="checkbox"${o.on?' checked':''} onchange="musOrari('on',this.checked)"> Orari automatici</label><span>dalle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.da)}" onchange="musOrari('da',this.value)"><span>alle</span><input class="form-input mus-ora-in" type="time" value="${_esc(o.a)}" onchange="musOrari('a',this.value)"></div>
-      <div class="mus-imp-n">All'ora d'inizio la musica parte sfumando, all'ora di fine si spegne sfumando. Vale con Compass aperto su questo PC.</div>
-      <div class="mus-imp-r"><button class="btn-ghost" onclick="musCopNuove()" title="Una copertina disegnata da Compass per ogni brano">Copertine nuove</button><button class="btn-ghost" onclick="musCopTutte()">Cerca le copertine nei file</button><span class="mus-imp-n" id="musCopStato"></span></div>
-      </div></div>
-      <div class="panel"><div class="panel-header"><span class="panel-title">Diario del lettore</span></div><div class="panel-body"><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></div></div>
-    </div>
-  </div>`;
+  </div>
+  <div class="inv5-tutti mus-g-brani">
+    <div class="mus-g-testa"><div><div class="inv5-ll">Brani della compilation</div><div class="inv5-vs">Trascina qui gli MP3 per caricarli · ⋮⋮ sposta un brano · ✎ titolo e copertina</div></div><label class="btn-primary inv8-btn" title="Scegli gli MP3 da caricare">＋ Aggiungi brani<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4" multiple onchange="musScegliFile(this)" hidden></label>
+      <div class="inv8-bott"><button class="inv8-sec" onclick="musRinominaNuovi()" title="Titolo e copertina solo ai brani che hanno ancora il nome del file">Rinomina i nuovi</button><button class="inv8-sec" onclick="musTitoliNuovi()" title="Dà a tutti i brani un titolo inventato in inglese">Rinomina tutti</button><button class="inv8-sec" onclick="musCopNuove()" title="Una copertina disegnata da Compass per ogni brano">Copertine nuove</button><button class="inv8-sec" onclick="musCopTutte()" title="Cerca le copertine dentro i file MP3">Copertine dai file</button><span class="inv5-vs" id="musCopStato"></span></div></div>
+    <div class="mus-coda" id="musCoda" style="display:none"></div>
+    <div class="mus-corpo" id="musGCorpo"></div>
+  </div>
+  <details class="inv5-tutti mus-g-diario"><summary class="inv5-ll">Diario del lettore · solo questo PC</summary><div class="mus-diario" id="musDiario">${_musDiarioHtml(_musDiario())}</div></details>`;
   _musCopK='';_musCorpo();_musCodaMostra();_musPcMostra();_musPcLeggi();
 }
 // Titoli inventati in inglese per la compilation (06/12/2026, QM: stile Suno «nu-disco lounge
@@ -24915,18 +24918,18 @@ function _musPcOra(t,ora){
 }
 // Le righe del riquadro: prima chi suona. Pura.
 function _musPcHtml(pc,ora,mioId){
-  if(!pc||!pc.length)return '<div class="mus-imp-n">Nessun segnale ancora: ogni PC compare qui la prima volta che suona con la versione nuova di Compass.</div>';
+  if(!pc||!pc.length)return '<div class="inv5-vs">Nessun segnale ancora: ogni PC compare qui la prima volta che suona con la versione nuova di Compass.</div>';
   const st=p=>p.s==='pausa'?2:ora-p.t>MUS_SEG_MUTO?3:p.s==='bloccata'?1:0;
   return pc.slice().sort((a,b)=>st(a)-st(b)||String(a.nome).localeCompare(String(b.nome),'it')).map(p=>{
     const x=st(p),vol='volume '+(Number(p.vol)||0)+'%';
     const t=x===0?'In ascolto · '+vol+(Number(p.vol)?'':' (muto)'):x===1?'Ferma: serve un tocco su ▶':x===2?'In pausa '+_musPcOra(p.t,ora):'Nessun segnale '+_musPcOra(p.t,ora);
     const h=new Date(p.t),sub=x===0&&p.titolo?'«'+p.titolo+'» alle '+String(h.getHours()).padStart(2,'0')+':'+String(h.getMinutes()).padStart(2,'0'):x===3?'PC spento, Compass chiuso o rete assente':'';
-    return `<div class="mus-pc"><span class="mus-pc-p" style="background:${x===0?(Number(p.vol)?'var(--green)':'var(--amber)'):x===2?'var(--text-dim)':'var(--amber)'}"></span><div><b>${_esc(p.nome||'PC senza nome')}</b>${p.id===mioId?' <span class="mus-pc-s">(questo)</span>':''}<div>${t}</div>${sub?'<div class="mus-pc-s">'+_esc(sub)+'</div>':''}</div></div>`;
+    return `<div class="inv5-voce"><div class="inv5-num mus-pc-n${x===2?' mus-pc-p':x?' fin':''}">${x===0?'♪':x===2?'❚❚':'!'}</div><div><div class="inv5-vt">${_esc(p.nome||'PC senza nome')}${p.id===mioId?' <span class="inv5-vq">· questo</span>':''}</div><div class="inv5-vs">${t}</div>${sub?'<div class="inv5-vs">'+_esc(sub)+'</div>':''}</div></div>`;
   }).join('');
 }
 function _musPcMostra(){
   const b=document.getElementById('musPc');if(!b)return;
-  b.innerHTML=_musPcErr?'<div class="mus-imp-n">Stato dei PC non raggiungibile: riprovo fra un minuto.</div>':_musPcDati?_musPcHtml(_musPcDati.pc,_musPcDati.ora,_musPcId()):'<div class="mus-imp-n">Carico…</div>';
+  b.innerHTML=_musPcErr?'<div class="inv5-vs">Stato dei PC non raggiungibile: riprovo fra un minuto.</div>':_musPcDati?_musPcHtml(_musPcDati.pc,_musPcDati.ora,_musPcId()):'<div class="inv5-vs">Carico…</div>';
 }
 // Si legge solo con la pagina Musica lobby davanti, una volta al minuto.
 async function _musPcLeggi(){
@@ -25238,14 +25241,14 @@ function _musSchedaHtml(b){
       <div class="mus-mod-r"><input class="form-input" id="musModTit" maxlength="120" value="${_esc(b.titolo)}"><button class="btn-primary" onclick="musModSalvaTitolo()">Salva</button></div>
       <div class="mus-mod-l">Copertina</div>
       <div class="mus-mod-r">
-        <button class="btn-ghost" onclick="musModDalFile()" title="La copertina che c'è dentro l'MP3 o l'M4A">Dal file</button>
-        <label class="btn-ghost" title="Un'immagine JPG o PNG dal computer">Importa immagine<input type="file" accept="image/*" hidden onchange="musModImporta(this)"></label>
-        <button class="btn-ghost" onclick="musModCrea()" title="Una copertina nello stile Compass">Crea</button>
-        ${b.cop?'<button class="btn-ghost mus-mod-via" onclick="musModTogli()">Togli</button>':''}
+        <button class="inv8-sec" onclick="musModDalFile()" title="La copertina che c'è dentro l'MP3 o l'M4A">Dal file</button>
+        <label class="inv8-sec" title="Un'immagine JPG o PNG dal computer">Importa immagine<input type="file" accept="image/*" hidden onchange="musModImporta(this)"></label>
+        <button class="inv8-sec" onclick="musModCrea()" title="Una copertina nello stile Compass">Crea</button>
+        ${b.cop?'<button class="inv8-sec mus-mod-via" onclick="musModTogli()">Togli</button>':''}
       </div>
-      <div class="mus-mod-r" id="musModProva" style="display:none"><button class="btn-ghost" onclick="musModCrea()">↻ Altra variante</button><button class="btn-primary" onclick="musModUsa()">Usa questa</button><button class="btn-ghost" onclick="musModAnnulla()">Annulla</button></div>
+      <div class="mus-mod-r" id="musModProva" style="display:none"><button class="inv8-sec" onclick="musModCrea()">↻ Altra variante</button><button class="btn-primary" onclick="musModUsa()">Usa questa</button><button class="inv8-sec" onclick="musModAnnulla()">Annulla</button></div>
       <div class="mus-mod-msg" id="musModMsg"></div>
-      <div class="mus-mod-r mus-mod-fondo"><button class="btn-ghost" onclick="musModChiudi()">← Torna all'elenco</button></div>
+      <div class="mus-mod-r mus-mod-fondo"><button class="inv8-sec" onclick="musModChiudi()">← Torna all'elenco</button></div>
     </div>
   </div>`;
 }

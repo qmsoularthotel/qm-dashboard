@@ -6,11 +6,11 @@
 <script src="auguri.js?v=16"></script>
 <link rel="icon" href="img/compass-favicon.svg" type="image/svg+xml">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<link rel="stylesheet" href="style.css?v=449">
+<link rel="stylesheet" href="style.css?v=451">
 <script>
 // Forza reload se la versione nell'URL non corrisponde
 (function(){
-  const V='943-20270101';
+  const V='945-20270101';
   const urlV=new URLSearchParams(location.search).get('v');
   if(urlV!==V){
     location.replace(location.href.split('?')[0]+'?v='+V);
@@ -1612,7 +1612,7 @@
              eliminano i brani, con le impostazioni di questo PC e il diario. La finestra della
              barra laterale resta solo per ascoltare. Lo disegna musGestioneRender() in app.js. -->
         <div class="inv5-cornice">
-          <div class="inv5-hero"><div><div class="inv5-k">Musica lobby · brani, copertine e impostazioni</div><div class="inv5-t" id="musGTitolo">Carico i brani…</div></div><button class="btn-ghost" onclick="musTornaApp()">← Applicazioni</button></div>
+          <div class="inv5-hero"><div><div class="inv5-k">Musica lobby · brani, copertine e impostazioni</div><div class="inv5-t" id="musGTitolo">Carico i brani…</div></div><button class="inv8-sec" onclick="musTornaApp()">← Applicazioni</button></div>
           <div id="musGestione"></div>
         </div>
       </div>
@@ -1751,7 +1751,7 @@
   </div>
 </div>
 <script src="ddt-shared.js?v=5"></script>
-<script src="app.js?v=1462-20270101"></script>
+<script src="app.js?v=1464-20270101"></script>
 <script>
 // È arrivato il file chiesto? (10/12/2026) Se app.js non porta lo stesso numero di ?v= (copia vecchia
 // della cache di GitHub salvata dal service worker), si toglie dalla cache e si ricarica una volta sola.

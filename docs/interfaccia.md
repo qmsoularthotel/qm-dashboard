@@ -438,6 +438,9 @@ scelti anche tasti multimediali, orari automatici, volume e dissolvenza, ricerca
   PC lo rileggono ogni 10 minuti mentre suonano (`_musMescGiro`) e all'apertura; il brano in corso non si interrompe. Il catalogo non
   si tocca: spegnendo si torna all'ordine messo a mano. Il ⤮ del singolo PC, se acceso, vince. La finestra di ascolto mostra i
   brani nell'ordine in cui suonano; la pagina di gestione nell'ordine del catalogo.
+- **Pagina rifatta** (01/01/2027, QM: «bruttissimo, stile Compass»): composizione delle Registration Cards (`.inv5-griglia`): PC nel
+  riquadro grande, scelte a destra (`.mus-set` + interruttore `.mus-sw`, prima quelle di tutti i PC poi quelle di questo), sotto i
+  brani a tutta larghezza e il diario chiuso. Niente colonne di pannelli con pulsanti `.btn-ghost` grandi.
 - **PC che suonano** (01/01/2027, QM): riquadro nella pagina Musica lobby. Chi suona manda `POST /musica/ascolto` quando parte, va
   in pausa o cambia volume, e ogni 10 minuti (`_musSegnala`, `_musSegServe`); oltre 15 minuti di silenzio = «Nessun segnale». Una
   scheda ferma non dice «pausa» se suona un'altra scheda dello stesso PC. Il titolo è quello dell'ultimo segnale, perciò ha l'ora.
