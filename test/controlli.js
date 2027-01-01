@@ -751,7 +751,7 @@ ok('i turni restano quelli scritti', turniVoceStorico(_annoStorto).giorni[0].shi
 // Una settimana lontana ma non di un anno resta dov'e': spostarla sarebbe inventare.
 var _lontana = { giorni: [{ date: new Date(_g0.getFullYear(), _g0.getMonth() - 6, 12, 10).toISOString(), shifts: {} }] };
 ok('sei mesi fa non e\' un anno sbagliato: non si tocca',
-   turniVoceStorico(_lontana).chiave.slice(0, 4), String(_g0.getFullYear()));
+   turniVoceStorico(_lontana).chiave.slice(0, 4), _lontana.giorni[0].date.slice(0, 4));
 // L'archivio GIA' SCRITTO va ripulito in lettura: la correzione dell'anno vale da qui in
 // avanti, ma la settimana doppia era gia' dentro e falsava ogni conteggio.
 var _sporco = {};
@@ -7576,4 +7576,45 @@ sez('Menu addobbato (auguri.js): dal 23 dicembre al 6 gennaio');
   ['index.html', 'compass-ops.html'].forEach(function (p) {
     ok(p + ': il menu ha logo e voci dove si appende il festone', /<aside class="sidebar">\s*<div class="logo"[\s\S]*?<nav class="nav">/.test(leggi(p)), true);
   });
+})();
+
+// ---------------------------------------------------------------------------
+sez('Cambio d\'anno (01/01/2027)');
+(function () {
+  var D = function (a, m, g) { return new Date(a, m - 1, g, 12); }, v = function (x) { return x.checkin + ' ' + x.checkout; };
+  var pag = leggi('registration-galleria.html'), i = pag.indexOf('function _rcSoggiorno'), src = pag.slice(i, pag.indexOf('\n}\n', i) + 2);
+  var gal = eval('(' + src + ')');
+  ok('soggiorno: la funzione della Galleria e\' identica a quella di Compass', leggi('app.js').indexOf(src) > 0 && src.length > 400, true);
+  [['Compass', _rcSoggiorno], ['Galleria', gal]].forEach(function (x) {
+    ok(x[0] + ': arrivo a dicembre, partenza a gennaio', v(x[1]('30/12', '2/1', D(2026, 12, 30))), '30/12/2026 02/01/2027');
+    ok(x[0] + ': documento di gennaio, arrivato a dicembre', v(x[1]('30/12', '2/1', D(2027, 1, 1))), '30/12/2026 02/01/2027');
+    ok(x[0] + ': tutto a gennaio', v(x[1]('1/1', '3/1', D(2027, 1, 1))), '01/01/2027 03/01/2027');
+    ok(x[0] + ': data gia\' con l\'anno, e una mancante', v(x[1]('05/01/2027', '', D(2027, 1, 1))), '05/01/2027 ');
+  });
+  ok('le notti a cavallo d\'anno si contano', rcCalcNights('30/12/2026', '02/01/2027'), 3);
+  ok('lettura del PDF arrivi: notti giuste', (function () { var g = rcParseGuests('Arrivi - 30/12/2026 204 / PC Standard ROSSI MARIO 2 BB 30/12 - 2/1')[0]; return g ? v(g) : 'nessuno'; })(), '30/12/2026 02/01/2027');
+  var pa = arriviData, pg = guestsData;
+  arriviData = _prenArriviData([{ ospite: 'BIANCHI ANNA', arrivo: '2026-12-31', partenza: '2027-01-02', alloggio: '204 / PC Standard', camera: '204', pax: 1, tratt: 'BB', struttura: 'BH', origine: 'Booking.com', codice: 'B 1' }], '2026-12-31');
+  guestsData = []; rcAggiornaDaArrivi(false);
+  ok('card dagli arrivi del 31 dicembre: partenza nel 2027', guestsData[0] && v(guestsData[0]), '31/12/2026 02/01/2027');
+  arriviData = pa; guestsData = pg;
+  // Piano senza data di stampa: vale il giorno del caricamento, e solo leggendo il PDF
+  ok('Piano senza data di stampa: ogni giorno col suo anno', _pianoAnni({ giorni: [{ data: '31/12/2027' }, { data: '01/01/2027' }] }, D(2027, 1, 1)).giorni.map(function (g) { return g.data; }).join(), '31/12/2026,01/01/2027');
+  ok('…ma uno gia\' salvato non si tocca', _pianoAnni({ giorni: [{ data: '31/12/2027' }] }).giorni[0].data, '31/12/2027');
+  // Anno di un DDT letto male
+  var sh = leggi('ddt-shared.js'), k = sh.indexOf('function ddtAnnoGiusto'), A = eval('(' + sh.slice(k, sh.indexOf('\n}\n', k) + 2) + ')');
+  var a = function (s, o) { var r = A(s, o); return r.data + (r.nota ? ' corretto' : ''); };
+  ok('DDT di fine dicembre letto col 2027', a('30/12/2027', D(2027, 1, 1)), '30/12/2026 corretto');
+  ok('DDT di gennaio letto col 2026', a('04/01/2026', D(2027, 1, 5)), '04/01/2027 corretto');
+  ok('il caso vero: 30/11/2025 caricato il 02/12/2026', a('30/11/2025', D(2026, 12, 2)), '30/11/2026 corretto');
+  ok('DDT di dicembre caricato a gennaio: non si tocca', a('30/12/2026', D(2027, 1, 4)), '30/12/2026');
+  ok('DDT vecchi caricati a ritroso: non si toccano', a('05/01/2026', D(2026, 7, 5)) + ' ' + a('10/06/2025', D(2027, 1, 5)), '05/01/2026 10/06/2025');
+  ok('anno a due cifre, data vuota o illeggibile', a('3/1/27', D(2027, 1, 5)) + '|' + a(null) + '|' + a('boh'), '03/01/2027||boh');
+  ok('la correzione e\' in tutte e tre le maschere', ['app.js', 'breakfast.html', 'inventory.html'].filter(function (f) { return !/ddtAnnoGiusto\(parsed\.data/.test(leggi(f)); }).join(), '');
+  // Spese Fornitori: si torna al 2026
+  var pm = _ddtMonth, ps = ddtRenderSpese, pl = ddtRenderList; ddtRenderSpese = ddtRenderList = function () {};
+  _ddtMonth = '2027-01'; ddtNavAnno(-1); var ind = _ddtMonth; ddtNavAnno(1);
+  ok('Spese Fornitori: frecce dell\'anno', ind + ' ' + _ddtMonth, '2026-01 2027-01');
+  ddtRenderSpese = ps; ddtRenderList = pl; _ddtMonth = pm;
+  ok('Spese Fornitori: i mesi sono quelli dell\'anno aperto, non di oggi', /(const|var) curYear=\+mon\.slice\(0,4\)/.test(String(ddtRenderSpese)) && /\$\{annoNav\}\$\{monthRow\}/.test(String(ddtRenderSpese)), true);
 })();

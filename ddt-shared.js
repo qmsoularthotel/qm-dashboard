@@ -25,3 +25,20 @@ function ddtRecalcTotaleOrdine(d){
   const somma=(d.articoli||[]).reduce((s,a)=>{const t=Number(a.totale);return isNaN(t)?s:s+t;},0);
   d.totale_ordine=Math.round(somma*100)/100;
 }
+// Anno letto male (01/01/2027): l'AI a volte scrive l'anno sbagliato (il 30/11/2026 letto 30/11/2025) e
+// il documento finisce in un mese che nessuno guarda. Si corregge SOLO se la data letta e' lontana da oggi
+// (futura, o oltre 300 giorni fa) e cambiando anno cade fra 90 giorni fa e una settimana avanti. Vale alla
+// lettura, mai su una data scritta a mano; la nota lo dice a chi carica. Pura.
+function ddtAnnoGiusto(data,oggi){
+  const m=String(data||'').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if(!m)return{data:data||'',nota:''};
+  const o=oggi?new Date(oggi):new Date();o.setHours(12,0,0,0);
+  const a0=+m[3]<100?2000+(+m[3]):+m[3];
+  const gg=a=>Math.round((new Date(a,+m[2]-1,+m[1],12)-o)/86400000);
+  const scrivi=a=>m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+a;
+  const g=gg(a0);
+  if(g<=7&&g>=-300)return{data:scrivi(a0),nota:''};
+  const a=[o.getFullYear(),o.getFullYear()-1,o.getFullYear()+1].find(x=>gg(x)<=7&&gg(x)>=-90);
+  if(!a||a===a0)return{data:scrivi(a0),nota:''};
+  return{data:scrivi(a),nota:'Sul documento era stato letto '+scrivi(a0)+': ho messo '+scrivi(a)+'. Se non è giusto, correggi la data prima di salvare.'};
+}

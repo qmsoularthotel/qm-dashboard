@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1444-20270101';
+const QM_APPJS_V='1446-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -10990,9 +10990,10 @@ async function handlePianoFile(file){
 // quello di stampa. A fine dicembre il 3 gennaio diventava quello di un anno prima: «Piano scaduto», e dal
 // 1° gennaio nessun giorno del Piano sarebbe stato «oggi». Ogni giorno prende l'anno che lo porta più vicino
 // alla data di stampa. Si ripassa anche sul Piano già salvato: rifarlo non cambia niente.
-function _pianoAnni(piano){
+function _pianoAnni(piano,senzaStampa){
   const leggi=s=>{const p=String(s||'').split('/').map(Number);return p.length===3&&p.every(Boolean)?p:null;};
-  const st=piano&&leggi(piano.stampato);
+  // Senza data di stampa: solo alla LETTURA del PDF si usa il giorno del caricamento (`senzaStampa`).
+  const st=piano&&(leggi(piano.stampato)||(senzaStampa?[senzaStampa.getDate(),senzaStampa.getMonth()+1,senzaStampa.getFullYear()]:null));
   if(!st||!Array.isArray(piano.giorni))return piano;
   const rif=Date.UTC(st[2],st[1]-1,st[0]);
   piano.giorni.forEach(g=>{
@@ -11022,7 +11023,7 @@ function parsePianoItems(items){
   rows.sort((a,b)=>a.p!==b.p?a.p-b.p:b.y-a.y);
   rows.forEach(r=>r.items.sort((a,b)=>a.x-b.x));
   // Anno da "stampato: DD/MM/YYYY"
-  let year='2026',stampato='';
+  let year=String(new Date().getFullYear()),stampato='';
   for(const r of rows){const m=r.items.map(i=>i.s).join(' ').match(/(\d{2}\/\d{2}\/(\d{4}))/);if(m){stampato=m[1];year=m[2];break;}}
   // Riga header: contiene ≥2 abbreviazioni giorno
   const DAYS=['Gio','Ven','Sab','Dom','Lun','Mar','Mer'];
@@ -11111,7 +11112,7 @@ function parsePianoItems(items){
       else if(val.includes('='))giorni[ci][roomType].fermate.push(roomCode);
     });
   }
-  return _pianoAnni({stampato,giorni,tipi,incArr,incPar});
+  return _pianoAnni({stampato,giorni,tipi,incArr,incPar},new Date());
 }
 // Deriva dal Piano Settimanale i conteggi che prima arrivavano dai tre PDF report
 // pulizie. Vedi il commento dell'interruttore HKP_DERIVE_FROM_PIANO in cima al file.
@@ -11604,14 +11605,14 @@ function rcAggiornaDaArrivi(sameDayAsPrev,precPren){
     // Claude ora classifica già in "arrivi" tutti gli ospiti con check-in oggi,
     // anche se nel PDF erano già in sezione "In Casa"
     if(!arriviData||!arriviData.arrivi||!arriviData.arrivi.length){return'vuoto';}
-    const year=arriviData.data?parseInt(arriviData.data.split('/').pop())||new Date().getFullYear():new Date().getFullYear();
+    const _rd=String(arriviData.data||'').split('/').map(Number);
+    const rif=_rd.length===3&&_rd.every(Boolean)?new Date(_rd[2],_rd[1]-1,_rd[0],12):new Date();
     const toGuest=a=>({
       camera:a.camera,
       nome:_qmNomeUmano(a.ospite||''),
       pax:parseInt(a.pax)||1,
       trattamento:a.trattamento||'BB',
-      checkin:a.arrivo?rcFmtDate(a.arrivo,year):'',
-      checkout:a.partenza?rcFmtDate(a.partenza,year):'',
+      ..._rcSoggiorno(a.arrivo,a.partenza,rif),
       origine:a.origine||'',
       struttura:a.struttura||'',
       tipoCamera:a.tipo_camera||'',
@@ -11686,8 +11687,20 @@ function rcRiallineaConArrivi(){
 // §§ REGISTRATION CARDS — RC (handleRCFile, rcParseGuests, rcRenderCards)
 async function handleRCFile(file){rcShowProc('Lettura del PDF...');rcHideError();try{const ab=await file.arrayBuffer();const pdfData=new Uint8Array(ab);rcShowProc('Estrazione testo...');const pdfDoc=await _pdfApri(pdfData);let fullText='';for(let i=1;i<=pdfDoc.numPages;i++){const page=await pdfDoc.getPage(i);const tc=await page.getTextContent();fullText+=tc.items.map(x=>x.str).join(' ')+'\n';}const guests=rcParseGuests(fullText);rcHideProc();if(!guests.length){rcShowProc('Analisi AI in corso...');try{await handleArriviFile(file);}finally{rcHideProc();}}else{rcRenderCards(guests);}}catch(err){rcHideProc();rcShowError('Errore: '+err.message);}}
 function rcCleanName(raw){let name=raw.trim().replace(/\s*\([^)]+\)/g,'').trim();const cp=new RegExp('^('+ROOM_CODES.join('|')+')\\s+','i');let prev='';while(prev!==name){prev=name;name=name.replace(cp,'').trim();}return name;}
-function rcParseGuests(text){let year=new Date().getFullYear();const ym=text.match(/arrivi\s*[-–]\s*\d{1,2}\/\d{1,2}\/(\d{4})/i);if(ym)year=parseInt(ym[1]);const norm=text.replace(/\s+/g,' ').trim();const guests=[];const pat=/(\b(?:Art\s*\d+|\d{2,3}|AS_LIB|[A-Z]{2,8}_?[A-Z]*\d*)\b)\s*\/\s*(?:[A-Z_\s]{2,20}?)\s+([A-ZÀÈÉÌÒÙ][A-Za-zÀ-ÿ\s']+?(?:\s+\([^)]+\))?)\s+(\d)\s+(BB|HB|FB|RO|AI|MP)\s+(\d{1,2}\/\d{1,2})\s*[-–]\s*(\d{1,2}\/\d{1,2})/gi;let m;while((m=pat.exec(norm))!==null){const nome=rcCleanName(m[2]);if(!nome||nome.length<2)continue;guests.push({camera:m[1].trim(),nome,pax:parseInt(m[3]),trattamento:m[4].trim(),checkin:rcFmtDate(m[5],year),checkout:rcFmtDate(m[6],year)});}return guests;}
-function rcFmtDate(raw,year){const p=raw.split('/');return p.length===2?String(p[0]).padStart(2,'0')+'/'+String(p[1]).padStart(2,'0')+'/'+year:raw;}
+function rcParseGuests(text){const ym=text.match(/arrivi\s*[-–]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);const rif=ym?new Date(+ym[3],+ym[2]-1,+ym[1],12):new Date();const norm=text.replace(/\s+/g,' ').trim();const guests=[];const pat=/(\b(?:Art\s*\d+|\d{2,3}|AS_LIB|[A-Z]{2,8}_?[A-Z]*\d*)\b)\s*\/\s*(?:[A-Z_\s]{2,20}?)\s+([A-ZÀÈÉÌÒÙ][A-Za-zÀ-ÿ\s']+?(?:\s+\([^)]+\))?)\s+(\d)\s+(BB|HB|FB|RO|AI|MP)\s+(\d{1,2}\/\d{1,2})\s*[-–]\s*(\d{1,2}\/\d{1,2})/gi;let m;while((m=pat.exec(norm))!==null){const nome=rcCleanName(m[2]);if(!nome||nome.length<2)continue;guests.push({camera:m[1].trim(),nome,pax:parseInt(m[3]),trattamento:m[4].trim(),..._rcSoggiorno(m[5],m[6],rif)});}return guests;}
+// Le date di un soggiorno nel PDF sono «30/12 - 2/1», senza anno (01/01/2027): con lo stesso anno per
+// tutte e due la partenza di gennaio finiva UN ANNO PRIMA dell'arrivo e le notti diventavano «—».
+// L'arrivo prende l'anno che lo porta piu' vicino al documento (`rif`), la partenza non viene mai
+// prima dell'arrivo. Una data che ha gia' l'anno resta com'e'. Copia identica nelle due pagine.
+function _rcSoggiorno(ci,co,rif){
+  const leggi=s=>{const p=String(s||'').trim().split('/');return p.length>=2&&+p[0]&&+p[1]?{g:+p[0],m:+p[1],a:p[2]?(+p[2]<100?2000+(+p[2]):+p[2]):0}:null;};
+  const fmt=x=>x?String(x.g).padStart(2,'0')+'/'+String(x.m).padStart(2,'0')+'/'+x.a:'';
+  const vicino=x=>{const t=a=>Math.abs(new Date(a,x.m-1,x.g,12)-rif),y=rif.getFullYear();return [y,y+1,y-1].reduce((b,a)=>t(a)<t(b)?a:b);};
+  const A=leggi(ci),B=leggi(co);
+  if(A&&!A.a)A.a=vicino(A);
+  if(B&&!B.a)B.a=A?A.a+(B.m<A.m||(B.m===A.m&&B.g<A.g)?1:0):vicino(B);
+  return{checkin:fmt(A),checkout:fmt(B)};
+}
 function rcCalcNights(ci,co){try{const[di,mi,yi]=ci.split('/').map(Number),[d2,m2,y2]=co.split('/').map(Number);const n=Math.round((new Date(y2,m2-1,d2)-new Date(yi,mi-1,di))/86400000);return n>0?n:'—';}catch{return '—';}}
 // Le card si vedono e si stampano solo dopo che OGGI sono stati caricati nell'Upload Center
 // sia le Prenotazioni sia il Piano Settimanale (richiesta del QM, 06/11/2026): la mattina i
@@ -16038,6 +16051,8 @@ function ddtSetMonth(ym){
   _ddtMonth=ym;
   ddtRenderSpese();ddtRenderList();
 }
+// Anno prima/dopo, restando sullo stesso mese (01/01/2027).
+function ddtNavAnno(dir){const[y,m]=ddtCurMonth().split('-');ddtSetMonth((+y+dir)+'-'+m);}
 // Click su un mese nella pillola di un chip fornitore: vai a quel mese E filtra su quel fornitore
 function ddtGoToMonth(nome,ym,evt){
   if(evt)evt.stopPropagation();
@@ -16085,26 +16100,29 @@ function ddtRenderSpese(){
   const monDdt=all.filter(d=>ddtYM(d.data)===mon);
   const _nf=d=>ddtNormForn(d.fornitore)||d.fornitore;
   const _repOf=d=>DDT_FORNITORI[_nf(d)]?.reparto||d.reparto||'bkf';
-  // mesi con ordini per fornitore (anno corrente)
-  const curYear=new Date().getFullYear();
+  // mesi con ordini per fornitore, nell'anno del mese aperto. Fino al 01/01/2027 era l'anno corrente:
+  // a Capodanno tutti i DDT dell'anno prima diventavano irraggiungibili.
+  const curYear=+mon.slice(0,4);
   const _fornMesi={};
   Object.keys(DDT_FORNITORI).forEach(k=>{_fornMesi[k]=new Set();});
   all.forEach(d=>{const nf=_nf(d);if(_fornMesi[nf]){const ym=ddtYM(d.data);if(ym&&ym.startsWith(String(curYear))){_fornMesi[nf].add(parseInt(ym.split('-')[1]));}}});
   const MON_ABB=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
   const _mesiPills=(nome,conf,active)=>{
     const mesi=[..._fornMesi[nome]].sort((a,b)=>a-b);
-    if(!mesi.length)return `<div style="font-size:9px;color:var(--text-dim);margin-top:10px;">nessun ordine</div>`;
+    if(!mesi.length)return `<div style="font-size:9px;color:var(--text-dim);margin-top:10px;">nessun ordine nel ${curYear}</div>`;
     return `<div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:10px;">${mesi.map(m=>{const ym=curYear+'-'+String(m).padStart(2,'0');const isCur=ym===mon;return`<span onclick="ddtGoToMonth('${nome}','${ym}',event)" style="font-size:9px;padding:1px 5px;border-radius:4px;cursor:pointer;background:${isCur?conf.accent:(active?conf.fg+'22':conf.color)};color:${isCur?'#fff':(active?conf.fg:'var(--text-dim)')};font-weight:${isCur?800:600};">${MON_ABB[m-1]}</span>`;}).join('')}</div>`;
   };
 
-  // ── Topbar: tutti i mesi dell'anno in fila (cliccabili) + upload ──
+  // ── Topbar: l'anno con le frecce, i suoi mesi in fila (cliccabili) + upload ──
+  const _annoBtn=(d,s)=>`<button onclick="ddtNavAnno(${d})" title="${d<0?'Anno precedente':'Anno successivo'}" style="width:28px;height:28px;border:1px solid var(--border-light);background:var(--surface);border-radius:7px;cursor:pointer;font-size:16px;line-height:1;flex-shrink:0;">${s}</button>`;
+  const annoNav=`${_annoBtn(-1,'‹')}<span style="font-size:var(--fs-xs);font-weight:700;color:var(--accent);min-width:38px;text-align:center;flex-shrink:0;">${curYear}</span>${_annoBtn(1,'›')}`;
   const monthRow=Array.from({length:12},(_,i)=>i+1).map(m=>{
     const ym=curYear+'-'+String(m).padStart(2,'0');
     const isCur=ym===mon;
     return `<button onclick="ddtSetMonth('${ym}')" style="padding:6px 11px;border:1px solid ${isCur?'var(--accent)':'var(--border)'};background:${isCur?'var(--accent)':'var(--surface)'};color:${isCur?'#fff':'var(--text-dim)'};border-radius:7px;font-size:var(--fs-xs);font-weight:${isCur?700:500};cursor:pointer;flex-shrink:0;white-space:nowrap;">${MON_ABB[m-1]}</button>`;
   }).join('');
   let h=tabBar+`<div style="display:flex;align-items:center;gap:6px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--border-light);overflow-x:auto;">
-    ${monthRow}
+    ${annoNav}${monthRow}
     <button onclick="ddtOpenUploadModal()" style="padding:6px 14px;background:var(--accent);color:#fff;border:none;border-radius:7px;font-size:var(--fs-xs);font-weight:700;cursor:pointer;flex-shrink:0;margin-left:auto;white-space:nowrap;">📷 Carica DDT</button>
   </div>`;
 
@@ -16348,9 +16366,11 @@ async function ddtHandleFileSelect(input){
     try{const m=text.match(/\{[\s\S]*\}/);if(m)parsed=_qmPulisciTesti(JSON.parse(m[0]));}catch(e){throw new Error('JSON non valido');}
     if(forn)parsed.fornitore=forn;
     const reparto=DDT_FORNITORI[forn]?.reparto||DDT_FORNITORI[parsed.fornitore]?.reparto||'bkf';
-    _ddtParsedData={...parsed,hotel,reparto};
+    const _anno=ddtAnnoGiusto(parsed.data);
+    _ddtParsedData={...parsed,data:_anno.data,hotel,reparto};
     if(status)status.style.display='none';
     ddtShowParsedResult(_ddtParsedData);
+    if(_anno.nota)cqAvviso('Anno del documento corretto',_anno.nota);
   }catch(e){
     if(status){status.textContent='❌ Errore: '+e.message;status.style.background='#fee2e2';status.style.color='#991b1b';}
   }

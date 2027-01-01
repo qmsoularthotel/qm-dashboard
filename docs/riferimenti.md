@@ -262,6 +262,21 @@ Prima di toccarli, chiedere al QM come vuole procedere.
 
 Dettagli in `docs/turni-e-staff.md`, sezione «Crea Turnazione».
 
+### Cambio d'anno — ricerca difetti del 01/01/2027
+
+Guardati tutti i `getFullYear`, le date «gg/mm» senza anno e gli anni scritti nel codice; i controlli
+sono stati rifatti anche con l'orologio spostato. Trovati e corretti:
+- **Registration card** (Compass e Galleria): «30/12 - 2/1» prendeva un anno solo, la partenza finiva
+  prima dell'arrivo e le notti diventavano «—». Ora `_rcSoggiorno(ci,co,rif)`, identica nelle due pagine.
+- **Spese Fornitori**: mesi e pillole erano solo dell'anno corrente, dal 1° gennaio i DDT del 2026 non
+  si raggiungevano più. Ora l'anno ha le frecce (`ddtNavAnno`) e conta quello del mese aperto.
+- **Anno di un DDT letto male dall'AI** (caso vero: tre SDM del 2026 letti 2025): `ddtAnnoGiusto` in
+  `ddt-shared.js`, in Compass, Breakfast e Inventario; corregge solo alla lettura e lo dice.
+- **Piano senza data di stampa**: l'anno di riserva era scritto «2026»; ora è il giorno del caricamento.
+
+Già a posto (29-30/12/2026): `_pianoAnni`, `_bkfParseShortDate`, `_annoSettimana`. Una data senza anno
+non prende MAI l'anno corrente e basta: o il più vicino a un riferimento, o non prima dell'arrivo.
+
 ### Ricerca difetti del 05/12/2026 (settimana 29/11–05/12, lavoro dal Mac dell'hotel)
 
 | Controllo | Esito |

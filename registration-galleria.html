@@ -227,7 +227,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 // confronta l'ETag del proprio file (cambia solo se cambia il contenuto: nessun numero di
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina — che risponde
 // alla domanda che l'ETag non sa porsi: sto gia' eseguendo una copia vecchia?
-const QM_APP_BUILD='2027-01-01.5';
+const QM_APP_BUILD='2027-01-01.7';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
   try{ if(sessionStorage.getItem('qm_ricaricata'))return; sessionStorage.setItem('qm_ricaricata','1'); }catch(e){}
@@ -511,9 +511,8 @@ function cleanName(raw) {
 }
 
 function parseGuestsVecchio(text) {
-  let year = new Date().getFullYear();
-  const ym = text.match(/arrivi\s*[-–]\s*\d{1,2}\/\d{1,2}\/(\d{4})/i);
-  if (ym) year = parseInt(ym[1]);
+  const ym=text.match(/arrivi\s*[-–]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+  const rif=ym?new Date(+ym[3],+ym[2]-1,+ym[1],12):new Date();
   const norm = text.replace(/\s+/g, ' ').trim();
   const guests = [];
   const pat = /(\b(?:Art\s*\d+|\d{2,3}|AS_LIB|[A-Z]{2,8}_?[A-Z]*\d*)\b)\s*\/\s*(?:[A-Z_\s]{2,20}?)\s+([A-ZÀÈÉÌÒÙ][A-Za-zÀ-ÿ\s']+?(?:\s+\([^)]+\))?)\s+(\d)\s+(BB|HB|FB|RO|AI|MP)\s+(\d{1,2}\/\d{1,2})\s*[-–]\s*(\d{1,2}\/\d{1,2})/gi;
@@ -521,7 +520,7 @@ function parseGuestsVecchio(text) {
   while ((m = pat.exec(norm)) !== null) {
     const nome = cleanName(m[2]);
     if (!nome || nome.length < 2) continue;
-    guests.push({ camera: m[1].trim(), nome, pax: parseInt(m[3]), trattamento: m[4].trim(), checkin: fmtDate(m[5], year), checkout: fmtDate(m[6], year) });
+    guests.push({ camera: m[1].trim(), nome, pax: parseInt(m[3]), trattamento: m[4].trim(), ..._rcSoggiorno(m[5], m[6], rif) });
   }
   return guests;
 }
@@ -532,9 +531,8 @@ function parseGuestsVecchio(text) {
 // legge (QM, 03/12/2026: nel PDF non c'è per tutte, e una card sì e una no non va bene).
 // Le camere di Santa Brigida si scrivono SB1, SB5… (nel PDF sono 001, 005…).
 function parseGuests(text) {
-  let year = new Date().getFullYear();
-  const ym = text.match(/arrivi\s*[-–]\s*\d{1,2}\/\d{1,2}\/(\d{4})/i);
-  if (ym) year = parseInt(ym[1]);
+  const ym=text.match(/arrivi\s*[-–]\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+  const rif=ym?new Date(+ym[3],+ym[2]-1,+ym[1],12):new Date();
   const norm = text.replace(/\s+/g, ' ').trim();
   const pat = /(\b\d{2,3}[A-Z]?)\s*\/\s*([A-Z]{2,3}(?:_[A-Z]{2,3})?)\s+([A-Z]{1,5})\s+([A-ZÀÈÉÌÒÙ][A-Za-zÀ-ÿ\s']*?(?:\s+\([^)]+\))?)\s+(\d)\s+(BB|HB|FB|RO|AI|MP)\s+(\d{1,2}\/\d{1,2})\s*[-–]\s*(\d{1,2}\/\d{1,2})/g;
   const righe = []; let m;
@@ -548,15 +546,24 @@ function parseGuests(text) {
     const st = m[2].toUpperCase();
     const struttura = st.startsWith('SB') ? 'SB' : st.startsWith('AR') ? 'AR' : '';
     const camera = struttura === 'SB' ? 'SB' + m[1].trim().replace(/^0+(?=\d)/, '') : m[1].trim();
-    guests.push({ camera, nome, pax, trattamento: m[6], checkin: fmtDate(m[7], year), checkout: fmtDate(m[8], year),
+    guests.push({ camera, nome, pax, trattamento: m[6], ..._rcSoggiorno(m[7], m[8], rif),
       struttura, tipoCamera: m[3] });
   });
   return guests;
 }
 
-function fmtDate(raw, year) {
-  const p = raw.split('/');
-  return p.length === 2 ? String(p[0]).padStart(2,'0')+'/'+String(p[1]).padStart(2,'0')+'/'+year : '';
+// Le date di un soggiorno nel PDF sono «30/12 - 2/1», senza anno (01/01/2027): con lo stesso anno per
+// tutte e due la partenza di gennaio finiva UN ANNO PRIMA dell'arrivo e le notti diventavano «—».
+// L'arrivo prende l'anno che lo porta piu' vicino al documento (`rif`), la partenza non viene mai
+// prima dell'arrivo. Una data che ha gia' l'anno resta com'e'. Copia identica nelle due pagine.
+function _rcSoggiorno(ci,co,rif){
+  const leggi=s=>{const p=String(s||'').trim().split('/');return p.length>=2&&+p[0]&&+p[1]?{g:+p[0],m:+p[1],a:p[2]?(+p[2]<100?2000+(+p[2]):+p[2]):0}:null;};
+  const fmt=x=>x?String(x.g).padStart(2,'0')+'/'+String(x.m).padStart(2,'0')+'/'+x.a:'';
+  const vicino=x=>{const t=a=>Math.abs(new Date(a,x.m-1,x.g,12)-rif),y=rif.getFullYear();return [y,y+1,y-1].reduce((b,a)=>t(a)<t(b)?a:b);};
+  const A=leggi(ci),B=leggi(co);
+  if(A&&!A.a)A.a=vicino(A);
+  if(B&&!B.a)B.a=A?A.a+(B.m<A.m||(B.m===A.m&&B.g<A.g)?1:0):vicino(B);
+  return{checkin:fmt(A),checkout:fmt(B)};
 }
 function calcNights(ci, co) {
   try {
