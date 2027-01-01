@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1456-20270101';
+const QM_APPJS_V='1457-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -920,11 +920,12 @@ function _turnoEscluso(nome){
 function _turnoExtraNostra(n){const s=String(n||'').trim().toLowerCase();return /^extra\b/.test(s)&&!Object.values(DEPTS).some(d=>d.members.some(m=>m.toLowerCase()===s));}
 function _turnoNomeHK(nome){
   const n=String(nome||'').trim();
+  // Col numero o senza: «Extra 1 A.» e' Anushka, «Extra 2 R.» e' Roberta (confermato dal QM, 01/01/2027).
+  if(/^(extra|ditta)\s*\d{0,2}\s*a\.?$/i.test(n))return'Anushka';
+  if(/^(extra|ditta)\s*\d{0,2}\s*r\.?$/i.test(n))return'Roberta';
   const num=n.match(/^(?:extra|ditta)\s*(\d{1,2}(?!\d).*)$/i);if(num)return'Extra '+num[1];
   // "Extra A" / "Extra R" (e "Ditta A" / "Ditta R" già scritti così) sono Anushka e Roberta,
   // interne, non la ditta (QM, 19/11/2026).
-  if(/^(extra|ditta)\s+a\.?$/i.test(n))return'Anushka';
-  if(/^(extra|ditta)\s+r\.?$/i.test(n))return'Roberta';
   // Abdelrahim (reception, notturno): fino a ottobre il planning lo scriveva «Abdalla» o
   // «Extra ABD», dal 02/11/2026 «Abdelrahim A.». È una persona sola (QM, 28/11/2026).
   if(/^(extra\s+)?(abdalla|abdelrahim)\b/i.test(n)||/^extra\s+abd/i.test(n))return'Abdelrahim A.';

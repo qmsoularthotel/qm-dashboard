@@ -388,12 +388,12 @@ tr.bg-pos{background:rgba(46,125,50,.06);}
 // versione da ricordare) e, in piu', la versione scritta dentro la pagina.
 // NOTA: questa e' l'UNICA fetch dell'app, e punta al proprio file. Vedi il commento in
 // testa allo script principale: qui non si parla mai col Worker di Compass.
-const QM_APP_BUILD='2027-01-01.12';
+const QM_APP_BUILD='2027-01-01.13';
 // Il numero di versione si vede nella barra degli indirizzi nello stesso formato di Compass
 // (?v=633-20261125: numero che cresce a ogni pubblicazione, trattino, data), 25/11/2026, QM.
 // Lo fa crescere strumenti/versione.sh quando il file cambia. Senza ricaricare (replaceState):
 // l'aggiornamento lo fanno già qmCheckBuild/qmCheckVersione, con QM_APP_BUILD.
-const OPS_V='235-20270101';
+const OPS_V='236-20270101';
 try{const u=new URL(location.href);if(u.searchParams.get('v')!==OPS_V){u.searchParams.set('v',OPS_V);history.replaceState(history.state,'',u.pathname+u.search+u.hash);}}catch(e){}
 let _qmVersioneFile=null,_qmVersioneTs=0;
 function _qmRicarica(){
@@ -5434,11 +5434,12 @@ function _gtuTEscluso(nome){
 function _gtuTExtraNostra(n){const s=String(n||'').trim().toLowerCase();return /^extra\b/.test(s)&&!Object.values(GTU_DEPTS).some(d=>d.members.some(m=>m.toLowerCase()===s));}
 function _gtuTNomeHK(nome){
   const n=String(nome||'').trim();
+  // Col numero o senza: «Extra 1 A.» e' Anushka, «Extra 2 R.» e' Roberta (confermato dal QM, 01/01/2027).
+  if(/^(extra|ditta)\s*\d{0,2}\s*a\.?$/i.test(n))return'Anushka';
+  if(/^(extra|ditta)\s*\d{0,2}\s*r\.?$/i.test(n))return'Roberta';
   const num=n.match(/^(?:extra|ditta)\s*(\d{1,2}(?!\d).*)$/i);if(num)return'Extra '+num[1];
   // "Extra A" / "Extra R" (e "Ditta A" / "Ditta R" già scritti così) sono Anushka e Roberta,
   // interne, non la ditta (QM, 19/11/2026).
-  if(/^(extra|ditta)\s+a\.?$/i.test(n))return'Anushka';
-  if(/^(extra|ditta)\s+r\.?$/i.test(n))return'Roberta';
   // Abdelrahim (reception, notturno): fino a ottobre il planning lo scriveva «Abdalla» o
   // «Extra ABD», dal 02/11/2026 «Abdelrahim A.». È una persona sola (QM, 28/11/2026).
   if(/^(extra\s+)?(abdalla|abdelrahim)\b/i.test(n)||/^extra\s+abd/i.test(n))return'Abdelrahim A.';

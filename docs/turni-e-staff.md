@@ -389,8 +389,8 @@ ditta e la persona va a "-". Anche il prompt ora chiede di non spostare i valori
 **Non tutti gli Extra sono Housekeeping** (06/10/2026): "Extra ABD" → **Abdelrahim A.** (Ricevimento, in `DEPTS.fo`; fino al 28/11/2026 si chiamava «Abdalla»);
 "Extra BKF" resta **Extra BKF** (Breakfast, in `DEPTS.bkf`), mai "Ditta BKF".
 
-**Gli extra numerati sono nostri** (01/01/2027, QM): «EXTRA 1 A.», «EXTRA 2 R.», «EXTRA 3» lavorano al SoulArt. Diventavano
-«Ditta 1 A.»… e sparivano dal Turno di oggi (che nasconde la ditta). Ora restano **Extra N** (anche quelli già salvati come
+**Gli extra numerati sono nostri** (01/01/2027, QM): «EXTRA 1 A.», «EXTRA 2 R.», «EXTRA 3» lavorano al SoulArt. «Extra 1 A.» è **Anushka**, «Extra 2 R.» è **Roberta** (confermato dal QM); gli altri restano Extra N. Diventavano
+«Ditta 1 A.»… e sparivano dal Turno di oggi (che nasconde la ditta). Ora si leggono così (anche quelli già salvati come
 «Ditta N»), dopo Roberta in tabella; così anche un «Extra Nome» che nella settimana ha SOUL e mai 200. Casella bianca = non
 in turno, non «Non in servizio» (`_turnoExtraNostra`). Crea turnazione non li aggiunge: ha già EXTRA A. / EXTRA R.
 
