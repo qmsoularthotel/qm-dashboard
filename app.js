@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1457-20270101';
+const QM_APPJS_V='1458-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -751,7 +751,7 @@ function turniRenderArchivio(){
   if(_turniSettSel&&chiavi.indexOf(_turniSettSel)<0)_turniSettSel=null;
   const manca=_turniSettimaneMancanti(chiavi);
   const fineSett=k=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+6);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');};
-  const avvisoManca=manca.length?`<div style="margin:0 13px 4px;padding:9px 12px;border:1px solid var(--red);border-radius:8px;background:var(--red-bg);color:var(--red);font-size:var(--fs-xs);font-weight:600;line-height:1.5;">${manca.length===1?'Manca la settimana':'Mancano le settimane'} ${manca.map(k=>gg(k)+' – '+fineSett(k)).join(', ')}: carica ${manca.length===1?'quel turno':'quei turni'}, altrimenti le statistiche non ${manca.length===1?'la contano':'le contano'}.</div>`:'';
+  const avvisoManca=manca.length?`<div style="margin:0 13px 4px;padding:9px 12px;border:1px solid var(--red);border-radius:8px;background:var(--red-bg);color:var(--red);font-size:var(--fs-xs);font-weight:600;line-height:1.5;">${manca.length===1?'Manca la settimana':'Mancano le settimane'} ${manca.map(k=>gg(k)+' – '+fineSett(k)+'/'+new Date(new Date(k+'T12:00:00').getTime()+6*864e5).getFullYear()).join(', ')}: carica ${manca.length===1?'quel turno':'quei turni'}, altrimenti le statistiche non ${manca.length===1?'la contano':'le contano'}.</div>`:'';
   const _bott=k=>{
     if(manca.indexOf(k)>=0)return `<span title="Turno mai caricato" style="border:1px dashed var(--red);color:var(--red);background:var(--red-bg);border-radius:6px;padding:6px 11px;font-size:var(--fs-xs);font-weight:700;white-space:nowrap;">${gg(k)} – ${fineSett(k)} · manca</span>`;
     const v=arch[k],sel=k===_turniSettSel;
@@ -838,12 +838,12 @@ function turniRenderStats(){
         Nessuna settimana ancora in archivio. Ogni turno caricato da qui in avanti viene conservato: le prime statistiche utili arrivano dopo tre o quattro settimane.</div></div>`;
     return;
   }
-  const gg=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]:'—';};
+  const gg=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:'—';};   // con l'anno: l'archivio passa da un anno all'altro
   const presenti=DEPTS.fo.members.filter(n=>st.per[n]&&st.per[n].giorni>0);
   const righe=turniOrdina(presenti).map(n=>({n,s:st.per[n],notte:TURNI_NOTTURNI.indexOf(n)>=0,
     sedeUnica:TURNI_SEDE_UNICA.indexOf(n)>=0,uscito:STAFF_CESSATI[n]||null,dal:TURNI_DAL[n]||null}));
-  // Ultimo giorno di lavoro = il giorno prima dell'uscita, scritto gg/mm.
-  const finoAl=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-1);return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0');};
+  // Ultimo giorno di lavoro = il giorno prima dell'uscita, scritto gg/mm/aaaa.
+  const finoAl=d=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()-1);return String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0')+'/'+x.getFullYear();};
   // Il secondo argomento apre un gruppo: filetto verticale a sinistra. I gruppi sono
   // "cosa ha fatto" | "dove" | "assenze", e senza separatore la riga e' un muro di numeri.
   const sep='border-left:2px solid var(--border);';

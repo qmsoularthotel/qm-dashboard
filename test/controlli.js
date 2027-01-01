@@ -7735,3 +7735,8 @@ sez('Extra numerati: sono nostri, non della ditta (01/01/2027)');
   } finally { document.querySelectorAll = q0; weekData = w0; updateStaffPanelHeader = u0; _turnoVista = v0; }
   ok('Crea turnazione: gli extra numerati non raddoppiano EXTRA A. e R.', _tcPersoneIniziali([], '2027-01-04', { giorni: [{ shifts: { 'Extra 3': 'SOUL', 'Anushka': 'SOUL', 'Matarese A.': 'SOUL' } }] }).some(function (p) { return /Extra 3/.test(p.nome); }), false);
 })();
+
+sez('Statistiche di turnazione: le date dicono l\'anno (01/01/2027)');
+[['Compass', turniRenderStats], ['OPS', gtuRenderStats]].forEach(function (x) {
+  ok(x[0] + ': «conteggio dal» e «fino al» con l\'anno', /m\[3\]\+'\/'\+m\[2\]\+'\/'\+m\[1\]/.test(String(x[1])) && /'\/'\+x\.getFullYear\(\)/.test(String(x[1])), true);
+});
