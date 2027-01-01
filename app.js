@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1458-20270101';
+const QM_APPJS_V='1459-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -24509,11 +24509,12 @@ function _musTempoOra(){
   const s=l&&b&&l.k===b.k?Math.min(d,l.a.currentTime||0):0;
   // Il lettore della barra laterale: quanto manca e la barra sottile.
   const mb=document.getElementById('musMiniBar'),mt=document.getElementById('musMiniT');
-  if(mb)mb.style.width=(d?Math.round(s/d*100):0)+'%';
+  // Senza arrotondare all'1%: la barra andava a scatti, un passo ogni due secondi (01/01/2027).
+  if(mb)mb.style.transform='scaleX('+(d?s/d:0).toFixed(4)+')';
   if(mt)mt.textContent=b&&d?'−'+_musTempo(d-s):'';
   const bar=document.getElementById('musBar'),t=document.getElementById('musT');
   if(!bar||_musTrascina)return;   // mentre si trascina la barra la disegna chi trascina
-  bar.style.width=(d?Math.round(s/d*100):0)+'%';
+  bar.style.width=(d?s/d*100:0).toFixed(2)+'%';
   if(t)t.textContent=_musTempo(s)+' / '+_musTempo(d);
   const ta=document.getElementById('musTa'),tb=document.getElementById('musTb');
   if(ta)ta.textContent=_musTempo(s);if(tb)tb.textContent=_musTempo(d);

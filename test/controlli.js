@@ -7740,3 +7740,14 @@ sez('Statistiche di turnazione: le date dicono l\'anno (01/01/2027)');
 [['Compass', turniRenderStats], ['OPS', gtuRenderStats]].forEach(function (x) {
   ok(x[0] + ': «conteggio dal» e «fino al» con l\'anno', /m\[3\]\+'\/'\+m\[2\]\+'\/'\+m\[1\]/.test(String(x[1])) && /'\/'\+x\.getFullYear\(\)/.test(String(x[1])), true);
 });
+
+sez('Musica lobby: barra che scorre e animazioni leggere (01/01/2027)');
+(function () {
+  var mb = { style: {} }, mt = {}, g0 = document.getElementById, L = _musL[_musCur], B = _musBrani, I = _musIdx;
+  try {
+    _musL[_musCur] = { k: 'x', a: { duration: 200, currentTime: 31 } }; _musBrani = [{ k: 'x', durata: 200 }]; _musIdx = 0;
+    document.getElementById = function (i) { return i === 'musMiniBar' ? mb : i === 'musMiniT' ? mt : null; };
+    _musTempoOra();
+  } finally { document.getElementById = g0; _musL[_musCur] = L; _musBrani = B; _musIdx = I; }
+  ok('la barra non salta di un punto intero alla volta', mb.style.transform, 'scaleX(0.1550)');
+})();
