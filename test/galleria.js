@@ -1190,6 +1190,11 @@ sez('Camere pronte della Galleria (25/12/2026)');
   var hn = _gbCamHtml({ gal: gal, camere: { '101': { p: 1, t: 'p', ts: 1 } } });
   hn = _gbCamHtml({ gal: gal, camere: { '101': { p: 1, t: 'p', ts: 1 } }, vuote: ['001', '002'] });
   ok('Overview: numeri del giorno (vuote nel totale) e sotto le camere pronte', (hn.match(/<b>[^<]+<\/b><span>[^<]+/g) || []).map(function (x) { return x.replace(/<[^>]*>/g, ' ').trim().replace(/ +/g, ' '); }).join('|') + '|' + (hn.match(/width:\d+%/) || [''])[0] + '|' + (hn.match(/<small>[^<]+/) || [''])[0], '63% Occupazione|3 Arrivi|2 Partenze|2 Fermate|1 / 6 Pronte|1 / 3 Arrivi pronti|2 Arrivi non pronti|2 Da controllare|width:63%|<small>5 / 8 camere');
+  var pz = _gbPianoHtml([{ data: '31/12/2026', galleria: { cambi: ['101', '001'], partenze: ['102'], fermate: ['103', '104', '002'] } }, { data: '01/01/2027', galleria: { arrivi: ['101'], fermate: ['003'] } }], '2027-01-01');
+  ok('Piano del giorno: Art Resort e Santa Brigida separati, partenze con e senza arrivo, arrivi fuori dal conto', (pz.match(/pw-sez-t">[^<]+|pw-g">[^<]+<span class="pw-d">[^<]+|pw-tv">\d+|title="\d+ \w+/g) || []).map(function (x) { return x.replace(/<[^>]*>/g, ' ').replace(/^[^>"]*[>"]+/, ''); }).join('|'),
+    'Art Resort Galleria Umberto|Gio 31/12|2 partenze|2 fermate|4|Ven 1/1|0 partenze|0 fermate|0|Art Suite Santa Brigida|Gio 31/12|1 partenze|1 fermate|2|Ven 1/1|0 partenze|1 fermate|1');
+  ok('Piano del giorno: «Oggi» solo sul giorno di oggi, anche a cavallo d\'anno; senza giorni niente riquadro', (pz.match(/pw-day on oggi"><div class="pw-k">Oggi<\/div><div class="pw-g">Ven/g) || []).length + '|' + (pz.match(/on oggi/g) || []).length + '|' + _gbPianoHtml([], 'x'), '2|2|');
+  ok('Piano del giorno: il riquadro «oggi» del Consumo non cambia i margini della scheda di oggi', /\n\.oggi\{/.test(gHtml), false);
   var tst = function (sez, acc) {
     var E = {}, doc = { getElementById: function (i) { return E[i] = E[i] || { style: {} }; } };
     new Function('document', '_bgSezione', '_gbCamVisibile', String(_gbCamTestata) + ';_gbCamTestata();')(doc, sez, function () { return acc; });
