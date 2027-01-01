@@ -586,7 +586,7 @@ setInterval(()=>{if(document.visibilityState==='visible')qmCheckAppStatus();},60
 // che sto eseguendo e' davvero l'ultima pubblicata? Leggere la versione del server e
 // prenderla come riferimento non basta — se la pagina caricata e' vecchia, il confronto
 // parte gia' sbagliato e nessun controllo successivo se ne accorge.
-const QM_APP_BUILD='2026-12-31.1';
+const QM_APP_BUILD='2027-01-01.1';
 let _qmVersioneFile=null,_qmVersioneTs=0;
 
 // Ricarica bypassando ogni cache. Il service worker, quando la rete al risveglio non e'
@@ -819,6 +819,7 @@ let bkfGroups=[];
 let bkfRoomInfo={};
 let bkfRoomAmbiguous=0;
 let _bkfHistory={};
+let _bkfHistCloud=null;   // l'archivio com'è sul cloud: se non cambia niente non si riscrive
 let _historyFromKV=false; // true solo se il fetch KV ha avuto successo — evita di sovrascrivere KV con dati parziali
 const BKF_HIST_KEY='qm_bkf_monthly_history';
 
@@ -1330,8 +1331,17 @@ function bkfAggiornaHistoryInMemoria(){
     const key=_bkfChiaveGiorno(d);
     if(!key||key>oggi||key<daQuando)return;   // confronto fra stringhe ISO: l'ordine è quello giusto
     if(_bkfHistory[key]&&_bkfHistory[key].pms)return;   // corretto in Compass dal Report pasti del PMS
-    _bkfHistory[key]={bb:(d.adulti||0)+(d.bambini||0),ro:(d.noCol||0),ts:Date.now()};
+    const bb=(d.adulti||0)+(d.bambini||0),ro=d.noCol||0,v=_bkfHistory[key];
+    // Stessi numeri: resta il suo orario. Con l'orario nuovo a ogni giro l'archivio sembrava sempre
+    // cambiato, e ogni app aperta lo riscriveva ogni 10 minuti (01/01/2027).
+    if(v&&v.bb===bb&&v.ro===ro)return;
+    _bkfHistory[key]={bb,ro,ts:Date.now()};
   });
+}
+// Stesso archivio anche se i giorni sono in un altro ordine (ogni telefono ha il suo).
+function _bkfHistUguale(a,b){
+  const o=s=>{const x=JSON.parse(s);return JSON.stringify(Object.keys(x).sort().map(k=>[k,x[k].bb,x[k].ro,!!x[k].pms]));};
+  try{return o(a)===o(b);}catch(e){return false;}
 }
 function bkfMergeHistory(){
   if(!bkfData||!bkfData.length)return;
@@ -1339,7 +1349,7 @@ function bkfMergeHistory(){
   const json=JSON.stringify(_bkfHistory);
   try{localStorage.setItem(BKF_HIST_KEY,json);}catch(e){}
   // Salva su KV solo se abbiamo caricato la history da KV (evita di sovrascrivere con dati parziali)
-  if(_historyFromKV)qmKvSet(BKF_HIST_KEY,json).catch(()=>{});
+  if(_historyFromKV&&!_bkfHistUguale(json,_bkfHistCloud))qmKvSet(BKF_HIST_KEY,json).catch(()=>{});
 }
 
 let _bkfUltimoCarico=Date.now();
@@ -1352,7 +1362,7 @@ async function loadAll(){
   try{
     const rh=await fetch(PROXY+'/kv/get?key='+BKF_HIST_KEY);
     const jh=await rh.json();
-    if(jh.value){const kvH=JSON.parse(jh.value);Object.assign(_bkfHistory,kvH);try{localStorage.setItem(BKF_HIST_KEY,JSON.stringify(_bkfHistory));}catch(e){}_historyFromKV=true;}
+    if(jh.value){_bkfHistCloud=jh.value;const kvH=JSON.parse(jh.value);Object.assign(_bkfHistory,kvH);try{localStorage.setItem(BKF_HIST_KEY,JSON.stringify(_bkfHistory));}catch(e){}_historyFromKV=true;}
   }catch(e){}
   try{
     const res=await fetch(PROXY+'/kv/get?key=qm_bkfData');

@@ -2,7 +2,7 @@
 // app.js?v= in index.html. La cache di GitHub ignora ?v=: nei minuti dopo una pubblicazione la
 // versione nuova può arrivare col file vecchio, e il service worker lo terrebbe per sempre.
 // index.html confronta i due numeri e, se non coincidono, toglie la copia e ricarica (una volta).
-const QM_APPJS_V='1440-20270101';
+const QM_APPJS_V='1441-20270101';
 // ═══════════════════════════════════════════════════════════════════════════
 // INTERRUTTORE DI RITORNO — HKP DERIVATO DAL PIANO SETTIMANALE
 // ═══════════════════════════════════════════════════════════════════════════
@@ -7381,7 +7381,9 @@ function _qmVoceMia(key,ora){
 // qualcuno. Firmati, facevano leggere "Reception Colleghi · Report pulizie, 19:38" — un
 // report che nessuno carica piu' (lo ricava il Piano, HKP_DERIVE_FROM_PIANO) — al posto di
 // cio' che era stato fatto davvero (28/09/2026).
-const QM_AGG_DERIVATE=new Set(['qm_pulData','qm_hk_soul','qm_hk_bout','qm_hk_mese']);
+// Dal 01/01/2027 anche card, snapshot colazioni e riassunti per le app: «Mio Smartphone ·
+// Registration card» compariva solo perché sul telefono si era aperto Compass.
+const QM_AGG_DERIVATE=new Set(['qm_pulData','qm_hk_soul','qm_hk_bout','qm_hk_mese','qm_rcGuests','qm_bkf_room_info','qm_bkf_room_ambiguous','qm_bkf_room_info_date','qm_bkf_monthly_history','qm_bia_previsti','pub_hkb']);
 async function _qmSegnaAggiornamento(key){
   if(key===QM_AGG_KEY)return;                       // non si firma il proprio segnatempo
   if(QM_AGG_DERIVATE.has(key))return;               // conseguenze, non azioni
@@ -7407,6 +7409,22 @@ async function kvGet(key){
     const j=await r.json();
     return (j&&j.value!==undefined&&j.value!==null)?j.value:null;
   }catch(e){return null;}
+}
+// Per i dati che Compass RIFÀ DA SOLO a ogni apertura (registration card, snapshot colazioni,
+// conteggi dal Piano): kvSet salta le ripetizioni solo dentro la stessa pagina, quindi ogni
+// ricarica li riscriveva identici (01/01/2027: 697 scritture in un giorno di festa). Qui, la
+// prima volta, si guarda il cloud: se c'è già quello, non si scrive. Cloud che non risponde: si
+// scrive come prima. Se durante la lettura arriva un valore più nuovo, parte solo quello.
+const _kvSeDiversoGiro={};
+async function kvSetSeDiverso(key,value){
+  const v=typeof value==='string'?value:JSON.stringify(value);
+  const mio=_kvSeDiversoGiro[key]=(_kvSeDiversoGiro[key]||0)+1;
+  if(_kvUltimo[key]===undefined){
+    const c=await kvGet(key);
+    if(mio!==_kvSeDiversoGiro[key])return true;
+    if(c===v&&_kvUltimo[key]===undefined)return true;
+  }
+  return kvSet(key,v);
 }
 async function kvSet(key,value,retries=3){
   const v=typeof value==='string'?value:JSON.stringify(value);
@@ -10739,14 +10757,16 @@ async function bkfSaveMonthlyHistory(){
     const key=bkfHistChiave(d);
     if(!key||key>_oggi||key<_daQuando)return;
     if(hist[key]&&hist[key].pms)return;   // corretto dal Report pasti: vale quello (_bkfCorreggiDaPms)
-    hist[key]={bb:(d.adulti||0)+(d.bambini||0),ro:(d.noCol||0),ts:Date.now()};
+    const bb=(d.adulti||0)+(d.bambini||0),ro=d.noCol||0;
+    if(hist[key]&&hist[key].bb===bb&&hist[key].ro===ro)return;   // stessi numeri: resta il suo orario, niente riscrittura
+    hist[key]={bb,ro,ts:Date.now()};
   });
   // Ripulisce le previsioni archiviate dal comportamento precedente: senza questo, i giorni
   // futuri già scritti diventerebbero "storico" al loro arrivo con numeri provvisori.
   Object.keys(hist).forEach(k=>{if(k.length===10&&k>_oggi)delete hist[k];});
   const json=JSON.stringify(hist);
   try{localStorage.setItem(HIST_KEY,json);}catch(e){}
-  kvSet(HIST_KEY,json).catch(()=>{});
+  kvSetSeDiverso(HIST_KEY,json).catch(()=>{});
 }
 function renderOvBkfChart(){
   const el=document.getElementById('ov-bkf-chart');if(!el)return;
@@ -11095,7 +11115,7 @@ function _hkSalvaDerivato(chiave,nuovo){
   if(vecchio&&_soloDati(vecchio)===_soloDati(nuovo))return vecchio;
   const j=JSON.stringify(nuovo);
   try{localStorage.setItem(chiave,j);}catch(e){}
-  try{kvSet(chiave,j).catch(()=>{});}catch(e){}
+  try{kvSetSeDiverso(chiave,j).catch(()=>{});}catch(e){}
   return nuovo;
 }
 function hkpDeriveFromPiano(){
@@ -11112,7 +11132,7 @@ function hkpDeriveFromPiano(){
   try{renderPulData(true);}catch(e){}
   // Si scrive solo se cambia: ogni postazione rifà questo conto a ogni apertura e a ogni
   // Piano arrivato dal cloud, e scriveva ogni volta lo stesso identico dato.
-  try{const nuovo={data:pulData,activeDay:pulActiveDay,ts};if(localStorage.getItem('qm_pulData')!==JSON.stringify(nuovo))LS.set('pulData',nuovo);}catch(e){}
+  try{const nuovo={data:pulData,activeDay:pulActiveDay,ts};const j=JSON.stringify(nuovo);if(localStorage.getItem('qm_pulData')!==j){try{localStorage.setItem('qm_pulData',j);}catch(e){}kvSetSeDiverso('qm_pulData',j).catch(()=>{});}}catch(e){}
   // Compass Housekeeper SoulArt / Boutique → KPI Overview + app housekeeper.html
   // (il bilanciamento cameriere e il dettaglio camere di quell'app leggono già il
   // Piano direttamente, qui si replicano solo i conteggi aggregati delle card KPI)
@@ -11851,7 +11871,7 @@ function rcRenderCards(guests){
   try{rcApplicaScadenza();}catch(e){}
   // Salva per ripristino
   try{localStorage.setItem('qm_rcGuests',JSON.stringify(sorted));}catch(e){}
-  try{kvSet('qm_rcGuests',JSON.stringify(sorted)).catch(()=>{});}catch(e){}
+  try{kvSetSeDiverso('qm_rcGuests',JSON.stringify(sorted)).catch(()=>{});}catch(e){}
 }
 // Riga sorgente dati sopra la coda di stampa: da quale documento vengono le card,
 // quando è stato caricato, quanti arrivi contiene — non rende obbligatorio ricaricare.
@@ -12068,9 +12088,9 @@ function bkfRoomInfoPersist(){
   try{localStorage.setItem('qm_bkf_room_info',JSON.stringify(BKF_ROOM_INFO));}catch(e){}
   try{localStorage.setItem('qm_bkf_room_ambiguous',String(BKF_ROOM_AMBIGUOUS));}catch(e){}
   try{localStorage.setItem('qm_bkf_room_info_date',BKF_ROOM_INFO_DATE||'');}catch(e){}
-  kvSet('qm_bkf_room_info',JSON.stringify(BKF_ROOM_INFO)).catch(()=>{});
-  kvSet('qm_bkf_room_ambiguous',String(BKF_ROOM_AMBIGUOUS)).catch(()=>{});
-  kvSet('qm_bkf_room_info_date',BKF_ROOM_INFO_DATE||'').catch(()=>{});
+  kvSetSeDiverso('qm_bkf_room_info',JSON.stringify(BKF_ROOM_INFO)).catch(()=>{});
+  kvSetSeDiverso('qm_bkf_room_ambiguous',String(BKF_ROOM_AMBIGUOUS)).catch(()=>{});
+  kvSetSeDiverso('qm_bkf_room_info_date',BKF_ROOM_INFO_DATE||'').catch(()=>{});
 }
 // Converte date brevi tipo "20/3" o "20/3/2026" in Date (mezzanotte). Senza anno vale quello che
 // porta la data più vicina a oggi (30/12/2026: «1/1» letto come gennaio PASSATO faceva sparire chi
@@ -21672,6 +21692,12 @@ function _qmBasePerFusione(key,loc,cloudVal){
 // copia locale. `dopo(fuso)` serve a chi tiene l'elenco anche in memoria.
 // Cloud vuoto non vuol dire "tutto cancellato" (potrebbe essere una lettura andata male):
 // si tiene il locale e la base non si tocca.
+// Uguali anche se le chiavi di un oggetto sono in un altro ordine: ogni postazione ha il suo, e a ogni
+// apertura si riscrivevano a vicenda lo stesso registro. L'ordine di un ELENCO invece conta.
+function _qmStessoDato(a,b){
+  const f=x=>x&&typeof x==='object'&&!Array.isArray(x)?JSON.stringify(Object.keys(x).sort().map(k=>[k,x[k]])):JSON.stringify(x);
+  return f(a)===f(b);
+}
 function _qmElencoAssorbi(key,cloudVal,vuoto,dopo){
   const loc=_qmLocale(key,vuoto);
   if(cloudVal==null)return{fuso:loc,cambiato:false,diverso:true};
@@ -21682,7 +21708,7 @@ function _qmElencoAssorbi(key,cloudVal,vuoto,dopo){
   if(cambiato)_qmLocaleScrivi(key,js);
   _qmBaseScrivi(key,cloudVal);            // dopo la copia locale, mai prima
   if(cambiato&&typeof dopo==='function')try{dopo(fuso);}catch(e){}
-  return{fuso,cambiato,diverso:js!==JSON.stringify(cloudVal)};
+  return{fuso,cambiato,diverso:!_qmStessoDato(fuso,cloudVal)};
 }
 async function _qmCloudLeggi(key){
   try{

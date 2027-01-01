@@ -773,8 +773,8 @@ ok('una voce senza giorni viene scartata', Object.keys(turniRipuliArchivio({ x: 
 (function () {
   var _ls = localStorage.getItem('qm_hk_soul');
   var scritte = 0;
-  var _kv = kvSet;
-  kvSet = function (k, v) { if (k === 'qm_hk_soul') scritte++; return _kv(k, v); };
+  var _kv = kvSetSeDiverso;
+  kvSetSeDiverso = function (k, v) { if (k === 'qm_hk_soul') scritte++; return _kv(k, v); };
   localStorage.removeItem('qm_hk_soul');
   var dato = { struttura: 'SoulArt Hotel', giorni: [{ label: 'Lun 1/9', partenze: 3 }], caricato: '2026-09-04T08:00:00.000Z', _ts: 1 };
   _hkSalvaDerivato('qm_hk_soul', dato);
@@ -943,8 +943,41 @@ ok('una voce senza giorni viene scartata', Object.keys(turniRipuliArchivio({ x: 
   ok('la data recente si scrive "oggi alle"', /^oggi alle \d\d:\d\d$/.test(_qmQuandoAgg(ora)), true);
   ok('quella di ieri si scrive "ieri alle"',  _qmQuandoAgg(_ieri.getTime()), 'ieri alle 12:00');
 })();
-  kvSet = _kv;
+  kvSetSeDiverso = _kv;
   if (_ls === null) localStorage.removeItem('qm_hk_soul'); else localStorage.setItem('qm_hk_soul', _ls);
+})();
+
+// 01/01/2027: 697 scritture in un giorno di festa. Ogni apertura di Compass riscriveva identici i
+// dati che si rifà da solo, e ogni app Breakfast aperta riscriveva l'archivio ogni 10 minuti.
+(function () {
+  sez('Scritture inutili: i dati rifatti da soli non si riscrivono uguali (01/01/2027)');
+  var vG = kvGet, vS = kvSet, scritte = [], cloud = 'A', K = 'qm_prova_diverso';
+  var f = eval('(' + String(kvSetSeDiverso).replace(/\basync /, '').replace(/\bawait /g, '') + ')');
+  kvGet = function () { return cloud; };
+  kvSet = function (k, v) { scritte.push(v); _kvUltimo[k] = v; return true; };
+  delete _kvUltimo[K];
+  f(K, 'A'); ok('identico al cloud: non si scrive', scritte.join(), '');
+  f(K, 'B'); ok('diverso dal cloud: si scrive', scritte.join(), 'B');
+  f(K, 'A'); ok('tornato al valore di prima: si scrive, il cloud letto può essere vecchio', scritte.join(), 'B,A');
+  delete _kvUltimo[K]; cloud = null; scritte = [];
+  f(K, 'A'); ok('cloud che non risponde: si scrive', scritte.join(), 'A');
+  kvGet = vG; kvSet = vS; delete _kvUltimo[K]; delete _kvSeDiversoGiro[K];
+  ok('le registration card passano di lì', /kvSetSeDiverso\('qm_rcGuests'/.test(String(rcRenderCards)), true);
+  ok('lo snapshot colazioni pure, tutte e tre le chiavi', (String(bkfRoomInfoPersist).match(/kvSetSeDiverso\(/g) || []).length, 3);
+  ok('aprire Compass non firma «Registration card»', QM_AGG_DERIVATE.has('qm_rcGuests'), true);
+  ok('registro uguale in altro ordine: non si riscrive', _qmStessoDato({ a: 1, b: { x: 2 } }, { b: { x: 2 }, a: 1 }), true);
+  ok('registro diverso: si riscrive', _qmStessoDato({ a: 1 }, { a: 2 }), false);
+  ok('l\'ordine di un elenco conta', _qmStessoDato([1, 2], [2, 1]), false);
+  // app Breakfast: la vera funzione della pagina, con dati inventati
+  var pag = leggi('breakfast.html'), pezzo = function (n) { return (pag.match(new RegExp('function ' + n + '\\([\\s\\S]*?\\n\\}')) || [''])[0]; };
+  var prova = new Function('hist', 'bkfData', 'var _bkfHistory=hist;function _bkfOggiKey(){return "' + bkfHistOggi() + '";}function _bkfChiaveGiorno(d){return d.k;}' + pezzo('bkfAggiornaHistoryInMemoria') + ';bkfAggiornaHistoryInMemoria();return _bkfHistory;');
+  var g = bkfHistOggi(), h = {}; h[g] = { bb: 30, ro: 4, ts: 1 };
+  ok('Breakfast: stessi numeri, resta l\'orario', prova(h, [{ k: g, adulti: 28, bambini: 2, noCol: 4 }])[g].ts, 1);
+  ok('Breakfast: numeri cambiati, si aggiorna', prova(h, [{ k: g, adulti: 29, bambini: 2, noCol: 4 }])[g].bb, 31);
+  var ug = eval('(' + pezzo('_bkfHistUguale') + ')');
+  ok('Breakfast: stesso archivio in altro ordine', ug('{"a":{"bb":1,"ro":2,"ts":5},"b":{"bb":3,"ro":0}}', '{"b":{"bb":3,"ro":0},"a":{"bb":1,"ro":2,"ts":9}}'), true);
+  ok('Breakfast: archivio diverso o non letto', [ug('{"a":{"bb":1,"ro":2}}', '{"a":{"bb":2,"ro":2}}'), ug('{}', null)].join(), 'false,false');
+  ok('Breakfast: uguale al cloud non si scrive', /_historyFromKV&&!_bkfHistUguale\(json,_bkfHistCloud\)\)qmKvSet/.test(pag), true);
 })();
 
 sez('Statistiche turni ricevimento');
@@ -3639,7 +3672,7 @@ sez('Stato del sistema: i dati ricavati non firmano il registro');
 ok('Report pulizie (ricavato dal Piano) non firma', QM_AGG_DERIVATE.has('qm_pulData') && QM_AGG_DERIVATE.has('qm_hk_soul') && QM_AGG_DERIVATE.has('qm_hk_mese'), true);
 ok('il Piano invece si', QM_AGG_DERIVATE.has('qm_piano'), false);
 ok('la firma salta i dati ricavati', /QM_AGG_DERIVATE\.has\(key\)\)return/.test(String(_qmSegnaAggiornamento)), true);
-ok('il Report pulizie si riscrive solo se cambia', /getItem\('qm_pulData'\)!==JSON\.stringify\(nuovo\)/.test(String(hkpDeriveFromPiano)), true);
+ok('il Report pulizie si riscrive solo se cambia', /if\(localStorage\.getItem\('qm_pulData'\)!==j\)\{[\s\S]{0,90}kvSetSeDiverso\('qm_pulData',j\)/.test(String(hkpDeriveFromPiano)), true);
 
 // ── Turno: Grasso E. (Amministrazione) non si elabora (02/10/2026) ──
 sez('Turno: persone escluse dall\'elaborazione');

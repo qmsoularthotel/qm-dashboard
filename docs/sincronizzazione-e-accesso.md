@@ -629,6 +629,23 @@ Se una manca, o il piano non espone i dati, il Worker risponde `disponibile:fals
 non compare affatto**: meglio nessun numero che uno inventato — su questa misura si erano già
 prese decisioni sbagliate.
 
+#### Scritture inutili tolte (01/01/2027)
+
+697 scritture in un giorno di festa. Misurate con un cloud finto, la copia del 10/12, due Compass e
+un'app Breakfast: 24 scritture in 40 secondi accelerati, dopo la correzione 6. Le cause:
+- **App Breakfast**: `bkfAggiornaHistoryInMemoria` metteva un `ts` nuovo a ogni giro, quindi
+  `qm_bkf_monthly_history` partiva **ogni 10 minuti per ogni app aperta**. Ora a numeri uguali resta
+  il `ts` e, se l'archivio è uguale al cloud (`_bkfHistUguale`), non si scrive.
+- **Compass a ogni apertura o ricarica** riscriveva identici `qm_rcGuests` e le tre chiavi
+  `qm_bkf_room_*`: il filtro di `kvSet` vale solo dentro la stessa pagina. Ora passano da
+  **`kvSetSeDiverso`**, che la prima volta guarda il cloud. Vale per i dati che Compass **rifà da
+  solo**, non per ciò che scrive una persona. Anche i conteggi dal Piano passano di lì.
+- Registri a oggetto (`qm_hk_mese`, `qm_rev_sent`): le chiavi in ordine diverso non contano più come
+  differenza (`_qmStessoDato`).
+
+Queste chiavi non firmano più «Ultimo salvataggio altrove» (`QM_AGG_DERIVATE`). Il contatore di
+Cloudflare **non dice quale chiave** consuma: la ripartizione delle 697 non è nota.
+
 ### Errori del programma — `_qmSegnaErrore()`
 
 Quando qualcosa va storto nel codice il messaggio finisce **nella console del browser**, che
